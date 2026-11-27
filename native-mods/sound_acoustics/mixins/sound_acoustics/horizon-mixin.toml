@@ -1,0 +1,22 @@
+[mod]
+id = "sound_acoustics"
+version = "0.1.0"
+
+# Keep the DSP in a separate module but compile it into the renderer's audio module.
+[[module]]
+id = "acoustics"
+file = "crates/horizon-client-render/src/audio.rs"
+name = "sound_acoustics"
+source = "acoustics.rs"
+
+# The game has already mixed the current buffer. Add a restrained echo to the final output.
+[[injection]]
+id = "echo"
+target = "horizon_client_render::audio::mix"
+kind = "RETURN"
+helper = "after_mix.rs"
+bindings = [
+  { name = "data", ty = "&mut [f32]", value = "data" },
+  { name = "channels", ty = "usize", value = "channels" },
+  { name = "rate", ty = "u32", value = "rate" },
+]
