@@ -158,7 +158,7 @@ pub fn clipboard_text() -> Option<String> {
 // ---- haptic feedback ----
 
 // `initWithStyle:` is deprecated from iOS 17.5 in favour of a view-bound generator; the app supports
-// iOS 16, where only it exists.
+// iOS 15, where only it exists.
 
 /// A light tap — button presses.
 #[allow(deprecated)]

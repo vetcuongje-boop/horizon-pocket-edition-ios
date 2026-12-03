@@ -20,14 +20,14 @@ options:
   projectFormat: xcode15_3
   xcodeVersion: "15.4"
   deploymentTarget:
-    iOS: "16.0"
+    iOS: "15.0"
 settings:
   base:
     # Horizon PE's version, the one place it is set: what iOS Settings, the sideloading apps and the
     # Mods page show (CFBundleShortVersionString). The build number is the workflow run's.
     MARKETING_VERSION: 1.1.6
     CURRENT_PROJECT_VERSION: 1
-    IPHONEOS_DEPLOYMENT_TARGET: 16.0
+    IPHONEOS_DEPLOYMENT_TARGET: 15.0
     ENABLE_STRICT_OBJC_MSGSEND: YES
     GCC_NO_COMMON_BLOCKS: YES
     # The target writes its own Info.plist (GENERATE_INFOPLIST_FILE: NO), which names the icon.

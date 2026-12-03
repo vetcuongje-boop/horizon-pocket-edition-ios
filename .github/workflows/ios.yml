@@ -82,7 +82,7 @@ env:
   CARGO_INCREMENTAL: "0"
   CARGO_TERM_COLOR: never
   # The app's own minimum (project.yml); rustc and cc read it.
-  IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+  IPHONEOS_DEPLOYMENT_TARGET: "15.0"
   # Where the app builds itself again with native mods (game/native_builds_ios.rs): this
   # repository's ios workflow, on this branch.
   HORIZON_IOS_REPO: ${{ github.repository }}

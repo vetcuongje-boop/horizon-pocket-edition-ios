@@ -62,7 +62,7 @@ accounts stay.
 
 ## 2. Install
 
-**You need:** iOS 16 or newer, about 2 GB free, and a sideloading app
+**You need:** iOS 15 or newer, about 2 GB free, and a sideloading app
 ([SideStore](https://sidestore.io), [AltStore](https://altstore.io),
 [Sideloadly](https://sideloadly.io) or
 [LiveContainer](https://github.com/LiveContainer/LiveContainer)).

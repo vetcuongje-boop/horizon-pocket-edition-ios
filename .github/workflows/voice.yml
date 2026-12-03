@@ -73,7 +73,7 @@ jobs:
     timeout-minutes: 45
     env:
       # As ios.yml: rustc and cc read it.
-      IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+      IPHONEOS_DEPLOYMENT_TARGET: "15.0"
     steps:
       - uses: actions/checkout@v4
       - name: Install Rust and its iOS standard libraries

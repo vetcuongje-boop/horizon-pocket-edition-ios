@@ -5,8 +5,8 @@ xcodebuild -version
 sdk=$(xcrun --sdk iphoneos --show-sdk-version)
 printf 'iPhoneOS SDK: %s\n' "$sdk"
 major=${sdk%%.*}
-# The app's minimum is iOS 16 (packaging/ios/project.yml); an older SDK can't build for it.
-if ! [[ "$major" =~ ^[0-9]+$ ]] || (( major < 16 )); then
-  echo '::error::The selected iPhoneOS SDK must be 16 or newer. Check DEVELOPER_DIR and xcode-select.' >&2
+# The app's minimum is iOS 15 (packaging/ios/project.yml); an older SDK can't build for it.
+if ! [[ "$major" =~ ^[0-9]+$ ]] || (( major < 15 )); then
+  echo '::error::The selected iPhoneOS SDK must be 15 or newer. Check DEVELOPER_DIR and xcode-select.' >&2
   exit 1
 fi

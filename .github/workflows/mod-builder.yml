@@ -73,7 +73,7 @@ env:
   CARGO_PROFILE_RELEASE_LTO: "false"
   CARGO_INCREMENTAL: "0"
   CARGO_TERM_COLOR: never
-  IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+  IPHONEOS_DEPLOYMENT_TARGET: "15.0"
   HORIZON_IOS_REPO: ${{ github.repository }}
   # A trial of a branch (`source`) is that branch's: the files its app downloads are there.
   HORIZON_IOS_BRANCH: ${{ (!inputs.serve && inputs.source != '') && inputs.source || inputs.tag }}
