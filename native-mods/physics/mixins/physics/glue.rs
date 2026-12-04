@@ -642,8 +642,8 @@ pub(super) fn item(game: &mut Game<'_>, entity: u32, _block_pos: [i32; 3], item_
     } else {
         0.05
     };
-    item.velocity.x = dir_x * roll_speed;
-    item.velocity.z = dir_z * roll_speed;
+    item.velocity.x = (dir_x * roll_speed) as f32;
+    item.velocity.z = (dir_z * roll_speed) as f32;
     item.velocity.y = bounce;
     item.on_ground = false;
     item.needs_sync = true;
