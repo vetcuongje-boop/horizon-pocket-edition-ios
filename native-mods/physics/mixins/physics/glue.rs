@@ -144,7 +144,7 @@ fn store(game: &Game<'_>, s: Settings) {
     game.native_set_setting(ID, "amount", &s.amount.to_string());
     game.native_set_setting(ID, "life", &s.life.to_string());
     if !s.enabled {
-        STATE.lock().unwrap_or_else(|e| e.into_inner()).clear();
+        clear_state();
     }
 }
 
@@ -642,8 +642,8 @@ pub(super) fn item(game: &mut Game<'_>, entity: u32, _block_pos: [i32; 3], item_
     } else {
         0.05
     };
-    item.velocity.x = (dir_x * roll_speed) as f32;
-    item.velocity.z = (dir_z * roll_speed) as f32;
+    item.velocity.x = dir_x * roll_speed;
+    item.velocity.z = dir_z * roll_speed;
     item.velocity.y = bounce;
     item.on_ground = false;
     item.needs_sync = true;
