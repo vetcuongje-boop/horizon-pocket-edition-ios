@@ -63,10 +63,12 @@ impl StatsView {
                     ),
                     tint,
                 ));
+                let cpu_pct = f.cpu_ms / f.frame_ms.max(0.001) * 100.0;
+                let gpu_pct = f.gpu_ms / f.frame_ms.max(0.001) * 100.0;
                 lines.push((
                     format!(
-                        "cpu {:.1} ms   gpu {:.1} ms   worst {:.1} ms",
-                        f.cpu_ms, f.gpu_ms, f.worst_ms
+                        "cpu {:.0}%   gpu {:.0}%   worst {:.1} ms",
+                        cpu_pct, gpu_pct, f.worst_ms
                     ),
                     color::text(),
                 ));
