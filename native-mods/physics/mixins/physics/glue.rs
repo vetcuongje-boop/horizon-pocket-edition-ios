@@ -632,8 +632,7 @@ pub(super) fn item(game: &mut Game<'_>, entity: u32, _block_pos: [i32; 3], item_
         return;
     };
     // A random roll direction, from the item's position so it is stable.
-    let angle = (item_pos[0].fract() + item_pos[2].fract()) as f32
-        * std::f32::consts::TAU;
+    let angle = (item_pos[0].fract() + item_pos[2].fract()) * std::f64::consts::TAU;
     let dir_x = angle.cos();
     let dir_z = angle.sin();
     let roll_speed = 0.06;
