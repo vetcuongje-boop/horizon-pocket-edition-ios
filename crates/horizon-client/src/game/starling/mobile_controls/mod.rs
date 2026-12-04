@@ -565,6 +565,10 @@ impl Game<'_> {
         // Voice chat's microphone button: there while voice chat is on, red while muted.
         // (Red or not the moment it is tapped: what is asked for, not the device's state.)
         let (voice_on, mic_live) = (self.voice.enabled(), self.voice.mic_on());
+        // Horizon PE: or a native mod's voice chat's (Horizon Voice Chat on a server with Simple
+        // Voice Chat, game/pocket/mod_voice.rs), while the game's own is off.
+        let mod_voice = super::mod_voice::button().filter(|_| !voice_on);
+        let (voice_on, mic_live) = mod_voice.map_or((voice_on, mic_live), |live| (true, live));
         // The mods' buttons (game/pocket/mod_keys.rs): in the editor while a mod they are for is
         // in the app, and there while one is on.
         use super::mod_keys::{ADD_WAYPOINT, ZOOM};
@@ -683,7 +687,11 @@ impl Game<'_> {
             self.debug_key(KeyCode::F3, KeyAction::Release);
         }
         if voice {
-            self.voice_toggle_mic();
+            if mod_voice.is_some() {
+                super::mod_voice::tap();
+            } else {
+                self.voice_toggle_mic();
+            }
         }
         self.mod_key_hold("touch", &ZOOM, zoom);
         if waypoints && !in_menu {

@@ -938,8 +938,10 @@ impl Game<'_> {
             } else {
                 warning(
                     &mut game,
-                    "This copy of the app has no build service, so it can't build mods here. On \
-                     a computer, the repository's mod-build workflow can."
+                    "This copy of the app has no build service, so it can't build mods here: it \
+                     was built without the repository's HORIZON_MOD_BUILDS_URL variable \
+                     (packaging/mod-builds-worker/README.md). On a computer, the repository's \
+                     mod-build workflow can."
                         .to_owned(),
                 );
             }

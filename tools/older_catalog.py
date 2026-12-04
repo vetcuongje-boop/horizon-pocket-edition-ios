@@ -38,7 +38,10 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-REPOSITORY = 'shopifygav222/horizon-pocket-edition-ios'
+# Horizon PE: this repository (the app's own, ios_releases::REPOSITORY), which has the packaged
+# files at the branch or tag the app was built from; the upstream one has neither this fork's
+# branches nor its own mods.
+REPOSITORY = 'vetcuongje-boop/horizon-pocket-edition-ios'
 BUNDLES = Path('packaging/ios/older-bundles')
 GAME = '26.3'
 # Fixed: the same folder packs to the same bytes, so its SHA-256 holds.
@@ -65,6 +68,10 @@ IN_REPO = {
     'smartf3': ('SmartF3', 'A tidier F3 debug screen', ['d3grando'], 'MIT', 'https://github.com/d3grando/smartf3'),
     'status_effect_hud': ('Status Effect HUD', 'Your effects and their time left', ['CayMac'], 'MIT',
                           'https://github.com/CayMac97/status-effect-hud'),
+    # Horizon PE: kept in this repository, adapted to the app (an iPhone's microphone, the touch
+    # controls' microphone button, Opus built in).
+    'voicechat': ('Horizon Voice Chat', 'Talk with Simple Voice Chat players on servers that have it', ['Nirokx'],
+                  'MIT', 'https://github.com/Nirokx/horizon-voice-chat'),
     'treefall': ('TreeFall', 'Cut one log and the tree falls', ['d3grando'], 'MIT',
                  'https://github.com/d3grando/treefall'),
     'waymap': ('Waymap', 'Waypoints you name and colour, in the world and on a minimap', ['Aron'], 'MIT',

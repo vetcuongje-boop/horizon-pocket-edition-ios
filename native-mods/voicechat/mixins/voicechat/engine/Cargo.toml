@@ -1,0 +1,15 @@
+[package]
+name = "voicechat-engine"
+version = "1.0.1"
+edition = "2024"
+license = "MIT"
+description = "An unofficial Simple Voice Chat protocol client for Horizon: protocol, Opus and audio"
+publish = false
+
+# Only crates in Horizon's Cargo.lock, by version requirement.
+# Horizon PE: Opus built in (`opus`, as crates/horizon-voice has it) instead of the system's
+# libopus loaded at run time (`libloading`): an iPhone has none to load.
+[dependencies]
+cpal = "0.16"
+opus = "0.4"
+ring = "0.17"

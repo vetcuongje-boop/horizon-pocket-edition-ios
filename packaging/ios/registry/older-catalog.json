@@ -19,7 +19,7 @@
      "game": "26.3",
      "file": {
       "name": "appleskin-0.1.3.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/appleskin-0.1.3.hnmod",
+      "url": "https://raw.githubusercontent.com/vetcuongje-boop/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/appleskin-0.1.3.hnmod",
       "size": 9867,
       "sha256": "e01b59442cce5ae87b74c0587fe090e1f71256afe2b11b89f4fcfda0163c7d2c"
      }
@@ -44,7 +44,7 @@
      "game": "26.3",
      "file": {
       "name": "armor_status-1.0.0.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/armor_status-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/vetcuongje-boop/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/armor_status-1.0.0.hnmod",
       "size": 8045,
       "sha256": "e322c972d0283df0138cc5b7d19aea3fc49bdcb58dd20a783ce7504510ddf216"
      }
@@ -144,7 +144,7 @@
      "game": "26.3",
      "file": {
       "name": "coords_hud-2.0.0.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/coords_hud-2.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/vetcuongje-boop/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/coords_hud-2.0.0.hnmod",
       "size": 7286,
       "sha256": "413f7c05b3f38e50a9c46c7c9380f89e361f19c21e91f1a10fb27ab2187702b7"
      }
@@ -194,7 +194,7 @@
      "game": "26.3",
      "file": {
       "name": "dynamiclights-1.0.3.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/dynamiclights-1.0.3.hnmod",
+      "url": "https://raw.githubusercontent.com/vetcuongje-boop/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/dynamiclights-1.0.3.hnmod",
       "size": 26911,
       "sha256": "8554dbd29ef8cf8ab0d3a95e7dbcffe5dab2f589b0b54a04e46be377921e4d16"
      }
@@ -244,7 +244,7 @@
      "game": "26.3",
      "file": {
       "name": "enchantmenthints-0.1.0.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/enchantmenthints-0.1.0.hnmod",
+      "url": "https://raw.githubusercontent.com/vetcuongje-boop/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/enchantmenthints-0.1.0.hnmod",
       "size": 18666,
       "sha256": "a3ef61527d3062d6f7cd24bd9f1da0632abc636b7d1ab7c698adfa985673475c"
      }
@@ -420,7 +420,7 @@
      "game": "26.3",
      "file": {
       "name": "jade-26.3.8.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/jade-26.3.8.hnmod",
+      "url": "https://raw.githubusercontent.com/vetcuongje-boop/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/jade-26.3.8.hnmod",
       "size": 223687,
       "sha256": "f589b8391f9060cee4f2bc93dae757f3d58f77dcf047f3814c463532657a1d96"
      }
@@ -620,7 +620,7 @@
      "game": "26.3",
      "file": {
       "name": "rightharvest-0.1.1.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/rightharvest-0.1.1.hnmod",
+      "url": "https://raw.githubusercontent.com/vetcuongje-boop/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/rightharvest-0.1.1.hnmod",
       "size": 3861,
       "sha256": "d933c3f2ba02b8b68747b18373e2e43eeadbad14e264122d045ee562f6510c31"
      }
@@ -670,7 +670,7 @@
      "game": "26.3",
      "file": {
       "name": "shulker_peek-0.1.0.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/shulker_peek-0.1.0.hnmod",
+      "url": "https://raw.githubusercontent.com/vetcuongje-boop/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/shulker_peek-0.1.0.hnmod",
       "size": 13766,
       "sha256": "39fb87a01527430154d6899c7c482ddfbfacc1805adaffb479c7234ac1fbbee6"
      }
@@ -695,7 +695,7 @@
      "game": "26.3",
      "file": {
       "name": "smartf3-0.1.0.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/smartf3-0.1.0.hnmod",
+      "url": "https://raw.githubusercontent.com/vetcuongje-boop/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/smartf3-0.1.0.hnmod",
       "size": 24559,
       "sha256": "9da4e8d85f93a11f49e39d00271aa95c114f6df968598efab40c7c7ed46c0823"
      }
@@ -720,7 +720,7 @@
      "game": "26.3",
      "file": {
       "name": "status_effect_hud-1.0.0.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/status_effect_hud-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/vetcuongje-boop/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/status_effect_hud-1.0.0.hnmod",
       "size": 6776,
       "sha256": "803d3840d1b272747cb6e133c8164a6bbc2d2a4ec6890d56da680ce40bbf7f99"
      }
@@ -770,7 +770,7 @@
      "game": "26.3",
      "file": {
       "name": "treefall-0.3.0.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/treefall-0.3.0.hnmod",
+      "url": "https://raw.githubusercontent.com/vetcuongje-boop/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/treefall-0.3.0.hnmod",
       "size": 31390,
       "sha256": "0439cad71be4d38cca3c8e506030bd2ff2d8c99ef792e1828b007691d4a56ce2"
      }
@@ -828,6 +828,31 @@
    ]
   },
   {
+   "id": "voicechat",
+   "kind": "native-mod",
+   "name": "Horizon Voice Chat",
+   "summary": "Talk with Simple Voice Chat players on servers that have it",
+   "description": "Talk with the players around you on servers that have the Simple Voice Chat plugin or mod: you\nhear them from where they stand, quieter the farther away they are, and they hear you. Groups,\nwhispering, muting and per-server protocol (Simple Voice Chat 2.6.x and 2.7) are there too.\n\n## On a phone\n\nThe first time it connects, iOS asks for the microphone: allow it (Settings > Privacy >\nMicrophone later). While voice chat is connected, the **microphone** button of the touch controls\nis there: with push to talk (as it comes) a tap starts talking and another tap stops; with voice\nactivation a tap mutes and unmutes. Options > Mods > Horizon Voice Chat chooses push to talk or\nvoice activation, the volumes and the protocol. For groups, type `/vc` in chat, or add a key\nbutton for V in the Control Hub to open its menu.\n\n## Good to know\n\nHeadphones keep the others' voices out of your microphone; on the speaker the system's echo\ncanceller does it. The server must open Simple Voice Chat's UDP port (24454 as it comes). It adds\ncode of its own to the game, so a build with it compiles the whole game: 30 to 60 minutes, not\nabout 5. An unofficial client made for Horizon by Nirokx (MIT), adapted to this app; not affiliated\nwith Simple Voice Chat or its author.",
+   "authors": [
+    "Nirokx"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/Nirokx/horizon-voice-chat",
+   "versions": [
+    {
+     "version": "1.0.1",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "voicechat-1.0.1.hnmod",
+      "url": "https://raw.githubusercontent.com/vetcuongje-boop/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/voicechat-1.0.1.hnmod",
+      "size": 56947,
+      "sha256": "225ee7526f5ffb867b54ab63c6f1e6c10d61040ac562cd7938933c8855e6cf46"
+     }
+    }
+   ]
+  },
+  {
    "id": "waymap",
    "kind": "native-mod",
    "name": "Waymap",
@@ -845,7 +870,7 @@
      "game": "26.3",
      "file": {
       "name": "waymap-0.2.1.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/waymap-0.2.1.hnmod",
+      "url": "https://raw.githubusercontent.com/vetcuongje-boop/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/waymap-0.2.1.hnmod",
       "size": 37266,
       "sha256": "f3c457ef689f2c562e8fd8089716744b30c9a88082835abba054c3cc25458457"
      }
@@ -895,7 +920,7 @@
      "game": "26.3",
      "file": {
       "name": "zoom-2.0.0.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/zoom-2.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/vetcuongje-boop/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/zoom-2.0.0.hnmod",
       "size": 5959,
       "sha256": "6739a0e6ac599b3c69fe3071f78cf02f14d1fbae787af18d1414db4c7b4b7967"
      }

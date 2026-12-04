@@ -43,11 +43,24 @@ pub fn github_release_asset(url: &str) -> bool {
 /// Worlds + Mods edition's own mods, which have no release of their author's to come from. Only
 /// that folder of that repository on GitHub's file host is vouched for, nothing else there; the
 /// index's SHA-256 pins the bytes, as for a release asset.
+///
+/// Horizon PE: the port's repository and this fork of it (whose app lists the files at its own
+/// branches: tools/older_catalog.py `REPOSITORY`), and the repository the app was built from
+/// (`HORIZON_IOS_REPO`, ios.yml's), nothing else.
 pub fn ios_older_bundle(url: &str) -> bool {
-    const REPOSITORY: &str =
-        "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/";
+    const HOST: &str = "https://raw.githubusercontent.com/";
+    const REPOSITORIES: [&str; 2] = [
+        "shopifygav222/horizon-pocket-edition-ios",
+        "vetcuongje-boop/horizon-pocket-edition-ios",
+    ];
     const FOLDER: &str = "/packaging/ios/older-bundles/";
-    let Some(rest) = url.strip_prefix(REPOSITORY) else {
+    let built = option_env!("HORIZON_IOS_REPO").filter(|r| r.split('/').count() == 2);
+    let Some(rest) = url.strip_prefix(HOST).and_then(|path| {
+        REPOSITORIES
+            .into_iter()
+            .chain(built)
+            .find_map(|repo| path.strip_prefix(repo)?.strip_prefix('/'))
+    }) else {
         return false;
     };
     let Some((at, name)) = rest.rsplit_once(FOLDER) else {

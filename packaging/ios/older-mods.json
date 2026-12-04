@@ -167,6 +167,11 @@
    "sha256": "ee28b2131a066870acdd853dcf31096bc556cb574a9599f00cd296c1d563a2ba",
    "version": "0.8.8-dev"
   },
+  "voicechat": {
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "1.0.1"
+  },
   "waymap": {
    "route": "fast",
    "sha256": "native-mods",

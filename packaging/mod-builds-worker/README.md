@@ -20,7 +20,7 @@ The service starts builds with a token that can do that and nothing else.
 
 1. Tap this button (it asks you to sign in to Cloudflare, or to make a free account):
 
-   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/shopifygav222/horizon-pocket-edition-ios/tree/main/packaging/mod-builds-worker)
+   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/tree/main/packaging/mod-builds-worker)
 
 2. Cloudflare asks to connect your GitHub account. Allow it. It keeps its own copy of this folder
    there, as a small new repository.
