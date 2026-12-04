@@ -99,7 +99,5 @@ kind = "HEAD"
 helper = "item.rs"
 bindings = [
   { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
-  { name = "entity", ty = "u32", value = "call.entity" },
-  { name = "block_pos", ty = "[i32; 3]", value = "call.block_pos" },
-  { name = "item_pos", ty = "[f64; 3]", value = "call.item_pos" },
+  { name = "call", ty = "crate::game::native_hooks::fire::ItemAfterVerticalCollisionCall<'_>", value = "call" },
 ]
