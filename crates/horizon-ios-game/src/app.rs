@@ -1,4 +1,5 @@
 //! The app's start, and the event loop's handler: the game, while one runs.
+use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, DeviceId, StartCause, WindowEvent};
@@ -316,14 +317,58 @@ impl App {
             self.after_callback(event_loop);
         }
     }
-}
 
-impl ApplicationHandler for App {
-    fn new_events(&mut self, event_loop: &ActiveEventLoop, cause: StartCause) {
+    /// Runs one event-loop callback with the game, catching a panic before it reaches winit's
+    /// iOS scene methods (which are not wrapped in `catch_unwind`): a Rust panic crossing that
+    /// Objective-C boundary aborts the process (SIGABRT), which is what crashed the app at
+    /// start-up. The panic's message is already in `logs/stderr.log` (the default hook writes
+    /// it); here the game is dropped, a notice says it stopped, and the app closes.
+    fn guard(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        callback: impl FnOnce(&mut App, &ActiveEventLoop),
+    ) {
+        if let Err(payload) = panic::catch_unwind(AssertUnwindSafe(|| callback(self, event_loop))) {
+            self.crash(payload);
+        }
+    }
+
+    /// What the app does once a callback panicked: the game is gone, so it is let go, the player
+    /// is told, and the app closes (its next start opens a new process, as a restart does).
+    fn crash(&mut self, payload: Box<dyn std::any::Any + Send>) {
+        let message = if let Some(text) = payload.downcast_ref::<&str>() {
+            (*text).to_owned()
+        } else if let Some(text) = payload.downcast_ref::<String>() {
+            text.clone()
+        } else {
+            "no message".to_owned()
+        };
+        log::error!("Horizon: the game panicked and cannot go on: {message}");
+        log::logger().flush();
+        self.game = None;
+        let name = horizon_client::APP_NAME;
+        let shown = horizon_gamecontroller::notice(
+            &horizon_client::lang::get_or("pocket.crashed.title", "%s stopped").replace("%s", name),
+            &horizon_client::lang::get_or(
+                "pocket.crashed.message",
+                "The game ran into something it cannot recover from and has to close. Your game \
+                 is saved; open %s again to go on. If it keeps happening, the log in the app's \
+                 Documents/logs folder says what went wrong.",
+            )
+            .replace("%s", name),
+            &horizon_client::lang::get_or("gui.ok", "OK"),
+        );
+        if !shown {
+            std::process::exit(0);
+        }
+        self.closing = true;
+    }
+
+    fn new_events_inner(&mut self, event_loop: &ActiveEventLoop, cause: StartCause) {
         self.with_game(event_loop, |game| game.new_events(event_loop, cause));
     }
 
-    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+    fn resumed_inner(&mut self, event_loop: &ActiveEventLoop) {
         if !self.started {
             self.started = true;
             // A 120 Hz screen runs an app at 60 unless the app asks for more.
@@ -337,19 +382,29 @@ impl ApplicationHandler for App {
         self.with_game(event_loop, |game| game.resumed(event_loop));
     }
 
-    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: ()) {
+    fn user_event_inner(&mut self, event_loop: &ActiveEventLoop, event: ()) {
         self.with_game(event_loop, |game| game.user_event(event_loop, event));
     }
 
-    fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+    fn window_event_inner(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        id: WindowId,
+        event: WindowEvent,
+    ) {
         self.with_game(event_loop, |game| game.window_event(event_loop, id, event));
     }
 
-    fn device_event(&mut self, event_loop: &ActiveEventLoop, id: DeviceId, event: DeviceEvent) {
+    fn device_event_inner(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        id: DeviceId,
+        event: DeviceEvent,
+    ) {
         self.with_game(event_loop, |game| game.device_event(event_loop, id, event));
     }
 
-    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+    fn about_to_wait_inner(&mut self, event_loop: &ActiveEventLoop) {
         // Files other apps handed this one ("Open in", the share sheet): into the import inbox,
         // which the game installs from.
         for file in winit::platform::ios::take_opened_files() {
@@ -368,21 +423,67 @@ impl ApplicationHandler for App {
         self.with_game(event_loop, |game| game.about_to_wait(event_loop));
     }
 
-    fn suspended(&mut self, event_loop: &ActiveEventLoop) {
+    fn suspended_inner(&mut self, event_loop: &ActiveEventLoop) {
         self.with_game(event_loop, |game| game.suspended(event_loop));
     }
 
-    fn exiting(&mut self, event_loop: &ActiveEventLoop) {
+    fn exiting_inner(&mut self, event_loop: &ActiveEventLoop) {
         if let Some(mut game) = self.game.take() {
             on_game_stack(|| game.exiting(event_loop));
         }
     }
 
-    /// iOS is short of memory: the allocators give back every free page now, before iOS ends
-    /// the app for what they keep.
-    fn memory_warning(&mut self, event_loop: &ActiveEventLoop) {
+    fn memory_warning_inner(&mut self, event_loop: &ActiveEventLoop) {
         log::warn!("Horizon: iOS is short of memory: freeing what the game does not use");
         horizon_threads::release_free_memory();
         self.with_game(event_loop, |game| game.memory_warning(event_loop));
+    }
+}
+
+impl ApplicationHandler for App {
+    fn new_events(&mut self, event_loop: &ActiveEventLoop, cause: StartCause) {
+        self.guard(event_loop, |app, event_loop| {
+            app.new_events_inner(event_loop, cause)
+        });
+    }
+
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        self.guard(event_loop, App::resumed_inner);
+    }
+
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: ()) {
+        self.guard(event_loop, |app, event_loop| {
+            app.user_event_inner(event_loop, event)
+        });
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+        self.guard(event_loop, |app, event_loop| {
+            app.window_event_inner(event_loop, id, event)
+        });
+    }
+
+    fn device_event(&mut self, event_loop: &ActiveEventLoop, id: DeviceId, event: DeviceEvent) {
+        self.guard(event_loop, |app, event_loop| {
+            app.device_event_inner(event_loop, id, event)
+        });
+    }
+
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        self.guard(event_loop, App::about_to_wait_inner);
+    }
+
+    fn suspended(&mut self, event_loop: &ActiveEventLoop) {
+        self.guard(event_loop, App::suspended_inner);
+    }
+
+    fn exiting(&mut self, event_loop: &ActiveEventLoop) {
+        self.guard(event_loop, App::exiting_inner);
+    }
+
+    /// iOS is short of memory: the allocators give back every free page now, before iOS ends
+    /// the app for what they keep.
+    fn memory_warning(&mut self, event_loop: &ActiveEventLoop) {
+        self.guard(event_loop, App::memory_warning_inner);
     }
 }
