@@ -58,7 +58,7 @@ jobs:
           export HORIZON_OLDER_FILES="$RUNNER_TEMP/older-files"
           run cargo test -p horizon-client-lib --lib -- ios_releases:: starling_releases:: preparer:: mod_builds:: catalog_page:: whats_new:: typed_text:: touch_mod_keys:: stick_tests:: old_mod_settings:: virtual_mouse_ a_finger_scrolls_the_offers_both_ways the_fallback_index_parses the_buttons_tab_rows_are_hit_under_the_hotbar_magnifier the_layout_editor_has_only_the_controls_of_what_the_app_has
           run cargo test -p horizon-mod-api-gen --lib -- patch::applied_returns::
-          run cargo test -p horizon-launcher --lib -- browser::horizon::tests::
+          run cargo test -p starling-catalog --test catalog
           # The same three Options tests on the commit this branch was made from: whether a
           # failure of theirs is this branch's.
           git fetch -q --depth 1 origin d4dbc496b5e13c7921f6ace0bce6cb1ad38250c6

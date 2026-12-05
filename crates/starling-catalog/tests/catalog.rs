@@ -274,3 +274,43 @@ fn a_registry_mod_already_there_under_another_name_is_installed() {
     assert!(installed_projects(&home).is_empty());
     std::fs::remove_dir_all(home).unwrap();
 }
+
+/// Horizon PE: the projects added to the registry's index (the phone's older-format mods, in the
+/// game's language: mod_builds::older_catalog) follow the text added last. Before, only the first
+/// counted, and the Catalog kept the language it was first searched in until the app started
+/// again.
+#[test]
+fn the_added_projects_follow_the_text_added_last() {
+    let home = folder("added-projects");
+    starling_catalog::set_game_home(home.clone());
+    let older: serde_json::Value = serde_json::from_str(
+        &include_str!("../../../packaging/ios/registry/older-catalog.json")
+            .replace("{ref}", "main")
+            .replace("{repo}", "shopifygav222/horizon-pocket-edition-ios"),
+    )
+    .unwrap();
+    // A registry of its own (a file, as a test registry is named), listing none of them.
+    let mut registry = older.clone();
+    registry["projects"] = json!([]);
+    let file = home.join("index.json");
+    std::fs::write(&file, registry.to_string()).unwrap();
+    // SAFETY: set before any index is read; no other test of this file reads the registry.
+    unsafe { std::env::set_var("HORIZON_MOD_INDEX", &file) };
+    let id = older["projects"][0]["id"].as_str().unwrap().to_owned();
+    let named = |name: &str| {
+        let mut text = older.clone();
+        text["projects"][0]["name"] = json!(name);
+        text.to_string()
+    };
+    let name = || {
+        let index = starling_catalog::browser::horizon::index().unwrap();
+        index.project(&id).map(|p| p.name.clone())
+    };
+    starling_catalog::add_projects(&named("In English"));
+    assert_eq!(name().as_deref(), Some("In English"));
+    starling_catalog::add_projects(&named("Bằng tiếng Việt"));
+    assert_eq!(name().as_deref(), Some("Bằng tiếng Việt"));
+    // Not an index: what was added stays.
+    starling_catalog::add_projects("not an index");
+    assert_eq!(name().as_deref(), Some("Bằng tiếng Việt"));
+}

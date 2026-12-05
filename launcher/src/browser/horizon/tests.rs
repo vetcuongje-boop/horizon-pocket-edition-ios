@@ -712,25 +712,3 @@ fn a_project_is_starred_on_the_repository_its_source_is_in() {
         assert_eq!(repo(source), None, "{source:?}");
     }
 }
-
-/// Horizon PE: the projects added to the index follow the text added last (the phone's older mods
-/// in the game's language, switched while the game runs), not the first one only.
-#[test]
-fn added_projects_follow_the_text_added_last() {
-    let english = r#"{"projects":[{"id":"hz_added_test","name":"Wrench"}]}"#;
-    let vietnamese = r#"{"projects":[{"id":"hz_added_test","name":"Cờ lê"}]}"#;
-    let name = || {
-        let read: serde_json::Value =
-            serde_json::from_str(&with_extra(r#"{"projects":[]}"#.to_owned())).unwrap();
-        read["projects"][0]["name"].as_str().map(str::to_owned)
-    };
-    add_projects(english);
-    assert_eq!(name().as_deref(), Some("Wrench"));
-    add_projects(vietnamese);
-    assert_eq!(name().as_deref(), Some("Cờ lê"));
-    // Not an index: what was added stays.
-    add_projects("not json");
-    assert_eq!(name().as_deref(), Some("Cờ lê"));
-    add_projects(english);
-    assert_eq!(name().as_deref(), Some("Wrench"));
-}
