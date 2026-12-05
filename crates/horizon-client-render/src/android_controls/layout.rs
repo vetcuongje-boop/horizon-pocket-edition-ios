@@ -603,6 +603,11 @@ pub struct Settings {
     pub button_visibility: [u8; 19],
     pub horizontal_margin: f32,
     pub vertical_margin: f32,
+    /// Control drawer (launcher compatibility): a collapsible panel that slides in from a
+    /// screen edge. External control launchers that use a drawer can map their buttons to
+    /// this panel's positions.
+    #[serde(default)]
+    pub drawer: Drawer,
     /// Which factory defaults this file has had (`DEFAULTS_REV`): older files get the newer
     /// ones once, on load.
     #[serde(default)]
@@ -634,8 +639,54 @@ pub struct Settings {
 }
 /// The factory defaults' revision. 1: toggle sprint and inventory walk controls on.
 /// 3 (Horizon PE test builds only): Sneak's button was made a switch of its own, which fought
-/// the game's own toggle. 4: that is taken back.
-pub const DEFAULTS_REV: u32 = 4;
+/// the game's own toggle. 4: that is taken back. 5: control drawer (launcher compatibility).
+pub const DEFAULTS_REV: u32 = 5;
+
+/// Which screen edge a control drawer slides in from.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum DrawerSide {
+    #[default]
+    Left = 0,
+    Right = 1,
+    Top = 2,
+    Bottom = 3,
+}
+impl DrawerSide {
+    pub const ALL: [Self; 4] = [Self::Left, Self::Right, Self::Top, Self::Bottom];
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Left => "Left edge",
+            Self::Right => "Right edge",
+            Self::Top => "Top edge",
+            Self::Bottom => "Bottom edge",
+        }
+    }
+}
+
+/// A control drawer: a collapsible panel that slides in from one screen edge.
+/// Compatible with external control launchers that use a drawer for their button layout.
+/// When closed, only a small handle is visible; when open, the panel shows the controls
+/// assigned to it at their correct, launcher-standard positions.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Drawer {
+    /// Whether the drawer feature is enabled at all.
+    #[serde(default)]
+    pub enabled: bool,
+    /// Whether the drawer is currently open (expanded) or closed (collapsed).
+    #[serde(default)]
+    pub open: bool,
+    /// Which screen edge the drawer slides in from.
+    #[serde(default)]
+    pub side: DrawerSide,
+    /// Width of the drawer panel as a fraction of screen width (for Left/Right) or
+    /// height as a fraction of screen height (for Top/Bottom). Clamped to [0.15, 0.50].
+    #[serde(default = "default_drawer_size")]
+    pub size: f32,
+}
+fn default_drawer_size() -> f32 {
+    0.30
+}
 fn default_profile_name() -> String {
     "default".into()
 }
@@ -983,6 +1034,12 @@ impl Settings {
             self.sprint_toggle = latched;
             self.toggle_sprint = latched;
         }
+        // Drawer: launcher-compatibility panel. Sanitize the drawer's size and open state.
+        self.drawer.size = if self.drawer.size.is_finite() {
+            self.drawer.size.clamp(0.15, 0.50)
+        } else {
+            default_drawer_size()
+        };
         self.virtual_mouse_sensitivity = if self.virtual_mouse_sensitivity.is_finite() {
             self.virtual_mouse_sensitivity.clamp(0.25, 3.0)
         } else {

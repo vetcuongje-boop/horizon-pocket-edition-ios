@@ -311,6 +311,9 @@ impl Opt {
             Opt::TouchSwapJumpSneak => "Swap jump / sneak",
             Opt::TouchAutoSprint => "Auto Sprint",
             Opt::TouchAvoidCutout => "Avoid camera cutout",
+            Opt::TouchDrawer => "Control drawer",
+            Opt::TouchDrawerSide => "Drawer edge",
+            Opt::TouchDrawerSize => "Drawer size",
 
             Opt::Fov => "options.fov",
             Opt::RenderDistance => "options.renderDistance",
@@ -825,6 +828,9 @@ impl Opt {
                 .into(),
             ),
             Opt::TouchAvoidCutout => Some(if s.touch.avoid_cutout { "ON" } else { "OFF" }.into()),
+            Opt::TouchDrawer => Some(if s.touch.drawer.enabled { "ON" } else { "OFF" }.into()),
+            Opt::TouchDrawerSide => Some(s.touch.drawer.side.label().into()),
+            Opt::TouchDrawerSize => Some(format!("{}%", (s.touch.drawer.size * 100.0).round() as u32).into()),
             _ => None,
         };
         if let Some(value) = touch_value {
@@ -1425,6 +1431,17 @@ impl Opt {
             Opt::TouchSwapJumpSneak => s.touch.swap_jump_sneak ^= true,
             Opt::TouchAutoSprint => s.touch.sprint_with_joystick ^= true,
             Opt::TouchAvoidCutout => s.touch.avoid_cutout ^= true,
+            Opt::TouchDrawer => s.touch.drawer.enabled ^= true,
+            Opt::TouchDrawerSide => {
+                let idx = s.touch.drawer.side as usize;
+                s.touch.drawer.side = crate::android_controls::layout::DrawerSide::ALL[(idx + 1) % 4];
+            }
+            Opt::TouchDrawerSize => {
+                // Cycle through sizes: 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50
+                let sizes = [0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50];
+                let idx = sizes.iter().position(|&s| (s - s.touch.drawer.size).abs() < 0.001).unwrap_or(2);
+                s.touch.drawer.size = sizes[(idx + 1) % sizes.len()];
+            }
             Opt::AndroidInputSelection => s.touch.input_selection.cycle(back),
 
             Opt::GuiScale => {
@@ -5019,6 +5036,9 @@ impl OptionsUi {
                     Opt::TouchLeftHand,
                     Opt::TouchSwapJumpSneak,
                     Opt::TouchAvoidCutout,
+                    Opt::TouchDrawer,
+                    Opt::TouchDrawerSide,
+                    Opt::TouchDrawerSize,
                 ]));
                 rows.push(Row::Header("Joystick, Actions & Gyroscope"));
                 rows.extend(pairs(&[

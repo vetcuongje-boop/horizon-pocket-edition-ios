@@ -886,6 +886,9 @@ pub enum Opt {
     TouchSwapJumpSneak,
     TouchAutoSprint,
     TouchAvoidCutout,
+    TouchDrawer,
+    TouchDrawerSide,
+    TouchDrawerSize,
     AndroidInputSelection,
 
     Fov,

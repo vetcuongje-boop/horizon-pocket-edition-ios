@@ -270,6 +270,8 @@ pub struct TouchControls {
     zoom_finger: Option<(u64, Instant)>,
     /// Zoom left on by a tap of its button, until the next.
     zoom_latched: bool,
+    /// Control drawer (launcher compatibility): runtime open state mirrors `settings.drawer.open`.
+    pub drawer_open: bool,
     pub clicked: bool,
     pub context_use: bool,
     pub vertical_movement: bool,
@@ -338,6 +340,7 @@ impl Default for TouchControls {
             bridge_on: false,
             zoom_finger: None,
             zoom_latched: false,
+            drawer_open: false,
             clicked: false,
             context_use: false,
             vertical_movement: false,
@@ -435,6 +438,66 @@ impl TouchControls {
         let height = self.settings.dynamic_area_y.clamp(0.0, 1.0);
         let y = (move_control.center[1] - height / 2.0).clamp(0.0, 1.0 - height);
         [if left { 0.0 } else { 1.0 - width }, y, width, height]
+    }
+
+    /// The control drawer's panel rectangle in normalized coordinates [x, y, w, h].
+    /// Returns None when the drawer is disabled or closed.
+    pub fn drawer_panel(&self) -> Option<[f32; 4]> {
+        if !self.settings.drawer.enabled || !self.drawer_open {
+            return None;
+        }
+        let size = self.settings.drawer.size;
+        match self.settings.drawer.side {
+            layout::DrawerSide::Left => Some([0.0, 0.0, size, 1.0]),
+            layout::DrawerSide::Right => Some([1.0 - size, 0.0, size, 1.0]),
+            layout::DrawerSide::Top => Some([0.0, 0.0, 1.0, size]),
+            layout::DrawerSide::Bottom => Some([0.0, 1.0 - size, 1.0, size]),
+        }
+    }
+
+    /// The drawer's handle (collapsed tab) rectangle in normalized coordinates.
+    /// Always visible when the drawer is enabled, even when closed.
+    pub fn drawer_handle(&self) -> Option<[f32; 4]> {
+        if !self.settings.drawer.enabled {
+            return None;
+        }
+        let handle = 0.075;
+        match self.settings.drawer.side {
+            layout::DrawerSide::Left => Some([0.0, 0.5 - handle / 2.0, handle, handle]),
+            layout::DrawerSide::Right => Some([1.0 - handle, 0.5 - handle / 2.0, handle, handle]),
+            layout::DrawerSide::Top => Some([0.5 - handle / 2.0, 0.0, handle, handle]),
+            layout::DrawerSide::Bottom => Some([0.5 - handle / 2.0, 1.0 - handle, handle, handle]),
+        }
+    }
+
+    /// Whether a normalized point is inside the drawer's handle.
+    pub fn drawer_handle_at(&self, point: [f32; 2]) -> bool {
+        self.drawer_handle()
+            .is_some_and(|r| layout::contains(r, point))
+    }
+
+    /// Toggle the drawer open/closed state. Mirrors the setting so external
+    /// launchers and the in-game hub can drive it.
+    pub fn toggle_drawer(&mut self) {
+        if !self.settings.drawer.enabled {
+            return;
+        }
+        self.drawer_open = !self.drawer_open;
+        self.settings.drawer.open = self.drawer_open;
+    }
+
+    /// Set the drawer open state explicitly (for external launcher API).
+    pub fn set_drawer_open(&mut self, open: bool) {
+        if !self.settings.drawer.enabled {
+            return;
+        }
+        self.drawer_open = open;
+        self.settings.drawer.open = open;
+    }
+
+    /// Sync the runtime open state from settings (on load).
+    pub fn sync_drawer(&mut self) {
+        self.drawer_open = self.settings.drawer.open;
     }
     fn auxiliary_control(c: Control) -> bool {
         matches!(
@@ -1139,6 +1202,7 @@ impl TouchControls {
             }
         }
         self.draw_custom(b, a);
+        self.draw_drawer(b, a);
         if self.editor.is_some() {
             self.draw_editor(b, a);
         } else if let Some(point) = self.pointer() {
@@ -1166,6 +1230,110 @@ impl TouchControls {
             }
         }
     }
+    /// Draw the control drawer (launcher-compatibility panel).
+    /// When closed, a small handle tab is drawn at the screen edge.
+    /// When open, a translucent panel is drawn and the drawer's controls are rendered
+    /// at their standard positions inside it.
+    fn draw_drawer(&self, b: &mut HudBatch, a: &HudAtlas) {
+        if !self.settings.drawer.enabled {
+            return;
+        }
+        let (vw, vh) = self.viewport_size();
+        let Some(panel) = self.drawer_panel() else {
+            // Closed: draw the handle tab only.
+            if let Some(handle) = self.drawer_handle() {
+                let [hx, hy, hw, hh] = handle;
+                let color = rgba(255, 255, 255, 180);
+                let px = vw * hx;
+                let py = vh * hy;
+                let pw = vw * hw;
+                let ph = vh * hh;
+                let uv = Self::white_uv(a);
+                b.quad(
+                    [[px, py], [px + pw, py], [px + pw, py + ph], [px, py + ph]],
+                    uv,
+                    color,
+                );
+            }
+            return;
+        };
+        // Open: draw the panel background, then the drawer's controls.
+        let [nx, ny, nw, nh] = panel;
+        let px = nx * vw;
+        let py = ny * vh;
+        let pw = nw * vw;
+        let ph = nh * vh;
+        let color = rgba(20, 20, 30, 200);
+        let uv = Self::white_uv(a);
+        b.quad(
+            [[px, py], [px + pw, py], [px + pw, py + ph], [px, py + ph]],
+            uv,
+            color,
+        );
+        // Draw the drawer's controls at their standard positions inside the panel.
+        for control in Control::ALL {
+            if !self.visible_for_state(control, self.in_menu) {
+                continue;
+            }
+            let p = self.placement(control);
+            let [rx, ry, rw, rh] = p.rect(self.aspect());
+            // Skip controls outside the drawer panel.
+            if !layout::contains(panel, [rx + rw / 2.0, ry + rh / 2.0]) {
+                continue;
+            }
+            let opacity = self.opacity(control);
+            if opacity <= 0.001 {
+                continue;
+            }
+            let size = p.size * vh;
+            let (x, y) = (p.center[0] * vw - size / 2.0, p.center[1] * vh - size / 2.0);
+            let c = rgba(255, 255, 255, (opacity * 255.0).round() as u8);
+            let name = match control {
+                Control::Chat => "ui/chat",
+                Control::Pause => "ui/pause_icon",
+                Control::Settings => "ui/gear",
+                Control::Debug => "ui/debug",
+                Control::Perspective => "ui/perspective",
+                Control::Inventory => "ui/more-dots",
+                Control::Voice => "ui/mic",
+                Control::Zoom => "ui/zoom",
+                Control::Waypoints => "ui/waypoints",
+                Control::AddWaypoint => "ui/add",
+                Control::Bridge => "ui/bridge",
+                _ => continue,
+            };
+            sprite(b, a, name, [x, y, size, size], c);
+        }
+        // Draw the handle tab at the panel's inner edge.
+        let handle = self.drawer_handle();
+        if let Some([hx, hy, hw, hh]) = handle {
+            let hx_px = vw * hx;
+            let hy_px = vh * hy;
+            let hw_px = vw * hw;
+            let hh_px = vh * hh;
+            let hcolor = rgba(255, 255, 255, 220);
+            b.quad(
+                [[hx_px, hy_px], [hx_px + hw_px, hy_px], [hx_px + hw_px, hy_px + hh_px], [hx_px, hy_px + hh_px]],
+                uv,
+                hcolor,
+            );
+        }
+    }
+
+    /// The white UV from the atlas, for flat-shape drawing.
+    fn white_uv(a: &HudAtlas) -> [[f32; 2]; 4] {
+        let w = a.white;
+        [[(w.u0 + w.u1) / 2.0, (w.v0 + w.v1) / 2.0]; 4]
+    }
+
+    /// The viewport pixel size (width, height) used for drawer drawing.
+    fn viewport_size(&self) -> (f32, f32) {
+        // aspect is width/height; assume 16:9 default if unset.
+        let aspect = self.aspect();
+        let h = 1080.0;
+        (aspect * h, h)
+    }
+
     /// Horizon PE: whether a finger holds the Attack button itself (not a hold on the world, nor
     /// a custom button): the game decides what such a hold does (`attack_hold_step`).
     pub fn attack_button_held(&self) -> bool {
@@ -1197,6 +1365,12 @@ impl TouchControls {
     /// Coordinates are fractions of the drawable surface. Returns a look delta.
     pub fn update(&mut self, id: u64, point: [f32; 2], started: bool, ended: bool) -> [f32; 2] {
         if self.custom_update(id, point, started, ended) {
+            return [0.0; 2];
+        }
+        // Drawer handle: a tap toggles the drawer open/closed.
+        if started && self.drawer_handle_at(point) {
+            self.toggle_drawer();
+            self.fingers.insert(id, (Role::Ignore, point));
             return [0.0; 2];
         }
         if ended {

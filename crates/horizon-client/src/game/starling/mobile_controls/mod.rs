@@ -472,6 +472,7 @@ impl Game<'_> {
     pub(in crate::game) fn mobile_options_apply(&mut self, save: bool) {
         if self.mobile.controls.settings != self.settings.touch {
             self.mobile.controls.settings = self.settings.touch.clone();
+            self.mobile.controls.sync_drawer();
             self.mobile.touch_unsaved = true;
         }
         self.mobile.ui.menu_direct_pointer = self.settings.touch.virtual_mouse_hidden;
@@ -486,6 +487,7 @@ impl Game<'_> {
     pub(in crate::game) fn mobile_options_open(&mut self) {
         self.mobile_init();
         self.settings.touch = self.mobile.controls.settings.clone();
+        self.mobile.controls.sync_drawer();
     }
     fn mobile_init(&mut self) {
         if self.mobile.loaded {
@@ -497,6 +499,7 @@ impl Game<'_> {
             horizon_client::android_control_theme::set_android_dpi(w.scale_factor() as f32);
         }
         self.mobile.controls.settings = self.settings.touch.clone();
+        self.mobile.controls.sync_drawer();
         self.settings.touch.virtual_mouse_hidden = true;
         self.mobile.controls.settings.virtual_mouse_hidden = true;
         self.mobile.ui.menu_direct_pointer = true;
@@ -1929,6 +1932,7 @@ impl Game<'_> {
                 }
                 InGameMenuAction::ApplyPreset(name) => {
                     self.mobile.controls.settings.apply_preset(name);
+                    self.mobile.controls.sync_drawer();
                     let _ = self.mobile.controls.settings.save();
                 }
                 InGameMenuAction::LoadSavedProfile(idx) => {
@@ -1941,10 +1945,12 @@ impl Game<'_> {
                                 std::path::Path::new("."),
                                 name,
                             );
+                        self.mobile.controls.sync_drawer();
                     }
                 }
                 InGameMenuAction::PresetVisibilityAll => {
                     self.mobile.controls.settings.apply_visibility_preset_all();
+                    self.mobile.controls.sync_drawer();
                     let _ = self.mobile.controls.settings.save();
                 }
                 InGameMenuAction::CycleMovementMode => {
