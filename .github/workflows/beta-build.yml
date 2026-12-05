@@ -1,0 +1,23 @@
+name: beta-build
+# Horizon PE 1.1.6-beta.1 (Phase 5): the beta's unsigned .ipa, built as a release is (ios.yml with
+# every built-in native mod of native-mods/built-in.txt) and kept as this run's artifact for 30
+# days. No tag and no GitHub release: nothing is offered to players (ios_releases.rs offers only
+# releases, never a pre-release or an artifact). The test checklist: docs/BETA-1.1.6-beta.1.md.
+# It runs when this file changes (a workflow only on a branch can't be dispatched by hand).
+on:
+  push:
+    paths:
+      - .github/workflows/beta-build.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  beta:
+    uses: ./.github/workflows/ios.yml
+    with:
+      deliver: true
+      simulator: true
+      mods: "appleskin armor_status biomecompass connected_textures coords_hud dynamiclights enchantmenthints jade rightharvest shulker_peek smartf3 status_effect_hud treefall waymap zoom block_debris sound_physics freecam freelook vein_miner footsteps lively_hands death_coords durability_notifier day_clock physics"
+      artifact: HorizonPE-1.1.6-beta.1-SharedWorldsMods-unsigned
+      retention: 30

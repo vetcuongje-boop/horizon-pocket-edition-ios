@@ -185,10 +185,12 @@ const NOTES: &[Notes] = &[
             "Mob textures follow a pack's rules: name, biome, health, items, time and more.",
             "Random mob models: a pack's numbered models are picked per mob.",
             "New mods: Death Coordinates, Durability Notifier and Day Clock.",
+            "19 more native mods in the Catalog, with Vietnamese names and pages.",
         ],
         fixed: &[
             "Turning a broken resource pack on or off no longer closes the game.",
             "Big resource packs fit on iPhones with less memory.",
+            "Native mods' settings respond to a tap and show their new value at once.",
         ],
         // This fork's 1.1.5 and the releases before it: said again, the newest first.
         earlier: &[
