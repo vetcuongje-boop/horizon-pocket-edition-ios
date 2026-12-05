@@ -130,20 +130,99 @@ const FIXED_1_1_3: &[&str] =
 
 /// 1.1.3's notes under a later release's: all of them, its Controls part too.
 const EARLIER_1_1_3: Earlier = Earlier {
-    heading: "In 1.1.3, the release before",
+    heading: "In 1.1.3",
     version: "1.1.3",
     controls: CONTROLS_1_1_3,
     new: NEW_1_1_3,
     fixed: FIXED_1_1_3,
 };
 
+// This fork's 1.1.4: its own release, with the built-in native mods it added.
+const NEW_1_1_4: &[&str] = &[
+    "Freecam: fly the camera away from you. Press U, or bind a touch button.",
+    "Freelook: hold Left Alt to look around while you keep walking.",
+    "Vein Miner: sneak and mine one ore, and the whole vein comes out.",
+    "Footsteps: heel and toe steps, clinking armour and rustling grass.",
+    "Lively Hands: your hands sway, bob and punch as you move.",
+    "Sound Physics: far cliffs and ravines now send back a distant echo.",
+    "Every new mod has its switch and settings in Options > Mods.",
+];
+const FIXED_1_1_4: &[&str] = &["Updates now come from this edition's own releases."];
+
+/// 1.1.4's notes under a later release's: all of them (it had no Controls part).
+const EARLIER_1_1_4: Earlier = Earlier {
+    heading: "In 1.1.4, the release before",
+    version: "1.1.4",
+    controls: &[],
+    new: NEW_1_1_4,
+    fixed: FIXED_1_1_4,
+};
+
+/// 1.1.4's notes under a release two after it.
+const EARLIER_1_1_4_AGO: Earlier = Earlier {
+    heading: "In 1.1.4",
+    ..EARLIER_1_1_4
+};
+const FIXED_1_1_5: &[&str] =
+    &["A server's resource pack, as on CubeCraft, no longer spoils the touch buttons."];
+
+/// 1.1.5's notes under a later release's: all of them (a fix alone).
+const EARLIER_1_1_5: Earlier = Earlier {
+    heading: "In 1.1.5, the release before",
+    version: "1.1.5",
+    controls: &[],
+    new: &[],
+    fixed: FIXED_1_1_5,
+};
+
 const NOTES: &[Notes] = &[
     Notes {
-        version: "1.1.4",
-        // A fix alone: the card has no Controls or New part.
+        version: "1.1.6",
+        // This fork's own release: packs made for Entity Texture and Model Features, mods.
+        controls: &[],
+        new: &[
+            "Packs made for Entity Texture Features, like Patrix, now look as meant.",
+            "Mob textures follow a pack's rules: name, biome, health, items, time and more.",
+            "Random mob models: a pack's numbered models are picked per mob.",
+            "New mods: Death Coordinates, Durability Notifier and Day Clock.",
+        ],
+        fixed: &[
+            "Turning a broken resource pack on or off no longer closes the game.",
+            "Big resource packs fit on iPhones with less memory.",
+        ],
+        // This fork's 1.1.5 and the releases before it: said again, the newest first.
+        earlier: &[
+            EARLIER_1_1_5,
+            EARLIER_1_1_4_AGO,
+            EARLIER_1_1_3,
+            EARLIER_1_1_2,
+            EARLIER_1_1_1,
+            EARLIER_1_1_0,
+        ],
+        mods_list: true,
+    },
+    Notes {
+        version: "1.1.5",
+        // Horizon PE 1.1.4's fix, synced into this fork: a fix alone, no Controls or New part.
         controls: &[],
         new: &[],
-        fixed: &["A server's resource pack, as on CubeCraft, no longer spoils the touch buttons."],
+        fixed: FIXED_1_1_5,
+        // This fork's 1.1.4 and the releases before it: said again, the newest first.
+        earlier: &[
+            EARLIER_1_1_4,
+            EARLIER_1_1_3,
+            EARLIER_1_1_2,
+            EARLIER_1_1_1,
+            EARLIER_1_1_0,
+        ],
+        mods_list: true,
+    },
+    Notes {
+        version: "1.1.4",
+        // This fork's own release: its built-in mods.
+        controls: &[],
+        new: NEW_1_1_4,
+        fixed: FIXED_1_1_4,
         // 1.1.3, 1.1.2, 1.1.1 and 1.1.0 came out days before: their news is said again, the
         // newest first, for whoever skipped them. 1.1.2's part names the New mods button: kept.
         earlier: &[EARLIER_1_1_3, EARLIER_1_1_2, EARLIER_1_1_1, EARLIER_1_1_0],
@@ -398,6 +477,14 @@ mod tests {
             due("1.1.4", Some("1.1.3")).map(|n| n.version),
             Some("1.1.4")
         );
+        assert_eq!(
+            due("1.1.5", Some("1.1.4")).map(|n| n.version),
+            Some("1.1.5")
+        );
+        assert_eq!(
+            due("1.1.6", Some("1.1.5")).map(|n| n.version),
+            Some("1.1.6")
+        );
     }
 
     /// The app's own version has its notes: the card shows on the first start with it.
@@ -495,6 +582,17 @@ mod tests {
         let notes = notes("1.1.4").expect("1.1.4's notes");
         let carried: Vec<_> = notes.earlier.iter().map(|e| e.version).collect();
         assert_eq!(carried, ["1.1.3", "1.1.2", "1.1.1", "1.1.0"]);
+        // This fork's 1.1.5 carries its 1.1.4, then the same four.
+        let newest = super::notes("1.1.5").expect("1.1.5's notes");
+        let carried: Vec<_> = newest.earlier.iter().map(|e| e.version).collect();
+        assert_eq!(carried, ["1.1.4", "1.1.3", "1.1.2", "1.1.1", "1.1.0"]);
+        // 1.1.6 carries 1.1.5, then the same five.
+        let newest = super::notes("1.1.6").expect("1.1.6's notes");
+        let carried: Vec<_> = newest.earlier.iter().map(|e| e.version).collect();
+        assert_eq!(
+            carried,
+            ["1.1.5", "1.1.4", "1.1.3", "1.1.2", "1.1.1", "1.1.0"]
+        );
         // Its 1.1.2 part names the New mods button: the card has it.
         assert!(notes.mods_list);
         let older = super::notes("1.1.2").expect("1.1.2's notes");
@@ -519,7 +617,8 @@ mod tests {
                     assert_eq!(earlier.controls, theirs.controls);
                 }
                 for (ours, own) in [(earlier.new, theirs.new), (earlier.fixed, theirs.fixed)] {
-                    assert!(!ours.is_empty());
+                    // Empty only where the release had no such part (1.1.5's New).
+                    assert!(!ours.is_empty() || own.is_empty());
                     for line in ours {
                         assert!(own.contains(line), "{line}");
                     }
@@ -532,8 +631,8 @@ mod tests {
             }
         }
         assert_eq!(
-            carried, 10,
-            "1.1.1 carries one release, 1.1.2 two, 1.1.3 three, 1.1.4 four"
+            carried, 21,
+            "1.1.1 carries one release, 1.1.2 two, 1.1.3 three, 1.1.4 four, 1.1.5 five, 1.1.6 six"
         );
     }
 
@@ -542,9 +641,10 @@ mod tests {
     #[test]
     fn the_notes_are_short() {
         for notes in NOTES {
-            // A release of fixes alone has no New part (1.1.4); the card skips an empty part.
+            // A release of fixes alone has no New part (1.1.5, Horizon PE 1.1.4's fix); the
+            // card skips an empty part.
             assert!(!notes.fixed.is_empty());
-            assert!(!notes.new.is_empty() || notes.version == "1.1.4");
+            assert!(!notes.new.is_empty() || notes.version == "1.1.5");
             if notes.version != "1.1.2" {
                 // What the card shows before it is scrolled: a heading costs a line and a half,
                 // and the card is no taller with three of them.

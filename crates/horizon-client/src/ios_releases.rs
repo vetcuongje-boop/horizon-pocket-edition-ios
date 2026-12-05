@@ -8,7 +8,7 @@
 use crate::starling_releases::{Update, newer};
 
 /// The repository the releases come out in, as GitHub's API names it.
-pub const REPOSITORY: &str = "shopifygav222/horizon-pocket-edition-ios";
+pub const REPOSITORY: &str = "vetcuongje-boop/horizon-pocket-edition-ios";
 
 /// An edition of the app.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
