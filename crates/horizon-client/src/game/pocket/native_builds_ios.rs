@@ -625,19 +625,38 @@ fn follow(shared: Arc<Mutex<Shared>>, service: &'static str, device: String) {
 /// The build's artifact (`size` bytes, a zip holding the .ipa) downloaded through the service,
 /// which answers with GitHub's own short-lived link, and its .ipa taken out into [`builds_dir`]
 /// as `HorizonPE-mods-<key>.ipa`.
+///
+/// Horizon PE: a download that fails leaves nothing behind. The zip (up to [`LARGEST_ARTIFACT`])
+/// or a half-written .ipa stayed in the app's private files until the next build, taking the
+/// phone's space and its iCloud backup's.
 fn download(
     service: &str,
     key: &str,
     size: u64,
     said: &dyn Fn(String),
 ) -> Result<std::path::PathBuf, String> {
-    use std::io::{Read, Write};
     if size > LARGEST_ARTIFACT {
         return Err(format!("{} MB is more than a build", size >> 20));
     }
     let dir = builds_dir();
     let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let got = download_into(&dir, service, key, size, said);
+    if got.is_err() {
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    got
+}
+
+/// [`download`] into `dir`, which is empty.
+fn download_into(
+    dir: &std::path::Path,
+    service: &str,
+    key: &str,
+    size: u64,
+    said: &dyn Fn(String),
+) -> Result<std::path::PathBuf, String> {
+    use std::io::{Read, Write};
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let agent = ureq::AgentBuilder::new()
         .timeout_connect(Duration::from_secs(30))
         .timeout_read(Duration::from_secs(60))
