@@ -1202,7 +1202,7 @@ impl TouchControls {
             }
         }
         self.draw_custom(b, a);
-        self.draw_drawer(b, a);
+        self.draw_drawer(b, a, w as f32, h as f32);
         if self.editor.is_some() {
             self.draw_editor(b, a);
         } else if let Some(point) = self.pointer() {
@@ -1232,13 +1232,12 @@ impl TouchControls {
     }
     /// Draw the control drawer (launcher-compatibility panel).
     /// When closed, a small handle tab is drawn at the screen edge.
-    /// When open, a translucent panel is drawn and the drawer's controls are rendered
-    /// at their standard positions inside it.
-    fn draw_drawer(&self, b: &mut HudBatch, a: &HudAtlas) {
+    /// When open, a translucent panel is drawn. Controls inside the drawer are
+    /// rendered by the main draw loop at their standard positions.
+    fn draw_drawer(&self, b: &mut HudBatch, a: &HudAtlas, vw: f32, vh: f32) {
         if !self.settings.drawer.enabled {
             return;
         }
-        let (vw, vh) = self.viewport_size();
         let Some(panel) = self.drawer_panel() else {
             // Closed: draw the handle tab only.
             if let Some(handle) = self.drawer_handle() {
@@ -1257,7 +1256,7 @@ impl TouchControls {
             }
             return;
         };
-        // Open: draw the panel background, then the drawer's controls.
+        // Open: draw the translucent panel background.
         let [nx, ny, nw, nh] = panel;
         let px = nx * vw;
         let py = ny * vh;
@@ -1270,40 +1269,6 @@ impl TouchControls {
             uv,
             color,
         );
-        // Draw the drawer's controls at their standard positions inside the panel.
-        for control in Control::ALL {
-            if !self.visible_for_state(control, self.in_menu) {
-                continue;
-            }
-            let p = self.placement(control);
-            let [rx, ry, rw, rh] = p.rect(self.aspect());
-            // Skip controls outside the drawer panel.
-            if !layout::contains(panel, [rx + rw / 2.0, ry + rh / 2.0]) {
-                continue;
-            }
-            let opacity = self.opacity(control);
-            if opacity <= 0.001 {
-                continue;
-            }
-            let size = p.size * vh;
-            let (x, y) = (p.center[0] * vw - size / 2.0, p.center[1] * vh - size / 2.0);
-            let c = rgba(255, 255, 255, (opacity * 255.0).round() as u8);
-            let name = match control {
-                Control::Chat => "ui/chat",
-                Control::Pause => "ui/pause_icon",
-                Control::Settings => "ui/gear",
-                Control::Debug => "ui/debug",
-                Control::Perspective => "ui/perspective",
-                Control::Inventory => "ui/more-dots",
-                Control::Voice => "ui/mic",
-                Control::Zoom => "ui/zoom",
-                Control::Waypoints => "ui/waypoints",
-                Control::AddWaypoint => "ui/add",
-                Control::Bridge => "ui/bridge",
-                _ => continue,
-            };
-            sprite(b, a, name, [x, y, size, size], c);
-        }
         // Draw the handle tab at the panel's inner edge.
         let handle = self.drawer_handle();
         if let Some([hx, hy, hw, hh]) = handle {
@@ -1324,14 +1289,6 @@ impl TouchControls {
     fn white_uv(a: &HudAtlas) -> [[f32; 2]; 4] {
         let w = a.white;
         [[(w.u0 + w.u1) / 2.0, (w.v0 + w.v1) / 2.0]; 4]
-    }
-
-    /// The viewport pixel size (width, height) used for drawer drawing.
-    fn viewport_size(&self) -> (f32, f32) {
-        // aspect is width/height; assume 16:9 default if unset.
-        let aspect = self.aspect();
-        let h = 1080.0;
-        (aspect * h, h)
     }
 
     /// Horizon PE: whether a finger holds the Attack button itself (not a hold on the world, nor
