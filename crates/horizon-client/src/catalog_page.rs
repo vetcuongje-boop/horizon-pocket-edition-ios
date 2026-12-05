@@ -105,6 +105,8 @@ pub fn unfinished(description: &str) -> Option<Unfinished> {
         "deviations and gaps",
         "degradations",
         "tracked gap",
+        // Horizon PE: the Vietnamese descriptions' heading (older-descriptions-vi.json).
+        "chưa làm xong",
     ];
     let parts = text.lines().any(|line| {
         let line = line.trim_start_matches(|c: char| c == '#' || c == '*' || c.is_whitespace());

@@ -21,16 +21,12 @@ ENGINE = 'starling-0.9.0'
 
 # Left out by the owner (2026-11-29/30), whatever a run says: not built for players, not shown.
 LEFT_OUT = {
-    'toggle_sprint': 'not wanted',
-    'eatinganimation': 'not wanted',
     'serverify': 'not needed',
-    'biomecompass': 'built into the Mods edition only',
-    'connected_textures': 'built into the Mods edition only',
-    'fence_perch': 'not needed for this update',
-    'chat_animation': 'not needed for this update',
-    'horizon_physics': 'not needed for this update',
-    'mod_menu': 'not needed for this update',
 }
+# Horizon PE (2026-12-05, the owner of this fork): toggle_sprint, eatinganimation, fence_perch,
+# chat_animation, horizon_physics and mod_menu are listed again (full builds: native-mods-check
+# compiled each on this engine), and so are biomecompass and connected_textures with the rest of
+# native-mods/ (packaging/ios/older-mods.json).
 
 
 def results(paths):

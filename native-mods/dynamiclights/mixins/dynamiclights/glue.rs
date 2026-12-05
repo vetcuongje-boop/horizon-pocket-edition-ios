@@ -29,7 +29,10 @@ pub(super) fn store(game: &Game<'_>, s: dl::Settings) {
 }
 
 pub(super) fn russian() -> bool {
-    dl::russian(&horizon_client::lang::code())
+    let code = horizon_client::lang::code();
+    // Horizon PE: the mod's text in Vietnamese while the game's language is (runtime.rs `t`).
+    dl::set_vietnamese(code.to_ascii_lowercase().starts_with("vi"));
+    dl::russian(&code)
 }
 
 /// The toggle key's presses since the last frame.

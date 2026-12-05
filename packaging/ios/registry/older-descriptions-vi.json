@@ -1,0 +1,237 @@
+{
+ "appleskin": {
+  "summary": "Lượng đói và độ no mà mỗi món ăn mang lại",
+  "description": "Cho biết thức ăn làm gì cho bạn, ngay trên thanh đói:\n\n- **Độ no (saturation)**: bạn còn bao nhiêu, hiện bằng biểu tượng đè lên thanh đói.\n- **Mức mệt (exhaustion)**: một dải mỏng đầy dần khi bạn sắp mất một điểm đói.\n- **Món ăn trên tay**: sẽ hồi bao nhiêu điểm đói và độ no, trước khi bạn ăn.\n\n## Trên điện thoại\n\nCầm một món ăn và nhìn thanh đói. Tùy chọn > Mod > AppleSkin có phần cài đặt: bật hoặc tắt từng phần, và hiệu ứng có thể mờ dần, nhấp nháy hoặc cả hai.\n\nBản chuyển từ AppleSkin của squeek502. Tác giả không còn phát triển tiếp."
+ },
+ "armor_status": {
+  "summary": "Giáp và đồ đang cầm kèm độ bền",
+  "description": "Hiện bộ giáp bạn mặc (mũ, áo, quần, giày) và đồ trên mỗi tay, kèm độ bền còn lại, tô màu từ xanh sang đỏ. Một chồng vật phẩm thì hiện số lượng thay cho độ bền.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Armor Status có phần cài đặt: vị trí trên màn hình (cạnh thanh vật phẩm hoặc ở một góc), khung nền phía sau, và kích thước từ 50% đến 150%."
+ },
+ "atlas": {
+  "summary": "Bản đồ nhỏ, bản đồ thế giới và điểm đánh dấu, theo phong cách Xaero",
+  "description": "Một bản đồ nhỏ sắc nét, bản đồ thế giới của mọi nơi bạn đã đi qua, và điểm đánh dấu (waypoint) trên cả hai, theo phong cách Xaero's Minimap và World Map.\n\n- **Bản đồ nhỏ**: xoay theo bạn (hoặc luôn hướng bắc lên trên), vẽ đồi núi và vách đá bằng nét mảnh, đánh dấu mob, người chơi và vật phẩm rơi.\n- **Bản đồ thế giới**: mọi nơi bạn đã khám phá, lưu riêng cho từng thế giới, máy chủ và chiều không gian. Kéo để di chuyển, và vẽ được lên bản đồ.\n- **Chế độ bản đồ**: mặt đất khi ở ngoài trời và hang quanh bạn khi ở dưới lòng đất (Tự động), luôn cắt lớp hang (Hang), hoặc cắt ở độ cao bạn chọn (Lớp).\n- **Điểm đánh dấu**: trên cả hai bản đồ và trong thế giới, kèm tên và khoảng cách. Khi chết sẽ có một điểm đánh dấu chỗ chết, tự mất khi bạn tới nơi.\n\n## Trên điện thoại\n\nMod có hai nút riêng: **danh sách điểm đánh dấu** (phím U) và **thêm điểm đánh dấu** (phím B), có thể di chuyển hoặc ẩn trong Control Hub. Các phím khác (M mở bản đồ thế giới, Y mở hơn 90 cài đặt) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó."
+ },
+ "ayynoxs_map_pack": {
+  "summary": "Bản đồ nhỏ và bản đồ thế giới dạng mod native",
+  "description": "Một bản đồ nhỏ và một bản đồ thế giới toàn màn hình, là hai mod bật tắt riêng được trong Tùy chọn > Mod.\n\n- **Bản đồ nhỏ**: tô bóng theo độ cao và mặt nước, tự chuyển sang góc nhìn hang hoặc Nether, tọa độ và hướng nhìn của bạn ở bên dưới, điểm đánh dấu là các hình thoi màu.\n- **Điểm đánh dấu trong thế giới**: mỗi điểm hiện tên và khoảng cách. Khi chết sẽ tạo một điểm chỗ chết. Mỗi thế giới giữ danh sách riêng, kể cả thế giới trên máy chủ.\n- **Bản đồ thế giới**: vẽ giống bản đồ gốc của game, lưu cho mọi thế giới, chiều không gian và lớp hang bạn đã thấy, kèm điểm đánh dấu, mũi tên của bạn và tọa độ dưới con trỏ.\n- **Chia sẻ**: `/wp share` gửi một điểm đánh dấu cho người chơi khác bằng tin nhắn riêng, trên mọi máy chủ.\n\n## Trên điện thoại\n\nMod có hai nút riêng: **bản đồ thế giới** (phím M) và **thêm điểm đánh dấu** (phím B, sẽ hỏi tên), có thể di chuyển hoặc ẩn trong Control Hub. Lệnh chat làm phần còn lại: `/wp add` kèm tên, `/wp list`, `/wp del`, `/wp rename`, `/wp share`, và `/wp help` để xem tất cả."
+ },
+ "biomecompass": {
+  "name": "BiomeCompass (La bàn quần xã)",
+  "summary": "Tìm quần xã gần nhất mà bạn chọn",
+  "description": "Chế tạo La bàn quần xã, chọn một quần xã và đi theo kim để tới nơi gần nhất có quần xã đó.\n\n- **La bàn**: chế tạo giống la bàn thường với thêm nguyên liệu; dùng nó để mở danh sách mọi quần xã.\n- **Tìm kiếm**: lan dần từ chỗ bạn đứng, mỗi tick một ít để game không bị giật, và báo đã tìm tới đâu.\n- **Đường đi**: kim chỉ về nơi tìm thấy, và một dòng ở góc màn hình (hoặc thanh thông báo) cho biết quần xã, khoảng cách và hướng.\n\n## Trên điện thoại\n\nCầm la bàn và chạm Dùng để chọn quần xã. Tùy chọn > Mod > BiomeCompass chỉnh bán kính tìm kiếm, khoảng cách lấy mẫu, độ cao tìm kiếm (cả hang động), chỗ hiện dòng thông tin, và lệnh dịch chuyển tới đó (`/biomecompass tp`) có chỉ dành cho quản trị viên hay không.\n\n## Nên biết\n\nViệc tìm kiếm chạy trong phần thế giới của trò chơi, nên trên máy chủ của người khác chỉ chạy khi máy chủ đó cũng có mod."
+ },
+ "block_debris": {
+  "name": "Block Debris (Mảnh vỡ khối)",
+  "summary": "Khối bị phá vỡ tung thành những mảnh nhỏ của chính nó",
+  "description": "Khối bị phá vỡ tung thành những mảnh nhỏ đặc của chính nó (đúng mô hình của khối, được chiếu sáng theo chỗ từng mảnh), bay, lộn nhào, rơi, nảy trên mặt đất rồi nằm yên trước khi mờ đi.\n\n- Mỗi khối vỡ thành mảnh của riêng nó: đá thành vụn xám, kính thành mảnh sắc, lá thành vụn xanh.\n- Các mảnh chỉ để nhìn: không có gì trong thế giới thay đổi, không rơi đồ hai lần.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Block Debris chỉnh số mảnh mỗi khối, kích thước và thời gian tồn tại; ít mảnh hơn thì nhẹ hơn cho điện thoại cũ.\n\n## Nên biết\n\nKhông nên dùng chung với Physics hoặc Horizon Physics, vốn cũng làm khối vỡ thành mảnh: khối sẽ vỡ hai lần.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+ },
+ "chat_animation": {
+  "summary": "Tin nhắn chat và ô nhập trượt lên, hiện dần mượt mà",
+  "description": "Khung chat mượt hơn:\n\n- **Tin nhắn mới trượt lên** vào chỗ, chậm dần lại, trong khi tin nhắn mới hiện dần.\n- **Ô nhập chữ trượt lên** từ đáy màn hình khi bạn mở chat.\n- **Vạch màu** bên trái một số tin nhắn có thể được ẩn.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Chat Animation có phần cài đặt: bật tắt từng hiệu ứng và thời gian của nó (0 đến 750 ms). Mod cũng thêm nút Chat Animation Settings trên màn hình Tùy chọn.\n\n## Nên biết\n\nCần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút. Lấy cảm hứng từ Chat Animation của Ezzenix; không dùng mã của nó."
+ },
+ "classic_zoom": {
+  "summary": "Giữ V để phóng to 3 lần, cuộn để phóng thêm, kiểu WI Zoom",
+  "description": "Phóng to như WI Zoom: gấp ba ngay khi giữ phím zoom, và trở lại bình thường ngay khi thả. Trong lúc phóng to, con lăn chuột phóng thêm từ 1x đến 10x, và tốc độ xoay chậm lại theo mức phóng để ngắm vẫn ổn định.\n\n## Trên điện thoại\n\nMod có nút **zoom** (hình kính lúp), có thể di chuyển hoặc ẩn trong Control Hub: giữ nút để phóng to. Phím của nó (V) đổi được trong Tùy chọn > Mod > Classic Zoom."
+ },
+ "connected_textures": {
+  "name": "ContinuityHorizon (Texture nối liền)",
+  "summary": "Texture nối liền cho kính, giá sách và nhiều khối khác",
+  "description": "Texture nối liền như Continuity và OptiFine: các khối cùng loại đặt cạnh nhau được vẽ thành một mặt liền, không còn đường nối.\n\n- **Kính và tấm kính**: một ô cửa nhiều khối thành một tấm trong suốt, chỉ có khung quanh mép.\n- **Giá sách** và **sa thạch**: hàng và tường liền lại thay vì lặp mãi một khối.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > ContinuityHorizon bật hoặc tắt từng loại (kính, tấm kính, giá sách, sa thạch).\n\n## Nên biết\n\nMod chỉ đổi cách vẽ khối, không đổi gì trong thế giới, nên chạy trên mọi máy chủ. Texture nối liền riêng của gói tài nguyên không được đọc."
+ },
+ "coords_hud": {
+  "name": "Coordinates HUD (Tọa độ)",
+  "summary": "Vị trí và hướng nhìn của bạn",
+  "description": "Vị trí của bạn (X, Y, Z) và hướng bạn đang nhìn, trong một khung nhỏ trên màn hình.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Coordinates HUD chỉnh độ cao của khung ở mép trái để không bị nút nào che: một số đơn vị màn hình tính từ trên xuống (58 là ngay dưới nút H) hoặc Tự động (góc trên bên trái). Nút Lên và Xuống di chuyển khung ngay khi bạn nhìn. Trong chat, `/coords y 40` đặt khung cách mép trên 40, và `/coords y auto` đưa về góc."
+ },
+ "day_clock": {
+  "name": "Day Clock (Đồng hồ ngày)",
+  "summary": "Ngày và giờ của thế giới ở một góc màn hình",
+  "description": "Số ngày và giờ trong ngày của thế giới, ở một góc màn hình, như đồng hồ trong game: Ngày 12, 18:30.\n\n- Giờ 24 tiếng hoặc 12 tiếng, và giờ thật của điện thoại bên cạnh nếu muốn.\n- Ngoài Overworld (Nether, The End) chỉ hiện số ngày, vì đồng hồ không chạy ở đó.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Day Clock chọn góc hiển thị và giờ thật bên cạnh.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+ },
+ "death_coords": {
+  "name": "Death Coordinates (Tọa độ nơi chết)",
+  "summary": "Nơi bạn chết, được ghi nhớ và hiện cho tới khi bạn quay lại",
+  "description": "Khi bạn chết, nơi xảy ra được lưu cho thế giới đó, báo trong chat và hiện ở một góc màn hình kèm khoảng cách và hướng la bàn tới đó, cho tới khi bạn quay lại.\n\n- Mỗi thế giới giữ nơi chết gần nhất của riêng nó.\n- Dòng thông tin tự biến mất khi bạn tới chỗ đó và nhặt lại đồ.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Death Coordinates chọn góc hiển thị (một trong bốn góc).\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+ },
+ "distant_horizons": {
+  "summary": "Địa hình LOD của Distant Horizons, viết lại bằng Rust",
+  "description": "Địa hình xa của Distant Horizons: vùng đất ngoài tầm nhìn được vẽ với độ chi tiết giảm dần theo khoảng cách, nên bạn thấy núi non và bờ biển ở rất xa.\n\n- Được tạo từ các chunk bạn đã đi qua và lưu cùng thế giới, nên lần sau hiện ngay.\n- Trong thế giới của bạn (và thế giới LAN bạn làm chủ), vùng chưa đi qua cũng được tạo từ bộ sinh thế giới. Trên máy chủ chỉ hiện những gì bạn đã thấy, và không được lưu lại.\n\n## Nên biết\n\nTác giả gọi đây là bản thử nghiệm (phiên bản 0.1.0). Địa hình xa là thêm việc cho điện thoại: hãy giảm khoảng cách hiển thị nếu khung hình bị tụt. Không do đội Distant Horizons làm hay bảo trợ."
+ },
+ "durability_notifier": {
+  "name": "Durability Notifier (Báo độ bền)",
+  "summary": "Báo khi công cụ hoặc giáp sắp hỏng",
+  "description": "Công cụ trên tay và bộ giáp của bạn được theo dõi trong lúc chơi: khi một món mòn quá mức bạn chọn (5 đến 25%), và một lần nữa khi sắp hỏng, một dòng trên thanh thông báo và một âm thanh sẽ báo cho bạn.\n\n- Công cụ ở cả hai tay và từng món giáp.\n- Không còn mất cây cuốc kim cương mà không hay biết.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Durability Notifier có phần cài đặt.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+ },
+ "dynamiclights": {
+  "summary": "Nguồn sáng cầm trên tay hoặc rơi trên đất sẽ chiếu sáng xung quanh",
+  "description": "Đuốc, đèn lồng hay nguồn sáng khác trên tay bạn sẽ chiếu sáng thế giới xung quanh, và cả khi nó bị rơi trên mặt đất: hang động sáng lên khi bạn bước đi.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Better Dynamic Lights có phần cài đặt, và một phím để bật tắt."
+ },
+ "eatinganimation": {
+  "summary": "Hoạt ảnh ăn uống cho thức ăn và thuốc",
+  "description": "Khi bạn ăn, hoặc uống thuốc hay sữa, vật phẩm trên tay hiện từng khung bị cắn dần, như Eating Animation của Theoness1.\n\n- Các khung hình có sẵn trong mod: không cần gói tài nguyên.\n\n## Trên điện thoại\n\nMod tự chạy: cầm thức ăn và giữ nút Dùng.\n\n## Nên biết\n\nCần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút. Bản chuyển Eating Animation của Theoness1."
+ },
+ "elytratrails": {
+  "summary": "Vệt bay phía sau khi lượn bằng cánh elytra",
+  "description": "Những vệt sáng chảy ra từ đầu cánh khi bạn lượn bằng elytra, rồi mờ dần phía sau.\n\n- **Màu**: băng, vàng, hồng, tím, trắng, cầu vồng, hoặc theo tốc độ (xanh khi chậm, cam và dày hơn khi nhanh). Kiểu: liền, đứt nét hoặc lượn sóng.\n- Pháo hoa tăng tốc làm cả vệt sáng bừng lên trong chốc lát, và những người chơi lượn gần nhau được nối bằng các đường giữa đầu cánh.\n- Người chơi khác có mod này sẽ thấy màu và kiểu vệt của bạn.\n\n## Trên điện thoại\n\nTùy chọn > Mod > ElytraTrails có phần cài đặt: màu, kiểu, thời gian một vệt tồn tại (1 đến 12 giây), độ rộng, vệt của bạn ở góc nhìn thứ nhất, vệt của người khác, và chế độ nhẹ cho điện thoại yếu.\n\n## Nên biết\n\nTác giả không còn phát triển tiếp."
+ },
+ "enchantmenthints": {
+  "summary": "Công dụng của mỗi phù phép, ngay dưới tên",
+  "description": "Mỗi phù phép trong chú thích vật phẩm có thêm một dòng ngắn bên dưới cho biết nó làm gì, để bạn biết Unbreaking III hay Mending dùng để làm gì trước khi dùng.\n\n## Trên điện thoại\n\nChạm vào một vật phẩm (hoặc trỏ chuột ảo vào): gợi ý nằm trong chú thích hiện bên cạnh ô. Tùy chọn > Mod > Enchantment Hints > Cài đặt chọn hiện luôn hay chỉ khi giữ Shift."
+ },
+ "fair_freecam": {
+  "summary": "Camera tự do, có chế độ chơi công bằng",
+  "description": "Rời khỏi cơ thể và bay camera tự do trong khi nhân vật đứng yên; bấm phím lần nữa để quay về.\n\n- Khi camera bay, nhân vật đứng yên và không tấn công, đào hay dùng vật phẩm.\n- **Chơi công bằng** (mặc định tắt): camera không xuyên qua khối, nên không nhìn được vào hang hay căn cứ xuyên tường.\n- **Cho phép trên máy chủ** (mặc định bật): tắt đi nếu luật máy chủ cấm freecam. Trong thế giới của bạn nó luôn chạy.\n\n## Trên điện thoại\n\nPhím của mod (F4) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Fair Freecam có phần cài đặt, trong đó có tốc độ từ 2 đến 80 khối mỗi giây."
+ },
+ "fence_perch": {
+  "summary": "Nhảy lên hàng rào, tường và cổng đóng, đứng trên đó rồi bước xuống",
+  "description": "Nhảy lên hàng rào, khỏi cần mở cổng: nhảy lên hàng rào, tường và cổng rào đang đóng ngay cả khi đứng yên, đứng trên đó và bước xuống phía nào cũng được.\n\n- Cổng vẫn đóng, nên thú vẫn ở trong chuồng khi bạn trèo ra vào.\n- Chỉ áp dụng cho người chơi: thú và mob vẫn thấy rào cao đủ, và cú nhảy của bạn không mạnh hơn.\n\n## Nên biết\n\nPhần thế giới của trò chơi kiểm tra chuyển động, nên mod chạy trong thế giới của bạn và thế giới LAN bạn làm chủ có mod; mọi người chơi đều cần mod, và không chạy trên máy chủ không có mod. Cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
+ },
+ "footsteps": {
+  "name": "Footsteps (Tiếng bước chân)",
+  "summary": "Tiếng bước chân sống động: gót và mũi chân, giáp, cây cỏ, nước",
+  "description": "Tiếng bước chân phong phú hơn, theo tinh thần Presence Footsteps: thêm các lớp âm thanh lên tiếng bước chân gốc của game.\n\n- **Gót và mũi chân** ở mỗi bước, nhanh hơn khi chạy.\n- **Giáp** kêu lách cách theo chất liệu, từ da tới netherite.\n- **Cây cỏ** xào xạc khi đi qua cỏ và lá, **lội nước** và chân ướt, và tiếng thịch khi tiếp đất.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Footsteps chỉnh âm lượng, và bật tắt tiếng giáp, tiếng cây cỏ và nước, cùng tiếng tiếp đất.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+ },
+ "freecam": {
+  "name": "Freecam (Camera tự do)",
+  "summary": "Camera rời khỏi nhân vật và bay tự do",
+  "description": "Camera rời khỏi nhân vật và tự bay, để bạn ngắm công trình từ mọi phía hay nhìn quanh góc khuất, trong khi nhân vật đứng yên tại chỗ.\n\n- Các phím di chuyển điều khiển camera, không phải nhân vật; con lăn chỉnh tốc độ.\n- Bấm phím lần nữa để góc nhìn quay về nhân vật.\n\n## Trên điện thoại\n\nPhím của mod (U) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Freecam cũng có nút bật tắt.\n\n## Nên biết\n\nMột số máy chủ cấm freecam: hãy tuân theo luật của họ.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+ },
+ "freelook": {
+  "name": "Freelook (Nhìn tự do)",
+  "summary": "Nhìn quanh nhân vật trong khi vẫn đi thẳng hướng cũ",
+  "description": "Nhìn quanh nhân vật trong khi nhân vật vẫn đi đúng hướng cũ, như các mod Perspective và Freelook: góc nhìn nhẹ nhàng trở lại khi bạn thả ra.\n\n- Giữ phím (Left Alt) hoặc đặt chế độ bật tắt.\n- Chạy ở cả góc nhìn thứ nhất và thứ ba.\n\n## Trên điện thoại\n\nPhím của mod có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Freelook chọn giữ hay bật tắt, và góc nhìn bắt đầu.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+ },
+ "fullbright_horizon": {
+  "summary": "Bật tắt độ sáng tối đa 1000% với hiệu ứng mờ dần mượt",
+  "description": "Độ sáng tối đa chỉ với một phím: hang động và ban đêm sáng như ban ngày, bật tắt mờ dần mượt mà, kèm một dòng thông báo trên màn hình. Mod chỉ đổi thứ bạn nhìn thấy, không gửi gì lên máy chủ.\n\n## Trên điện thoại\n\nPhím của mod (G) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Phím này đổi được trong Tùy chọn > Mod > Fullbright."
+ },
+ "fullbright_nofog": {
+  "summary": "Bật tắt Fullbright và NoFog (phím, /fullbright, /nofog)",
+  "description": "Bật hoặc tắt độ sáng tối đa, và sương mù của thế giới: nhìn xa không bị mờ, cả dưới nước và dung nham nếu muốn. Thanh độ sáng của bạn không bao giờ bị đổi. Mod chỉ đổi thứ bạn nhìn thấy, nên chạy được cả trên máy chủ.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Fullbright & NoFog có một nút cho mỗi tính năng. Hoặc gõ `/fullbright` (hay `/fb`) và `/nofog` trong chat, và `/nofog fluids` cho nước, dung nham và tuyết bột."
+ },
+ "held_item_info": {
+  "summary": "Độ bền, số lượng và phù phép của đồ đang cầm",
+  "description": "Một dòng phía trên thanh vật phẩm về thứ bạn đang cầm: độ bền còn lại, số lượng trong chồng, và các phù phép (tối đa sáu), bằng ngôn ngữ của trò chơi.\n\n## Chưa làm xong\n\nTác giả cho biết đây là bản đầu tiên: chi tiết thuốc, bố cục tùy chỉnh và tự mờ đi sau một lúc chưa được làm."
+ },
+ "horizon_physics": {
+  "summary": "Vật lý kiểu PhysicsMod: khối vỡ vụn, ragdoll, cây đổ, khói, tuyết và sóng",
+  "description": "Vật lý theo kiểu PhysicsMod, viết mới hoàn toàn cho Horizon:\n\n- **Khối vỡ vụn**: khối bị phá rã thành mảnh mang texture của chính nó, lộn nhào, nảy và chất đống.\n- **Sụp đổ**: chặt thân cây thì cây ngã; phá trụ cầu thì cầu sập.\n- **Ragdoll cho mob**, **vật lý vật phẩm**, **vụ nổ** hất tung khối, **khói và lửa**, **tuyết** in dấu chân, **dây** và **áo choàng vải**, và **nước** có sóng thật.\n\n## Trên điện thoại\n\nNút Physics Settings trên màn hình Tùy chọn mở màn hình riêng của mod, có hình minh họa trực tiếp cho từng mục. Lần đầu chạy, màn hình chính sẽ hiện phần thiết lập nhanh.\n\n## Nên biết\n\nMod rất nặng cho điện thoại: hãy bắt đầu với các mức nhẹ. Không nên dùng chung với Physics hoặc Block Debris của bản này. Cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
+ },
+ "inventory_profiles": {
+  "summary": "Sắp xếp túi đồ, tự bổ sung chồng hết và bảo vệ công cụ sắp hỏng",
+  "description": "Túi đồ gọn gàng hơn, như Inventory Profiles Next và Inventory Sorter:\n\n- **Sắp xếp** rương, thùng, hộp shulker, rương ender hoặc túi đồ của bạn, gộp các chồng lẻ: theo tab sáng tạo, A đến Z, số lượng hoặc id.\n- **Bổ sung**: chồng trên tay dùng hết (khối, thức ăn, đuốc, mũi tên) sẽ được thay từ túi đồ.\n- **Giữ công cụ**: công cụ sắp hỏng được đổi sang một cái mới cùng loại.\n- **Xếp nhanh**: khi mở rương, chuyển mọi thứ trùng với đồ đã có trong rương.\n\n## Trên điện thoại\n\nNút Sắp xếp có sẵn trong túi đồ và rương. Các phím của mod (R để sắp xếp, G để xếp nhanh) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó."
+ },
+ "invisible_frames": {
+  "summary": "Ngồi xuống và dùng khung vật phẩm để làm khung tàng hình",
+  "description": "Ngồi xuống và dùng một khung vật phẩm (hoặc khung phát sáng) đang chứa đồ, khung sẽ tàng hình: chỉ còn thấy vật phẩm, và khung bị khóa nên chạm vào không còn xoay hay lấy mất đồ. Làm lại lần nữa để khung hiện lại.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod. Người chơi khác không cần gì: họ thấy khung theo cách trò chơi của chủ phòng đặt."
+ },
+ "jade": {
+  "summary": "Cho biết bạn đang nhìn vào cái gì",
+  "description": "Cho biết bạn đang nhìn vào cái gì, trong một khung nhỏ ở phía trên màn hình: tên khối và mod của nó, tên và máu của mob, và nhiều hơn nữa, như Jade trên Java.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Jade > Cấu hình có rất nhiều tùy chọn: vị trí khung, giao diện, và những dòng được hiện. Bản chuyển Jade của Snownee do Joeypc6 thực hiện; chia sẻ theo CC BY-NC-SA 4.0, không dùng cho mục đích thương mại."
+ },
+ "jei": {
+  "summary": "Xem vật phẩm và công thức, bản chuyển của JustEnoughItems",
+  "description": "Just Enough Items: mọi vật phẩm trong game trong một danh sách bên cạnh túi đồ, có ô tìm kiếm, và với mỗi vật phẩm là các công thức chế tạo ra nó và nơi nó được dùng.\n\n- Chú thích vật phẩm cho biết có bao nhiêu công thức tạo ra và dùng vật phẩm đó.\n- Đánh dấu giữ những vật phẩm bạn cần ở góc trên bên trái, từ thế giới này sang thế giới khác.\n- Mỗi trạm chế tạo một tab, có trang công thức, và ở chế độ sáng tạo chạm vào là nhận vật phẩm.\n\n## Trên điện thoại\n\nMở túi đồ: danh sách nằm bên cạnh, chạm vào một vật phẩm để xem công thức. Các phím của mod (R xem công thức, U xem công dụng, A để đánh dấu) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó."
+ },
+ "killc": {
+  "summary": "Lệnh /kill an toàn hơn cho bạn và người chơi trong thế giới",
+  "description": "Một lệnh `/kill` an toàn hơn:\n\n- `/kill` hoặc `/suicide` cho chính bạn, `/kill` kèm tên người chơi cho người khác, và `/kill` kèm bộ chọn cho những thứ khác, kể cả quả cầu tuyết.\n- Có thể hồi sinh người chơi ở một chỗ ngẫu nhiên gần trung tâm thế giới (giường hoặc neo hồi sinh vẫn được ưu tiên).\n\n## Nên biết\n\nLệnh cho người khác cần quyền quản trị viên. Mod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod."
+ },
+ "light_overlay": {
+  "summary": "Chỗ mob có thể xuất hiện, hoặc mức sáng của từng khối (F7)",
+  "description": "Cho thấy chỗ quái vật có thể xuất hiện, như các mod Java Light Overlay và MiniHUD:\n\n- **Đỏ**: quái vật có thể xuất hiện bất cứ lúc nào (hang động, dưới mái che).\n- **Vàng**: vào ban đêm hoặc khi có bão.\n- Dấu chéo trên khối, mức sáng bằng số (0 đến 15), hoặc cả hai.\n\n## Trên điện thoại\n\nPhím của mod (F7) bật tắt nó, và có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Light Overlay chỉnh bán kính quét quanh bạn (8 đến 20 khối) và mức sáng nào được tính là tối."
+ },
+ "lively_hands": {
+  "name": "Lively Hands (Đôi tay sống động)",
+  "summary": "Tay ở góc nhìn thứ nhất đung đưa, nhún và đấm",
+  "description": "Đôi tay ở góc nhìn thứ nhất trở nên sống động, theo tinh thần Punchy! và living hands: vật lý lò xo cho góc nhìn của tay.\n\n- Tay đung đưa và nhún theo bước chân, nghiêng tới khi chạy nhanh và hạ xuống khi ngồi.\n- Nổi lên khi nhảy, chùng xuống khi tiếp đất, trễ theo cú xoay nhanh, đấm theo mỗi lần vung và thở khi đứng yên.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Lively Hands chỉnh độ mạnh (nhẹ, thường, mạnh) và bật tắt tư thế chạy nhanh, cú đấm và nhịp thở.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+ },
+ "lookat": {
+  "summary": "Khối dưới tâm ngắm, hiện như chú thích gốc của game",
+  "description": "Thứ dưới tâm ngắm của bạn, ở phía trên màn hình trong một khung chú thích kiểu gốc: biểu tượng khối, tên và mod của nó; tên và máu của mob hay người chơi; và, nếu bật, công cụ mà khối cần (màu xanh khi công cụ trên tay dùng được).\n\n## Trên điện thoại\n\nTùy chọn > Mod > LookAt có phần cài đặt: góc hiển thị, kích thước (100% đến 200%) và dòng công cụ. Khi mở màn hình gỡ lỗi, khung sẽ tự tránh sang chỗ khác."
+ },
+ "mod_menu": {
+  "summary": "Xem các mod đã cài và mở nhanh cài đặt của từng mod",
+  "description": "Mod Menu như trên Java: danh sách mọi mod bạn có, kèm tìm kiếm và bộ lọc, và cài đặt của từng mod chỉ cách một lần chạm.\n\n- Nút **Mods** trên màn hình chính, trong hàng biểu tượng sau nút Trợ năng.\n- Phiên bản, loại (native hay nội dung), mô tả và lỗi của từng mod, với nút **Bật/Tắt** và **Cài đặt**.\n- **Mở thư mục Mod** và **Xong** ở dưới cùng.\n\n## Trên điện thoại\n\nChạm nút ba gạch trên màn hình chính. Tùy chọn > Mod vẫn chạy như cũ; đây là một lối khác tới cùng các cài đặt đó.\n\n## Nên biết\n\nCần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
+ },
+ "physics": {
+  "name": "Physics (Vật lý)",
+  "summary": "Khối vỡ thành mảnh, vật phẩm lăn, công trình sụp đổ",
+  "description": "Bản chuyển thế giới có thể phá hủy, chuyển động của Physics Mod.\n\n- **Khối bị phá** vỡ thành những mảnh rơi xuống và chất đống.\n- **Nước** nâng và đẩy các mảnh bằng lực nổi và dòng chảy.\n- **Vật phẩm rơi** lăn và nảy khi chạm đất.\n- **Công trình** sụp đổ khi phần đỡ bị lấy đi.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Physics bật tắt từng phần và chỉnh số mảnh tối đa: ít hơn thì nhẹ hơn cho điện thoại cũ.\n\n## Nên biết\n\nKhông nên dùng chung với Horizon Physics hoặc Block Debris, vì chúng làm một phần việc giống nhau: khối sẽ vỡ hai lần.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+ },
+ "rarity_borders": {
+  "summary": "Viền ô vật phẩm theo màu độ hiếm",
+  "description": "Một viền màu quanh mỗi ô vật phẩm theo độ hiếm, để đồ hiếm và đồ phù phép nổi bật: vàng cho không phổ biến, xanh ngọc cho hiếm, tím cho sử thi.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Rarity Borders bật hoặc tắt mod, thêm viền xám cho đồ thường, và viền trên thanh vật phẩm nếu muốn."
+ },
+ "resourcify": {
+  "summary": "Tìm và cài gói tài nguyên từ Modrinth ngay trong game",
+  "description": "Tìm và cài gói tài nguyên từ Modrinth mà không cần rời game. Nút + ở góc trên bên phải màn hình Gói tài nguyên mở trang tìm kiếm: sắp theo mức liên quan, lượt tải hoặc ngày, xem ảnh, phiên bản và lượt tải của từng gói, rồi chạm Cài đặt.\n\n## Nên biết\n\nGói được cài chỉ là được tải về: hãy bật nó trong danh sách Gói tài nguyên như mọi gói khác. Chỉ hỗ trợ gói tài nguyên, từ Modrinth."
+ },
+ "rider_hud": {
+  "summary": "Máu thú cưỡi, thanh đói và thanh nhảy cùng lúc khi cưỡi",
+  "description": "Khi cưỡi ngựa hay bất kỳ thú cưỡi nào, thanh đói của bạn vẫn giữ nguyên chỗ, còn máu của thú cưỡi hiện ở hàng phía trên, thay vì cái này thay cái kia. Thanh kinh nghiệm cũng giữ nguyên, thanh nhảy chỉ thế chỗ khi bạn đang lấy đà nhảy.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Rider HUD có phần cài đặt: tắt mod, hoặc bỏ thanh đói hay thanh kinh nghiệm khi cưỡi."
+ },
+ "rightharvest": {
+  "summary": "Chạm vào cây trồng chín: thu hoạch và gieo lại",
+  "description": "Chạm vào cây trồng đã chín bằng tay không: nó được thu hoạch và gieo lại ngay, không cần phá rồi trồng lại. Tay đang cầm đồ (cuốc, hạt giống, bột xương) vẫn làm như cũ.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod."
+ },
+ "rmotd": {
+  "summary": "Thông điệp trong ngày thay phiên nhau cho thế giới có người khác vào",
+  "description": "Các thông điệp trong ngày thay phiên nhau: dòng chữ hiện dưới tên thế giới của bạn trong danh sách máy chủ đổi mỗi lần.\n\n- `/motd create` kèm tên và nội dung để thêm một thông điệp, `/randommotd` bật hoặc tắt việc thay phiên, và `/motd reload` đọc lại cài đặt.\n\n## Nên biết\n\nDành cho thế giới bạn mở LAN. Các lệnh cần quyền quản trị viên."
+ },
+ "shulker_peek": {
+  "summary": "Xem đồ trong hộp shulker ngay trong chú thích",
+  "description": "Xem hộp shulker chứa gì mà không cần mở: chú thích của nó hiện các vật phẩm bên trong dạng lưới.\n\n## Trên điện thoại\n\nChạm vào hộp shulker trong túi đồ (hoặc trỏ chuột ảo vào). Tùy chọn > Mod > ShulkerPeek > Cấu hình chọn hiện luôn hay chỉ khi giữ Shift, và kiểu hiển thị."
+ },
+ "smartf3": {
+  "summary": "Màn hình gỡ lỗi F3 gọn gàng hơn",
+  "description": "Màn hình gỡ lỗi gọn gàng hơn: cùng thông tin như F3, mỗi dòng là một nhãn và giá trị, vị trí của bạn ở cột trái, điện thoại và thứ bạn nhìn ở cột phải.\n\n## Trên điện thoại\n\nMở màn hình gỡ lỗi bằng nút ở hàng trên như thường lệ: các nút cảm ứng vẫn ở trên màn hình. Tùy chọn > Mod > SmartF3 > Cài đặt chọn dòng nào được hiện, bố cục gọn, và một chạm để về màn hình gốc."
+ },
+ "sound_physics": {
+  "name": "Sound Physics (Vật lý âm thanh)",
+  "summary": "Che khuất, làm đục, vang và tiếng vọng cho âm thanh trong game",
+  "description": "Âm thanh như ngoài đời thật, được đo theo các khối quanh bạn mỗi khung hình, theo tinh thần Sound Physics Remastered.\n\n- **Che khuất**: âm thanh sau khối nhỏ hơn và đục đi theo chất liệu của khối. Len hút âm, đá chặn âm, kính gần như không cản.\n- **Vang**: hang động và phòng đá vang vọng; dưới nước mọi thứ đều đục.\n- **Tiếng vọng**: tường xa, vách đá và sườn đồi dội âm thanh trở lại sau đúng thời gian đi và về.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Sound Physics bật tắt che khuất, vang và tiếng vọng xa, và chỉnh độ mạnh.\n\n## Nên biết\n\nMod đo bằng tia mỗi khung hình: trên điện thoại cũ, hãy tắt tiếng vọng xa nếu khung hình bị tụt.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+ },
+ "status_effect_hud": {
+  "summary": "Các hiệu ứng của bạn và thời gian còn lại",
+  "description": "Các hiệu ứng thuốc và đèn hiệu của bạn trên màn hình, kèm tên, cấp độ, thời gian còn lại (đổi màu khi sắp hết) và một thanh theo màu của từng hiệu ứng.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Status Effect HUD chọn góc hiển thị, kiểu đầy đủ hay gọn, các thanh và nền."
+ },
+ "stuck": {
+  "summary": "Lệnh /stuck đưa người chơi bị kẹt đến chỗ an toàn",
+  "description": "Lệnh `/stuck` (hoặc `/escape`) đưa người chơi bị kẹt đến một chỗ an toàn gần đó, ví dụ thoát khỏi lớp đá nền trên nóc Nether. Có thời gian chờ giữa hai lần dùng.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod."
+ },
+ "toggle_sprint": {
+  "summary": "Bật tắt chạy nhanh và ngồi, kèm dòng trạng thái và tăng tốc bay",
+  "description": "Bật tắt chạy nhanh và ngồi, như Better Sprinting và ToggleSprint của Lunar hay Badlion:\n\n- **Bật tắt** chạy nhanh và ngồi mà không cần giữ phím; ngồi tạm dừng khi mở túi đồ.\n- **Dòng trạng thái** ở một góc: Sprinting (Toggled), Sneaking (Key Held), Flying, Swimming, Gliding hoặc Riding.\n- **Tăng tốc bay ở chế độ sáng tạo**: bay nhanh gấp 1 đến 4 lần khi chạy nhanh.\n\n## Trên điện thoại\n\nCác phím của mod (V chạy nhanh, C ngồi) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Toggle Sprint chọn góc, khung nền, màu chữ và mức tăng tốc bay.\n\n## Nên biết\n\nCần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
+ },
+ "treefall": {
+  "summary": "Chặt một khúc gỗ, cả cây đổ xuống",
+  "description": "Chặt khúc gỗ dưới cùng của một cái cây bằng rìu, cả cây sẽ đổ xuống. Mỗi khúc gỗ rơi ra như khi bạn tự phá, rìu bị mòn và bạn đói đi như khi tự chặt.\n\n## Trên điện thoại\n\nNgồi xuống khi chặt để chỉ chặt một khúc. Tùy chọn > Mod > TreeFall > Cài đặt chỉnh công cụ, quy tắc ngồi xuống và cây lớn nhất có thể đổ.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod."
+ },
+ "vein_miner": {
+  "name": "Vein Miner (Đào cả mạch)",
+  "summary": "Ngồi xuống và phá quặng: cả mạch quặng đi theo",
+  "description": "Ngồi xuống và phá một khối quặng: các khối quặng chạm nhau (cả quặng deepslate) bị phá theo, qua cơ chế phá khối của chính game, nên công cụ bị mòn, mọi thứ đều rơi và bạn nhận kinh nghiệm.\n\n- Chỉ khi công cụ trên tay đào được loại quặng đó.\n- Có thể chỉnh giới hạn số khối, luôn bật (không cần ngồi), đào mạch mọi loại khối, và bảo vệ công cụ (dừng trước khi công cụ hỏng).\n\n## Trên điện thoại\n\nGiữ nút ngồi và phá khối quặng. Tùy chọn > Mod > Vein Miner có phần cài đặt.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+ },
+ "veinminer": {
+  "summary": "Đào cả mạch quặng phía máy chủ",
+  "description": "Phá một khối của mạch quặng, phần còn lại của mạch đi theo, tối đa 100 khối; cả gỗ của một cái cây. Mỗi khối đều rơi đồ, cho kinh nghiệm và làm mòn công cụ như khi bạn tự phá, và dừng lại khi công cụ hết độ bền. Không chạy ở chế độ sáng tạo.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod."
+ },
+ "viahorizon": {
+  "summary": "Chọn phiên bản máy chủ Minecraft khi chơi bằng Horizon",
+  "description": "Vào được máy chủ chạy phiên bản Minecraft cũ hơn: mod phiên dịch giữa trò chơi này và máy chủ, như ViaFabricPlus trên Java. Đã thử ở đây với máy chủ 1.8.9, 1.12.2, 1.16.5, 1.20.4 và 1.21.1; tác giả ghi hỗ trợ từ 1.7.2 trở lên.\n\n## Trên điện thoại\n\nTùy chọn > Mod > ViaHorizon > Cấu hình chọn phiên bản của máy chủ. Để ở \"Use config.json\" thì mod tự dò.\n\n## Nên biết\n\nMod thay đổi phần mạng của chính trò chơi, nên cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút. Bản chuyển không chính thức của ViaFabricPlus."
+ },
+ "waymap": {
+  "summary": "Điểm đánh dấu tự đặt tên và màu, trong thế giới và trên bản đồ nhỏ",
+  "description": "Điểm đánh dấu bạn tự đặt tên và màu, hiện trong thế giới kèm khoảng cách và trên bản đồ nhỏ, lưu riêng cho từng thế giới (thế giới chung dùng cùng một danh sách dù ai làm chủ).\n\n## Trên điện thoại\n\nMod có hai nút riêng: **danh sách điểm đánh dấu** (phím M) và **thêm điểm đánh dấu** tại chỗ bạn đứng (phím N), có thể di chuyển hoặc ẩn trong Control Hub. Chạm vào ô tên hoặc số trong trình sửa sẽ bật bàn phím. Tùy chọn > Mod > Waymap có phần cài đặt."
+ },
+ "waypoints": {
+  "summary": "Điểm đánh dấu: N để tạo, M để xem danh sách, tên và khoảng cách trong thế giới",
+  "description": "Điểm đánh dấu tại chỗ bạn đứng: đặt tên, tọa độ, chiều không gian và màu, rồi thấy tên, khoảng cách và dấu của nó trong thế giới. Danh sách lọc theo chiều không gian và cho ẩn, hiện, sửa hoặc xóa từng điểm. Khi bạn chết, một điểm đỏ đánh dấu chỗ đó; giữ lại năm điểm mới nhất.\n\n## Trên điện thoại\n\nMod có hai nút riêng: **danh sách điểm đánh dấu** (phím M) và **điểm mới** (phím N), có thể di chuyển hoặc ẩn trong Control Hub. Tùy chọn > Mod > Waypoints có các phím và bật tắt nhãn cùng điểm chỗ chết."
+ },
+ "zoom": {
+  "name": "Zoom (Phóng to)",
+  "summary": "Giữ một phím để phóng to",
+  "description": "Phóng to như ống nhòm, nhưng với bất kỳ vật phẩm nào trên tay.\n\n## Trên điện thoại\n\nMod có nút **zoom** (hình kính lúp), có thể di chuyển hoặc ẩn trong Control Hub: chạm để phóng to và chạm lần nữa để thu lại, hoặc giữ nút để phóng to trong lúc ngón tay còn đặt trên đó. Kính lúp chuyển màu vàng khi đang phóng. Tùy chọn > Mod > Zoom chỉnh mức phóng ban đầu."
+ }
+}

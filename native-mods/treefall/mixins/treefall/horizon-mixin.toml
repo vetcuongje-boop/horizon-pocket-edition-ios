@@ -24,6 +24,13 @@ file = "crates/horizon-client/src/game.rs"
 name = "treefall_native"
 source = "native.rs"
 
+# Horizon PE: the mod's text in Vietnamese while the game's language is (vi.rs).
+[[module]]
+id = "vi"
+file = "crates/horizon-client/src/game.rs"
+name = "hz_vi_treefall"
+source = "vi.rs"
+
 # Pinned: felling replaces the break of a log.
 [[injection]]
 id = "mining"

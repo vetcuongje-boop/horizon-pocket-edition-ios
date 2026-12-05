@@ -25,6 +25,13 @@ name = "waymap_minimap"
 source = "minimap_lib.rs"
 visibility = "pub"
 
+# Horizon PE: the mod's text in Vietnamese while the game's language is (vi.rs).
+[[module]]
+id = "vi"
+file = "crates/horizon-client/src/game.rs"
+name = "hz_vi_waymap"
+source = "vi.rs"
+
 # Once a frame (`native_frame`): load the waypoints, forget the last frame's
 # minimap geometry.
 [[injection]]

@@ -20,7 +20,7 @@ The service starts builds with a token that can do that and nothing else.
 
 1. Tap this button (it asks you to sign in to Cloudflare, or to make a free account):
 
-   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/shopifygav222/horizon-pocket-edition-ios/tree/main/packaging/mod-builds-worker)
+   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/tree/main/packaging/mod-builds-worker)
 
 2. Cloudflare asks to connect your GitHub account. Allow it. It keeps its own copy of this folder
    there, as a small new repository.
@@ -63,8 +63,13 @@ itself starts. An app built before it shows no Build button and says it has no b
   held from before the move.
 - What Cloudflare runs is `entry.js`: it hands over the Worker and `Ledger` alone, not the other
   things `worker.js` exports for its tests.
-- If you build the app from a fork, set `REPO` in `wrangler.toml` to `you/your-fork` before step 2,
-  and use your fork's address in the button's link.
+- `REPO` in `wrangler.toml` is this fork, `vetcuongje-boop/horizon-pocket-edition-ios`, and the
+  button above deploys from it: the service starts this fork's `mod-build` at this fork's release
+  tags (`v1.1.5-shared-worlds-mods`). From another fork, set `REPO` to `you/your-fork` before
+  step 2, and use your fork's address in the button's link.
+- A release's tag must stay: an app of a version whose tag was deleted is answered "This app's
+  version has no builds with mods".
+- In Vietnamese: [HUONG-DAN.md](HUONG-DAN.md).
 
 ## If something goes wrong
 

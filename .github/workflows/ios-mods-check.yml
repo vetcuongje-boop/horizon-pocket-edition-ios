@@ -1,0 +1,23 @@
+name: ios-mods-check
+# Horizon PE (Phase 4 audit helper): the iPhone build with every built-in native mod and the six
+# older-format Catalog mods that compile (chat_animation horizon_physics mod_menu fence_perch
+# toggle_sprint eatinganimation) together, as a player's build with all of them. ios.yml's own
+# dispatch can't take that many ids (its run name gets too long), so it is called from here.
+on:
+  push:
+    paths:
+      - .github/workflows/ios-mods-check.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  together:
+    uses: ./.github/workflows/ios.yml
+    with:
+      deliver: false
+      simulator: false
+      mods: "appleskin armor_status biomecompass connected_textures coords_hud dynamiclights enchantmenthints jade rightharvest shulker_peek smartf3 status_effect_hud treefall waymap zoom block_debris sound_physics freecam freelook vein_miner footsteps lively_hands death_coords durability_notifier day_clock physics chat_animation horizon_physics mod_menu fence_perch toggle_sprint eatinganimation"
+      older_mods: "chat_animation horizon_physics mod_menu fence_perch toggle_sprint eatinganimation"
+      artifact: horizon-pe-ios-mods-check
+      retention: 1

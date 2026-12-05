@@ -62,6 +62,22 @@ def native(index):
         ]
         if versions:
             out[project["id"]] = (project, versions[0])
+    # Horizon PE: and the older-format mods the registry lists no more, whose files are still on
+    # their authors' release pages (packaging/ios/registry/older.json, which ios.yml adds to the
+    # index too), so native-mods-check can apply and compile them before the Catalog offers them.
+    # The index's own entry wins.
+    older = REPO / "packaging" / "ios" / "registry" / "older.json"
+    if older.is_file() and index is not None:
+        for project in json.loads(older.read_text(encoding="utf-8")).get("projects", []):
+            if project.get("id") in out or project.get("kind") != "native-mod":
+                continue
+            versions = [
+                v
+                for v in project.get("versions", [])
+                if v.get("game") == GAME and not v.get("revoked") and older_format(v)
+            ]
+            if versions:
+                out[project["id"]] = (project, versions[0])
     return out
 
 

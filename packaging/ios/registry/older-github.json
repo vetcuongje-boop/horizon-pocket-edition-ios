@@ -13,6 +13,13 @@
    "AltMugen"
   ]
  ],
+ "https://github.com/AyanoKaito/horizon-fence-perch": [
+  "Native Horizon mod: jump onto fences, walls and closed gates, stand on top, step off",
+  "MIT",
+  [
+   "AyanoKaito"
+  ]
+ ],
  "https://github.com/CayMac97/fullbright": [
   "Toggle maximum 1000% gamma brightness with smooth fade for Horizon.",
   "MIT",
@@ -29,6 +36,13 @@
  ],
  "https://github.com/CayMac97/light-overlay": [
   "1:1 Light Overlay & MiniHUD (F7) for Horizon: visualizes mob-spawnable blocks with 3D Yellow (night spawn) and Red (always/cave spawn) crosses (X) or 3D light level numbers (0-15).",
+  "MIT",
+  [
+   "CayMac97"
+  ]
+ ],
+ "https://github.com/CayMac97/toggle-sprint": [
+  "1:1 Better Sprinting & Lunar ToggleSprint HUD for Horizon: toggle sprint/sneak with [Sprinting (Toggled)] / [Key Held] / [Flying] status HUD and Creative Fly Speed Boost (1x-4x).",
   "MIT",
   [
    "CayMac97"
@@ -146,11 +160,39 @@
    "maliferen"
   ]
  ],
+ "https://github.com/soufied/EatingAnimation-Horizon": [
+  "A Horizon mod that will add eating animation for food and potions.",
+  "MIT",
+  [
+   "soufied"
+  ]
+ ],
  "https://github.com/soufied/ElytraTrails-Horizon": [
   "A Horizon mod that adds elytra trails with additional features.",
   "MIT",
   [
    "soufied"
+  ]
+ ],
+ "https://github.com/tariksabanuz/ChatAnimationHorizon": [
+  "New chat messages and the chat's input field slide and fade in smoothly",
+  "MIT",
+  [
+   "tariksabanuz"
+  ]
+ ],
+ "https://github.com/tariksabanuz/ModMenuHorizon": [
+  "Mod Menu lets you view the mods you have installed and, if supported by the mod, enables quick and easy access to the mod's config screens.",
+  "MIT",
+  [
+   "tariksabanuz"
+  ]
+ ],
+ "https://github.com/tariksabanuz/PhysicsModHorizon": [
+  "PhysicsMod-style physics: crumbling blocks, ragdolls, collapsing trees, smoke, snow and waves",
+  "MIT",
+  [
+   "tariksabanuz"
   ]
  ],
  "https://github.com/tariksabanuz/ResourcifyHorizon": [

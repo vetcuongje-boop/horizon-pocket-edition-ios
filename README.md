@@ -58,6 +58,11 @@ Freelook, Vein Miner, Footsteps, Lively Hands) ([its release page](https://githu
 It comes as Shared Worlds + Mods only; Horizon PE and Shared Worlds are at 1.1.4.
 An app installed from it is offered the fork's next release when it comes out.
 
+**Beta: 1.1.6-beta.1 (thử nghiệm)**: the unsigned .ipa of the newest
+[beta-build run](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/actions/workflows/beta-build.yml)
+(its artifact; sign in to GitHub to download it, kept 30 days), with the test checklist in
+[docs/BETA-1.1.6-beta.1.md](docs/BETA-1.1.6-beta.1.md). Not a release: no app is offered it.
+
 You can switch later: install another edition over the app and your worlds, settings and
 accounts stay.
 

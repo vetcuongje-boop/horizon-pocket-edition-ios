@@ -38,7 +38,9 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-REPOSITORY = 'shopifygav222/horizon-pocket-edition-ios'
+# Horizon PE: the repository is the app's own (`{repo}`, which mod_builds::older_catalog fills in
+# with the one the app was built from, as `{ref}`): a fork's Catalog downloads the fork's files.
+REPOSITORY = '{repo}'
 BUNDLES = Path('packaging/ios/older-bundles')
 GAME = '26.3'
 # Fixed: the same folder packs to the same bytes, so its SHA-256 holds.
@@ -70,7 +72,44 @@ IN_REPO = {
     'waymap': ('Waymap', 'Waypoints you name and colour, in the world and on a minimap', ['Aron'], 'MIT',
                'https://github.com/Lauch2/horizon-waymap-mod'),
     'zoom': ('Zoom', 'Hold a key to zoom in', ['Horizon'], 'MIT', 'https://github.com/horizon-rust/horizon-mods'),
+    # Horizon PE: the rest of native-mods/ (its README.md): built into this edition, in the Catalog
+    # so a player can read what each one does.
+    'biomecompass': ('BiomeCompass', 'Find the nearest biome you name', ['d3grando'], 'MIT',
+                     'https://github.com/d3grando/biomecompass'),
+    'connected_textures': ('ContinuityHorizon', 'Connected textures for glass, bookshelves and more',
+                           ['tariksabanuz'], 'MIT', 'https://github.com/tariksabanuz/ContinuityHorizon'),
+    'block_debris': ('Block Debris', 'A broken block bursts into small pieces of itself', ['Horizon PE'], 'MIT',
+                     'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'day_clock': ('Day Clock', "The world's day and time of day in a corner", ['Horizon PE'], 'MIT',
+                  'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'death_coords': ('Death Coordinates', 'Where you died, kept and shown until you are back', ['Horizon PE'],
+                     'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'durability_notifier': ('Durability Notifier', 'Says when a tool or armour is about to break',
+                            ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'footsteps': ('Footsteps', 'Richer footstep sounds: heel and toe, armour, plants, water', ['Horizon PE'],
+                  'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'freecam': ('Freecam', 'The camera leaves the player and flies on its own', ['Horizon PE'], 'MIT',
+                'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'freelook': ('Freelook', 'Look around the player while they keep their direction', ['Horizon PE'], 'MIT',
+                 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'lively_hands': ('Lively Hands', 'First-person hands that sway, bob and punch', ['Horizon PE'], 'MIT',
+                     'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'physics': ('Physics', 'Blocks shatter into pieces, items roll, structures collapse', ['Horizon PE'], 'MIT',
+                'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'sound_physics': ('Sound Physics', 'Occlusion, muffling, reverb and echoes on the game sounds',
+                      ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'vein_miner': ('Vein Miner', 'Sneak and break an ore: the whole vein goes', ['Horizon PE'], 'MIT',
+                   'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
 }
+
+# Horizon PE: a mod the registry names by its repository, by the name its README gives it.
+NAMES = {'chat_animation': 'Chat Animation', 'horizon_physics': 'Horizon Physics'}
+
+# Horizon PE: each mod's name, summary and description in Vietnamese
+# (packaging/ios/registry/older-descriptions-vi.json: {id: {name, summary, description}}), shown
+# while the game's language is Vietnamese (mod_builds::older_catalog); a mod without them is
+# shown in English.
+VIETNAMESE = Path('packaging/ios/registry/older-descriptions-vi.json')
 
 
 def pack(mod):
@@ -121,6 +160,11 @@ def main():
     if missing:
         raise SystemExit(f'older_catalog: no description in registry/older-descriptions.json for {", ".join(missing)}')
     registry = {p['id']: p for p in json.loads(Path('packaging/ios/registry/older.json').read_text(encoding='utf-8'))['projects']}
+    # Horizon PE: the `api` each file says of itself, for a mod older.json lists without one: read
+    # from the file by the older-mods-meta workflow (packaging/ios/registry/older-apis.json).
+    apis_file = Path('packaging/ios/registry/older-apis.json')
+    apis = json.loads(apis_file.read_text(encoding='utf-8')) if apis_file.is_file() else {}
+    vietnamese = json.loads(VIETNAMESE.read_text(encoding='utf-8')) if VIETNAMESE.is_file() else {}
     projects = []
     BUNDLES.mkdir(parents=True, exist_ok=True)
     for mod, want in sorted(listed.items()):
@@ -133,9 +177,16 @@ def main():
             if manifest['id'] != mod or manifest['version'] != version or manifest['game'] != GAME:
                 raise SystemExit(f'older_catalog: native-mods/{mod} is not {mod} {version} for {GAME}')
             api = native_api(manifest)
-            data = pack(mod)
             file_name = f'{mod}-{version}.hnmod'
-            (BUNDLES / file_name).write_bytes(data)
+            # Horizon PE: a version packaged before stays the bytes it was: an app already
+            # installed reads this branch's file against the SHA-256 it was built with. A mod's
+            # changed sources (its Vietnamese, ...) reach its builds from native-mods/ itself.
+            kept = BUNDLES / file_name
+            if kept.is_file():
+                data = kept.read_bytes()
+            else:
+                data = pack(mod)
+                kept.write_bytes(data)
             file = {'name': file_name,
                     'url': f'https://raw.githubusercontent.com/{REPOSITORY}/{{ref}}/{BUNDLES.as_posix()}/{file_name}',
                     'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
@@ -146,20 +197,27 @@ def main():
             entry = next((v for v in project['versions'] if v['version'] == version), None)
             if not entry:
                 raise SystemExit(f'older_catalog: registry/older.json has no {mod} {version}')
-            name, source, file = project['name'], project['source'], entry['file']
-            api = entry.get('api', '')
+            name, source, file = NAMES.get(mod, project['name']), project['source'], entry['file']
+            api = entry.get('api', '') or apis.get(mod, '')
             if not api.startswith('native-1/') or entry.get('game') != GAME:
                 raise SystemExit(f'older_catalog: registry/older.json gives {mod} {version} no native api for {GAME}')
             summary, licence, authors = github(source, saved) if source.startswith('https://github.com/') \
                 else ('', 'See its source', [])
-        projects.append({
+        project = {
             'id': mod, 'kind': 'native-mod', 'name': name,
             # Some repositories' descriptions start with stray marks (a backslash and a space).
             'summary': summary.lstrip('\\ ').strip() or name,
             'description': described[mod].strip(),
             'authors': authors, 'license': licence, 'source': source,
+            # Horizon PE: what the Catalog's search finds each by, beside its words.
+            'tags': ['native', 'rust'],
             'versions': [{'version': version, 'api': api, 'game': GAME, 'file': file}],
-        })
+        }
+        for field in ('name', 'summary', 'description'):
+            text = str(vietnamese.get(mod, {}).get(field, '')).strip()
+            if text:
+                project[f'{field}_vi'] = text
+        projects.append(project)
     # A file of a mod no longer listed, or of another version, stays: an app of an earlier
     # release downloads it from the branch it was built from (mod_builds::older_catalog), so
     # it is never taken away.

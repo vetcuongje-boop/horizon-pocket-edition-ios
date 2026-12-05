@@ -11,7 +11,7 @@ use horizon_mod_package::index::{self, Index, Trust};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 /// Where the registry publishes its index (GitHub Pages of horizon-rust/horizon-mods).
@@ -51,24 +51,42 @@ pub fn local() -> bool {
 
 static LOADED: Mutex<Option<(Instant, Arc<Index>)>> = Mutex::new(None);
 
-/// Horizon PE: projects the index is read with besides the registry's (an index's own format):
-/// the phone's older-format mods, which the registry lists no more (mod_builds::older_catalog).
-static EXTRA: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+/// Horizon PE: a lock of this file's, kept usable after a thread panicked holding it (what it
+/// guards is a cache, whole at every step): the catalog's thread and the game's both read them,
+/// and a poisoned lock's `unwrap` would take the game down with it.
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
-/// Adds the projects of the index `text` to every index read from now on. Only the first call
-/// counts; an index read before it is read again.
+/// Horizon PE: projects the index is read with besides the registry's (an index's own format):
+/// the phone's older-format mods, which the registry lists no more (mod_builds::older_catalog),
+/// with the text they were read from.
+static EXTRA: Mutex<Option<(String, Arc<serde_json::Value>)>> = Mutex::new(None);
+
+/// Adds the projects of the index `text` to every index read from now on; an index read before
+/// it is read again.
+///
+/// Horizon PE: a different `text` takes the place of the one before (the same mods in the
+/// language the game was switched to: their names and pages in Vietnamese, or back in English).
+/// Before, only the first call counted, so the Catalog kept the language of the first search
+/// until the app was started again. The same text again changes nothing.
 pub fn add_projects(text: &str) {
+    if lock(&EXTRA).as_ref().is_some_and(|(kept, _)| kept == text) {
+        return;
+    }
     let Ok(extra) = serde_json::from_str::<serde_json::Value>(text) else {
         return;
     };
-    if EXTRA.set(extra).is_ok() {
-        *LOADED.lock().unwrap() = None;
-    }
+    *lock(&EXTRA) = Some((text.to_owned(), Arc::new(extra)));
+    *lock(&LOADED) = None;
 }
 
 /// `text`, an index, with [`EXTRA`]'s projects it does not list already.
 fn with_extra(text: String) -> String {
-    let Some(add) = EXTRA.get().and_then(|extra| extra["projects"].as_array()) else {
+    let Some(extra) = lock(&EXTRA).as_ref().map(|(_, extra)| extra.clone()) else {
+        return text;
+    };
+    let Some(add) = extra["projects"].as_array() else {
         return text;
     };
     let Ok(mut index) = serde_json::from_str::<serde_json::Value>(&text) else {
@@ -91,9 +109,7 @@ fn with_extra(text: String) -> String {
 
 /// The index read last in this run, without asking the network: for what must not wait.
 pub fn known_index() -> Option<Arc<Index>> {
-    LOADED
-        .lock()
-        .unwrap()
+    lock(&LOADED)
         .as_ref()
         .map(|(_, index)| index.clone())
 }
@@ -118,7 +134,7 @@ pub fn github_stars(id: &str) -> Option<u64> {
 /// The index: the one fetched in the last ten minutes, else fetched again (and kept in the game
 /// folder), else the copy kept last time.
 pub fn index() -> Result<Arc<Index>, String> {
-    if let Some((at, index)) = LOADED.lock().unwrap().as_ref() {
+    if let Some((at, index)) = lock(&LOADED).as_ref() {
         if at.elapsed() < FRESH {
             return Ok(index.clone());
         }
@@ -142,7 +158,7 @@ pub fn index() -> Result<Arc<Index>, String> {
         }
     };
     let index = Arc::new(index);
-    *LOADED.lock().unwrap() = Some((Instant::now(), index.clone()));
+    *lock(&LOADED) = Some((Instant::now(), index.clone()));
     Ok(index)
 }
 
@@ -209,7 +225,7 @@ static RATINGS: Mutex<Option<(Instant, Ratings)>> = Mutex::new(None);
 /// A project's rating as fetched last, without asking the network: None when the ratings
 /// aren't known (not fetched, or the service didn't answer), `Some(None)` when it has none.
 pub fn rating(id: &str) -> Option<Option<Rating>> {
-    let ratings = RATINGS.lock().unwrap();
+    let ratings = lock(&RATINGS);
     let known = ratings.as_ref()?.1.as_ref()?;
     Some(known.get(id).copied())
 }
@@ -223,9 +239,7 @@ pub fn rate_url(id: &str) -> String {
 /// (a file or an `https://` address, for a test registry), else [`RATINGS_URL`]; a local test
 /// registry has none unless given. After a failure the browser shows downloads only.
 fn refresh_ratings() {
-    if RATINGS
-        .lock()
-        .unwrap()
+    if lock(&RATINGS)
         .as_ref()
         .is_some_and(|(at, _)| at.elapsed() < FRESH)
     {
@@ -252,7 +266,7 @@ fn refresh_ratings() {
         fs::read_to_string(&at).ok()
     };
     let fetched = text.map(|t| Arc::new(parse_ratings(&t)));
-    *RATINGS.lock().unwrap() = Some((Instant::now(), fetched));
+    *lock(&RATINGS) = Some((Instant::now(), fetched));
 }
 
 /// `{"projects": {"<id>": {"average", "count"}}}`, keeping only well-formed entries.

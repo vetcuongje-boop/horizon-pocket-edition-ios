@@ -211,7 +211,8 @@ const TAG_H: f32 = 28.0;
 
 /// Horizon PE: what kind of mod `project` is, as its row and its page say it: the word, its
 /// plate's colour and its ink. None off the Mods shelf.
-fn kind_tag(card: &Catalog, project: &Project) -> Option<(&'static str, u32, u32)> {
+/// In the game's language (`starling.catalog.tag.*`), English where it has none.
+fn kind_tag(card: &Catalog, project: &Project) -> Option<(String, u32, u32)> {
     if card.shelf != Shelf::Mods {
         return None;
     }
@@ -229,12 +230,19 @@ fn kind_tag(card: &Catalog, project: &Project) -> Option<(&'static str, u32, u32
     } else {
         ("CONTENT", TagKind::Content)
     };
+    let key = match kind {
+        TagKind::OlderFull => "starling.catalog.tag.older_full",
+        TagKind::Older => "starling.catalog.tag.older",
+        TagKind::Native => "starling.catalog.tag.native",
+        TagKind::Content => "starling.catalog.tag.content",
+    };
     let (plate, ink) = tag_colours(kind);
-    Some((words, plate, ink))
+    Some((horizon_client::lang::get_or(key, words), plate, ink))
 }
 
 /// A tag's plate at (x, y); how wide it is.
-fn tag(ui: &mut Ui<'_>, x: f32, y: f32, (text, fill, ink): (&str, u32, u32)) -> f32 {
+fn tag(ui: &mut Ui<'_>, x: f32, y: f32, (text, fill, ink): (String, u32, u32)) -> f32 {
+    let text = text.as_str();
     let width = ui.measure(Face::Semibold, TAG_TEXT, text) + 20.0;
     ui.rounded(x, y, width, TAG_H, 8.0, fill);
     ui.text_line(Face::Semibold, TAG_TEXT, TAG_H, x + 10.0, y, ink, text);

@@ -82,7 +82,7 @@ const EARLIER_1_1_0: Earlier = Earlier {
 /// Every change of 1.1.2 a player can see (the owner's word, 2026-11-30): its card scrolls.
 const NEW_1_1_2: &[&str] = &[
     "A build with your mods now takes about 5 minutes, not 30 to 60.",
-    "36 older-format mods are in the Catalog, under Older. Tap New mods to see them.",
+    "55 older-format mods are in the Catalog, under Older. Tap New mods to see them.",
     "ViaHorizon in the Catalog joins servers of older versions, 1.8 up to 1.21.",
     "Zoom and waypoint mods bring their touch buttons, shown only with the mod.",
     "The Mods page names a mod that makes a build take 30 to 60 minutes.",
@@ -185,10 +185,12 @@ const NOTES: &[Notes] = &[
             "Mob textures follow a pack's rules: name, biome, health, items, time and more.",
             "Random mob models: a pack's numbered models are picked per mob.",
             "New mods: Death Coordinates, Durability Notifier and Day Clock.",
+            "19 more native mods in the Catalog, with Vietnamese names and pages.",
         ],
         fixed: &[
             "Turning a broken resource pack on or off no longer closes the game.",
             "Big resource packs fit on iPhones with less memory.",
+            "Native mods' settings respond to a tap and show their new value at once.",
         ],
         // This fork's 1.1.5 and the releases before it: said again, the newest first.
         earlier: &[
@@ -392,6 +394,78 @@ const NEW_MODS_1_1_2: &[(&str, &str)] = &[
         "waypoints with their names and distances in the world",
     ),
     ("zoom", "zoom in with the zoom button"),
+    // Horizon PE (Phase 3): the rest of native-mods/, and six more of the registry's older mods
+    // that compile on this engine (native-mods-check).
+    (
+        "biomecompass",
+        "craft a compass that finds the nearest biome you pick",
+    ),
+    (
+        "block_debris",
+        "a broken block bursts into small pieces of itself",
+    ),
+    ("chat_animation", "new chat messages slide up and fade in"),
+    (
+        "connected_textures",
+        "glass, bookshelves and sandstone drawn without seams",
+    ),
+    ("day_clock", "the world's day and time of day in a corner"),
+    (
+        "death_coords",
+        "where you died, shown until you are back there",
+    ),
+    (
+        "durability_notifier",
+        "a sound and a line when a tool or armour wears down",
+    ),
+    (
+        "eatinganimation",
+        "food and potions show bites as you eat and drink",
+    ),
+    (
+        "fence_perch",
+        "jump onto fences, walls and closed gates and stand on top",
+    ),
+    (
+        "footsteps",
+        "richer footsteps: heel and toe, armour, plants and water",
+    ),
+    (
+        "freecam",
+        "the camera leaves your player and flies on its own",
+    ),
+    (
+        "freelook",
+        "look around while your player keeps walking ahead",
+    ),
+    (
+        "horizon_physics",
+        "ragdolls, crumbling blocks, falling trees, smoke and waves",
+    ),
+    (
+        "lively_hands",
+        "your hands sway, bob and punch in first person",
+    ),
+    (
+        "mod_menu",
+        "a Mods button on the title screen, with each mod's settings",
+    ),
+    (
+        "physics",
+        "broken blocks shatter, items roll and structures collapse",
+    ),
+    (
+        "sound_physics",
+        "muffled sounds behind walls, echoes and cave reverb",
+    ),
+    (
+        "toggle_sprint",
+        "sprint and sneak without holding a key, with a status line",
+    ),
+    (
+        "vein_miner",
+        "sneak and break an ore: the whole vein comes with it",
+    ),
 ];
 
 /// Horizon PE: what the card's list of new mods says first: where they are, and how long a

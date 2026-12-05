@@ -1,0 +1,34 @@
+name: fmt-diff
+# Horizon PE: ios-guard's formatting (on demand, and when this file changes), with what it would change said as an annotation (its logs
+# can't always be read where the change is made). Reads only; changes nothing.
+on:
+  push:
+    paths:
+      - .github/workflows/fmt-diff.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install rustfmt
+        run: bash tools/ci/rustup_install.sh --profile minimal --component rustfmt
+      - name: Formatting
+        run: |
+          cargo fmt --all || true
+          find crates/horizon-client/src/game -name '*.rs' -print0 | xargs -0 rustfmt --edition 2024 --config skip_children=true || true
+          git diff --stat
+          git diff > fmt.patch
+          if [ -s fmt.patch ]; then
+            python3 - <<'PY'
+          text = open('fmt.patch', encoding='utf-8', errors='replace').read()
+          body = text[:60000].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print(f"::error title=fmt::{body}")
+          PY
+            exit 1
+          fi

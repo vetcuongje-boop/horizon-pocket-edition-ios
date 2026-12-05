@@ -49,8 +49,14 @@ keys of Freecam and Freelook are listed on their pages and can be bound to a tou
 
 ## Changed here
 
-Nine of them are not as their authors released them. Every change is marked "Horizon PE" in the
-source it is in.
+None of the fifteen is quite as its author released it any more, nor is `wrench`: Horizon PE says
+each one's row in Options > Mods, its keys and its settings buttons in Vietnamese while the game's
+language is Vietnamese (`vi_vn`), and leaves its English as it was otherwise (its tests read that).
+The Vietnamese is a `vi.rs` beside the mod's sources (a table of its texts, used by its `list` and
+`settings` helpers); Better Dynamic Lights has it in its own `runtime.rs` (`t`, set from `glue.rs`),
+so its settings screen is Vietnamese too, and Jade has a `data/lang/vi_vn.json` beside the jar's
+languages. A text the table lacks stays English. Nine of them have more changes, below. Every
+change is marked "Horizon PE" in the source it is in.
 
 | Mod | Change |
 | --- | --- |

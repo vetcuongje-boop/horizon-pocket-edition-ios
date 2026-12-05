@@ -30,9 +30,14 @@ fn every_older_mod_file_the_ios_catalog_lists_may_be_downloaded() {
         "v1.1.2",
         "main",
     ] {
-        let index: serde_json::Value = serde_json::from_str(&text.replace("{ref}", at)).unwrap();
+        // Horizon PE: `{repo}` is the app's own repository (mod_builds::older_catalog); an app
+        // built elsewhere reads the upstream one's.
+        let text = text
+            .replace("{ref}", at)
+            .replace("{repo}", "shopifygav222/horizon-pocket-edition-ios");
+        let index: serde_json::Value = serde_json::from_str(&text).unwrap();
         let projects = index["projects"].as_array().unwrap();
-        assert_eq!(projects.len(), 36);
+        assert_eq!(projects.len(), 55);
         for p in projects {
             let f = &p["versions"][0]["file"];
             let (url, name) = (f["url"].as_str().unwrap(), f["name"].as_str().unwrap());
@@ -45,7 +50,7 @@ fn every_older_mod_file_the_ios_catalog_lists_may_be_downloaded() {
             );
         }
     }
-    assert!(kept >= 4 * 12, "{kept}");
+    assert!(kept >= 4 * 26, "{kept}");
     // Nothing else on that host: another repository, another folder, a way out of it.
     let ours = "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios";
     for url in [
@@ -268,4 +273,44 @@ fn a_registry_mod_already_there_under_another_name_is_installed() {
     assert!(!hmod.exists());
     assert!(installed_projects(&home).is_empty());
     std::fs::remove_dir_all(home).unwrap();
+}
+
+/// Horizon PE: the projects added to the registry's index (the phone's older-format mods, in the
+/// game's language: mod_builds::older_catalog) follow the text added last. Before, only the first
+/// counted, and the Catalog kept the language it was first searched in until the app started
+/// again.
+#[test]
+fn the_added_projects_follow_the_text_added_last() {
+    let home = folder("added-projects");
+    starling_catalog::set_game_home(home.clone());
+    let older: serde_json::Value = serde_json::from_str(
+        &include_str!("../../../packaging/ios/registry/older-catalog.json")
+            .replace("{ref}", "main")
+            .replace("{repo}", "shopifygav222/horizon-pocket-edition-ios"),
+    )
+    .unwrap();
+    // A registry of its own (a file, as a test registry is named), listing none of them.
+    let mut registry = older.clone();
+    registry["projects"] = json!([]);
+    let file = home.join("index.json");
+    std::fs::write(&file, registry.to_string()).unwrap();
+    // SAFETY: set before any index is read; no other test of this file reads the registry.
+    unsafe { std::env::set_var("HORIZON_MOD_INDEX", &file) };
+    let id = older["projects"][0]["id"].as_str().unwrap().to_owned();
+    let named = |name: &str| {
+        let mut text = older.clone();
+        text["projects"][0]["name"] = json!(name);
+        text.to_string()
+    };
+    let name = || {
+        let index = starling_catalog::browser::horizon::index().unwrap();
+        index.project(&id).map(|p| p.name.clone())
+    };
+    starling_catalog::add_projects(&named("In English"));
+    assert_eq!(name().as_deref(), Some("In English"));
+    starling_catalog::add_projects(&named("Bằng tiếng Việt"));
+    assert_eq!(name().as_deref(), Some("Bằng tiếng Việt"));
+    // Not an index: what was added stays.
+    starling_catalog::add_projects("not an index");
+    assert_eq!(name().as_deref(), Some("Bằng tiếng Việt"));
 }

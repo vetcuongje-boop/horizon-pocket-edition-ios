@@ -474,24 +474,70 @@ impl Game<'_> {
     }
     /// The page of the mod in row `i` opened: when it is an old mod's, its buttons asked again.
     /// Whether it was one.
+    ///
+    /// Horizon PE: an old mod is known by its id too (`native_mods`), not only by buttons it
+    /// already had: a mod that had none when the game started (or other ones) got its buttons
+    /// never, and its page stayed empty or stale.
     pub(in crate::game) fn old_native_settings_refresh(&mut self, i: usize) -> bool {
         let Some(row) = self.settings.mods.installed.get(i) else {
             return false;
         };
-        let old = row.native.as_ref().is_some_and(|page| {
+        let had_buttons = row.native.as_ref().is_some_and(|page| {
             page.settings
                 .iter()
                 .any(|setting| setting.key.starts_with(OLD_BUTTON))
         });
-        if !old {
+        let id = row.id.clone();
+        if !had_buttons && !self.old_native_ids().contains(&id) {
             return false;
         }
-        let id = row.id.clone();
         let settings = self.old_native_settings(&id);
-        if let Some(page) = self.settings.mods.installed[i].native.as_mut() {
+        if let Some(page) = self
+            .settings
+            .mods
+            .installed
+            .get_mut(i)
+            .and_then(|row| row.native.as_mut())
+        {
             page.settings = settings;
         }
         true
+    }
+    /// Horizon PE: the ids of the mods made for the old hooks (`native_mods`).
+    fn old_native_ids(&mut self) -> Vec<String> {
+        let mut mods = Vec::new();
+        self.native_mods(&mut mods);
+        mods.into_iter().map(|m| m.id).collect()
+    }
+    /// Horizon PE: every old mod's buttons asked again, as the Mods page opens. They were asked
+    /// only as the game started, so the page showed a Settings button only for a mod that had
+    /// buttons then, with the labels of then.
+    pub(in crate::game) fn refresh_old_native_pages(&mut self) {
+        let old = self.old_native_ids();
+        if old.is_empty() {
+            return;
+        }
+        let rows: Vec<(usize, String)> = self
+            .settings
+            .mods
+            .installed
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.native.is_some() && old.contains(&row.id))
+            .map(|(i, row)| (i, row.id.clone()))
+            .collect();
+        for (i, id) in rows {
+            let settings = self.old_native_settings(&id);
+            if let Some(page) = self
+                .settings
+                .mods
+                .installed
+                .get_mut(i)
+                .and_then(|row| row.native.as_mut())
+            {
+                page.settings = settings;
+            }
+        }
     }
 }
 
@@ -501,10 +547,9 @@ fn old_button(j: usize, label: String) -> NativeSetting {
         Some((name, value)) => (name.to_owned(), value.to_owned()),
         None => (label, String::new()),
     };
-    let value = match value.as_str() {
-        "ON" => NativeSettingValue::Toggle(true),
-        "OFF" => NativeSettingValue::Toggle(false),
-        _ => NativeSettingValue::Choice {
+    let value = match switch_value(&value) {
+        Some(on) => NativeSettingValue::Toggle(on),
+        None => NativeSettingValue::Choice {
             options: vec![value],
             index: 0,
         },
@@ -514,6 +559,28 @@ fn old_button(j: usize, label: String) -> NativeSetting {
         label: name,
         tooltip: None,
         value,
+    }
+}
+
+/// Horizon PE: whether an old mod's button value says a switch, and which way. `ON`/`OFF`, and the
+/// same in the game's language (Jade's buttons say `options.on`/`options.off`, which is `BẬT`/`TẮT`
+/// in Vietnamese) or in a mod's own (Vietnamese `Bật`/`Tắt`, Russian `Вкл`/`Выкл`), in any case.
+/// Before, only `ON`/`OFF` made a switch: anything else was a choice of one value.
+fn switch_value(value: &str) -> Option<bool> {
+    const ON: [&str; 4] = ["on", "bật", "вкл", "вкл."];
+    const OFF: [&str; 4] = ["off", "tắt", "выкл", "выкл."];
+    let value = value.trim().to_lowercase();
+    if value.is_empty() {
+        return None;
+    }
+    let on = horizon_client::lang::get_or("options.on", "ON").to_lowercase();
+    let off = horizon_client::lang::get_or("options.off", "OFF").to_lowercase();
+    if ON.contains(&value.as_str()) || value == on.trim() {
+        Some(true)
+    } else if OFF.contains(&value.as_str()) || value == off.trim() {
+        Some(false)
+    } else {
+        None
     }
 }
 

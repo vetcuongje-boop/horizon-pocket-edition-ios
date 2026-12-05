@@ -25,6 +25,13 @@ file = "crates/horizon-client/src/game.rs"
 name = "smartf3_native"
 source = "native.rs"
 
+# Horizon PE: the mod's text in Vietnamese while the game's language is (vi.rs).
+[[module]]
+id = "vi"
+file = "crates/horizon-client/src/game.rs"
+name = "hz_vi_smartf3"
+source = "vi.rs"
+
 # Pinned: SmartF3's screen replaces the vanilla debug screen. There is no
 # hook point for it: native_hud is drawn under menus, chat and toasts, not under
 # F1 with a menu open, and cannot keep the vanilla text from being drawn too.
