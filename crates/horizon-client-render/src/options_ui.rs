@@ -830,9 +830,7 @@ impl Opt {
             Opt::TouchAvoidCutout => Some(if s.touch.avoid_cutout { "ON" } else { "OFF" }.into()),
             Opt::TouchDrawer => Some(if s.touch.drawer.enabled { "ON" } else { "OFF" }.into()),
             Opt::TouchDrawerSide => Some(s.touch.drawer.side.label().into()),
-            Opt::TouchDrawerSize => {
-                Some(format!("{}%", (s.touch.drawer.size * 100.0).round() as u32))
-            }
+            Opt::TouchDrawerSize => Some(format!("{:.0}%", s.touch.drawer.size * 100.0)),
             _ => None,
         };
         if let Some(value) = touch_value {
@@ -1436,12 +1434,17 @@ impl Opt {
             Opt::TouchDrawer => s.touch.drawer.enabled ^= true,
             Opt::TouchDrawerSide => {
                 let idx = s.touch.drawer.side as usize;
-                s.touch.drawer.side = crate::android_controls::layout::DrawerSide::ALL[(idx + 1) % 4];
+                s.touch.drawer.side =
+                    crate::android_controls::layout::DrawerSide::ALL[(idx + 1) % 4];
             }
             Opt::TouchDrawerSize => {
                 // Cycle through sizes: 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50
                 let sizes = [0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50];
-                let idx = sizes.iter().position(|&s| (s - s.touch.drawer.size).abs() < 0.001).unwrap_or(2);
+                let current = s.touch.drawer.size;
+                let idx = sizes
+                    .iter()
+                    .position(|&v| (v - current).abs() < 0.001)
+                    .unwrap_or(2);
                 s.touch.drawer.size = sizes[(idx + 1) % sizes.len()];
             }
             Opt::AndroidInputSelection => s.touch.input_selection.cycle(back),

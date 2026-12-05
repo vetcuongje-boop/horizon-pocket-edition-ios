@@ -1278,7 +1278,12 @@ impl TouchControls {
             let hh_px = vh * hh;
             let hcolor = rgba(255, 255, 255, 220);
             b.quad(
-                [[hx_px, hy_px], [hx_px + hw_px, hy_px], [hx_px + hw_px, hy_px + hh_px], [hx_px, hy_px + hh_px]],
+                [
+                    [hx_px, hy_px],
+                    [hx_px + hw_px, hy_px],
+                    [hx_px + hw_px, hy_px + hh_px],
+                    [hx_px, hy_px + hh_px],
+                ],
                 uv,
                 hcolor,
             );
