@@ -830,7 +830,9 @@ impl Opt {
             Opt::TouchAvoidCutout => Some(if s.touch.avoid_cutout { "ON" } else { "OFF" }.into()),
             Opt::TouchDrawer => Some(if s.touch.drawer.enabled { "ON" } else { "OFF" }.into()),
             Opt::TouchDrawerSide => Some(s.touch.drawer.side.label().into()),
-            Opt::TouchDrawerSize => Some(format!("{}%", (s.touch.drawer.size * 100.0).round() as u32).into()),
+            Opt::TouchDrawerSize => {
+                Some(format!("{}%", (s.touch.drawer.size * 100.0).round() as u32))
+            }
             _ => None,
         };
         if let Some(value) = touch_value {

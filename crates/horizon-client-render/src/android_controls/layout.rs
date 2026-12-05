@@ -853,6 +853,7 @@ impl Default for Settings {
             button_visibility: [0; 19],
             horizontal_margin: 0.0,
             vertical_margin: 0.0,
+            drawer: Drawer::default(),
             defaults_rev: DEFAULTS_REV,
             active_profile: default_profile_name(),
             default_profile: default_profile_name(),
