@@ -7,11 +7,11 @@
 //! hot it is ([`crate::system_stats::Probes::thermal_status`]: Android's `AThermalStatus`, iOS's
 //! `NSProcessInfo.thermalState`), and nothing but the Stats overlay listened to it.
 //!
-//! So while the device reports pressure that lasts, the frame rate is capped at
-//! [`RELIEF_FPS`] — half the frames a 60 Hz phone draws and a quarter of a 120 Hz one's, so
-//! every frame still lands on a vsync — and the clouds go. Half the work a second lets the chip
-//! cool, and a steady 30 fps reads better than 45 or 55 with missed frames. Everything comes
-//! back once it is cool again.
+//! So while the device reports pressure that lasts, the frame rate is capped at [`RELIEF_FPS`]
+//! — half the frames a 60 Hz phone draws and a quarter of a 120 Hz one's, so every frame
+//! still lands on a vsync — and the clouds go. Half the work a second lets the chip cool, and
+//! a steady 30 fps reads better than 45 or 55 with missed frames. Everything comes back once
+//! it is cool.
 //!
 //! Nothing here changes the player's settings: the cap is applied where the frame rate is
 //! decided (`Game::framerate_limit`, as Battery Mode's) and the clouds where the frame reads
@@ -63,10 +63,15 @@ const CLOUDS_OFF: &str = "false";
 /// What `observe` changed, for the caller to say in the log and the chat.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Change {
-    /// The device is hot: the frame rate and the clouds are lowered from this frame.
+    /// The device is hot: the frame rate and the clouds are lowered from here on.
     Relief,
     /// The device is cool again: the player's frame rate and clouds are back.
     Restored,
+}
+
+/// Whether `since` is at least `span` before `now`.
+fn held(since: Option<Instant>, span: Duration, now: Instant) -> bool {
+    since.is_some_and(|at| now.duration_since(at) >= span)
 }
 
 /// The relief's state: what the platform said, since when, and whether the relief is on.
@@ -74,8 +79,8 @@ pub enum Change {
 pub struct ThermalRelief {
     /// When the platform was last asked.
     sampled: Option<Instant>,
-    /// Since when the status has been at least [`HOT`] (`hot_since`), at least [`URGENT`]
-    /// (`urgent_since`) and at most [`COOL`] (`cool_since`). `None` while it is not.
+    /// Since when the status has held at least [`HOT`], at least [`URGENT`] and at most
+    /// [`COOL`]. `None` while it does not.
     hot_since: Option<Instant>,
     urgent_since: Option<Instant>,
     cool_since: Option<Instant>,
@@ -83,11 +88,6 @@ pub struct ThermalRelief {
     active: bool,
     /// Reliefs so far, which the backoff counts.
     reliefs: u32,
-}
-
-/// Whether `since` is at least `span` before `now`: the window a state has held without a break.
-fn held(since: Option<Instant>, span: Duration, now: Instant) -> bool {
-    since.is_some_and(|at| now.duration_since(at) >= span)
 }
 
 impl Default for ThermalRelief {
@@ -117,8 +117,8 @@ impl ThermalRelief {
     /// [`SAMPLE_EVERY`], and answers what that changed (`None` when nothing did).
     ///
     /// A platform that does not say, or stops saying, counts as no pressure: it ends a relief
-    /// that is on — a device without a thermal reading is not left capped for good — and never
-    /// starts one.
+    /// that is on — a device without a thermal reading is not left capped for good — and
+    /// never starts one.
     pub fn observe(
         &mut self,
         now: Instant,
@@ -129,35 +129,29 @@ impl ThermalRelief {
         }
         self.sampled = Some(now);
         let status = thermal().unwrap_or(0);
-        // Each window starts with the sample that first met it and is dropped by the first that
-        // does not, so what is measured is how long the state has held without a break.
+        // Each window starts with the first sample that meets it and is dropped by the first
+        // that does not, so what is measured is how long a state held without a break.
         if status >= HOT {
-            self.hot_since.get_or_insert(now);
+            self.hot_since = self.hot_since.or(Some(now));
         } else {
             self.hot_since = None;
         }
         if status >= URGENT {
-            self.urgent_since.get_or_insert(now);
+            self.urgent_since = self.urgent_since.or(Some(now));
         } else {
             self.urgent_since = None;
         }
         if status <= COOL {
-            self.cool_since.get_or_insert(now);
+            self.cool_since = self.cool_since.or(Some(now));
         } else {
             self.cool_since = None;
         }
         if self.active {
-            if held(self.cool_since, RESTORE_AFTER, now) {
-                self.active = false;
-                self.reliefs = self.reliefs.saturating_add(1);
-                self.cool_since = None;
-                return Some(Change::Restored);
-            }
-            return None;
+            return self.restore(now);
         }
-        if held(self.hot_since, self.relief_after(), now)
-            || held(self.urgent_since, URGENT_AFTER, now)
-        {
+        let hot = held(self.hot_since, self.relief_after(), now);
+        let urgent = held(self.urgent_since, URGENT_AFTER, now);
+        if hot || urgent {
             self.active = true;
             self.hot_since = None;
             self.urgent_since = None;
@@ -165,6 +159,17 @@ impl ThermalRelief {
             return Some(Change::Relief);
         }
         None
+    }
+
+    /// Gives everything back once the device has been cool for [`RESTORE_AFTER`].
+    fn restore(&mut self, now: Instant) -> Option<Change> {
+        if !held(self.cool_since, RESTORE_AFTER, now) {
+            return None;
+        }
+        self.active = false;
+        self.reliefs = self.reliefs.saturating_add(1);
+        self.cool_since = None;
+        Some(Change::Restored)
     }
 
     /// How long this device's pressure must last before the next relief: [`RELIEF_AFTER`], and
@@ -214,12 +219,12 @@ mod tests {
             }
         }
 
-        /// A second further, with `status` as the platform's answer: the change this sample
-        /// brought.
+        /// A second further, with `status` as the platform's answer: the change it brought.
         fn second(&mut self, status: Option<i32>) -> Option<Change> {
             self.now += Duration::from_secs(1);
             let asked = &mut self.asked;
-            self.relief.observe(self.now, || {
+            let now = self.now;
+            self.relief.observe(now, || {
                 *asked += 1;
                 status
             })
@@ -245,7 +250,6 @@ mod tests {
     #[test]
     fn moderate_pressure_relieves_after_about_half_a_minute() {
         let mut run = Run::new();
-        // The window starts with the first sample, so the verdict comes a sample after it.
         let (seconds, change) = run.until_change(Some(2), 300);
         assert_eq!(change, Change::Relief);
         assert!((29..=32).contains(&seconds), "{seconds} s");
@@ -265,7 +269,7 @@ mod tests {
     fn a_cool_device_gets_everything_back_three_minutes_later() {
         let mut run = Run::new();
         run.until_change(Some(4), 300);
-        // Still hot: no relief of the relief.
+        // Still hot: nothing is given back.
         assert!(run.seconds(300, Some(3)).is_empty());
         assert_eq!(run.relief.fps(60), 30);
         // A minute of cool is not enough.
@@ -290,12 +294,12 @@ mod tests {
     }
 
     #[test]
-    fn a_platform_that_says_nothing_is_never_relieved_but_does_not_hold_a_relief() {
+    fn a_platform_that_says_nothing_neither_relieves_nor_holds_a_relief() {
         let mut run = Run::new();
         assert!(run.seconds(3600, None).is_empty());
         assert!(!run.relief.active());
         // A device that stops reporting ends the relief rather than staying capped for good.
-        run.until_change(Some(3), 300);
+        run.until_change(Some(4), 300);
         let (_, change) = run.until_change(None, 400);
         assert_eq!(change, Change::Restored);
         assert_eq!(run.relief.fps(60), 60);
@@ -308,10 +312,8 @@ mod tests {
         run.until_change(Some(0), 400);
         let (second, change) = run.until_change(Some(2), 400);
         assert_eq!(change, Change::Relief);
-        assert!(
-            second >= first + 55,
-            "the second took {second} s against the first's {first} s"
-        );
+        let waited = second - first;
+        assert!(waited >= 55, "the second waited {waited} s, the first {first} s");
         run.until_change(Some(0), 600);
         let (third, _) = run.until_change(Some(2), 600);
         assert!(third >= second + 55, "the third took {third} s");
@@ -326,7 +328,7 @@ mod tests {
         let mut run = Run::new();
         assert!(run.second(Some(0)).is_none());
         assert_eq!(run.asked, 1);
-        // Ten more calls within the same second of the clock: none reaches the platform.
+        // Ten calls within the same second of the clock: none reaches the platform.
         let now = run.now;
         let mut asked = 0;
         for _ in 0..10 {

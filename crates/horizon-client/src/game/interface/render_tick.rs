@@ -122,6 +122,11 @@ fn rains_at(world: &World, biomes: &Biomes, x: i32, y: i32, z: i32) -> bool {
     biomes.get(chunk.biome(x, y, z)).snows_at(x, y, z) == Some(false)
 }
 
+/// Said in chat when the relief starts, unless `pocket.thermal.relief` has words of its own.
+const SAID_RELIEF: &str = "The device is hot: fewer frames, no clouds, until it cools.";
+/// Said in chat when the frame rate and the clouds come back.
+const SAID_RESTORED: &str = "The device is cool: the frame rate and the clouds are back.";
+
 impl Game<'_> {
     /// `GameRenderer`'s cardinal light: the level's type uses the Nether's diffuse lights.
     pub(super) fn nether_lighting(&self) -> bool {
@@ -647,19 +652,13 @@ impl Game<'_> {
             return;
         }
         use horizon_client::thermal_relief::Change;
-        let change = self
-            .thermal
-            .observe(std::time::Instant::now(), horizon_client::system_stats::thermal_now);
+        let now = std::time::Instant::now();
+        let sample = horizon_client::system_stats::thermal_now;
+        let change = self.thermal.observe(now, sample);
         let (key, fallback) = match change {
             None => return,
-            Some(Change::Relief) => (
-                "pocket.thermal.relief",
-                "The device is hot: Horizon draws fewer frames and leaves the clouds out until it cools.",
-            ),
-            Some(Change::Restored) => (
-                "pocket.thermal.restored",
-                "The device is cool again: the frame rate and the clouds are back.",
-            ),
+            Some(Change::Relief) => ("pocket.thermal.relief", SAID_RELIEF),
+            Some(Change::Restored) => ("pocket.thermal.restored", SAID_RESTORED),
         };
         let said = horizon_client::lang::get_or(key, fallback);
         log::info!("Horizon: {said}");

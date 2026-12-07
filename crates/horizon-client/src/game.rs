@@ -8996,6 +8996,8 @@ impl Game<'_> {
         let glowing = std::mem::take(self.glowing_vertices.get_mut());
         let shadow_only = std::mem::take(self.shadow_only_vertices.get_mut());
         let skin = std::mem::take(self.skin_frame.get_mut());
+        // A phone that runs hot leaves the clouds out (`horizon_client::thermal_relief`).
+        let clouds = self.thermal.clouds(&self.settings.clouds);
         let frame = Frame {
             weather: &weather,
             weather_time: horizon_client::weather::Time::new(self.world.game_time, alpha as f32),
@@ -9060,10 +9062,7 @@ impl Game<'_> {
             glint_ticks: self.glint_frame.scroll_ticks(),
             clouds: (!title
                 && self.overworld_skybox()
-                && horizon_client::clouds::visible(
-                    self.thermal.clouds(&self.settings.clouds),
-                    sky.cloud_color[3],
-                ))
+                && horizon_client::clouds::visible(clouds, sky.cloud_color[3]))
             .then(|| self.gui.atlas.sprites.get("horizon/white"))
             .flatten()
             .map(|white| horizon_client::clouds::Input {
@@ -9073,7 +9072,7 @@ impl Game<'_> {
                 time: self.world.game_time,
                 partial_tick: alpha,
                 range: self.settings.cloud_range,
-                fast: self.thermal.clouds(&self.settings.clouds) == "fast",
+                fast: clouds == "fast",
                 color: sky.cloud_color,
             }),
             entities: &entities,
