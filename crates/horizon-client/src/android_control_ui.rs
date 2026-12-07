@@ -949,7 +949,11 @@ impl TouchUi {
     /// virtual-mouse or scrollbar paths return before [`Self::gesture`] sees it): let its
     /// gesture state go, or the stale owner turns every later tap into [`Gesture::None`].
     pub fn release_gesture(&mut self, id: u64) {
-        if self.gesture.as_ref().is_some_and(|(owner, ..)| *owner == id) {
+        if self
+            .gesture
+            .as_ref()
+            .is_some_and(|(owner, ..)| *owner == id)
+        {
             self.gesture = None;
         }
     }

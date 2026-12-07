@@ -124,7 +124,10 @@ impl ThermalRelief {
         now: Instant,
         thermal: impl FnOnce() -> Option<i32>,
     ) -> Option<Change> {
-        if self.sampled.is_some_and(|at| now.duration_since(at) < SAMPLE_EVERY) {
+        if self
+            .sampled
+            .is_some_and(|at| now.duration_since(at) < SAMPLE_EVERY)
+        {
             return None;
         }
         self.sampled = Some(now);

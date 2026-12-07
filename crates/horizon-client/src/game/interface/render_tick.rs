@@ -648,7 +648,9 @@ impl Game<'_> {
         }
         use horizon_client::thermal_relief::Change;
         let now = std::time::Instant::now();
-        let change = self.thermal.observe(now, horizon_client::system_stats::thermal_now);
+        let change = self
+            .thermal
+            .observe(now, horizon_client::system_stats::thermal_now);
         let (key, fallback) = match change {
             None => return,
             Some(Change::Relief) => (
