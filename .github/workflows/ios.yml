@@ -37,6 +37,10 @@ on:
         description: "The macOS runner (macos-26; macos-15 when macos-26 runners are short)"
         type: string
         default: macos-26
+      amethyst_ipa:
+        description: "Also build an .ipa of the Amethyst fork with the GL4Metal renderer (contrib/amethyst-gl4metal)"
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       deliver:
@@ -503,3 +507,79 @@ jobs:
         env:
           CATALOG_MODS: ${{ inputs.catalog_mods }}
         run: bash tools/ci/ios_simulator_smoke.sh build-sim/HorizonPE.app "$CATALOG_MODS"
+
+  # An .ipa of vetcuongje-boop/Amethyst-iOS-VIP with the GL4Metal renderer, built here because the
+  # Amethyst fork's own workflow runs on Taylen27's self-hosted runner and is gated on
+  # `github.actor == 'Taylen27'`, so it cannot build from this account. Off unless dispatched with
+  # `amethyst_ipa`; the Horizon app is unaffected.
+  amethyst:
+    if: ${{ inputs.amethyst_ipa }}
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 240
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Checkout the Amethyst fork
+        run: |
+          git clone --depth 1 --branch master \
+            https://github.com/vetcuongje-boop/Amethyst-iOS-VIP.git "$RUNNER_TEMP/amethyst"
+          git -C "$RUNNER_TEMP/amethyst" log --oneline -1
+
+      - name: Apply the GL4Metal patch
+        # contrib/amethyst-gl4metal: the patch, and the notes on why it is shaped this way.
+        run: |
+          cd "$RUNNER_TEMP/amethyst"
+          git config user.name actions
+          git config user.email actions@github.com
+          git am "$GITHUB_WORKSPACE/contrib/amethyst-gl4metal/patches/0001-gl4metal-renderer.patch"
+
+      - name: Fetch the renderer that runs on iOS 16
+        # HynisJE@dev carries a minos-14 build; its main branch's is minos 26 and cannot load below
+        # iOS 26. The check fails the build rather than shipping a library that never loads.
+        run: |
+          git clone -q --depth 1 --branch dev https://github.com/congcq/HynisJE.git "$RUNNER_TEMP/hynisje"
+          install -m 755 "$RUNNER_TEMP/hynisje/Natives/resources/Frameworks/libgl4metal.dylib" \
+            "$RUNNER_TEMP/amethyst/Natives/resources/Frameworks/libgl4metal.dylib"
+          python3 contrib/amethyst-gl4metal/overlay/Natives/cmake/check_min_ios.py \
+            "$RUNNER_TEMP/amethyst/Natives/resources/Frameworks/libgl4metal.dylib" 16.0
+
+      - name: Submodules
+        run: git -C "$RUNNER_TEMP/amethyst" submodule update --init --recursive
+
+      - name: Tools
+        run: |
+          brew install ldid make temurin@8
+          cmake --version | head -1
+          gmake --version | head -1
+          xcrun --sdk iphoneos --show-sdk-path
+
+      - name: Build the IPA
+        timeout-minutes: 200
+        run: |
+          cd "$RUNNER_TEMP/amethyst"
+          export PATH="/opt/homebrew/opt/make/libexec/gnubin:/opt/homebrew/bin:$PATH"
+          export SDKPATH="$(xcrun --sdk iphoneos --show-sdk-path)"
+          export BOOTJDK="$(/usr/libexec/java_home -v 1.8)"
+          export SLIMMED=1
+          jobs="$(sysctl -n hw.ncpu)"
+          gmake -j"$jobs" dsym package PLATFORM=2 BOOTJDK="$BOOTJDK"
+          gmake -j"$jobs" dsym package PLATFORM=2 BOOTJDK="$BOOTJDK" TROLLSTORE_JIT_ENT=1
+          mkdir -p "$RUNNER_TEMP/out"
+          find artifacts -maxdepth 1 \( -name '*.ipa' -o -name '*.tipa' \) -exec cp {} "$RUNNER_TEMP/out/" \;
+          ls -lh "$RUNNER_TEMP/out"
+          test -n "$(ls -A "$RUNNER_TEMP/out")"
+
+      - name: Upload the IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Amethyst-GL4Metal-ipa
+          path: |
+            ${{ runner.temp }}/out/*.ipa
+            ${{ runner.temp }}/out/*.tipa
+          if-no-files-found: error
+          retention-days: 14
