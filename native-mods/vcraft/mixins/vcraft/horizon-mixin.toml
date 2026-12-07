@@ -229,7 +229,7 @@ target = "horizon_client::game::pvp::Game<'_>::pvp_render_frame"
 helper = "pvp_frame.rs"
 bindings = [
   { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
-  { name = "frame", ty = "horizon_client::pvp::Frame", value = "$value" },
+  { name = "frame", ty = "Frame", value = "$value" },
 ]
 
 [[injection]]

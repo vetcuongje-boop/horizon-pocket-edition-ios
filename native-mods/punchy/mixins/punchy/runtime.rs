@@ -404,10 +404,11 @@ pub(super) fn tick(game: &mut Game<'_>) {
                     if let Some(clip) = s.clips.get(&p.clip.name).cloned() {
                         s.status = format!("Playing {}", clip.name);
                         s.playback_id = s.playback_id.wrapping_add(1);
+                        let playback_id = s.playback_id;
                         s.entry_time = p.start_time;
                         let id_hash = clip_hash(&clip.name);
                         if p.start_time == 0.0 {
-                            s.sound_cursor.include_lead_in(id_hash, s.playback_id);
+                            s.sound_cursor.include_lead_in(id_hash, playback_id);
                         }
                         let has_initial_cue = clip
                             .sounds
