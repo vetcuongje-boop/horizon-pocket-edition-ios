@@ -119,21 +119,20 @@ To build locally, you need macOS with Xcode, `ldid`, `cmake` and JDK 8.
 git clone https://github.com/vetcuongje-boop/Amethyst-iOS-VIP.git
 cd Amethyst-iOS-VIP
 
-# submodules, including the renderer
 git submodule update --init --recursive
 
-# the renderer's own submodules (glslang, SPIRV-Cross forks)
-git -C Natives/external/gl4metal submodule update --init --recursive
+# the renderer: not committed, downloaded into Natives/resources/Frameworks/
+./Natives/fetch-gl4metal.sh
 
-# build
+# build (gmake, not BSD make: the Makefile's conditionals are GNU)
 export SDKPATH="$(xcrun --sdk iphoneos --show-sdk-path)"
-make native          # or: make all
+gmake dsym package PLATFORM=2
 ```
 
 `Natives/resources/Frameworks/libgl4metal.dylib` is the renderer, sitting with the other four; the
 Makefile copies `Natives/resources/*` into the bundle. It is not committed — 6.4 MB, and it is
 HynisJE's build rather than ours — so a clean checkout needs
-`contrib/amethyst-gl4metal/fetch-gl4metal.sh` once. That script also checks the library's minimum
+`./Natives/fetch-gl4metal.sh` once. That script also checks the library's minimum
 OS, which CMake verifies again: a dylib that deploys above the target would build fine and then
 refuse to load. To move the floor, change `GL4METAL_MIN_IOS` in `Natives/cmake/gl4metal.cmake` and
 `wmgl_min_ios` in `Natives/ctxbridges/mgl_bridge.m` together.

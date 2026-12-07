@@ -1,15 +1,16 @@
 name: Build IPA
 
 # Why this file exists: the fork's own development.yml runs on Taylen27's self-hosted runner and is
-# gated with `if: github.actor == 'Taylen27'`, so on this fork it never runs. This workflow uses
+# gated with `if: github.actor == 'Taylen27'`, so on a fork it never runs. This workflow uses
 # GitHub's hosted macOS runner and needs nothing set up on anyone's machine.
 #
 # It produces, as downloadable artifacts:
-#   *.ipa        - signed for sideloading (ldid ad-hoc; AltStore/SideStore install it)
-#   *-trollstore.tipa - same app with TrollStore's JIT entitlement
+#   *.ipa             - signed for sideloading (ldid ad-hoc; AltStore/SideStore re-sign on install)
+#   *-trollstore.tipa - the same app with TrollStore's JIT entitlements
+#   *-dSYM            - symbols, so a crash can be read
 #
-# Build time is long (gl4es, Mesa, MobileGlues, four JREs, the Java app). Expect 40-70 minutes on
-# the hosted runner; the full (non-slimmed) IPA is ~200 MB, the slimmed one ~50 MB without JREs.
+# Expect 40-70 minutes: gl4es, Mesa, MobileGlues, four JREs and the Java app are all compiled. The
+# full IPA is ~200 MB; the slimmed one is ~50 MB, without the bundled JREs.
 
 on:
   workflow_dispatch:
@@ -18,10 +19,10 @@ on:
         description: "Minimum iOS the GL4Metal renderer must support (checked, not applied to the app)"
         required: false
         default: "16.0"
-      slimmed_only:
-        description: "Skip the IPA that bundles the JREs (smaller, the app expects an external runtime)"
+      full_ipa:
+        description: "Also produce the IPA that bundles the JREs (~200 MB, slow to upload)"
         type: boolean
-        default: false
+        default: true
   push:
     branches: [feat/gl4metal-renderer]
 
@@ -29,7 +30,7 @@ jobs:
   build:
     name: iOS
     runs-on: macos-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,47 +39,65 @@ jobs:
 
       - name: Toolchain
         run: |
-          brew install ldid make temurin@8 || brew install ldid make openjdk@8
-          # gmake is GNU make, which the Makefile's conditionals expect; cmake and clang ship with
-          # the runner. xcodebuild is not used: the Makefile drives cmake directly.
+          brew install ldid make
           echo "cmake: $(cmake --version | head -1)"
           echo "sdk:   $(xcrun --sdk iphoneos --show-sdk-path)"
-          echo "jdk8:  $(/usr/libexec/java_home -v 1.8 2>/dev/null || echo '$JAVA_HOME_8_X64')"
+          echo "make:  $(gmake --version | head -1)"
 
-      - name: Point the build at JDK 8
+      # The Java app is compiled with javac 8 and will not compile with a newer one. The runner
+      # usually has a JDK 8 already; installing one with brew is the fallback, not the first move.
+      - name: Find JDK 8
         run: |
-          jdk8="$(/usr/libexec/java_home -v 1.8 2>/dev/null || echo "$JAVA_HOME_8_X64")"
-          if [ -z "$jdk8" ] || [ ! -x "$jdk8/bin/javac" ]; then
-            echo "No JDK 8 found; the Java app is compiled with javac 8" >&2
-            exit 1
+          set -eu
+          jdk8=""
+          for candidate in \
+            "$(/usr/libexec/java_home -v 1.8 2>/dev/null || true)" \
+            "${JAVA_HOME_8_X64:-}" \
+            "${JAVA_HOME_8_ARM64:-}" \
+            $(ls -d /Library/Java/JavaVirtualMachines/*8*.jdk/Contents/Home 2>/dev/null || true)
+          do
+            if [ -n "$candidate" ] && [ -x "$candidate/bin/javac" ]; then jdk8="$candidate"; break; fi
+          done
+          if [ -z "$jdk8" ]; then
+            echo "No JDK 8 on the image; installing temurin@8"
+            brew install --cask temurin@8
+            jdk8="$(/usr/libexec/java_home -v 1.8)"
           fi
-          echo "BOOTJDK=$jdk8" >> "$GITHUB_ENV"
+          echo "Using JDK 8: $jdk8"
+          "$jdk8/bin/javac" -version 2>&1 || true
+          echo "BOOTJDK=$jdk8/bin" >> "$GITHUB_ENV"
 
-      - name: Check the GL4Metal renderer is present and loads on iOS 16
+      # The renderer is not committed (6.4 MB, and it is congcq's build, not ours to vendor), so it
+      # is downloaded before cmake runs: gl4metal.cmake stops the build when it is missing.
+      - name: Fetch the GL4Metal renderer and check it loads on iOS 16
         run: |
-          lib="Natives/resources/Frameworks/libgl4metal.dylib"
-          if [ ! -f "$lib" ]; then
-            # Not committed: 6.4 MB of binary, and it is HynisJE's build, not ours to vendor.
-            echo "Fetching the renderer from congcq/HynisJE@dev"
-            git clone -q --depth 1 --branch dev https://github.com/congcq/HynisJE.git /tmp/hynisje
-            install -m 755 /tmp/hynisje/Natives/resources/Frameworks/libgl4metal.dylib "$lib"
-          fi
-          python3 contrib/amethyst-gl4metal/overlay/Natives/cmake/check_min_ios.py \
-            "$lib" "${{ inputs.min_ios || '16.0' }}"
+          GL4METAL_MIN_IOS="${{ inputs.min_ios || '16.0' }}" ./Natives/fetch-gl4metal.sh
 
       - name: Build
         env:
+          # Both IPAs by default; slimmed-only when the dispatch asked for that. A push (no
+          # inputs at all) builds both.
           SLIMMED: "1"
+          SLIMMED_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.full_ipa == false && '1' || '0' }}
         run: |
           export SDKPATH="$(xcrun --sdk iphoneos --show-sdk-path)"
-          export PATH="/opt/homebrew/bin:$PATH"
-          deploy="${{ inputs.min_ios || '16.0' }}"
-          # The Makefile hardcodes -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 in its native target; the
-          # app's own floor is 14, and only the renderer needed 16, which its own check enforces.
-          # So the app is built as upstream builds it, and nothing here overrides that.
-          echo "Building with SDK $SDKPATH"
-          gmake -j"$(sysctl -n hw.ncpu)" dsym package PLATFORM=2 BOOTJDK="$BOOTJDK"
-          gmake -j"$(sysctl -n hw.ncpu)" dsym package PLATFORM=2 BOOTJDK="$BOOTJDK" TROLLSTORE_JIT_ENT=1
+          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+          echo "SDK: $SDKPATH"
+          echo "JDK: $BOOTJDK"
+          # The Makefile hardcodes the app's deployment target at 14.0; only the renderer needs 16,
+          # which its own check enforces at configure time. Nothing here raises the app's floor.
+          gmake -j"$(sysctl -n hw.ncpu)" dsym package PLATFORM=2 BOOTJDK="$BOOTJDK" || {
+            echo "::group::Build log tail"
+            tail -n 200 Natives/build/CMakeFiles/CMakeOutput.log 2>/dev/null || true
+            echo "::endgroup::"
+            exit 1
+          }
+
+      - name: Add TrollStore entitlements
+        run: |
+          export SDKPATH="$(xcrun --sdk iphoneos --show-sdk-path)"
+          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+          gmake dsym package PLATFORM=2 BOOTJDK="$BOOTJDK" TROLLSTORE_JIT_ENT=1
 
       - name: Collect artifacts
         run: |

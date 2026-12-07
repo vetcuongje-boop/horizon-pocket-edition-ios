@@ -70,8 +70,8 @@ else
     git checkout -b "$branch"
 fi
 
-# `git am`, not `git apply`: the patch adds a submodule gitlink (160000), and git apply turns that
-# into an empty file instead -- the submodule would silently never be registered.
+# `git am`, not `git apply`: it preserves the file modes (Natives/fetch-gl4metal.sh is 755) and
+# keeps the change as a real commit, which is what the Build IPA workflow builds.
 git am --3way "$patch"
 
 echo
@@ -81,9 +81,9 @@ git --no-pager show --stat --oneline HEAD | tail -n +2
 
 echo
 echo "Next:"
-echo "  1. $here/fetch-gl4metal.sh $workdir/Natives/resources/Frameworks/libgl4metal.dylib"
+echo "  1. $workdir/Natives/fetch-gl4metal.sh   (downloads the iOS-16 renderer dylib)"
 echo "  2. push this branch and run Actions -> Build IPA (no Mac needed), or locally:"
-echo "     export SDKPATH=\"\$(xcrun --sdk iphoneos --show-sdk-path)\" && make -C $workdir native"
+echo "     export SDKPATH=\"\$(xcrun --sdk iphoneos --show-sdk-path)\" && gmake -C $workdir dsym package PLATFORM=2"
 
 if [ "$push" = 0 ]; then
     echo

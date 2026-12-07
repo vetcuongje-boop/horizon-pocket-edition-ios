@@ -10,7 +10,8 @@
 # on iOS 16 and up. Building gl4metal here instead would need an iOS 26 SDK for no gain, and the
 # only other prebuilt in circulation (HynisJE main) is minos 26.0 and cannot load below iOS 26.
 #
-#   contrib/amethyst-gl4metal/fetch-gl4metal.sh   # writes Natives/resources/Frameworks/libgl4metal.dylib
+#   ./Natives/fetch-gl4metal.sh                   # writes Natives/resources/Frameworks/libgl4metal.dylib
+# (Or let the Build IPA workflow do it: it clones congcq/HynisJE@dev when the library is absent.)
 #
 # Set AMETHYST_GL4METAL_BUNDLED=OFF to build without the renderer; the option then disappears from
 # the renderer list rather than failing at launch.
@@ -25,7 +26,7 @@ if(AMETHYST_GL4METAL_BUNDLED)
   if(NOT EXISTS "${GL4METAL_LIB}")
     message(FATAL_ERROR
       "AMETHYST_GL4METAL_BUNDLED is ON but ${GL4METAL_LIB} is missing.\n"
-      "Fetch it with: contrib/amethyst-gl4metal/fetch-gl4metal.sh\n"
+      "Fetch it with: ./Natives/fetch-gl4metal.sh\n"
       "or configure with -DAMETHYST_GL4METAL_BUNDLED=OFF.")
   endif()
 
