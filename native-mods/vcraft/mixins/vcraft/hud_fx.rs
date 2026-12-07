@@ -1,7 +1,7 @@
 // Clean-room Rust 60–120fps HUD, HotbarGlide, PickupFeed, HeartDamagePop/HeartSparks,
 // DamageVignette, LowFire/EmberOverlay, ScreenPopups & WidgetPress for VCraft Reborn.
 use super::Game;
-use horizon_client::{hud::HudBatch, items::ItemStack};
+use horizon_client::{hud::{HudBatch, rgba}, items::ItemStack};
 use mod_api::client::hud_layout::{HealthInputs, HeartKind};
 use std::{cell::RefCell, time::Instant};
 
@@ -146,6 +146,16 @@ fn rand01(seed: &mut u64) -> f32 {
     x ^= x >> 27;
     *seed = x;
     ((x.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 40) as f32) / ((1u64 << 24) as f32)
+}
+
+fn fill_rect(
+    game: &Game<'_>,
+    batch: &mut HudBatch,
+    [x, y]: [f32; 2],
+    [w, h]: [f32; 2],
+    [r, g, b, a]: [u8; 4],
+) {
+    batch.fill(game.orbital_gui_atlas(), x, y, w, h, rgba(r, g, b, a));
 }
 
 pub(super) fn reset() {
@@ -410,10 +420,10 @@ pub(super) fn on_screen_render_post(game: &Game<'_>, draw: &mut HudBatch) {
             let alpha = ((1.0 - u) * 145.0) as u8;
             if alpha > 4 {
                 let c = [255, 224, 138, alpha];
-                draw.quad([x0, y0], [box_w, 1.5], c);
-                draw.quad([x0, y0 + box_h - 1.5], [box_w, 1.5], c);
-                draw.quad([x0, y0], [1.5, box_h], c);
-                draw.quad([x0 + box_w - 1.5, y0], [1.5, box_h], c);
+                fill_rect(game, draw, [x0, y0], [box_w, 1.5], c);
+                fill_rect(game, draw, [x0, y0 + box_h - 1.5], [box_w, 1.5], c);
+                fill_rect(game, draw, [x0, y0], [1.5, box_h], c);
+                fill_rect(game, draw, [x0 + box_w - 1.5, y0], [1.5, box_h], c);
             }
         }
         // 2. `WidgetPress` tactile click ripple
@@ -423,10 +433,10 @@ pub(super) fn on_screen_render_post(game: &Game<'_>, draw: &mut HudBatch) {
             let alpha = ((1.0 - u) * 165.0) as u8;
             if alpha > 4 {
                 let c = [255, 232, 150, alpha];
-                draw.quad([r.x - rad, r.y - rad], [rad * 2.0, 1.2], c);
-                draw.quad([r.x - rad, r.y + rad - 1.2], [rad * 2.0, 1.2], c);
-                draw.quad([r.x - rad, r.y - rad], [1.2, rad * 2.0], c);
-                draw.quad([r.x + rad - 1.2, r.y - rad], [1.2, rad * 2.0], c);
+                fill_rect(game, draw, [r.x - rad, r.y - rad], [rad * 2.0, 1.2], c);
+                fill_rect(game, draw, [r.x - rad, r.y + rad - 1.2], [rad * 2.0, 1.2], c);
+                fill_rect(game, draw, [r.x - rad, r.y - rad], [1.2, rad * 2.0], c);
+                fill_rect(game, draw, [r.x + rad - 1.2, r.y - rad], [1.2, rad * 2.0], c);
             }
         }
     });
@@ -457,11 +467,11 @@ pub(super) fn on_gui_layer_post(game: &Game<'_>, layer: &str, draw: &mut HudBatc
             let sh = 24.0 + pad * 2.0;
             let outer = [255, 225, 128, 215];
             let inner = [255, 250, 225, 95];
-            draw.quad([sx, sy], [sw, 1.5], outer);
-            draw.quad([sx, sy + sh - 1.5], [sw, 1.5], outer);
-            draw.quad([sx, sy + 1.5], [1.5, sh - 3.0], outer);
-            draw.quad([sx + sw - 1.5, sy + 1.5], [1.5, sh - 3.0], outer);
-            draw.quad([sx + 1.5, sy + 1.5], [sw - 3.0, 1.0], inner);
+            fill_rect(game, draw, [sx, sy], [sw, 1.5], outer);
+            fill_rect(game, draw, [sx, sy + sh - 1.5], [sw, 1.5], outer);
+            fill_rect(game, draw, [sx, sy + 1.5], [1.5, sh - 3.0], outer);
+            fill_rect(game, draw, [sx + sw - 1.5, sy + 1.5], [1.5, sh - 3.0], outer);
+            fill_rect(game, draw, [sx + 1.5, sy + 1.5], [sw - 3.0, 1.0], inner);
         }
 
         // 2. `PickupEffectRenderer`: 450ms golden hotbar slot glow when picking up matching items!
@@ -472,9 +482,9 @@ pub(super) fn on_gui_layer_post(game: &Game<'_>, layer: &str, draw: &mut HudBatc
                 if alpha > 4 {
                     let gx = bar_x + 3.0 + (g.slot as f32) * HOTBAR_STEP;
                     let gy = bar_y + 3.0;
-                    draw.quad([gx - 1.0, gy - 1.0], [18.0, 18.0], [255, 225, 96, alpha / 3]);
-                    draw.quad([gx - 1.5, gy - 1.5], [19.0, 1.2], [255, 236, 132, alpha]);
-                    draw.quad([gx - 1.5, gy + 16.3], [19.0, 1.2], [255, 236, 132, alpha]);
+                    fill_rect(game, draw, [gx - 1.0, gy - 1.0], [18.0, 18.0], [255, 225, 96, alpha / 3]);
+                    fill_rect(game, draw, [gx - 1.5, gy - 1.5], [19.0, 1.2], [255, 236, 132, alpha]);
+                    fill_rect(game, draw, [gx - 1.5, gy + 16.3], [19.0, 1.2], [255, 236, 132, alpha]);
                 }
             }
         }
@@ -648,6 +658,7 @@ pub(super) fn frame(game: &mut Game<'_>) {
 /// Full-screen HUD pass (`native_hud`): draws `DamageVignette`, `FireOverlayHudRenderer`,
 /// `HeartDamagePop`/`HeartSparks`, and `PickupFeed`!
 pub(super) fn draw_hud(game: &mut Game<'_>, batch: &mut HudBatch) {
+    let game: &Game<'_> = game;
     if !game.native_window() || game.ui.hide_gui || game.screen != super::Screen::Playing {
         return;
     }
@@ -703,10 +714,10 @@ pub(super) fn draw_hud(game: &mut Game<'_>, batch: &mut HudBatch) {
                         continue;
                     }
                     let c = [188, 16, 28, a];
-                    batch.quad([0.0, t0], [w, thick], c);
-                    batch.quad([0.0, h - t0 - thick], [w, thick], c);
-                    batch.quad([t0, t0 + thick], [thick, (h - 2.0 * (t0 + thick)).max(0.0)], c);
-                    batch.quad(
+                    fill_rect(game, batch, [0.0, t0], [w, thick], c);
+                    fill_rect(game, batch, [0.0, h - t0 - thick], [w, thick], c);
+                    fill_rect(game, batch, [t0, t0 + thick], [thick, (h - 2.0 * (t0 + thick)).max(0.0)], c);
+                    fill_rect(game, batch, 
                         [w - t0 - thick, t0 + thick],
                         [thick, (h - 2.0 * (t0 + thick)).max(0.0)],
                         c,
@@ -730,7 +741,7 @@ pub(super) fn draw_hud(game: &mut Game<'_>, batch: &mut HudBatch) {
                     let y = h - (i as f32 + 1.0) * band_h;
                     let a = ((1.0 - f0).powi(2) * s.fire_alpha * pulse * 125.0) as u8;
                     if a > 2 {
-                        batch.quad([0.0, y], [w, band_h], [base_rgb[0], base_rgb[1], base_rgb[2], a]);
+                        fill_rect(game, batch, [0.0, y], [w, band_h], [base_rgb[0], base_rgb[1], base_rgb[2], a]);
                     }
                 }
                 for e in &s.fire_embers {
@@ -743,7 +754,7 @@ pub(super) fn draw_hud(game: &mut Game<'_>, batch: &mut HudBatch) {
                     };
                     let ex = (e.x_norm * w).clamp(4.0, w - 4.0);
                     let ey = h - 4.0 - e.y_offset;
-                    batch.quad([ex, ey], [e.size, e.size], c);
+                    fill_rect(game, batch, [ex, ey], [e.size, e.size], c);
                 }
             }
 
@@ -753,16 +764,16 @@ pub(super) fn draw_hud(game: &mut Game<'_>, batch: &mut HudBatch) {
                 let r = 3.5 + 4.5 * (1.0 - (1.0 - u).powi(2));
                 let a = ((1.0 - u) * 195.0) as u8;
                 let c = [p.color[0], p.color[1], p.color[2], a];
-                batch.quad([p.x - r, p.y - r], [r * 2.0, 1.2], c);
-                batch.quad([p.x - r, p.y + r - 1.2], [r * 2.0, 1.2], c);
-                batch.quad([p.x - r, p.y - r], [1.2, r * 2.0], c);
-                batch.quad([p.x + r - 1.2, p.y - r], [1.2, r * 2.0], c);
+                fill_rect(game, batch, [p.x - r, p.y - r], [r * 2.0, 1.2], c);
+                fill_rect(game, batch, [p.x - r, p.y + r - 1.2], [r * 2.0, 1.2], c);
+                fill_rect(game, batch, [p.x - r, p.y - r], [1.2, r * 2.0], c);
+                fill_rect(game, batch, [p.x + r - 1.2, p.y - r], [1.2, r * 2.0], c);
             }
             for sp in &s.heart_sparks {
                 let u = (sp.age / sp.life).clamp(0.0, 1.0);
                 let a = ((1.0 - u) * (sp.color[3] as f32)) as u8;
                 if a > 4 {
-                    batch.quad(
+                    fill_rect(game, batch, 
                         [sp.x - sp.size * 0.5, sp.y - sp.size * 0.5],
                         [sp.size, sp.size],
                         [sp.color[0], sp.color[1], sp.color[2], a],
@@ -801,16 +812,16 @@ pub(super) fn draw_hud(game: &mut Game<'_>, batch: &mut HudBatch) {
                 } else {
                     [255, 218, 108, (220.0 * vis) as u8]
                 };
-                batch.quad([rx, ry], [card_w, row_h], [12, 15, 22, bg_a]);
-                batch.quad([rx, ry], [2.0, row_h], accent);
+                fill_rect(game, batch, [rx, ry], [card_w, row_h], [12, 15, 22, bg_a]);
+                fill_rect(game, batch, [rx, ry], [2.0, row_h], accent);
                 if row.pulse > 0.02 {
                     let pa = (row.pulse * 65.0 * vis) as u8;
-                    batch.quad([rx, ry], [card_w, row_h], [255, 240, 180, pa]);
+                    fill_rect(game, batch, [rx, ry], [card_w, row_h], [255, 240, 180, pa]);
                 }
                 if let Some(stack) = &row.stack {
                     let _ = game.native_item_stack(batch, stack, [rx + 4.0, ry + 2.5], 14.0);
                 } else {
-                    batch.quad(
+                    fill_rect(game, batch, 
                         [rx + 7.0, ry + 6.5],
                         [6.0, 6.0],
                         [148, 255, 96, (240.0 * vis) as u8],
@@ -822,7 +833,7 @@ pub(super) fn draw_hud(game: &mut Game<'_>, batch: &mut HudBatch) {
                     &row.label,
                     rx + 21.0,
                     ry + 5.5,
-                    [242, 245, 250, text_a],
+                    rgba(242, 245, 250, text_a),
                     true,
                 );
                 batch.text(
@@ -830,7 +841,7 @@ pub(super) fn draw_hud(game: &mut Game<'_>, batch: &mut HudBatch) {
                     &count_str,
                     rx + card_w - cnt_w - 5.0,
                     ry + 5.5,
-                    accent,
+                    rgba(accent[0], accent[1], accent[2], accent[3]),
                     true,
                 );
             }

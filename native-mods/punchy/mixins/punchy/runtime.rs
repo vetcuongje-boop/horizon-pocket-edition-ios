@@ -459,11 +459,13 @@ pub(super) fn tick(game: &mut Game<'_>) {
                 }
             }
         }
+        let s = &mut *s;
         if !core_won
             && let Some((consume, request)) = phase_request
         {
-            apply_phase(&mut s, consume, &request, speed);
+            apply_phase(s, consume, &request, speed);
         }
+        let entry_time = s.entry_time;
         if let Some(p) = s.active.as_mut() {
             p.advance(speed);
             if !p.stopping && gain > 0.001 {
@@ -473,7 +475,7 @@ pub(super) fn tick(game: &mut Game<'_>) {
                     &p.clip,
                     id_hash,
                     p.id,
-                    s.entry_time,
+                    entry_time,
                     p.time,
                 ) {
                     queued_cues.push((cue, 0.72 * gain, pitch));
@@ -633,15 +635,15 @@ pub(super) fn gui_layer_post(game: &Game<'_>, layer: &str, batch: &mut HudBatch)
     } else {
         rgba(220, 230, 245, 130)
     };
+    let atlas = game.orbital_gui_atlas();
     let bw = x1 - x0;
     let bh = y1 - y0;
-    batch.quad([x0, y0], [bw, bh], bg);
-    batch.quad([x0, y0], [bw, 1.0], border);
-    batch.quad([x0, y1 - 1.0], [bw, 1.0], border);
-    batch.quad([x0, y0 + 1.0], [1.0, bh - 2.0], border);
-    batch.quad([x1 - 1.0, y0 + 1.0], [1.0, bh - 2.0], border);
+    batch.fill(atlas, x0, y0, bw, bh, bg);
+    batch.fill(atlas, x0, y0, bw, 1.0, border);
+    batch.fill(atlas, x0, y1 - 1.0, bw, 1.0, border);
+    batch.fill(atlas, x0, y0 + 1.0, 1.0, bh - 2.0, border);
+    batch.fill(atlas, x1 - 1.0, y0 + 1.0, 1.0, bh - 2.0, border);
     let label = if vietnamese() { "NGẮM" } else { "INSP" };
-    let atlas = game.orbital_gui_atlas();
     let tw = HudBatch::text_width(atlas, label);
     let tx = (x0 + x1 - tw) * 0.5;
     let ty = y0 + (y1 - y0 - 8.0) * 0.5;
