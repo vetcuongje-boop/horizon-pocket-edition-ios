@@ -47,15 +47,15 @@ Pick one. They are the same game; each adds to the one before it.
 
 | Edition | For you if | Download |
 | --- | --- | --- |
-| **Horizon PE** | You play alone, on servers, or with friends by invite code | [**1.1.4**](https://github.com/shopifygav222/horizon-pocket-edition-ios/releases/download/v1.1.4/HorizonPE-1.1.4.ipa) |
-| **Shared Worlds** | Your group wants one world any of you can open, and voice chat in it | [**1.1.4**](https://github.com/shopifygav222/horizon-pocket-edition-ios/releases/download/v1.1.4-shared-worlds/HorizonPE-1.1.4-SharedWorlds.ipa) |
-| **Shared Worlds + Mods** | You want that, plus 27 mods ready from the first start and the Build button for more | [**1.1.6**](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/download/v1.1.6-shared-worlds-mods/HorizonPE-1.1.6-SharedWorldsMods-unsigned.ipa) ([no mods built in](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/download/v1.1.6-shared-worlds-mods/HorizonPE-1.1.6-SharedWorldsNoMods-unsigned.ipa)) |
+| **Horizon PE** | You play alone, on servers, or with friends by invite code | [**1.1.6**](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/download/v1.1.6/HorizonPE-1.1.6-Standard-unsigned.ipa) |
+| **Shared Worlds** | Your group wants one world any of you can open, and voice chat in it | [**1.1.6**](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/download/v1.1.6-shared-worlds/HorizonPE-1.1.6-SharedWorlds-unsigned.ipa) |
+| **Shared Worlds + Mods** | You want that, plus 30+ mods ready from the first start and the Build button for more | [**1.1.6**](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/download/v1.1.6-shared-worlds-mods/HorizonPE-1.1.6-SharedWorldsMods-unsigned.ipa) ([no mods built in](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/download/v1.1.6-shared-worlds-mods/HorizonPE-1.1.6-SharedWorldsNoMods-unsigned.ipa)) |
 
 **1.1.6 is the official release**, built by this fork
 ([vetcuongje-boop](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios)): the Build button
 (install mods from the Catalog, press Build, and this fork's service makes an app with them), the
-HNMod channel, LiteMiner, Freecam 1.0.1 and more fixes ([its release page](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/latest)).
-It comes as Shared Worlds + Mods, with a no-mods build beside it; Horizon PE and Shared Worlds are at 1.1.4.
+HNMod channel, Orbital Laser 0.5.20, Punchy 3.1.0, VCraft Reborn 2.0.6, LiteMiner, Horizon Voice Chat,
+Thermal Relief and full Vietnamese UI ([its release page](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/latest)).
 **On 1.1.5? Update:** the app offers 1.1.6 at its next start, or install the file over it.
 An app installed from it is offered the fork's next release when it comes out.
 
