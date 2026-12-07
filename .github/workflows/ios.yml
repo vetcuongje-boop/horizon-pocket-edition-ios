@@ -41,6 +41,8 @@ on:
         description: "Also build an .ipa of the Amethyst fork with the GL4Metal renderer (contrib/amethyst-gl4metal)"
         type: boolean
         default: false
+        # Dispatches only: a push carries no contrib/amethyst-gl4metal, so the job would fail the
+        # run for a build nobody asked for.
   workflow_call:
     inputs:
       deliver:
@@ -513,7 +515,7 @@ jobs:
   # `github.actor == 'Taylen27'`, so it cannot build from this account. Off unless dispatched with
   # `amethyst_ipa`; the Horizon app is unaffected.
   amethyst:
-    if: ${{ inputs.amethyst_ipa }}
+    if: ${{ inputs.amethyst_ipa == true }}
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 240
     defaults:
