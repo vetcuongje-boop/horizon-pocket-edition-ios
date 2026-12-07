@@ -33,6 +33,10 @@ on:
         description: "Of `mods`, the player's older-format mods (ids, spaces): listed apart in the app"
         type: string
         default: ""
+      edition:
+        description: "Edition override (shared-worlds-mods, shared-worlds, or standard); empty uses the tag/branch"
+        type: string
+        default: ""
       runner:
         description: "The macOS runner (macos-26; macos-15 when macos-26 runners are short)"
         type: string
@@ -49,6 +53,9 @@ on:
         type: string
         default: ""
       older_mods:
+        type: string
+        default: ""
+      edition:
         type: string
         default: ""
       artifact:
@@ -90,6 +97,10 @@ env:
   # The mod builds service the app asks for a build with catalog mods (a repository variable:
   # packaging/mod-builds-worker/README.md). Without it the app says it has none.
   HORIZON_MOD_BUILDS_URL: ${{ vars.HORIZON_MOD_BUILDS_URL }}
+  # The edition the app is (crates/horizon-client/src/ios_releases.rs): by the tag it is built at,
+  # `v1.1.6-shared-worlds` being the plain build (no mods built in) and `-shared-worlds-mods` the
+  # Mods one; at a branch, the branch's own. A mod build the app asks for is made at its tag.
+  HORIZON_IOS_EDITION: ${{ inputs.edition || (endsWith(github.ref_name, '-shared-worlds') && 'shared-worlds') || (endsWith(github.ref_name, '-shared-worlds-mods') && 'shared-worlds-mods') || '' }}
 
 jobs:
   # The older-format native mods (the Mods edition's fifteen) applied to the source, once, on

@@ -395,8 +395,10 @@ fn entity_color(in: Out, front: bool) -> vec4<f32> {
     }
     let f = max(linear_fog(in.fog_distance.x, globals.fog.x, globals.fog.y),
                 linear_fog(in.fog_distance.y, globals.fog.z, globals.fog.w));
-    let tint = mix(vec3(1.0), globals.hand_tint.rgb, globals.hand_tint.w);
-    return vec4(mix(color.rgb, globals.fog_color.rgb, f * globals.fog_color.a) * tint, color.a);
+    // Not `tint`: entity_color already has one (the overlay's), and a second
+    // declaration in the same scope is a parse error (`redefinition of 'tint'`).
+    let hand_tint = mix(vec3(1.0), globals.hand_tint.rgb, globals.hand_tint.w);
+    return vec4(mix(color.rgb, globals.fog_color.rgb, f * globals.fog_color.a) * hand_tint, color.a);
 }
 
 // rendertype_outline.fsh: the vertex colour (the team colour; outline vertices carry no

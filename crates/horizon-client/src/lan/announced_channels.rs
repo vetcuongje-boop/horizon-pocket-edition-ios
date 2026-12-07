@@ -69,6 +69,24 @@ fn valid(entry: &[u8]) -> Option<&str> {
     horizon_core::identifier::Identifier::parse_namespaced(id).map(|_| id)
 }
 
+/// Announces any raw play channels declared by server mods (`play_raw`) to a joining client via
+/// `minecraft:register` so plugin-channel clients (such as Simple Voice Chat / Earshot) know the
+/// server listens on them. Sends nothing when no raw channels are declared.
+pub fn advertise_raw_channels(g: &super::guest::Guest) {
+    let channels = g.sender.payload_transport().local.raw_channels();
+    if channels.is_empty() {
+        return;
+    }
+    g.send(
+        &horizon_protocol::packets::play::Clientbound::CustomPayload(
+            horizon_protocol::packets::configuration::CustomPayload {
+                channel: REGISTER.into(),
+                data: channels.join("\0").into_bytes(),
+            },
+        ),
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

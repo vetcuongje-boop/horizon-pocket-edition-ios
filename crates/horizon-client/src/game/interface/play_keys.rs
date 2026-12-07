@@ -83,7 +83,9 @@ impl Game<'_> {
                 Screen::Stats => self.set_screen(Screen::Paused),
                 // From voice chat's page back to the Friends screen, then to the menu.
                 Screen::Friends => {
-                    if !self.voice_page_close() {
+                    if !self.voice_page_close()
+                        || (!self.shared_active() && self.integrated.is_none())
+                    {
                         self.set_screen(Screen::Paused);
                     }
                 }

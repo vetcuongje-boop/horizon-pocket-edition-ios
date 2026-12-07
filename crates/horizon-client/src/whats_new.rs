@@ -82,7 +82,7 @@ const EARLIER_1_1_0: Earlier = Earlier {
 /// Every change of 1.1.2 a player can see (the owner's word, 2026-11-30): its card scrolls.
 const NEW_1_1_2: &[&str] = &[
     "A build with your mods now takes about 5 minutes, not 30 to 60.",
-    "36 older-format mods are in the Catalog, under Older. Tap New mods to see them.",
+    "63 older-format mods are in the Catalog, under Older. Tap New mods to see them.",
     "ViaHorizon in the Catalog joins servers of older versions, 1.8 up to 1.21.",
     "Zoom and waypoint mods bring their touch buttons, shown only with the mod.",
     "The Mods page names a mod that makes a build take 30 to 60 minutes.",
@@ -186,8 +186,9 @@ const NOTES: &[Notes] = &[
             "Random mob models: a pack's numbered models are picked per mob.",
             "New mods: Death Coordinates, Durability Notifier and Day Clock.",
             "Orbital Laser: 15 orbital strikes, the Uplink wheel and touch controls.",
-            "Punchy 3.1: 223 first-person animations, weapon Foley and touch Inspect.",
-            "VCraft Reborn: bouncy blocks, combat sparks, bubble pops and smooth HUD.",
+            "Punchy 3.1 & VCraft Reborn: 223 hand clips, combat FX, 3D throws and Foley.",
+            "Voice Chat in LAN, Shared Worlds, Earshot and Horizon Voice Chat.",
+            "Full 298-project Horizon Catalog, LiteMiner, Physics and Thermal Relief.",
         ],
         fixed: &[
             "Turning a broken resource pack on or off no longer closes the game.",
@@ -395,6 +396,110 @@ const NEW_MODS_1_1_2: &[(&str, &str)] = &[
         "waypoints with their names and distances in the world",
     ),
     ("zoom", "zoom in with the zoom button"),
+    // Horizon PE (Phase 3): the rest of native-mods/, and six more of the registry's older mods
+    // that compile on this engine (native-mods-check).
+    (
+        "biomecompass",
+        "craft a compass that finds the nearest biome you pick",
+    ),
+    (
+        "block_debris",
+        "a broken block bursts into small pieces of itself",
+    ),
+    ("chat_animation", "new chat messages slide up and fade in"),
+    (
+        "connected_textures",
+        "glass, bookshelves and sandstone drawn without seams",
+    ),
+    ("day_clock", "the world's day and time of day in a corner"),
+    (
+        "death_coords",
+        "where you died, shown until you are back there",
+    ),
+    (
+        "durability_notifier",
+        "a sound and a line when a tool or armour wears down",
+    ),
+    (
+        "eatinganimation",
+        "food and potions show bites as you eat and drink",
+    ),
+    (
+        "fence_perch",
+        "jump onto fences, walls and closed gates and stand on top",
+    ),
+    (
+        "footsteps",
+        "richer footsteps: heel and toe, armour, plants and water",
+    ),
+    (
+        "freecam",
+        "the camera leaves your player and flies on its own",
+    ),
+    (
+        "freelook",
+        "look around while your player keeps walking ahead",
+    ),
+    (
+        "horizon_physics",
+        "ragdolls, crumbling blocks, falling trees, smoke and waves",
+    ),
+    (
+        "lively_hands",
+        "your hands sway, bob and punch in first person",
+    ),
+    (
+        "mod_menu",
+        "a Mods button on the title screen, with each mod's settings",
+    ),
+    (
+        "physics",
+        "broken blocks shatter, items roll and structures collapse",
+    ),
+    (
+        "sound_physics",
+        "muffled sounds behind walls, echoes and cave reverb",
+    ),
+    (
+        "toggle_sprint",
+        "sprint and sneak without holding a key, with a status line",
+    ),
+    (
+        "vein_miner",
+        "sneak and break an ore: the whole vein comes with it",
+    ),
+    (
+        "accurate_block_placement",
+        "hold Use with a block: every new spot you look at gets one",
+    ),
+    (
+        "actions_stuff_pe",
+        "hands that climb, swim, glide, flinch and ride, as in Actions & Stuff",
+    ),
+    (
+        "block_counter",
+        "the blocks you broke, this session and in all",
+    ),
+    (
+        "bridgingmod_pe",
+        "bridging as on Bedrock: into the gap you look at, with a preview",
+    ),
+    (
+        "fps_hud",
+        "frames a second, coloured by how smooth, and clicks a second",
+    ),
+    (
+        "liteminer",
+        "press K and mine: the vein, a tunnel, a staircase or a 3x3",
+    ),
+    (
+        "low_health_alert",
+        "red edges and a heartbeat when your health runs low",
+    ),
+    (
+        "punchy_pe",
+        "sword combos, mining clips and lively items, as in Punchy!",
+    ),
 ];
 
 /// Horizon PE: what the card's list of new mods says first: where they are, and how long a

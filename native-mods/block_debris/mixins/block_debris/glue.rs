@@ -17,7 +17,7 @@ use std::time::Instant;
 
 pub(super) const ID: &str = "block_debris";
 const NAME: &str = "Block Debris";
-const VERSION: &str = "1.0.0";
+const VERSION: &str = "1.0.1";
 
 /// The most pieces at once: the oldest go first past it.
 const MAX_PIECES: usize = 256;
@@ -205,7 +205,9 @@ fn range(seed: &mut u64, lo: f32, hi: f32) -> f32 {
 
 /// `destroy_particles`: the block at `pos` broke, so its pieces start flying.
 pub(super) fn spawn(game: &Game<'_>, pos: [i32; 3], state: BlockStateId) {
-    if !game.native_on(ID) {
+    // Horizon PE: Horizon Physics, when a build has it and its Blocks are on, crumbles the
+    // block itself (1.0.1: only then; it stood aside whenever Horizon Physics was on at all).
+    if !game.native_on(ID) || horizon_client::mod_presence::horizon_physics_blocks() {
         return;
     }
     let s = settings(game);

@@ -9658,9 +9658,26 @@ impl Game<'_> {
                     horizon_client::preedit::set_preedit(None)
                 }
                 WindowEvent::Resized(size) => {
+                    let before = self
+                        .renderer
+                        .as_ref()
+                        .map(|r| [r.config.width, r.config.height]);
                     if let Some(r) = &mut self.renderer {
                         r.resize(size.width, size.height);
                     }
+                    // Horizon PE: the window's size against the surface's, kept in the log
+                    // for the tap reports (a first-touch flap showed as draw 926->428->926).
+                    let after = self
+                        .renderer
+                        .as_ref()
+                        .map(|r| [r.config.width, r.config.height]);
+                    let window = self.window.as_ref().map(|w| {
+                        let s = w.inner_size();
+                        [s.width, s.height]
+                    });
+                    log::info!(
+                        "Horizon: resize event window {window:?} surface {before:?} -> {after:?}"
+                    );
                     self.observe_fullscreen();
                 }
                 WindowEvent::Focused(focused) => {
@@ -10005,6 +10022,15 @@ impl Game<'_> {
                         let rules = t.press_rules(atlas, self.cursor, (b.width, b.height));
                         (clicked.0, clicked.1 || rules)
                     });
+                    // Horizon PE: whether a title tap reached this arm at all (a tap eaten
+                    // upstream logs nothing here), and where it landed.
+                    log::info!(
+                        "Horizon: title press at cursor ({:.0},{:.0}) batch {}x{} sound {sound}",
+                        self.cursor.0,
+                        self.cursor.1,
+                        b.width,
+                        b.height
+                    );
                     self.save_title_options();
                     if sound {
                         self.audio.play_button_click();

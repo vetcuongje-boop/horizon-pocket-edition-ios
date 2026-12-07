@@ -11,6 +11,7 @@ description = "The desktop launcher's mod browser without its window, for Starli
 doctest = false
 
 [dependencies]
+horizon-addresses = { path = "../horizon-addresses" }
 horizon-mod-package = { path = "../horizon-mod-package", features = ["index"] }
 horizon-platform = { path = "../horizon-platform" }
 horizon-port-pack = { path = "../horizon-port-pack" }

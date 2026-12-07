@@ -1,6 +1,6 @@
 [mod]
 id = "freecam"
-version = "1.0.0"
+version = "1.0.1"
 priority = 110
 
 # Above Freelook (100): at the camera and the turn, a flying camera wins.
@@ -142,4 +142,16 @@ target = "horizon_client::game::frame_geometry::Game<'_>::hand_geometry"
 helper = "hands.rs"
 bindings = [
   { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+]
+
+# Pinned: a server's stick steering (the stick's "Free" mode) turns the player toward the stick
+# and presses Forward alone; while the camera flies it steers nothing, so the stick flies it.
+[[injection]]
+id = "steer"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client::game::remote::Game<'_>::stick_steer"
+helper = "steer.rs"
+bindings = [
+  { name = "stick", ty = "Option<[f32; 2]>", value = "stick" },
 ]

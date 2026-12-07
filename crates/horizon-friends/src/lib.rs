@@ -36,6 +36,7 @@ pub mod wire;
 
 pub use code::Code;
 pub use guest::{JoinError, Tunnel};
+pub use horizon_addresses::MOD_MIRROR_FILES;
 pub use host::{Host, HostConfig, HostEvent, HostState};
 
 use std::{

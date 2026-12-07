@@ -82,3 +82,7 @@ pub const SDK_RELEASES: &str = "https://github.com/arismoko/horizon/releases/dow
 /// The fork's newest releases, which `cargo horizon-mod` reads to find the one SDK a short sha names.
 pub const SDK_RELEASE_LIST: &str =
     "https://api.github.com/repos/arismoko/horizon/releases?per_page=100";
+
+/// Horizon's mod registry file mirror (`dl.playhorizon.dev/mods/`), where published `.hmod`s,
+/// resource packs and data packs without a direct GitHub release asset are served by SHA-256.
+pub const MOD_MIRROR_FILES: &str = "https://dl.playhorizon.dev/mods/";

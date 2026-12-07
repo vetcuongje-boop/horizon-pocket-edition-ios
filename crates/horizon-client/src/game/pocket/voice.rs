@@ -230,6 +230,9 @@ enum Job {
     /// Let go of the microphone, and of this pipe with it (its last hold is dropped there,
     /// where waiting for its thread to end holds nothing up).
     Close(Option<Arc<CapturePipe>>),
+    /// Prepare the audio session for recording on behalf of a native voice mod (`cpal`).
+    #[cfg(target_os = "ios")]
+    ModRecord,
     /// The audio session back to playing only.
     #[cfg(target_os = "ios")]
     Rest,
@@ -270,6 +273,10 @@ impl Worker {
                             drop(pipe);
                         }
                         #[cfg(target_os = "ios")]
+                        Job::ModRecord => {
+                            let _ = phone::begin_recording(phone::Choice::Automatic);
+                        }
+                        #[cfg(target_os = "ios")]
                         Job::Rest => phone::end_recording(),
                     }
                 }
@@ -308,6 +315,7 @@ fn open(plan: Plan) -> std::result::Result<(Opened, Device), String> {
             // noise.
             level_as_is: system,
             noise_filter: plan.noise_filter && !system,
+            presence: !system,
         })?;
         let feed = pipe.clone();
         let capture = phone::start_capture(
@@ -332,6 +340,7 @@ fn open(plan: Plan) -> std::result::Result<(Opened, Device), String> {
 fn open(plan: Plan) -> std::result::Result<(Opened, Device), String> {
     let pipe = (plan.make)(CaptureOptions {
         noise_filter: plan.noise_filter,
+        presence: cfg!(target_os = "android"),
         ..CaptureOptions::default()
     })?;
     let feed = pipe.clone();
@@ -429,6 +438,9 @@ pub(super) struct Voice {
     /// The audio session is set for recording; since when the microphone has been off.
     #[cfg(target_os = "ios")]
     recording: bool,
+    /// A native voice mod (`earshot` / `voice_chat`) holds the audio session in PlayAndRecord.
+    #[cfg(target_os = "ios")]
+    mod_recording: bool,
     #[cfg(target_os = "ios")]
     idle: Option<Instant>,
     #[cfg(target_os = "ios")]
@@ -485,6 +497,8 @@ impl Voice {
             told_switch: false,
             #[cfg(target_os = "ios")]
             recording: false,
+            #[cfg(target_os = "ios")]
+            mod_recording: false,
             #[cfg(target_os = "ios")]
             idle: None,
             #[cfg(target_os = "ios")]
@@ -738,6 +752,7 @@ impl Voice {
         #[cfg(target_os = "ios")]
         {
             self.asked = false;
+            self.mod_recording = false;
         }
         self.told_switch = false;
         self.save(true);
@@ -754,9 +769,13 @@ impl Game<'_> {
         self.system_message(Text::literal(text).with_color(HINT).bold());
     }
 
-    /// Voice chat can be turned on here: a shared world whose host carries voices.
+    /// Voice chat can be turned on here: a multiplayer world (shared world, open LAN / Friends
+    /// world, or remote Horizon server) whose host carries voices.
     pub(super) fn voice_offered(&self) -> bool {
-        self.shared_active()
+        let in_multiplayer = self.shared_active()
+            || self.lan_port().is_some()
+            || (self.remote.is_some() && self.integrated.is_none());
+        in_multiplayer
             && self
                 .remote
                 .as_ref()
@@ -952,6 +971,32 @@ impl Game<'_> {
     /// for it; and a sound output the system stopped is started again.
     #[cfg(target_os = "ios")]
     fn voice_platform(&mut self) {
+        let mod_voice = (self.lan_port().is_some()
+            || (self.remote.is_some() && self.integrated.is_none()))
+            && self.mod_button_ready(&super::mod_keys::VOICE_MUTE);
+        if mod_voice && !self.voice.recording {
+            match phone::mic_permission() {
+                phone::Permission::Unknown if !self.voice.asked => {
+                    self.voice.asked = true;
+                    phone::request_mic_permission();
+                }
+                phone::Permission::Granted => {
+                    if self.voice.worker.is_none() {
+                        self.voice.worker = Worker::start();
+                    }
+                    if let Some(worker) = &self.voice.worker
+                        && worker.jobs.send(Job::ModRecord).is_ok()
+                    {
+                        self.voice.recording = true;
+                        self.voice.mod_recording = true;
+                        self.voice_watch_output();
+                    }
+                }
+                _ => {}
+            }
+        } else if !mod_voice && self.voice.mod_recording {
+            self.voice.mod_recording = false;
+        }
         // Nothing to hear about until voice chat was ever used.
         if !(self.voice.enabled || self.voice.recording || self.voice.watched.is_some()) {
             return;
@@ -972,6 +1017,11 @@ impl Game<'_> {
                 phone::Event::Resumed | phone::Event::Reset => {
                     // Started again from scratch when it is still wanted.
                     self.voice.close_mic();
+                    if self.voice.mod_recording
+                        && let Some(worker) = &self.voice.worker
+                    {
+                        let _ = worker.jobs.send(Job::ModRecord);
+                    }
                     self.voice_watch_output();
                 }
                 phone::Event::OutputLost => {
@@ -994,7 +1044,11 @@ impl Game<'_> {
             }
         }
         // The microphone has been off a while: the session goes back to playing only.
-        if self.voice.mic.is_some() || self.voice.opening || !self.voice.recording {
+        if self.voice.mic.is_some()
+            || self.voice.opening
+            || self.voice.mod_recording
+            || !self.voice.recording
+        {
             self.voice.idle = None;
         } else {
             let since = *self.voice.idle.get_or_insert_with(Instant::now);
@@ -1038,8 +1092,21 @@ impl Game<'_> {
         #[cfg(target_os = "ios")]
         self.voice_platform();
         self.voice_talkers();
-        // Only in a shared world, and only while its session lasts.
-        if !self.shared_active() {
+        // A singleplayer world opened to LAN after configuration finished offers voice chat on
+        // the host's local connection while published, and withdraws it when closed.
+        if self.integrated.is_some()
+            && !self.shared_active()
+            && let Some(remote) = &self.remote
+        {
+            let open = self.lan_port().is_some();
+            if remote.session.voice.offered() != open {
+                remote.session.voice.set_offered(open);
+            }
+        }
+        let in_multiplayer = self.shared_active()
+            || self.lan_port().is_some()
+            || (self.remote.is_some() && self.integrated.is_none());
+        if !in_multiplayer {
             if self.voice.enabled || self.voice.link.is_some() {
                 self.voice.reset();
             }
@@ -1424,6 +1491,9 @@ impl Game<'_> {
             Action::Page(first) => self.voice.first = first,
             Action::Back => {
                 self.voice_page_close();
+                if !self.shared_active() && self.integrated.is_none() {
+                    self.set_screen(super::Screen::Paused);
+                }
             }
         }
     }

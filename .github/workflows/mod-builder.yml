@@ -78,6 +78,7 @@ env:
   # A trial of a branch (`source`) is that branch's: the files its app downloads are there.
   HORIZON_IOS_BRANCH: ${{ (!inputs.serve && inputs.source != '') && inputs.source || inputs.tag }}
   HORIZON_MOD_BUILDS_URL: ${{ vars.HORIZON_MOD_BUILDS_URL }}
+  HORIZON_IOS_EDITION: ${{ (endsWith(inputs.tag, '-shared-worlds') && 'shared-worlds') || (endsWith(inputs.tag, '-shared-worlds-mods') && 'shared-worlds-mods') || '' }}
   # The kept game's format. Raise it when this workflow keeps or takes one differently: every
   # release's game is then compiled once more. Off main, a branch's own (a test's).
   RECIPE: ${{ github.ref_name == 'main' && 'r1' || format('r1-{0}', github.ref_name) }}
@@ -173,8 +174,26 @@ jobs:
           # The catalog has each of them, as native mods a build can take (their files are fetched
           # and read by the build itself; here only the catalog's list).
           # Horizon's registry, else this port's copy of its index (packaging/ios/registry).
-          curl -fsSL --retry 3 https://horizon-rust.github.io/horizon-mods/index.json -o index.json \
+          curl -fsSL --retry 3 https://dl.playhorizon.dev/mods/index.json -o index.json \
             || cp packaging/ios/registry/index.json index.json
+          python3 - index.json packaging/ios/registry/index.json <<'PY'
+          import json, sys
+          main_path, fb_path = sys.argv[1:]
+          main = json.load(open(main_path, encoding="utf-8"))
+          fb = json.load(open(fb_path, encoding="utf-8"))
+          by_id = {p["id"]: p for p in main.get("projects", []) if "id" in p}
+          for p in fb.get("projects", []):
+              pid = p.get("id")
+              if pid and pid not in by_id:
+                  main.setdefault("projects", []).append(p)
+                  by_id[pid] = p
+              elif pid in by_id:
+                  have = {v.get("version") for v in by_id[pid].get("versions", [])}
+                  for v in p.get("versions", []):
+                      if v.get("version") not in have:
+                          by_id[pid].setdefault("versions", []).append(v)
+          json.dump(main, open(main_path, "w", encoding="utf-8"))
+          PY
           while read -r id version; do
             python3 - "$id" "$version" index.json <<'PY'
           import json, sys

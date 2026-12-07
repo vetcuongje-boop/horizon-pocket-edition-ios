@@ -298,6 +298,8 @@ pub struct CaptureOptions {
     pub level_as_is: bool,
     /// The noise filter the player turned on ([`crate::dsp::Denoise`]).
     pub noise_filter: bool,
+    /// A gentle high-shelf lift (+2.5 dB above 2.4 kHz) for handheld mobile microphones.
+    pub presence: bool,
 }
 
 struct Input {
@@ -400,7 +402,8 @@ fn run(shared: &Shared, sink: &Sink, options: &CaptureOptions) {
     let Ok(mut encoder) = Encoder::new() else {
         return;
     };
-    let mut chain = Chain::new(options.level_as_is, options.noise_filter);
+    let mut chain =
+        Chain::with_presence(options.level_as_is, options.noise_filter, options.presence);
     let mut resampler = Resampler::new(RATE, RATE);
     let mut raw: Vec<f32> = Vec::new();
     let mut pending: Vec<f32> = Vec::new();
@@ -771,6 +774,7 @@ mod tests {
                     echo_guard: Some(playout.clone()),
                     level_as_is: false,
                     noise_filter: false,
+                    presence: false,
                 },
             )
             .unwrap()

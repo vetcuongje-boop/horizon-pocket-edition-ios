@@ -1,6 +1,6 @@
 [mod]
 id = "physics"
-version = "1.0.0"
+version = "1.1.1"
 # Above block_debris (100): same-site HEAD hooks run by priority, highest first.
 # Physics adds falling debris, water displacement and item rolling on top of
 # block_debris's pieces, so it runs first and its pieces take part in the pile.

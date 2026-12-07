@@ -1,0 +1,110 @@
+name: release-add-plain
+run-name: Put ${{ inputs.name }} on ${{ inputs.tag }} · from run ${{ inputs.run_id }}
+# Puts an .ipa an iOS build kept (an `ios` run, an `ios-mods-check` run, or a `mod-build` run) on an
+# existing release, under the given name: the plain 1.1.6 beta (no mods built in) and the Mods one
+# beside it. A file of that name already there is replaced only with `replace`; no other file is
+# touched, and the release's pre-release / latest state is left as it is (unlike fork-release.yml,
+# which makes a release a full one). The notes get a line naming the plain file, once.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "The build run whose .ipa is put on the release"
+        required: true
+        type: string
+      tag:
+        description: "The existing release's tag"
+        required: true
+        type: string
+        default: v1.1.6-shared-worlds-mods
+      name:
+        description: "The asset's file name"
+        required: true
+        type: string
+      replace:
+        description: "Replace a file of that name already there"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: release-add-plain
+  cancel-in-progress: false
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ inputs.run_id }}
+      TAG: ${{ inputs.tag }}
+      NAME: ${{ inputs.name }}
+      REPLACE: ${{ inputs.replace }}
+    steps:
+      - name: The run built the .ipa
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=50" > jobs.json
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > release.json
+          python3 - <<'PY'
+          import json, os
+          run = json.load(open('run.json'))
+          jobs = json.load(open('jobs.json'))['jobs']
+          rel = json.load(open('release.json'))
+          print('run:', run['path'], run['head_branch'], run['head_sha'])
+          ipa = [j for j in jobs if j['name'] == 'ipa' or j['name'].endswith('/ ipa')]
+          assert ipa and ipa[0]['conclusion'] == 'success', 'the ipa job did not succeed'
+          names = [a['name'] for a in rel['assets']]
+          print('release assets before:', names, 'prerelease:', rel['prerelease'])
+          if os.environ['NAME'] in names and os.environ['REPLACE'] != 'true':
+              raise SystemExit('that asset is already there, and replace is off')
+          PY
+      - name: The .ipa
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -D dist -p "horizon-pe-ios-*" -p "mod-build-*"
+          ipa=$(find dist -name '*.ipa' | head -1)
+          [ -n "$ipa" ] || { echo "::error::run $RUN_ID kept no .ipa"; exit 1; }
+          mv "$ipa" "$NAME"
+          python3 - "$NAME" <<'PY'
+          import plistlib, sys, zipfile
+          z = zipfile.ZipFile(sys.argv[1])
+          pl = [n for n in z.namelist() if n.startswith('Payload/') and n.endswith('.app/Info.plist') and n.count('/') == 2]
+          assert pl, 'no app in the .ipa'
+          p = plistlib.loads(z.read(pl[0]))
+          for k in ('CFBundleIdentifier', 'CFBundleDisplayName', 'CFBundleShortVersionString', 'CFBundleVersion'):
+              print(k, '=', p.get(k))
+          # The Build button needs the mod builds service's address compiled in.
+          exe = pl[0].rsplit('/', 1)[0] + '/' + p['CFBundleExecutable']
+          data = z.read(exe)
+          import re
+          found = sorted(set(m.decode() for m in re.findall(rb'https://[A-Za-z0-9._-]+\.workers\.dev', data)))
+          if found:
+              print('mod builds service in the app:', ', '.join(found))
+          else:
+              print('::warning::no mod builds service address in the app: it has no Build button')
+          PY
+          ls -l "$NAME"
+      - name: Put it on the release (the pre-release state kept)
+        run: |
+          set -euo pipefail
+          if [ "$REPLACE" = true ]; then
+            gh release upload "$TAG" "$NAME" -R "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release upload "$TAG" "$NAME" -R "$GITHUB_REPOSITORY"
+          fi
+          case "$NAME" in
+            *NoMods*)
+              body=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body --jq .body)
+              line="Bản không mods (nguyên bản) / No-mods build: $NAME — cùng commit, không có mod nào được build sẵn / the same commit with no built-in mods."
+              if ! grep -qF "$NAME" <<<"$body"; then
+                gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes "$body"$'\n\n'"$line"
+              fi
+              ;;
+          esac
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isPrerelease,assets \
+            --jq '{isPrerelease, assets: [.assets[] | {name, size, updatedAt}]}'

@@ -945,6 +945,14 @@ impl TouchUi {
             .is_some_and(|(owner, _, _, _)| *owner == id)
             || self.pointer_drag == Some(id)
     }
+    /// A finger whose `Ended` the menu took down another branch (the touch-menu-owns,
+    /// virtual-mouse or scrollbar paths return before [`Self::gesture`] sees it): let its
+    /// gesture state go, or the stale owner turns every later tap into [`Gesture::None`].
+    pub fn release_gesture(&mut self, id: u64) {
+        if self.gesture.as_ref().is_some_and(|(owner, ..)| *owner == id) {
+            self.gesture = None;
+        }
+    }
     /// Relative motion: touching down does not teleport the cursor, and movement
     /// uses linear 1:1 sensitivity scaling without non-linear acceleration drift.
     pub fn relative_touch(

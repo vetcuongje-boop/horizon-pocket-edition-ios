@@ -196,22 +196,35 @@ impl Agc {
 #[derive(Debug, Clone)]
 pub struct EchoGuard {
     gain: f32,
+    /// Frames to keep holding down after the speaker goes quiet, while the room still rings.
+    hold: u8,
 }
 
 /// The others are heard at this level or more: the microphone is held down (-24 dB).
 const FAR_AT: f32 = 0.01;
 const HELD: f32 = 0.063;
+/// Hold for 60 ms (3 frames) after loudspeaker output drops so acoustic room reflections decay.
+const ECHO_HOLD_FRAMES: u8 = 3;
 
 impl Default for EchoGuard {
     fn default() -> Self {
-        Self { gain: 1.0 }
+        Self { gain: 1.0, hold: 0 }
     }
 }
 
 impl EchoGuard {
     /// `far` is how loud the others' voices are coming out now.
     pub fn process(&mut self, frame: &mut [f32], far: f32) {
-        let wanted = if far >= FAR_AT { HELD } else { 1.0 };
+        let active = if far >= FAR_AT {
+            self.hold = ECHO_HOLD_FRAMES;
+            true
+        } else if self.hold > 0 {
+            self.hold -= 1;
+            true
+        } else {
+            false
+        };
+        let wanted = if active { HELD } else { 1.0 };
         // Down at once (the first of their sound mustn't get through), back up over a
         // quarter of a second (the room rings on).
         if wanted < self.gain {
@@ -222,6 +235,50 @@ impl EchoGuard {
         let step = (self.gain - from) / frame.len().max(1) as f32;
         for (i, s) in frame.iter_mut().enumerate() {
             *s *= from + step * i as f32;
+        }
+    }
+}
+
+/// A gentle second-order high-shelf boost (+2.5 dB above `corner` Hz) that restores consonant
+/// clarity when a phone or tablet's bottom-edge microphone is partially cupped by a hand.
+#[derive(Debug, Clone)]
+pub struct Presence {
+    b: [f32; 3],
+    a: [f32; 2],
+    z: [f32; 2],
+}
+
+impl Presence {
+    pub fn new(corner: f32, gain_db: f32) -> Self {
+        let amp = 10.0f32.powf(gain_db / 40.0);
+        let w0 = std::f32::consts::TAU * corner / RATE as f32;
+        let (sin, cos) = w0.sin_cos();
+        // Slope S = 1.0 (critically damped shelf without ringing).
+        let alpha = sin * 0.5 * 2.0f32.sqrt();
+        let two_sqrt_a_alpha = 2.0 * amp.sqrt() * alpha;
+        let a0 = (amp + 1.0) - (amp - 1.0) * cos + two_sqrt_a_alpha;
+        let b0 = amp * ((amp + 1.0) + (amp - 1.0) * cos + two_sqrt_a_alpha) / a0;
+        let b1 = -2.0 * amp * ((amp - 1.0) + (amp + 1.0) * cos) / a0;
+        let b2 = amp * ((amp + 1.0) + (amp - 1.0) * cos - two_sqrt_a_alpha) / a0;
+        let a1 = 2.0 * ((amp - 1.0) - (amp + 1.0) * cos) / a0;
+        let a2 = ((amp + 1.0) - (amp - 1.0) * cos - two_sqrt_a_alpha) / a0;
+        Self {
+            b: [b0, b1, b2],
+            a: [a1, a2],
+            z: [0.0; 2],
+        }
+    }
+
+    pub fn process(&mut self, samples: &mut [f32]) {
+        for s in samples {
+            let x = *s;
+            let y = self.b[0] * x + self.z[0];
+            self.z[0] = self.b[1] * x - self.a[0] * y + self.z[1];
+            self.z[1] = self.b[2] * x - self.a[1] * y;
+            *s = y;
+        }
+        if self.z[0].abs() < 1e-20 {
+            self.z = [0.0; 2];
         }
     }
 }
@@ -271,6 +328,7 @@ impl Denoise {
 /// The microphone's whole way to the coder.
 pub struct Chain {
     high_pass: HighPass,
+    presence: Option<Presence>,
     denoise: Option<Denoise>,
     gate: Gate,
     agc: Agc,
@@ -283,6 +341,7 @@ impl Default for Chain {
     fn default() -> Self {
         Self {
             high_pass: HighPass::new(80.0),
+            presence: None,
             denoise: None,
             gate: Gate::default(),
             agc: Agc::default(),
@@ -296,8 +355,15 @@ impl Chain {
     /// The way for a microphone whose level is left as the system gives it, or not, with
     /// the noise filter or without.
     pub fn new(level_as_is: bool, noise_filter: bool) -> Self {
+        Self::with_presence(level_as_is, noise_filter, false)
+    }
+
+    /// As [`Self::new`], optionally adding a gentle +2.5 dB presence shelf above 2.4 kHz for
+    /// handheld mobile microphones.
+    pub fn with_presence(level_as_is: bool, noise_filter: bool, presence: bool) -> Self {
         Self {
             level_as_is,
+            presence: presence.then(|| Presence::new(2_400.0, 2.5)),
             denoise: noise_filter.then(Denoise::default),
             ..Self::default()
         }
@@ -330,6 +396,9 @@ impl Chain {
         }
         let verdict = self.gate.decide(frame);
         if verdict == Verdict::Speech {
+            if let Some(presence) = &mut self.presence {
+                presence.process(frame);
+            }
             if !self.level_as_is {
                 self.agc.process(frame);
             }
@@ -582,5 +651,25 @@ mod tests {
         let mut frame = tone(300.0, 0.05, 1)[0];
         chain.process(&mut frame, None);
         assert!(amplitude_at(&frame[FRAME / 2..], 300.0) < 0.06);
+    }
+
+    #[test]
+    fn presence_shelf_lifts_consonants_without_colouring_the_fundamental() {
+        let mut presence = Presence::new(2_400.0, 2.5);
+        let mut low: Vec<f32> = tone(250.0, 0.25, 20).concat();
+        presence.process(&mut low);
+        let low_out = amplitude_at(&low[RATE as usize / 10..], 250.0);
+        assert!(
+            (low_out - 0.25).abs() < 0.015,
+            "250 Hz shifted to {low_out}"
+        );
+
+        let mut high: Vec<f32> = tone(4_000.0, 0.25, 20).concat();
+        presence.process(&mut high);
+        let high_out = amplitude_at(&high[RATE as usize / 10..], 4_000.0);
+        assert!(
+            high_out > 0.30 && high_out < 0.36,
+            "4 kHz came out at {high_out}"
+        );
     }
 }

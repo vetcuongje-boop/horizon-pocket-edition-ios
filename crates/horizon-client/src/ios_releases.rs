@@ -23,10 +23,36 @@ pub enum Edition {
     SharedWorldsMods,
 }
 
-/// The edition this source builds. The one line that differs between the branches `main`,
-/// `shared-worlds` and `shared-worlds-mods` here: a merge from the branch below keeps this
-/// branch's own.
-pub const EDITION: Edition = Edition::SharedWorldsMods;
+/// The edition this source builds: this branch's own (Shared Worlds + Mods), unless the build
+/// names another in `HORIZON_IOS_EDITION` (ios.yml sets it from the tag it builds at: the plain
+/// 1.1.6 beta, with no mods built in, is built at `v1.1.6-shared-worlds` as Shared Worlds, so
+/// the mod builds it asks for are made at that tag, without this edition's built-in mods).
+pub const EDITION: Edition = edition_named(option_env!("HORIZON_IOS_EDITION"));
+
+/// The edition `name` (`standard`, `shared-worlds`, `shared-worlds-mods`) names; this branch's
+/// own for none, an empty one or one it does not know.
+const fn edition_named(name: Option<&str>) -> Edition {
+    match name {
+        Some(name) if same(name, "standard") => Edition::Standard,
+        Some(name) if same(name, "shared-worlds") => Edition::SharedWorlds,
+        _ => Edition::SharedWorldsMods,
+    }
+}
+
+const fn same(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
 
 impl Edition {
     /// What follows the version in the edition's release tags.
@@ -83,12 +109,22 @@ pub fn update_in(releases: &serde_json::Value, edition: Edition, current: &str) 
         if !newer(version, current) || best.as_ref().is_some_and(|b| !newer(version, &b.version)) {
             continue;
         }
+        // Horizon PE: a release of this edition can carry builds beside its own (the no-mods
+        // build, `...NoMods...`): the edition's own .ipa is the one offered, whatever order
+        // GitHub lists them in.
         let Some(ipa) = release["assets"].as_array().and_then(|assets| {
-            assets.iter().find(|a| {
+            let ipa = |a: &&serde_json::Value| {
                 a["name"]
                     .as_str()
                     .is_some_and(|n| n.ends_with(".ipa") && n.len() > 4)
-            })
+            };
+            let beside =
+                |a: &&serde_json::Value| a["name"].as_str().is_some_and(|n| n.contains("NoMods"));
+            assets
+                .iter()
+                .filter(ipa)
+                .find(|a| !beside(a))
+                .or_else(|| assets.iter().find(ipa))
         }) else {
             continue;
         };
@@ -225,12 +261,38 @@ mod tests {
         assert_eq!(update_in(&json!([]), EDITION, "1.0.0"), None);
     }
 
+    #[test]
+    fn the_editions_own_ipa_is_offered_before_the_no_mods_one() {
+        let mut both = release(
+            "v1.1.6-shared-worlds-mods",
+            "HorizonPE-1.1.6-SharedWorldsNoMods-unsigned.ipa",
+        );
+        both["assets"].as_array_mut().unwrap().push(json!({
+            "name": "HorizonPE-1.1.6-SharedWorldsMods-unsigned.ipa",
+            "browser_download_url": "https://example.test/mods.ipa",
+            "size": 1,
+        }));
+        let releases = json!([both]);
+        let update = update_in(&releases, Edition::SharedWorldsMods, "1.1.5").unwrap();
+        assert_eq!(update.name, "HorizonPE-1.1.6-SharedWorldsMods-unsigned.ipa");
+    }
+
     /// This branch is Horizon PE: Shared Worlds + Mods; `main` has this test say Horizon PE,
     /// `shared-worlds` Shared Worlds.
     #[test]
     fn this_source_is_the_shared_worlds_and_mods_edition() {
-        assert_eq!(EDITION, Edition::SharedWorldsMods);
-        assert_eq!(EDITION.tag_suffix(), "-shared-worlds-mods");
+        if option_env!("HORIZON_IOS_EDITION").is_none_or(str::is_empty) {
+            assert_eq!(EDITION, Edition::SharedWorldsMods);
+            assert_eq!(EDITION.tag_suffix(), "-shared-worlds-mods");
+        }
+        assert_eq!(edition_named(None), Edition::SharedWorldsMods);
+        assert_eq!(edition_named(Some("")), Edition::SharedWorldsMods);
+        assert_eq!(edition_named(Some("shared-worlds")), Edition::SharedWorlds);
+        assert_eq!(edition_named(Some("standard")), Edition::Standard);
+        assert_eq!(
+            edition_named(Some("shared-worlds-mods")),
+            Edition::SharedWorldsMods
+        );
     }
 
     /// The three editions' tags never read as one another's.

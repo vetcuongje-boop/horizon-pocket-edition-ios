@@ -201,6 +201,13 @@ impl Local {
     pub fn raw_receivers(&self, id: &str) -> &[PayloadReceiver] {
         self.raw.get(id).map_or(&[], Vec::as_slice)
     }
+    /// The raw play channels declared on this server, sorted for deterministic `minecraft:register`
+    /// advertisement.
+    pub fn raw_channels(&self) -> Vec<&str> {
+        let mut names: Vec<&str> = self.raw.keys().map(String::as_str).collect();
+        names.sort_unstable();
+        names
+    }
     /// Whether a channel belongs to this transport, including wrong-phase declarations.
     pub fn owns(&self, id: &str) -> bool {
         id == negotiation::CHANNEL || self.declarations.iter().any(|phase| phase.contains_key(id))

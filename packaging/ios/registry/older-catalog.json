@@ -2,6 +2,72 @@
  "schema": 1,
  "projects": [
   {
+   "id": "accurate_block_placement",
+   "kind": "native-mod",
+   "name": "Accurate Block Placement Reborn",
+   "summary": "Hold Use with a block: every new spot you look at gets one at once",
+   "description": "Placing blocks with Use held, timed to your view instead of the clock. Vanilla places a held block every four ticks: move fast and spots are skipped, hold still and blocks pile up toward you. Here:\n\n- **A new spot, a block**: the moment your view comes to a new block side, the block goes there, however fast you move: bridging, walls, floors, sweeping a row.\n- **No extra blocks**: while your view stays on the block you just placed, nothing more is placed.\n- **Building backwards** (toward yourself) or a tower while jumping: one block a step.\n- **A single tap stays one block.** Doors, chests and tools are used at the game's own rate.\n\n## On a phone\n\nHold the Use button with a block and drag your view along: each new spot gets its block. Options > Mods > Accurate Block Placement Reborn turns it, backwards building and servers on or off.\n\n## Good to know\n\nBy default it works only in your own worlds (single player, a LAN or shared world you host); on someone else's server it places at the game's own rate unless you turn on \"Also on other servers\", so it cannot trip an anticheat. Its behaviour follows Accurate Block Placement: Reborn (Clayborn, Flourick, schwar and KadTheHunter, MIT), written anew for this edition's HNMod channel (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/KadTheHunter/AccurateBlockPlacement-Reborn",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "accurate_block_placement-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/accurate_block_placement-1.0.0.hnmod",
+      "size": 7579,
+      "sha256": "175b8255baaf53dffbcb03807e7c578130630ac500b762c746fcbebe2a99794b"
+     }
+    }
+   ],
+   "name_vi": "Accurate Block Placement Reborn (Đặt khối chính xác)",
+   "summary_vi": "Giữ nút Dùng với khối: mỗi chỗ mới bạn nhìn tới được đặt khối ngay",
+   "description_vi": "Đặt khối khi giữ nút Dùng theo tầm nhìn của bạn thay vì theo đồng hồ. Bản gốc của game đặt một khối mỗi bốn tick: di chuyển nhanh thì bị sót chỗ, đứng yên thì khối chồng dồn về phía bạn. Với mod này:\n\n- **Chỗ mới, khối mới**: ngay khi tầm nhìn tới một mặt khối mới, khối được đặt vào đó, nhanh mấy cũng không sót: xây cầu, tường, sàn, quét theo hàng.\n- **Không thừa khối**: nhìn yên vào khối vừa đặt thì không đặt thêm.\n- **Xây lùi** (về phía bạn) hoặc vừa nhảy vừa xây cột: mỗi bước một khối.\n- **Chạm một lần vẫn là một khối.** Cửa, rương và dụng cụ dùng như thường.\n\n## Trên điện thoại\n\nCầm khối, giữ nút Dùng rồi kéo tầm nhìn đi: mỗi chỗ mới được đặt khối. Tùy chọn > Mod > Accurate Block Placement Reborn có công tắc bật/tắt, xây lùi và chạy trên server khác.\n\n## Nên biết\n\nMặc định mod chỉ chạy trong thế giới của bạn (chơi đơn, thế giới LAN hoặc thế giới chung do bạn làm chủ); trên server của người khác khối được đặt theo tốc độ gốc của game, trừ khi bạn bật \"Cả trên server người khác\", nên không bị anticheat bắt. Cách hoạt động theo Accurate Block Placement: Reborn (Clayborn, Flourick, schwar và KadTheHunter, MIT), viết mới cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+  },
+  {
+   "id": "actions_stuff_pe",
+   "kind": "native-mod",
+   "name": "Actions & Stuff PE",
+   "summary": "Hands that climb, swim, crawl, glide, flail, flinch, shiver and ride",
+   "description": "The first-person actions of the Actions & Stuff add-on (Bedrock), written anew for this edition.\n\n- **Climbing**: on a ladder, vines or scaffolding the hands reach up one after the other.\n- **Swimming and crawling**: breaststrokes in water, the arms pulling forward when crawling through a one-block gap, a slow bob when treading water.\n- **Elytra**: the arms are pulled back and lean into the turn.\n- **Falling and landing**: the arms flail on a long fall; landing dips the hands on a spring and shakes them by the height.\n- **Hurt**: the hands flinch, away from the side the hit came from.\n- **Cold, fire, low health**: a shiver in powder snow, a flinch while burning, a tremble when your health is low.\n- **Riding**: the hands hold the reins and bob with the gait, or row in a boat.\n\n## On a phone\n\nNothing to press: it plays as you move. Options > Mods > Actions & Stuff PE has a switch for each part and a Strength (Subtle, Normal, Strong).\n\n## Good to know\n\nOnly the first-person hands move, so it works in single player, on LAN and on any server. It goes with Punchy PE (weapon and tool clips) and Lively Hands. Actions & Stuff (Oreville Studios) is a paid Marketplace pack, so none of its files are used: this is a clean re-creation of its motions, MIT.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "actions_stuff_pe-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/actions_stuff_pe-1.0.0.hnmod",
+      "size": 9716,
+      "sha256": "a8d41888593caf5ebef06597de1c29be506c4491afd21d6858ef375ec75be7c9"
+     }
+    }
+   ],
+   "name_vi": "Actions & Stuff PE (Hành động kiểu Actions & Stuff)",
+   "summary_vi": "Tay leo, bơi, bò, bay cánh, chới với khi rơi, giật mình khi bị đánh, run khi lạnh và cưỡi ngựa",
+   "description_vi": "Các hoạt ảnh hành động ở góc nhìn thứ nhất của add-on Actions & Stuff (Bedrock), viết mới cho bản này.\n\n- **Leo**: trên thang, dây leo hay giàn giáo, hai tay lần lượt với lên.\n- **Bơi và bò**: sải tay khi bơi, kéo tay tới trước khi bò qua khe một khối, nhấp nhô chậm khi đạp nước.\n- **Cánh (Elytra)**: tay kéo ra sau và nghiêng theo hướng rẽ.\n- **Rơi và tiếp đất**: rơi cao thì tay chới với; tiếp đất thì tay nhún xuống và rung theo độ cao.\n- **Bị đánh**: tay giật lại, tránh về phía ngược với hướng đòn.\n- **Lạnh, cháy, sắp chết**: run khi ở trong tuyết bột, rụt tay khi bị cháy, run rẩy khi máu thấp.\n- **Cưỡi**: tay cầm cương và nhấp nhô theo nhịp chạy, hoặc chèo khi đi thuyền.\n\n## Trên điện thoại\n\nKhông cần bấm gì: di chuyển là thấy. Tùy chọn > Mod > Actions & Stuff PE có công tắc cho từng phần và Mức độ (Nhẹ, Vừa, Mạnh).\n\n## Nên biết\n\nChỉ có tay ở góc nhìn thứ nhất chuyển động, nên chạy được cả chơi đơn, LAN và mọi server. Dùng chung tốt với Punchy PE (động tác vũ khí, dụng cụ) và Lively Hands. Actions & Stuff (Oreville Studios) là gói trả phí trên Marketplace, nên không dùng tệp nào của nó: đây là bản làm lại từ đầu theo các chuyển động của nó, giấy phép MIT."
+  },
+  {
    "id": "appleskin",
    "kind": "native-mod",
    "name": "AppleSkin",
@@ -12,6 +78,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/soufied/AppleSkin-Horizon",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.1.3",
@@ -19,12 +89,14 @@
      "game": "26.3",
      "file": {
       "name": "appleskin-0.1.3.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/appleskin-0.1.3.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/appleskin-0.1.3.hnmod",
       "size": 9867,
       "sha256": "e01b59442cce5ae87b74c0587fe090e1f71256afe2b11b89f4fcfda0163c7d2c"
      }
     }
-   ]
+   ],
+   "summary_vi": "Lượng đói và độ no mà mỗi món ăn mang lại",
+   "description_vi": "Cho biết thức ăn làm gì cho bạn, ngay trên thanh đói:\n\n- **Độ no (saturation)**: bạn còn bao nhiêu, hiện bằng biểu tượng đè lên thanh đói.\n- **Mức mệt (exhaustion)**: một dải mỏng đầy dần khi bạn sắp mất một điểm đói.\n- **Món ăn trên tay**: sẽ hồi bao nhiêu điểm đói và độ no, trước khi bạn ăn.\n\n## Trên điện thoại\n\nCầm một món ăn và nhìn thanh đói. Tùy chọn > Mod > AppleSkin có phần cài đặt: bật hoặc tắt từng phần, và hiệu ứng có thể mờ dần, nhấp nháy hoặc cả hai.\n\nBản chuyển từ AppleSkin của squeek502. Tác giả không còn phát triển tiếp."
   },
   {
    "id": "armor_status",
@@ -37,6 +109,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/CayMac97/armor-status",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "1.0.0",
@@ -44,12 +120,14 @@
      "game": "26.3",
      "file": {
       "name": "armor_status-1.0.0.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/armor_status-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/armor_status-1.0.0.hnmod",
       "size": 8045,
       "sha256": "e322c972d0283df0138cc5b7d19aea3fc49bdcb58dd20a783ce7504510ddf216"
      }
     }
-   ]
+   ],
+   "summary_vi": "Giáp và đồ đang cầm kèm độ bền",
+   "description_vi": "Hiện bộ giáp bạn mặc (mũ, áo, quần, giày) và đồ trên mỗi tay, kèm độ bền còn lại, tô màu từ xanh sang đỏ. Một chồng vật phẩm thì hiện số lượng thay cho độ bền.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Armor Status có phần cài đặt: vị trí trên màn hình (cạnh thanh vật phẩm hoặc ở một góc), khung nền phía sau, và kích thước từ 50% đến 150%."
   },
   {
    "id": "atlas",
@@ -62,6 +140,10 @@
    ],
    "license": "See its source",
    "source": "https://github.com/MrCloudy2/horizon-atlas",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.2.0",
@@ -74,7 +156,9 @@
       "sha256": "07c3651728523e349858ef7f575b6336508a8e616a99aef2ef19e9723d1694c3"
      }
     }
-   ]
+   ],
+   "summary_vi": "Bản đồ nhỏ, bản đồ thế giới và điểm đánh dấu, theo phong cách Xaero",
+   "description_vi": "Một bản đồ nhỏ sắc nét, bản đồ thế giới của mọi nơi bạn đã đi qua, và điểm đánh dấu (waypoint) trên cả hai, theo phong cách Xaero's Minimap và World Map.\n\n- **Bản đồ nhỏ**: xoay theo bạn (hoặc luôn hướng bắc lên trên), vẽ đồi núi và vách đá bằng nét mảnh, đánh dấu mob, người chơi và vật phẩm rơi.\n- **Bản đồ thế giới**: mọi nơi bạn đã khám phá, lưu riêng cho từng thế giới, máy chủ và chiều không gian. Kéo để di chuyển, và vẽ được lên bản đồ.\n- **Chế độ bản đồ**: mặt đất khi ở ngoài trời và hang quanh bạn khi ở dưới lòng đất (Tự động), luôn cắt lớp hang (Hang), hoặc cắt ở độ cao bạn chọn (Lớp).\n- **Điểm đánh dấu**: trên cả hai bản đồ và trong thế giới, kèm tên và khoảng cách. Khi chết sẽ có một điểm đánh dấu chỗ chết, tự mất khi bạn tới nơi.\n\n## Trên điện thoại\n\nMod có hai nút riêng: **danh sách điểm đánh dấu** (phím U) và **thêm điểm đánh dấu** (phím B), có thể di chuyển hoặc ẩn trong Control Hub. Các phím khác (M mở bản đồ thế giới, Y mở hơn 90 cài đặt) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó."
   },
   {
    "id": "ayynoxs_map_pack",
@@ -87,6 +171,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/DenoxyYT/ayynoxs-map-pack",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.4.2",
@@ -99,7 +187,170 @@
       "sha256": "d5cef20531720a594969b7b7acfd20d2d32d644d7b0ae230dd68a46f98172371"
      }
     }
-   ]
+   ],
+   "summary_vi": "Bản đồ nhỏ và bản đồ thế giới dạng mod native",
+   "description_vi": "Một bản đồ nhỏ và một bản đồ thế giới toàn màn hình, là hai mod bật tắt riêng được trong Tùy chọn > Mod.\n\n- **Bản đồ nhỏ**: tô bóng theo độ cao và mặt nước, tự chuyển sang góc nhìn hang hoặc Nether, tọa độ và hướng nhìn của bạn ở bên dưới, điểm đánh dấu là các hình thoi màu.\n- **Điểm đánh dấu trong thế giới**: mỗi điểm hiện tên và khoảng cách. Khi chết sẽ tạo một điểm chỗ chết. Mỗi thế giới giữ danh sách riêng, kể cả thế giới trên máy chủ.\n- **Bản đồ thế giới**: vẽ giống bản đồ gốc của game, lưu cho mọi thế giới, chiều không gian và lớp hang bạn đã thấy, kèm điểm đánh dấu, mũi tên của bạn và tọa độ dưới con trỏ.\n- **Chia sẻ**: `/wp share` gửi một điểm đánh dấu cho người chơi khác bằng tin nhắn riêng, trên mọi máy chủ.\n\n## Trên điện thoại\n\nMod có hai nút riêng: **bản đồ thế giới** (phím M) và **thêm điểm đánh dấu** (phím B, sẽ hỏi tên), có thể di chuyển hoặc ẩn trong Control Hub. Lệnh chat làm phần còn lại: `/wp add` kèm tên, `/wp list`, `/wp del`, `/wp rename`, `/wp share`, và `/wp help` để xem tất cả."
+  },
+  {
+   "id": "biomecompass",
+   "kind": "native-mod",
+   "name": "BiomeCompass",
+   "summary": "Find the nearest biome you name",
+   "description": "Craft a Biome Compass, pick a biome and follow the needle to the nearest place of that biome.\n\n- **The compass**: crafted like a compass with extra materials; using it opens a list of every biome to pick from.\n- **The search**: spreads out from where you stand, a little each tick so the game does not stutter, and says how far it got.\n- **The way there**: the needle points at what it found, and a line in a corner (or the action bar) gives the biome, its distance and direction.\n\n## On a phone\n\nHold the compass and tap Use to pick a biome. Options > Mods > BiomeCompass sets the search radius, how closely it samples, the heights searched (caves too), where the line shows and whether teleporting there (`/biomecompass tp`) is for operators only.\n\n## Good to know\n\nThe search runs in the world's own game, so in someone else's server it works only if that server has it.",
+   "authors": [
+    "d3grando"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/d3grando/biomecompass",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "0.2.2",
+     "api": "native-1/142388e1c136e622652ec7505af15d8ad195e041/0d6b103c70633d8fd9443d8d0acd3aadaacedb06",
+     "game": "26.3",
+     "file": {
+      "name": "biomecompass-0.2.2.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/biomecompass-0.2.2.hnmod",
+      "size": 45745,
+      "sha256": "bee36fd1bbf11c1f1f2236e6812db9079f5ba679daa0e6fba9f3eca2bd8752ed"
+     }
+    }
+   ],
+   "name_vi": "BiomeCompass (La bàn quần xã)",
+   "summary_vi": "Tìm quần xã gần nhất mà bạn chọn",
+   "description_vi": "Chế tạo La bàn quần xã, chọn một quần xã và đi theo kim để tới nơi gần nhất có quần xã đó.\n\n- **La bàn**: chế tạo giống la bàn thường với thêm nguyên liệu; dùng nó để mở danh sách mọi quần xã.\n- **Tìm kiếm**: lan dần từ chỗ bạn đứng, mỗi tick một ít để game không bị giật, và báo đã tìm tới đâu.\n- **Đường đi**: kim chỉ về nơi tìm thấy, và một dòng ở góc màn hình (hoặc thanh thông báo) cho biết quần xã, khoảng cách và hướng.\n\n## Trên điện thoại\n\nCầm la bàn và chạm Dùng để chọn quần xã. Tùy chọn > Mod > BiomeCompass chỉnh bán kính tìm kiếm, khoảng cách lấy mẫu, độ cao tìm kiếm (cả hang động), chỗ hiện dòng thông tin, và lệnh dịch chuyển tới đó (`/biomecompass tp`) có chỉ dành cho quản trị viên hay không.\n\n## Nên biết\n\nViệc tìm kiếm chạy trong phần thế giới của trò chơi, nên trên máy chủ của người khác chỉ chạy khi máy chủ đó cũng có mod."
+  },
+  {
+   "id": "block_counter",
+   "kind": "native-mod",
+   "name": "Block Counter",
+   "summary": "The blocks you broke, this session and in all",
+   "description": "Counts the blocks you break and shows them in a corner of the screen: this session's count, and a total kept between sessions.\n\n- The corner, the total line and whether the box shows at all can be set.\n- This session's count and the total can each be reset from its page.\n\n## On a phone\n\nNothing to press: install it, build, and break blocks. Options > Mods > Block Counter has its settings and the reset buttons.\n\n## Good to know\n\nIt counts the blocks you break in your own worlds and in a LAN or shared world you host (not a guest's, nor on someone else's server).\n\nMade for this edition's HNMod channel (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "block_counter-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/block_counter-1.0.0.hnmod",
+      "size": 6591,
+      "sha256": "823ba72f4d26fe899905d2cdf81a2f44944d10bf3904302fdb098246b5b984b3"
+     }
+    }
+   ],
+   "name_vi": "Block Counter (Đếm khối)",
+   "summary_vi": "Số khối bạn đã phá, lần chơi này và tổng, ở góc màn hình",
+   "description_vi": "Đếm số khối bạn phá và hiện ở một góc màn hình: số của lần chơi này, và tổng được giữ qua các lần chơi.\n\n- Chỉnh được góc, dòng tổng, và có hiện ô hay không.\n- Số của lần chơi này và số tổng đều đặt lại được trong trang của mod.\n\n## Trên điện thoại\n\nKhông cần bấm gì: cài, build rồi phá khối. Tùy chọn > Mod > Block Counter có phần cài đặt và nút đặt lại.\n\n## Nên biết\n\nMod đếm khối bạn phá trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ (không đếm của khách, cũng không đếm trên máy chủ của người khác).\n\nLàm cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+  },
+  {
+   "id": "block_debris",
+   "kind": "native-mod",
+   "name": "Block Debris",
+   "summary": "A broken block bursts into small pieces of itself",
+   "description": "A broken block bursts into small solid pieces of itself (its own model, lit where each piece is) that fly, tumble, fall, bounce off the ground and settle before they fade.\n\n- Every block breaks into its own pieces: stone into grey chips, glass into shards, leaves into green bits.\n- The pieces are drawn only: nothing in the world changes, nothing drops twice.\n\n## On a phone\n\nIt works by itself. Options > Mods > Block Debris sets how many pieces a block makes, their size and how long they stay; fewer pieces are lighter work for an older phone.\n\n## Good to know\n\nDo not use it together with Physics or Horizon Physics, which break blocks into pieces of their own: the blocks would burst twice.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "1.0.1",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "block_debris-1.0.1.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/block_debris-1.0.1.hnmod",
+      "size": 8554,
+      "sha256": "551395d5ee90c9a9d29ad346cad97b0c5b93114abd1b6bc3788fdcde5f64714b"
+     }
+    }
+   ],
+   "name_vi": "Block Debris (Mảnh vỡ khối)",
+   "summary_vi": "Khối bị phá vỡ tung thành những mảnh nhỏ của chính nó",
+   "description_vi": "Khối bị phá vỡ tung thành những mảnh nhỏ đặc của chính nó (đúng mô hình của khối, được chiếu sáng theo chỗ từng mảnh), bay, lộn nhào, rơi, nảy trên mặt đất rồi nằm yên trước khi mờ đi.\n\n- Mỗi khối vỡ thành mảnh của riêng nó: đá thành vụn xám, kính thành mảnh sắc, lá thành vụn xanh.\n- Các mảnh chỉ để nhìn: không có gì trong thế giới thay đổi, không rơi đồ hai lần.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Block Debris chỉnh số mảnh mỗi khối, kích thước và thời gian tồn tại; ít mảnh hơn thì nhẹ hơn cho điện thoại cũ.\n\n## Nên biết\n\nKhông nên dùng chung với Physics hoặc Horizon Physics, vốn cũng làm khối vỡ thành mảnh: khối sẽ vỡ hai lần.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+  },
+  {
+   "id": "bridgingmod_pe",
+   "kind": "native-mod",
+   "name": "Bridging Mod",
+   "summary": "Bedrock-style bridging: place blocks into the gap you look at, with a preview",
+   "description": "Bedrock-style bridging (reach-around), as squeeglii's Bridging Mod does it. With a block in hand, look out past the edge of a block into the gap and press Use: the block goes against the side of the block next to it, right where you look, so you build a bridge walking forward and looking ahead.\n\n- **A preview**: a white outline shows where the block will go.\n- **Level or a step down**: the gap at your feet's level, or one block lower.\n- **Only while sneaking** if you like (off by default).\n\n## On a phone\n\nHold a block, look ahead past the edge (the outline shows) and press or hold Use while walking forward. Options > Mods > Bridging Mod has its settings.\n\n## Good to know\n\nIt is done on your side as an ordinary placement against a block's side, so it works in single player, on LAN and on servers with no mod there. It replaces the registry's Bridging Mod 0.2.2, which waited for a right click in the air that this edition never sends with a block in hand. Its behaviour follows Bridging Mod (squeeglii, MIT), written anew for this edition's HNMod channel (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/squeeglii/BridgingMod",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "bridgingmod_pe-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/bridgingmod_pe-1.0.0.hnmod",
+      "size": 8132,
+      "sha256": "e9c24ce684f0e780496ab428f516574cc7206bf6e3ab066e9c728cc2c258dbc9"
+     }
+    }
+   ],
+   "name_vi": "Bridging Mod (Xây cầu kiểu Bedrock)",
+   "summary_vi": "Xây cầu kiểu Bedrock: đặt khối vào khoảng trống bạn nhìn, có khung xem trước",
+   "description_vi": "Xây cầu kiểu Bedrock (reach-around), giống Bridging Mod của squeeglii. Cầm một khối, nhìn ra khỏi mép khối vào khoảng trống rồi bấm Dùng: khối được đặt vào cạnh của khối bên cạnh, đúng chỗ bạn nhìn, nên vừa đi tới vừa nhìn phía trước là xây được cầu.\n\n- **Xem trước**: một khung trắng cho thấy khối sẽ được đặt ở đâu.\n- **Ngang chân hoặc thấp hơn một bậc**: khoảng trống ngang chân bạn, hoặc thấp hơn một khối.\n- **Chỉ khi ngồi (Sneak)** nếu bạn muốn (mặc định tắt).\n\n## Trên điện thoại\n\nCầm khối, nhìn ra phía trước qua mép khối (khung trắng hiện ra) rồi bấm hoặc giữ nút Dùng trong khi đi tới. Tùy chọn > Mod > Bridging Mod có phần cài đặt.\n\n## Nên biết\n\nMod chạy ở phía bạn như một lần đặt khối bình thường vào cạnh khối, nên chạy được cả chơi đơn, LAN và server không cài mod. Mod này thay cho Bridging Mod 0.2.2 trên registry, bản đó chờ một cú bấm chuột phải vào không khí mà bản này không bao giờ gửi khi cầm khối. Cách hoạt động theo Bridging Mod (squeeglii, MIT), viết mới cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+  },
+  {
+   "id": "chat_animation",
+   "kind": "native-mod",
+   "name": "Chat Animation",
+   "summary": "New chat messages and the chat's input field slide and fade in smoothly",
+   "description": "A smoother chat:\n\n- **New messages slide up** into place, easing out, while the new message fades in.\n- **The input field slides up** from the bottom of the screen when you open the chat.\n- **The coloured indicator line** at the left of some messages can be hidden.\n\n## On a phone\n\nOptions > Mods > Chat Animation has its settings: each animation on or off and how long it takes (0 to 750 ms). It also adds a Chat Animation Settings button on the Options screen.\n\n## Good to know\n\nIt needs the whole game built: a build with it takes 30 to 60 minutes, not about 5. Inspired by Ezzenix's Chat Animation; none of its code.",
+   "authors": [
+    "tariksabanuz"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/tariksabanuz/ChatAnimationHorizon",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "0.1.3",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/d9c83d7096b7ea5b83678da2efdfd6161f74997e",
+     "game": "26.3",
+     "file": {
+      "name": "chat_animation-0.1.3.hnmod",
+      "url": "https://github.com/tariksabanuz/ChatAnimationHorizon/releases/download/v1.3/chat_animation-0.1.3.hnmod",
+      "size": 16204,
+      "sha256": "39b9e2bbf296d69cc43824035f2afcc9d1e8c59e479716230262ee097297f543"
+     }
+    }
+   ],
+   "summary_vi": "Tin nhắn chat và ô nhập trượt lên, hiện dần mượt mà",
+   "description_vi": "Khung chat mượt hơn:\n\n- **Tin nhắn mới trượt lên** vào chỗ, chậm dần lại, trong khi tin nhắn mới hiện dần.\n- **Ô nhập chữ trượt lên** từ đáy màn hình khi bạn mở chat.\n- **Vạch màu** bên trái một số tin nhắn có thể được ẩn.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Chat Animation có phần cài đặt: bật tắt từng hiệu ứng và thời gian của nó (0 đến 750 ms). Mod cũng thêm nút Chat Animation Settings trên màn hình Tùy chọn.\n\n## Nên biết\n\nCần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút. Lấy cảm hứng từ Chat Animation của Ezzenix; không dùng mã của nó."
   },
   {
    "id": "classic_zoom",
@@ -112,6 +363,10 @@
    ],
    "license": "GPL-3.0",
    "source": "https://github.com/SU4G3/classic-zoom",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "2.0.0",
@@ -124,7 +379,41 @@
       "sha256": "a8bdeba615ed31b9bd10280fcf8ba04a31935bc65fff429fc0e83d1c8090dac9"
      }
     }
-   ]
+   ],
+   "summary_vi": "Giữ V để phóng to 3 lần, cuộn để phóng thêm, kiểu WI Zoom",
+   "description_vi": "Phóng to như WI Zoom: gấp ba ngay khi giữ phím zoom, và trở lại bình thường ngay khi thả. Trong lúc phóng to, con lăn chuột phóng thêm từ 1x đến 10x, và tốc độ xoay chậm lại theo mức phóng để ngắm vẫn ổn định.\n\n## Trên điện thoại\n\nMod có nút **zoom** (hình kính lúp), có thể di chuyển hoặc ẩn trong Control Hub: giữ nút để phóng to. Phím của nó (V) đổi được trong Tùy chọn > Mod > Classic Zoom."
+  },
+  {
+   "id": "connected_textures",
+   "kind": "native-mod",
+   "name": "ContinuityHorizon",
+   "summary": "Connected textures for glass, bookshelves and more",
+   "description": "Connected textures, as Continuity and OptiFine draw them: blocks of the same kind side by side are drawn as one surface, without the seams between them.\n\n- **Glass and glass panes**: a window of many blocks is one clear pane with a frame only around its edge.\n- **Bookshelves** and **sandstone**: rows and walls of them join up instead of repeating the same block.\n\n## On a phone\n\nIt works by itself. Options > Mods > ContinuityHorizon turns each kind (glass, panes, bookshelves, sandstone) on or off.\n\n## Good to know\n\nIt changes only how blocks are drawn, nothing in the world, so it works on every server. A resource pack's own connected textures are not read.",
+   "authors": [
+    "tariksabanuz"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/tariksabanuz/ContinuityHorizon",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "0.1.7",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/d9c83d7096b7ea5b83678da2efdfd6161f74997e",
+     "game": "26.3",
+     "file": {
+      "name": "connected_textures-0.1.7.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/connected_textures-0.1.7.hnmod",
+      "size": 14880,
+      "sha256": "dcddccce9587ac27c679f76d87f0b3e7d290d146967db24fbe62f5d8167b8a2a"
+     }
+    }
+   ],
+   "name_vi": "ContinuityHorizon (Texture nối liền)",
+   "summary_vi": "Texture nối liền cho kính, giá sách và nhiều khối khác",
+   "description_vi": "Texture nối liền như Continuity và OptiFine: các khối cùng loại đặt cạnh nhau được vẽ thành một mặt liền, không còn đường nối.\n\n- **Kính và tấm kính**: một ô cửa nhiều khối thành một tấm trong suốt, chỉ có khung quanh mép.\n- **Giá sách** và **sa thạch**: hàng và tường liền lại thay vì lặp mãi một khối.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > ContinuityHorizon bật hoặc tắt từng loại (kính, tấm kính, giá sách, sa thạch).\n\n## Nên biết\n\nMod chỉ đổi cách vẽ khối, không đổi gì trong thế giới, nên chạy trên mọi máy chủ. Texture nối liền riêng của gói tài nguyên không được đọc."
   },
   {
    "id": "coords_hud",
@@ -137,6 +426,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/horizon-rust/horizon-mods",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "2.0.0",
@@ -144,12 +437,79 @@
      "game": "26.3",
      "file": {
       "name": "coords_hud-2.0.0.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/coords_hud-2.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/coords_hud-2.0.0.hnmod",
       "size": 7286,
       "sha256": "413f7c05b3f38e50a9c46c7c9380f89e361f19c21e91f1a10fb27ab2187702b7"
      }
     }
-   ]
+   ],
+   "name_vi": "Coordinates HUD (Tọa độ)",
+   "summary_vi": "Vị trí và hướng nhìn của bạn",
+   "description_vi": "Vị trí của bạn (X, Y, Z) và hướng bạn đang nhìn, trong một khung nhỏ trên màn hình.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Coordinates HUD chỉnh độ cao của khung ở mép trái để không bị nút nào che: một số đơn vị màn hình tính từ trên xuống (58 là ngay dưới nút H) hoặc Tự động (góc trên bên trái). Nút Lên và Xuống di chuyển khung ngay khi bạn nhìn. Trong chat, `/coords y 40` đặt khung cách mép trên 40, và `/coords y auto` đưa về góc."
+  },
+  {
+   "id": "day_clock",
+   "kind": "native-mod",
+   "name": "Day Clock",
+   "summary": "The world's day and time of day in a corner",
+   "description": "The world's day number and time of day, in a corner of the screen, as a clock reads them: Day 12, 18:30.\n\n- 24-hour or 12-hour time, and the real time of your phone beside it if you want.\n- Outside the Overworld (the Nether, the End) only the day shows, as clocks do not work there.\n\n## On a phone\n\nOptions > Mods > Day Clock sets the corner and the real time beside it.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "day_clock-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/day_clock-1.0.0.hnmod",
+      "size": 5621,
+      "sha256": "61994917afb594c56b48c6bd9164f08e4192eadf1d2571483d3669009dcb2a23"
+     }
+    }
+   ],
+   "name_vi": "Day Clock (Đồng hồ ngày)",
+   "summary_vi": "Ngày và giờ của thế giới ở một góc màn hình",
+   "description_vi": "Số ngày và giờ trong ngày của thế giới, ở một góc màn hình, như đồng hồ trong game: Ngày 12, 18:30.\n\n- Giờ 24 tiếng hoặc 12 tiếng, và giờ thật của điện thoại bên cạnh nếu muốn.\n- Ngoài Overworld (Nether, The End) chỉ hiện số ngày, vì đồng hồ không chạy ở đó.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Day Clock chọn góc hiển thị và giờ thật bên cạnh.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+  },
+  {
+   "id": "death_coords",
+   "kind": "native-mod",
+   "name": "Death Coordinates",
+   "summary": "Where you died, kept and shown until you are back",
+   "description": "When you die, where it happened is kept for that world, said in the chat and shown in a corner of the screen with the distance and compass direction to it, until you are back there.\n\n- Each world keeps its own last death place.\n- The line goes away by itself once you reach the spot and pick your things up.\n\n## On a phone\n\nIt works by itself. Options > Mods > Death Coordinates chooses the corner (any of four).\n\nMade for this edition (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "death_coords-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/death_coords-1.0.0.hnmod",
+      "size": 7175,
+      "sha256": "7eac9b5d2ee0484fe577bb9b96c24b99d924e87f397e64996c8ee54c5aebc446"
+     }
+    }
+   ],
+   "name_vi": "Death Coordinates (Tọa độ nơi chết)",
+   "summary_vi": "Nơi bạn chết, được ghi nhớ và hiện cho tới khi bạn quay lại",
+   "description_vi": "Khi bạn chết, nơi xảy ra được lưu cho thế giới đó, báo trong chat và hiện ở một góc màn hình kèm khoảng cách và hướng la bàn tới đó, cho tới khi bạn quay lại.\n\n- Mỗi thế giới giữ nơi chết gần nhất của riêng nó.\n- Dòng thông tin tự biến mất khi bạn tới chỗ đó và nhặt lại đồ.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Death Coordinates chọn góc hiển thị (một trong bốn góc).\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
   },
   {
    "id": "distant_horizons",
@@ -162,6 +522,10 @@
    ],
    "license": "LGPL-3.0",
    "source": "https://github.com/denizsahin7744/distant-horizons-for-horizon-client",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.1.0",
@@ -174,7 +538,41 @@
       "sha256": "c53a2501f14efb624839329aac6999ddf8c64a399d41bec42a0c878902feea81"
      }
     }
-   ]
+   ],
+   "summary_vi": "Địa hình LOD của Distant Horizons, viết lại bằng Rust",
+   "description_vi": "Địa hình xa của Distant Horizons: vùng đất ngoài tầm nhìn được vẽ với độ chi tiết giảm dần theo khoảng cách, nên bạn thấy núi non và bờ biển ở rất xa.\n\n- Được tạo từ các chunk bạn đã đi qua và lưu cùng thế giới, nên lần sau hiện ngay.\n- Trong thế giới của bạn (và thế giới LAN bạn làm chủ), vùng chưa đi qua cũng được tạo từ bộ sinh thế giới. Trên máy chủ chỉ hiện những gì bạn đã thấy, và không được lưu lại.\n\n## Nên biết\n\nTác giả gọi đây là bản thử nghiệm (phiên bản 0.1.0). Địa hình xa là thêm việc cho điện thoại: hãy giảm khoảng cách hiển thị nếu khung hình bị tụt. Không do đội Distant Horizons làm hay bảo trợ."
+  },
+  {
+   "id": "durability_notifier",
+   "kind": "native-mod",
+   "name": "Durability Notifier",
+   "summary": "Says when a tool or armour is about to break",
+   "description": "Your held tools and your armour are watched while you play: when one wears down past a share you choose (5 to 25%), and again when it is about to break, a line in the action bar and a sound say so.\n\n- Tools in either hand and each piece of armour.\n- No more losing a diamond pickaxe without noticing.\n\n## On a phone\n\nIt works by itself. Options > Mods > Durability Notifier has its settings.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "durability_notifier-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/durability_notifier-1.0.0.hnmod",
+      "size": 5963,
+      "sha256": "2a44e000d6f18fa4bd448d71b9eda985fa78001fddfb6ab1dba2f99993a324eb"
+     }
+    }
+   ],
+   "name_vi": "Durability Notifier (Báo độ bền)",
+   "summary_vi": "Báo khi công cụ hoặc giáp sắp hỏng",
+   "description_vi": "Công cụ trên tay và bộ giáp của bạn được theo dõi trong lúc chơi: khi một món mòn quá mức bạn chọn (5 đến 25%), và một lần nữa khi sắp hỏng, một dòng trên thanh thông báo và một âm thanh sẽ báo cho bạn.\n\n- Công cụ ở cả hai tay và từng món giáp.\n- Không còn mất cây cuốc kim cương mà không hay biết.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Durability Notifier có phần cài đặt.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
   },
   {
    "id": "dynamiclights",
@@ -187,6 +585,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/DeportedToHell/MCRE-Mods",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "1.0.3",
@@ -194,12 +596,45 @@
      "game": "26.3",
      "file": {
       "name": "dynamiclights-1.0.3.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/dynamiclights-1.0.3.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/dynamiclights-1.0.3.hnmod",
       "size": 26911,
       "sha256": "8554dbd29ef8cf8ab0d3a95e7dbcffe5dab2f589b0b54a04e46be377921e4d16"
      }
     }
-   ]
+   ],
+   "summary_vi": "Nguồn sáng cầm trên tay hoặc rơi trên đất sẽ chiếu sáng xung quanh",
+   "description_vi": "Đuốc, đèn lồng hay nguồn sáng khác trên tay bạn sẽ chiếu sáng thế giới xung quanh, và cả khi nó bị rơi trên mặt đất: hang động sáng lên khi bạn bước đi.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Better Dynamic Lights có phần cài đặt, và một phím để bật tắt."
+  },
+  {
+   "id": "eatinganimation",
+   "kind": "native-mod",
+   "name": "Eating Animation",
+   "summary": "A Horizon mod that will add eating animation for food and potions.",
+   "description": "While you eat food, or drink a potion or milk, the item in your hand shows its bitten frames as you go, as Theoness1's Eating Animation does.\n\n- The frames are built into the mod: no resource pack is needed.\n\n## On a phone\n\nIt works by itself: hold Use with food in your hand.\n\n## Good to know\n\nIt needs the whole game built: a build with it takes 30 to 60 minutes, not about 5. A port of Eating Animation by Theoness1.",
+   "authors": [
+    "soufied"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/soufied/EatingAnimation-Horizon",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "0.2.0",
+     "api": "native-1/6d99e14ff0c70ae60bc56b67829b526409fa068e/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "eatinganimation-0.2.0.hnmod",
+      "url": "https://github.com/soufied/EatingAnimation-Horizon/releases/download/v0.2.0/eatinganimation-0.2.0.hnmod",
+      "size": 353621,
+      "sha256": "e9df7c923723b3b047e6442529dac057806521d988ab2694c43fdcc3104ecc5f"
+     }
+    }
+   ],
+   "summary_vi": "Hoạt ảnh ăn uống cho thức ăn và thuốc",
+   "description_vi": "Khi bạn ăn, hoặc uống thuốc hay sữa, vật phẩm trên tay hiện từng khung bị cắn dần, như Eating Animation của Theoness1.\n\n- Các khung hình có sẵn trong mod: không cần gói tài nguyên.\n\n## Trên điện thoại\n\nMod tự chạy: cầm thức ăn và giữ nút Dùng.\n\n## Nên biết\n\nCần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút. Bản chuyển Eating Animation của Theoness1."
   },
   {
    "id": "elytratrails",
@@ -212,6 +647,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/soufied/ElytraTrails-Horizon",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.1.2",
@@ -224,7 +663,9 @@
       "sha256": "ad6758f1ff0fa1b50750764bf2eb1f78ea94af8ecc84d75a7cc6ec5dcffb31a6"
      }
     }
-   ]
+   ],
+   "summary_vi": "Vệt bay phía sau khi lượn bằng cánh elytra",
+   "description_vi": "Những vệt sáng chảy ra từ đầu cánh khi bạn lượn bằng elytra, rồi mờ dần phía sau.\n\n- **Màu**: băng, vàng, hồng, tím, trắng, cầu vồng, hoặc theo tốc độ (xanh khi chậm, cam và dày hơn khi nhanh). Kiểu: liền, đứt nét hoặc lượn sóng.\n- Pháo hoa tăng tốc làm cả vệt sáng bừng lên trong chốc lát, và những người chơi lượn gần nhau được nối bằng các đường giữa đầu cánh.\n- Người chơi khác có mod này sẽ thấy màu và kiểu vệt của bạn.\n\n## Trên điện thoại\n\nTùy chọn > Mod > ElytraTrails có phần cài đặt: màu, kiểu, thời gian một vệt tồn tại (1 đến 12 giây), độ rộng, vệt của bạn ở góc nhìn thứ nhất, vệt của người khác, và chế độ nhẹ cho điện thoại yếu.\n\n## Nên biết\n\nTác giả không còn phát triển tiếp."
   },
   {
    "id": "enchantmenthints",
@@ -237,6 +678,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/d3grando/enchantmenthints",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.1.0",
@@ -244,12 +689,14 @@
      "game": "26.3",
      "file": {
       "name": "enchantmenthints-0.1.0.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/enchantmenthints-0.1.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/enchantmenthints-0.1.0.hnmod",
       "size": 18666,
       "sha256": "a3ef61527d3062d6f7cd24bd9f1da0632abc636b7d1ab7c698adfa985673475c"
      }
     }
-   ]
+   ],
+   "summary_vi": "Công dụng của mỗi phù phép, ngay dưới tên",
+   "description_vi": "Mỗi phù phép trong chú thích vật phẩm có thêm một dòng ngắn bên dưới cho biết nó làm gì, để bạn biết Unbreaking III hay Mending dùng để làm gì trước khi dùng.\n\n## Trên điện thoại\n\nChạm vào một vật phẩm (hoặc trỏ chuột ảo vào): gợi ý nằm trong chú thích hiện bên cạnh ô. Tùy chọn > Mod > Enchantment Hints > Cài đặt chọn hiện luôn hay chỉ khi giữ Shift."
   },
   {
    "id": "fair_freecam",
@@ -262,6 +709,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/Lutziano888/horizon-freecam",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "1.2.0",
@@ -274,7 +725,169 @@
       "sha256": "4fdd0b3067a00d23fe30ee4d594293ef0705325bb5e6e5b292f90c1e8b8a5f8a"
      }
     }
-   ]
+   ],
+   "summary_vi": "Camera tự do, có chế độ chơi công bằng",
+   "description_vi": "Rời khỏi cơ thể và bay camera tự do trong khi nhân vật đứng yên; bấm phím lần nữa để quay về.\n\n- Khi camera bay, nhân vật đứng yên và không tấn công, đào hay dùng vật phẩm.\n- **Chơi công bằng** (mặc định tắt): camera không xuyên qua khối, nên không nhìn được vào hang hay căn cứ xuyên tường.\n- **Cho phép trên máy chủ** (mặc định bật): tắt đi nếu luật máy chủ cấm freecam. Trong thế giới của bạn nó luôn chạy.\n\n## Trên điện thoại\n\nPhím của mod (F4) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Fair Freecam có phần cài đặt, trong đó có tốc độ từ 2 đến 80 khối mỗi giây."
+  },
+  {
+   "id": "fence_perch",
+   "kind": "native-mod",
+   "name": "Fence Perch",
+   "summary": "Native Horizon mod: jump onto fences, walls and closed gates, stand on top, step off",
+   "description": "Hop onto the fence, skip the gate: jump onto fences, walls and closed fence gates from a standstill, stand on top and step off either side.\n\n- Gates stay closed, so animals stay in the pen while you climb in and out.\n- Only for the player: animals and mobs still find barriers full height, and your jump is no stronger.\n\n## Good to know\n\nThe world's own game checks the movement, so it works in your own worlds and in a LAN world you host with it; every player needs it, and it does not work on servers without it. It needs the whole game built: a build with it takes 30 to 60 minutes.",
+   "authors": [
+    "AyanoKaito"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/AyanoKaito/horizon-fence-perch",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/2ebf00a0281c592f79191e76fce0e7d522c6f425/4342a0bfbe71d4d14185528d64e496d6022f16a1",
+     "game": "26.3",
+     "file": {
+      "name": "fence_perch-1.0.0.hnmod",
+      "url": "https://github.com/AyanoKaito/horizon-fence-perch/releases/download/v1.0.0/fence_perch-1.0.0.hnmod",
+      "size": 9395,
+      "sha256": "d4b3cef31bc299deb5ea1910ed25059ec5a48bd4eff7af36262c216d278bb266"
+     }
+    }
+   ],
+   "summary_vi": "Nhảy lên hàng rào, tường và cổng đóng, đứng trên đó rồi bước xuống",
+   "description_vi": "Nhảy lên hàng rào, khỏi cần mở cổng: nhảy lên hàng rào, tường và cổng rào đang đóng ngay cả khi đứng yên, đứng trên đó và bước xuống phía nào cũng được.\n\n- Cổng vẫn đóng, nên thú vẫn ở trong chuồng khi bạn trèo ra vào.\n- Chỉ áp dụng cho người chơi: thú và mob vẫn thấy rào cao đủ, và cú nhảy của bạn không mạnh hơn.\n\n## Nên biết\n\nPhần thế giới của trò chơi kiểm tra chuyển động, nên mod chạy trong thế giới của bạn và thế giới LAN bạn làm chủ có mod; mọi người chơi đều cần mod, và không chạy trên máy chủ không có mod. Cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
+  },
+  {
+   "id": "footsteps",
+   "kind": "native-mod",
+   "name": "Footsteps",
+   "summary": "Richer footstep sounds: heel and toe, armour, plants, water",
+   "description": "Richer footsteps, in the spirit of Presence Footsteps: layers over the game's own step sounds.\n\n- **Heel and toe** on each step, faster when you run.\n- **Armour** that clinks by its material, from leather to netherite.\n- **Plants** that rustle as you walk through grass and leaves, **wading** and wet feet in water, and a thud on landing.\n\n## On a phone\n\nIt works by itself. Options > Mods > Footsteps sets the volume, and turns the armour sounds, the plants and water, and the landing thud on or off.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "footsteps-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/footsteps-1.0.0.hnmod",
+      "size": 8331,
+      "sha256": "7524d08231ad12b7c1146eab37be290ac3d237ed08833b2e3283321ce776b462"
+     }
+    }
+   ],
+   "name_vi": "Footsteps (Tiếng bước chân)",
+   "summary_vi": "Tiếng bước chân sống động: gót và mũi chân, giáp, cây cỏ, nước",
+   "description_vi": "Tiếng bước chân phong phú hơn, theo tinh thần Presence Footsteps: thêm các lớp âm thanh lên tiếng bước chân gốc của game.\n\n- **Gót và mũi chân** ở mỗi bước, nhanh hơn khi chạy.\n- **Giáp** kêu lách cách theo chất liệu, từ da tới netherite.\n- **Cây cỏ** xào xạc khi đi qua cỏ và lá, **lội nước** và chân ướt, và tiếng thịch khi tiếp đất.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Footsteps chỉnh âm lượng, và bật tắt tiếng giáp, tiếng cây cỏ và nước, cùng tiếng tiếp đất.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+  },
+  {
+   "id": "fps_hud",
+   "kind": "native-mod",
+   "name": "FPS & CPS HUD",
+   "summary": "Frames a second, coloured by how smooth, and clicks a second",
+   "description": "Frames a second in a corner of the screen, green when smooth (50 and up), yellow from 30, red under it.\n\n- A second line with the 1% low and the slowest frame of the last seconds, if you want it.\n- Clicks a second (attack and use), for PvP, if you want it.\n- The corner and the box behind the text can be set.\n\n## On a phone\n\nNothing to press: install it and build. Options > Mods > FPS & CPS HUD has its settings.\n\nMade for this edition's HNMod channel (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "fps_hud-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/fps_hud-1.0.0.hnmod",
+      "size": 5285,
+      "sha256": "bf35e056ea5d3eb0719578269eaf315f809be735973ca8e9d90a3f51b67113e0"
+     }
+    }
+   ],
+   "name_vi": "FPS & CPS HUD (Hiện FPS)",
+   "summary_vi": "FPS đổi màu theo độ mượt, FPS thấp và số lần bấm mỗi giây",
+   "description_vi": "Hiện số khung hình mỗi giây ở một góc màn hình, xanh khi mượt (từ 50), vàng từ 30, đỏ khi dưới 30.\n\n- Thêm dòng 1% thấp và khung hình chậm nhất mấy giây gần đây, nếu muốn.\n- Số lần bấm mỗi giây (đánh và dùng) cho PvP, nếu muốn.\n- Chỉnh được góc và nền sau chữ.\n\n## Trên điện thoại\n\nKhông cần bấm gì: cài rồi build. Tùy chọn > Mod > FPS & CPS HUD có phần cài đặt.\n\nLàm cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+  },
+  {
+   "id": "freecam",
+   "kind": "native-mod",
+   "name": "Freecam",
+   "summary": "The camera leaves the player and flies on its own",
+   "description": "The camera leaves your player and flies on its own, so you can look at a build from any side or around a corner, while your player stays where it is.\n\n- The movement keys move the camera, not your player; the wheel sets its speed.\n- Press the key again and the view snaps back to your player.\n\n## On a phone\n\nIts key (U) can go on a touch button of your own: add one in the layout editor (H > Controls) and give it the key. Options > Mods > Freecam also has a button that turns it on and off.\n\n## Good to know\n\nSome servers forbid freecam: follow their rules.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "1.0.1",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "freecam-1.0.1.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/freecam-1.0.1.hnmod",
+      "size": 9802,
+      "sha256": "b5195b5ce2980900c70c454a70a988a02bc2fcd08a7476c4b2a6ab9545ae700e"
+     }
+    }
+   ],
+   "name_vi": "Freecam (Camera tự do)",
+   "summary_vi": "Camera rời khỏi nhân vật và bay tự do",
+   "description_vi": "Camera rời khỏi nhân vật và tự bay, để bạn ngắm công trình từ mọi phía hay nhìn quanh góc khuất, trong khi nhân vật đứng yên tại chỗ.\n\n- Các phím di chuyển điều khiển camera, không phải nhân vật; con lăn chỉnh tốc độ.\n- Bấm phím lần nữa để góc nhìn quay về nhân vật.\n\n## Trên điện thoại\n\nPhím của mod (U) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Freecam cũng có nút bật tắt.\n\n## Nên biết\n\nMột số máy chủ cấm freecam: hãy tuân theo luật của họ.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+  },
+  {
+   "id": "freelook",
+   "kind": "native-mod",
+   "name": "Freelook",
+   "summary": "Look around the player while they keep their direction",
+   "description": "Look around your player while they keep walking the same way, as with Perspective and Freelook mods: the view eases back when you let go.\n\n- Hold the key (Left Alt) or set it to toggle.\n- Works in first and third person.\n\n## On a phone\n\nIts key can go on a touch button of your own: add one in the layout editor (H > Controls) and give it the key. Options > Mods > Freelook chooses hold or toggle, and the view it starts from.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "freelook-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/freelook-1.0.0.hnmod",
+      "size": 7243,
+      "sha256": "9925e8c1f60d4e31f77355685912cd519b5f9e3d41fc814469cc4b876588890e"
+     }
+    }
+   ],
+   "name_vi": "Freelook (Nhìn tự do)",
+   "summary_vi": "Nhìn quanh nhân vật trong khi vẫn đi thẳng hướng cũ",
+   "description_vi": "Nhìn quanh nhân vật trong khi nhân vật vẫn đi đúng hướng cũ, như các mod Perspective và Freelook: góc nhìn nhẹ nhàng trở lại khi bạn thả ra.\n\n- Giữ phím (Left Alt) hoặc đặt chế độ bật tắt.\n- Chạy ở cả góc nhìn thứ nhất và thứ ba.\n\n## Trên điện thoại\n\nPhím của mod có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Freelook chọn giữ hay bật tắt, và góc nhìn bắt đầu.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
   },
   {
    "id": "fullbright_horizon",
@@ -287,6 +900,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/CayMac97/fullbright",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "1.0.0",
@@ -299,7 +916,9 @@
       "sha256": "db6175eec1711dbc5ab2a2edc40eee9cbc4080ec1d706a3cef688e54ba9cb017"
      }
     }
-   ]
+   ],
+   "summary_vi": "Bật tắt độ sáng tối đa 1000% với hiệu ứng mờ dần mượt",
+   "description_vi": "Độ sáng tối đa chỉ với một phím: hang động và ban đêm sáng như ban ngày, bật tắt mờ dần mượt mà, kèm một dòng thông báo trên màn hình. Mod chỉ đổi thứ bạn nhìn thấy, không gửi gì lên máy chủ.\n\n## Trên điện thoại\n\nPhím của mod (G) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Phím này đổi được trong Tùy chọn > Mod > Fullbright."
   },
   {
    "id": "fullbright_nofog",
@@ -312,6 +931,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/Nirokx/horizon-fullbright-nofog",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "1.0.0",
@@ -324,7 +947,9 @@
       "sha256": "07a13abd8af2405343241f8985db7595a03bfb8ced2f1dfab8a105848eb1b7d7"
      }
     }
-   ]
+   ],
+   "summary_vi": "Bật tắt Fullbright và NoFog (phím, /fullbright, /nofog)",
+   "description_vi": "Bật hoặc tắt độ sáng tối đa, và sương mù của thế giới: nhìn xa không bị mờ, cả dưới nước và dung nham nếu muốn. Thanh độ sáng của bạn không bao giờ bị đổi. Mod chỉ đổi thứ bạn nhìn thấy, nên chạy được cả trên máy chủ.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Fullbright & NoFog có một nút cho mỗi tính năng. Hoặc gõ `/fullbright` (hay `/fb`) và `/nofog` trong chat, và `/nofog fluids` cho nước, dung nham và tuyết bột."
   },
   {
    "id": "held_item_info",
@@ -337,6 +962,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/AltMugen/horizon-held-item-info",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.1.0",
@@ -349,7 +978,41 @@
       "sha256": "37a11d98f0afabe37f8ffa9982dc710ad2985817db6b5e094d807c24d30a6a6a"
      }
     }
-   ]
+   ],
+   "summary_vi": "Độ bền, số lượng và phù phép của đồ đang cầm",
+   "description_vi": "Một dòng phía trên thanh vật phẩm về thứ bạn đang cầm: độ bền còn lại, số lượng trong chồng, và các phù phép (tối đa sáu), bằng ngôn ngữ của trò chơi.\n\n## Chưa làm xong\n\nTác giả cho biết đây là bản đầu tiên: chi tiết thuốc, bố cục tùy chỉnh và tự mờ đi sau một lúc chưa được làm."
+  },
+  {
+   "id": "horizon_physics",
+   "kind": "native-mod",
+   "name": "Horizon Physics",
+   "summary": "PhysicsMod-style physics: crumbling blocks, ragdolls, falling trees",
+   "description": "PhysicsMod-style physics, written from scratch for Horizon:\n\n- **Crumbling blocks**: a broken block falls apart into pieces of its own texture that tumble, bounce and pile up.\n- **Collapsing**: cut a tree's trunk and it tips over; take a bridge's pillar and the bridge comes down.\n- **Mob ragdolls**, **item physics**, **explosions** that throw blocks, **smoke and fire**, **snow** that keeps footprints, **ropes** and **cloth capes**, and **water** with real waves.\n\n## On a phone\n\nA Physics Settings button on the Options screen opens its own screen, with a live picture of each category. A quick setup shows on the title screen the first time.\n\n## Good to know\n\nIt is heavy work for a phone: start with the light presets. While it is on, this edition's Physics, Block Debris and TreeFall leave it the blocks, the collapses and the trees, so nothing happens twice and a cut tree tips over. Horizon PE's 0.20.9 is tariksabanuz's 0.20.7 with a calm cape (it hangs steady when the camera moves, never flips or streams out far, and Cloth Settings tune its stiffness, damping, wind push, swing and weight from low to high), pieces that float or sink in water by how much of them is under, and collapses and falling trees that work in single player. It needs the whole game built: a build with it takes 30 to 60 minutes.",
+   "authors": [
+    "tariksabanuz",
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/tariksabanuz/PhysicsModHorizon",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "0.20.11",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/d9c83d7096b7ea5b83678da2efdfd6161f74997e",
+     "game": "26.3",
+     "file": {
+      "name": "horizon_physics-0.20.11.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/horizon_physics-0.20.11.hnmod",
+      "size": 153803,
+      "sha256": "e18c6c1b8fc1ae976ba282ac4b02daf778cc095e92ad5d698c1ac5088253fc4a"
+     }
+    }
+   ],
+   "summary_vi": "Vật lý kiểu PhysicsMod: khối vỡ vụn, ragdoll, cây đổ, khói, tuyết và sóng",
+   "description_vi": "Vật lý theo kiểu PhysicsMod, viết mới hoàn toàn cho Horizon:\n\n- **Khối vỡ vụn**: khối bị phá rã thành mảnh mang texture của chính nó, lộn nhào, nảy và chất đống.\n- **Sụp đổ**: chặt thân cây thì cây ngã; phá trụ cầu thì cầu sập.\n- **Ragdoll cho mob**, **vật lý vật phẩm**, **vụ nổ** hất tung khối, **khói và lửa**, **tuyết** in dấu chân, **dây** và **áo choàng vải**, và **nước** có sóng thật.\n\n## Trên điện thoại\n\nNút Physics Settings trên màn hình Tùy chọn mở màn hình riêng của mod, có hình minh họa trực tiếp cho từng mục. Lần đầu chạy, màn hình chính sẽ hiện phần thiết lập nhanh.\n\n## Nên biết\n\nMod rất nặng cho điện thoại: hãy bắt đầu với các mức nhẹ. Khi mod đang bật, Physics, Block Debris và TreeFall của bản này nhường lại phần khối vỡ, sụp đổ và chặt cây cho nó, nên không có gì xảy ra hai lần và cây bị chặt sẽ ngã xuống. Bản 0.20.9 của Horizon PE là bản 0.20.7 của tariksabanuz, với áo choàng êm (không giật khi camera di chuyển, không lật hay bay quá xa, và trong Cloth Settings chỉnh được độ cứng, độ giảm dao động, lực gió, góc lắc tối đa và độ nặng từ thấp đến cao), mảnh vỡ nổi hoặc chìm trong nước theo phần ngập dưới mặt nước, và sập công trình, cây đổ chạy được cả khi chơi đơn. Cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
   },
   {
    "id": "inventory_profiles",
@@ -362,6 +1025,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/CayMac97/inventory-profiles",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "1.0.0",
@@ -374,7 +1041,9 @@
       "sha256": "1e5d1c75d05230172820b5bc016d7d3ac792adf473de7dbfb84394d8b795a633"
      }
     }
-   ]
+   ],
+   "summary_vi": "Sắp xếp túi đồ, tự bổ sung chồng hết và bảo vệ công cụ sắp hỏng",
+   "description_vi": "Túi đồ gọn gàng hơn, như Inventory Profiles Next và Inventory Sorter:\n\n- **Sắp xếp** rương, thùng, hộp shulker, rương ender hoặc túi đồ của bạn, gộp các chồng lẻ: theo tab sáng tạo, A đến Z, số lượng hoặc id.\n- **Bổ sung**: chồng trên tay dùng hết (khối, thức ăn, đuốc, mũi tên) sẽ được thay từ túi đồ.\n- **Giữ công cụ**: công cụ sắp hỏng được đổi sang một cái mới cùng loại.\n- **Xếp nhanh**: khi mở rương, chuyển mọi thứ trùng với đồ đã có trong rương.\n\n## Trên điện thoại\n\nNút Sắp xếp có sẵn trong túi đồ và rương. Các phím của mod (R để sắp xếp, G để xếp nhanh) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó."
   },
   {
    "id": "invisible_frames",
@@ -387,6 +1056,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/AltMugen/horizon-invisible-frames",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.1.1",
@@ -399,7 +1072,9 @@
       "sha256": "76128b48ce5c826007379c85634b934ae6bad51c134fbaead7c46b36fecd9274"
      }
     }
-   ]
+   ],
+   "summary_vi": "Ngồi xuống và dùng khung vật phẩm để làm khung tàng hình",
+   "description_vi": "Ngồi xuống và dùng một khung vật phẩm (hoặc khung phát sáng) đang chứa đồ, khung sẽ tàng hình: chỉ còn thấy vật phẩm, và khung bị khóa nên chạm vào không còn xoay hay lấy mất đồ. Làm lại lần nữa để khung hiện lại.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod. Người chơi khác không cần gì: họ thấy khung theo cách trò chơi của chủ phòng đặt."
   },
   {
    "id": "jade",
@@ -413,6 +1088,10 @@
    ],
    "license": "CC BY-NC-SA 4.0",
    "source": "https://github.com/Joeypc6/Jade-Horizon",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "26.3.8",
@@ -420,12 +1099,14 @@
      "game": "26.3",
      "file": {
       "name": "jade-26.3.8.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/jade-26.3.8.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/jade-26.3.8.hnmod",
       "size": 223687,
       "sha256": "f589b8391f9060cee4f2bc93dae757f3d58f77dcf047f3814c463532657a1d96"
      }
     }
-   ]
+   ],
+   "summary_vi": "Cho biết bạn đang nhìn vào cái gì",
+   "description_vi": "Cho biết bạn đang nhìn vào cái gì, trong một khung nhỏ ở phía trên màn hình: tên khối và mod của nó, tên và máu của mob, và nhiều hơn nữa, như Jade trên Java.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Jade > Cấu hình có rất nhiều tùy chọn: vị trí khung, giao diện, và những dòng được hiện. Bản chuyển Jade của Snownee do Joeypc6 thực hiện; chia sẻ theo CC BY-NC-SA 4.0, không dùng cho mục đích thương mại."
   },
   {
    "id": "jei",
@@ -438,6 +1119,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/enderliker/horizon-jei",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.2.1",
@@ -450,7 +1135,9 @@
       "sha256": "d0a840069ff9fb877021829584df72441928a9283feb27df30d244837bc7f2af"
      }
     }
-   ]
+   ],
+   "summary_vi": "Xem vật phẩm và công thức, bản chuyển của JustEnoughItems",
+   "description_vi": "Just Enough Items: mọi vật phẩm trong game trong một danh sách bên cạnh túi đồ, có ô tìm kiếm, và với mỗi vật phẩm là các công thức chế tạo ra nó và nơi nó được dùng.\n\n- Chú thích vật phẩm cho biết có bao nhiêu công thức tạo ra và dùng vật phẩm đó.\n- Đánh dấu giữ những vật phẩm bạn cần ở góc trên bên trái, từ thế giới này sang thế giới khác.\n- Mỗi trạm chế tạo một tab, có trang công thức, và ở chế độ sáng tạo chạm vào là nhận vật phẩm.\n\n## Trên điện thoại\n\nMở túi đồ: danh sách nằm bên cạnh, chạm vào một vật phẩm để xem công thức. Các phím của mod (R xem công thức, U xem công dụng, A để đánh dấu) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó."
   },
   {
    "id": "killc",
@@ -463,6 +1150,10 @@
    ],
    "license": "CC-BY-SA-4.0",
    "source": "https://github.com/Vakarux12/KillC",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "5.1.0",
@@ -475,7 +1166,9 @@
       "sha256": "6c44d0a5e93aef42f2a33df8286980d9957a04526ff2c1884dfe7aa83f837086"
      }
     }
-   ]
+   ],
+   "summary_vi": "Lệnh /kill an toàn hơn cho bạn và người chơi trong thế giới",
+   "description_vi": "Một lệnh `/kill` an toàn hơn:\n\n- `/kill` hoặc `/suicide` cho chính bạn, `/kill` kèm tên người chơi cho người khác, và `/kill` kèm bộ chọn cho những thứ khác, kể cả quả cầu tuyết.\n- Có thể hồi sinh người chơi ở một chỗ ngẫu nhiên gần trung tâm thế giới (giường hoặc neo hồi sinh vẫn được ưu tiên).\n\n## Nên biết\n\nLệnh cho người khác cần quyền quản trị viên. Mod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod."
   },
   {
    "id": "light_overlay",
@@ -488,6 +1181,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/CayMac97/light-overlay",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "1.0.0",
@@ -500,7 +1197,75 @@
       "sha256": "b4aeb56b13d9c73df267a1dc7b1f588f4db39bfd55f7beaef97a014fffb5b076"
      }
     }
-   ]
+   ],
+   "summary_vi": "Chỗ mob có thể xuất hiện, hoặc mức sáng của từng khối (F7)",
+   "description_vi": "Cho thấy chỗ quái vật có thể xuất hiện, như các mod Java Light Overlay và MiniHUD:\n\n- **Đỏ**: quái vật có thể xuất hiện bất cứ lúc nào (hang động, dưới mái che).\n- **Vàng**: vào ban đêm hoặc khi có bão.\n- Dấu chéo trên khối, mức sáng bằng số (0 đến 15), hoặc cả hai.\n\n## Trên điện thoại\n\nPhím của mod (F7) bật tắt nó, và có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Light Overlay chỉnh bán kính quét quanh bạn (8 đến 20 khối) và mức sáng nào được tính là tối."
+  },
+  {
+   "id": "liteminer",
+   "kind": "native-mod",
+   "name": "LiteMiner",
+   "summary": "Press K and mine: the vein, a tunnel, a staircase or a 3x3 goes",
+   "description": "Vein mining with shapes, after Liteminer by Kaf: turn it on, break one block and the rest of the shape goes with it, through the game's own breaking (tool wear, drops, experience).\n\n- Five shapes: Shapeless (the whole vein), Small Tunnel, Staircase Up, Staircase Down and 3x3.\n- The blocks that would go are outlined, and a line by the crosshair says the shape and how many.\n- Drops can come together at the block you broke; a block limit, tool protection, hunger cost and lists of blocks and tools are in its configuration (/liteminer).\n\n## On a phone\n\nAdd custom touch buttons for the K key and for Scroll Up and Scroll Down. Press K to turn it on (press again to turn it off), then Scroll Up or Down to change the shape while it is on, and break a block.\n\n## Good to know\n\nIt changes the world itself, so it works in your own worlds and in a LAN or shared world you host. Ported to this edition from bartekchomik26-dotcom's LiteMiner for Horizon, MIT licence.",
+   "authors": [
+    "bartekchomik26-dotcom",
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/bartekchomik26-dotcom/Liteminer-rust",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "liteminer-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/liteminer-1.0.0.hnmod",
+      "size": 30637,
+      "sha256": "18a884dec31d28ba9890324eea9373fec1a1c3e1c416072015ea62d9e7d017ec"
+     }
+    }
+   ],
+   "name_vi": "LiteMiner (Đào theo hình)",
+   "summary_vi": "Bấm K rồi đào: cả mạch, đường hầm, cầu thang hoặc 3x3 đi theo",
+   "description_vi": "Đào hàng loạt theo hình dạng, dựa trên Liteminer của Kaf: bật mod, phá một khối và các khối còn lại trong hình bị phá theo, qua cơ chế phá khối của chính game (công cụ bị mòn, đồ rơi, kinh nghiệm).\n\n- Năm kiểu: Shapeless (cả mạch), Small Tunnel (đường hầm nhỏ), Staircase Up (cầu thang lên), Staircase Down (cầu thang xuống) và 3x3.\n- Các khối sẽ bị phá được viền sáng, cạnh tâm ngắm có dòng ghi kiểu đào và số khối.\n- Đồ rơi có thể gom về khối bạn đào; giới hạn số khối, bảo vệ công cụ, tốn đói và danh sách khối, công cụ nằm trong phần cấu hình (/liteminer).\n\n## Trên điện thoại\n\nThêm nút cảm ứng tùy chỉnh cho phím K và cho Scroll Up, Scroll Down. Bấm K để bật (bấm lại để tắt), khi đang bật thì Scroll Up hoặc Down để đổi kiểu đào, rồi phá khối.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Port cho bản này từ LiteMiner for Horizon của bartekchomik26-dotcom, giấy phép MIT."
+  },
+  {
+   "id": "lively_hands",
+   "kind": "native-mod",
+   "name": "Lively Hands",
+   "summary": "First-person hands that sway, bob and punch",
+   "description": "Your first-person hands come alive, in the spirit of Punchy! and living hands: spring physics on the hands' view.\n\n- They sway and bob with your steps, lean in when you sprint and sink when you sneak.\n- They float on a jump, dip on landing, trail a quick turn, punch with each swing and breathe when you stand still.\n\n## On a phone\n\nIt works by itself. Options > Mods > Lively Hands sets how strong it is (subtle, normal, strong) and turns the sprint pose, the punch and the breathing on or off.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "lively_hands-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/lively_hands-1.0.0.hnmod",
+      "size": 7783,
+      "sha256": "8f8205be9a4426662df6d3de73cbbe5ee9ca45028424c89449fc2838eb719e02"
+     }
+    }
+   ],
+   "name_vi": "Lively Hands (Đôi tay sống động)",
+   "summary_vi": "Tay ở góc nhìn thứ nhất đung đưa, nhún và đấm",
+   "description_vi": "Đôi tay ở góc nhìn thứ nhất trở nên sống động, theo tinh thần Punchy! và living hands: vật lý lò xo cho góc nhìn của tay.\n\n- Tay đung đưa và nhún theo bước chân, nghiêng tới khi chạy nhanh và hạ xuống khi ngồi.\n- Nổi lên khi nhảy, chùng xuống khi tiếp đất, trễ theo cú xoay nhanh, đấm theo mỗi lần vung và thở khi đứng yên.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Lively Hands chỉnh độ mạnh (nhẹ, thường, mạnh) và bật tắt tư thế chạy nhanh, cú đấm và nhịp thở.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
   },
   {
    "id": "lookat",
@@ -513,6 +1278,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/d3grando/lookat",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.2.1",
@@ -525,7 +1294,138 @@
       "sha256": "6c15726116825b5955984223d0e1bccd5d18375005af243a061b2ba2b9139f33"
      }
     }
-   ]
+   ],
+   "summary_vi": "Khối dưới tâm ngắm, hiện như chú thích gốc của game",
+   "description_vi": "Thứ dưới tâm ngắm của bạn, ở phía trên màn hình trong một khung chú thích kiểu gốc: biểu tượng khối, tên và mod của nó; tên và máu của mob hay người chơi; và, nếu bật, công cụ mà khối cần (màu xanh khi công cụ trên tay dùng được).\n\n## Trên điện thoại\n\nTùy chọn > Mod > LookAt có phần cài đặt: góc hiển thị, kích thước (100% đến 200%) và dòng công cụ. Khi mở màn hình gỡ lỗi, khung sẽ tự tránh sang chỗ khác."
+  },
+  {
+   "id": "low_health_alert",
+   "kind": "native-mod",
+   "name": "Low Health Alert",
+   "summary": "Red edges and a heartbeat when your health runs low",
+   "description": "Warns you when your health runs low: the edges of the screen pulse red, faster the lower it gets, and when it first drops a line in the action bar and a heartbeat sound say so.\n\n- The level it warns at: 2, 3, 4, 5 or 6 hearts or less (3 to start with).\n- The red edges, the heartbeat, and a heartbeat that keeps beating while health stays low can each be turned on or off.\n- Quiet in creative and spectator.\n\n## On a phone\n\nNothing to press: install it and build. Options > Mods > Low Health Alert sets the level and the sound.\n\nMade for this edition's HNMod channel (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "low_health_alert-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/low_health_alert-1.0.0.hnmod",
+      "size": 6588,
+      "sha256": "01c3829fe0b1e485daaf307fd028077e890bc623b447433ca5dd4b602b2f348a"
+     }
+    }
+   ],
+   "name_vi": "Low Health Alert (Cảnh báo máu thấp)",
+   "summary_vi": "Viền đỏ nhấp nháy và tiếng tim đập khi máu thấp",
+   "description_vi": "Báo khi máu bạn xuống thấp: viền màn hình nhấp nháy đỏ, càng ít máu càng nhanh, và lúc vừa tụt xuống có dòng nhắc trên thanh hành động kèm tiếng tim đập.\n\n- Mức báo: từ 2, 3, 4, 5 hoặc 6 tim trở xuống (mặc định 3 tim).\n- Viền đỏ, tiếng tim đập, và tim đập liên tục khi máu vẫn thấp đều bật tắt riêng được.\n- Im lặng ở chế độ sáng tạo và khán giả.\n\n## Trên điện thoại\n\nKhông cần bấm gì: cài rồi build. Tùy chọn > Mod > Low Health Alert chỉnh mức báo và âm thanh.\n\nLàm cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+  },
+  {
+   "id": "mod_menu",
+   "kind": "native-mod",
+   "name": "Mod Menu",
+   "summary": "Mod Menu lets you view the mods you have installed and, if supported by the mod, enables quick and easy access to the mod's config screens.",
+   "description": "Mod Menu, as on Java: a list of every mod you have, with a search and a filter, and each one's settings a tap away.\n\n- A **Mods** button on the title screen, in the icon row after Accessibility.\n- Each mod's version, type (native or content), description and problems, with **Turn on/off** and **Settings** buttons.\n- **Open Mods Folder** and **Done** at the bottom.\n\n## On a phone\n\nTap the three-bar button on the title screen. Options > Mods still works as before; this is another way to the same settings.\n\n## Good to know\n\nIt needs the whole game built: a build with it takes 30 to 60 minutes, not about 5.",
+   "authors": [
+    "tariksabanuz"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/tariksabanuz/ModMenuHorizon",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "0.3.5",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/d9c83d7096b7ea5b83678da2efdfd6161f74997e",
+     "game": "26.3",
+     "file": {
+      "name": "mod_menu-0.3.5.hnmod",
+      "url": "https://github.com/tariksabanuz/ModMenuHorizon/releases/download/v2.1/mod_menu-0.3.5.hnmod",
+      "size": 25074,
+      "sha256": "5fef518e6ce7417944ab2621711be013cf7e25fdd6d3b25922876e78f090bfa3"
+     }
+    }
+   ],
+   "summary_vi": "Xem các mod đã cài và mở nhanh cài đặt của từng mod",
+   "description_vi": "Mod Menu như trên Java: danh sách mọi mod bạn có, kèm tìm kiếm và bộ lọc, và cài đặt của từng mod chỉ cách một lần chạm.\n\n- Nút **Mods** trên màn hình chính, trong hàng biểu tượng sau nút Trợ năng.\n- Phiên bản, loại (native hay nội dung), mô tả và lỗi của từng mod, với nút **Bật/Tắt** và **Cài đặt**.\n- **Mở thư mục Mod** và **Xong** ở dưới cùng.\n\n## Trên điện thoại\n\nChạm nút ba gạch trên màn hình chính. Tùy chọn > Mod vẫn chạy như cũ; đây là một lối khác tới cùng các cài đặt đó.\n\n## Nên biết\n\nCần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
+  },
+  {
+   "id": "physics",
+   "kind": "native-mod",
+   "name": "Physics",
+   "summary": "Blocks shatter into pieces, items roll, structures collapse",
+   "description": "A port of the Physics Mod's destructible, dynamic world.\n\n- **Broken blocks** shatter into falling pieces that pile up.\n- **Water** lifts and pushes the pieces with buoyancy and currents.\n- **Dropped items** roll and bounce when they land.\n- **Structures** collapse when what holds them up is taken away: a bridge without its pillar, a tree with its trunk cut. The fallen blocks leave the world as if broken (their drops fall, in survival); natural ground (stone, dirt, sand) holds up what stands on it.\n\n## On a phone\n\nOptions > Mods > Physics turns each part on or off and sets how many pieces there may be: fewer are lighter work for an older phone.\n\n## Good to know\n\nThe collapse works in your own worlds and in a LAN or shared world you host. When a build has Horizon Physics and it is on, this mod leaves the blocks, the collapses and the items to it, so nothing happens twice.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "1.1.1",
+     "api": "native-1/95e01bd23b7b6390cfb97f0662d1dedc16dc7fd1/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "game": "26.3",
+     "file": {
+      "name": "physics-1.1.1.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/physics-1.1.1.hnmod",
+      "size": 12594,
+      "sha256": "80d3ee5fa974b0d16516293d3862b080084e6f8978546446c4e024c81eefbd3f"
+     }
+    }
+   ],
+   "name_vi": "Physics (Vật lý)",
+   "summary_vi": "Khối vỡ thành mảnh, vật phẩm lăn, công trình sụp đổ",
+   "description_vi": "Bản chuyển thế giới có thể phá hủy, chuyển động của Physics Mod.\n\n- **Khối bị phá** vỡ thành những mảnh rơi xuống và chất đống.\n- **Nước** nâng và đẩy các mảnh bằng lực nổi và dòng chảy.\n- **Vật phẩm rơi** lăn và nảy khi chạm đất.\n- **Công trình** sụp đổ khi phần đỡ bị lấy đi: cầu mất trụ, cây bị chặt thân. Các khối rơi bị lấy khỏi thế giới như khi bị phá (ở chế độ sinh tồn thì rơi đồ); nền tự nhiên (đá, đất, cát) giữ những gì đứng trên nó.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Physics bật tắt từng phần và chỉnh số mảnh tối đa: ít hơn thì nhẹ hơn cho điện thoại cũ.\n\n## Nên biết\n\nSụp đổ chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Khi bản build có Horizon Physics và mod đó đang bật, mod này nhường phần khối vỡ, sụp đổ và vật phẩm cho nó, nên không có gì xảy ra hai lần.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+  },
+  {
+   "id": "punchy_pe",
+   "kind": "native-mod",
+   "name": "Punchy PE",
+   "summary": "Sword combos, mining clips by tool, chewing, lantern swing and idle inspect",
+   "description": "First-person animations in the spirit of Punchy!, written anew for this edition.\n\n- **Sword combo**: a sword, an axe, a mace or a trident swings three different hits in a row (a slash from the right, a slash back and an overhead chop); a hit while falling plays its own critical clip.\n- **Mining clips**: a start, a loop and an end by tool: a pickaxe swings forward, an axe chops from the side, a shovel digs, a hoe scrapes and a bare hand punches.\n- **Eating and drinking** chew; **placing** a block reaches out; **switching items** dips the hands and brings the new one up.\n- **Lanterns and torches** swing as you turn and walk.\n- **Inspect**: stand still with a tool or a weapon and the hand turns it over to look at it.\n\n## On a phone\n\nNothing to press: it plays as you play. Options > Mods > Punchy PE has a switch for each part and a Strength (Subtle, Normal, Strong).\n\n## Good to know\n\nOnly the first-person hands move: the camera, the world and what you hit stay the same, so it works in single player, on LAN and on any server. It goes with Lively Hands (sway and bob) and Actions & Stuff PE (climbing, swimming, ...). Punchy! (Punchy Guys Studios) is All Rights Reserved, so none of its code or animation files are used: this is a clean re-creation of what it does, MIT.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "punchy_pe-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/punchy_pe-1.0.0.hnmod",
+      "size": 10443,
+      "sha256": "c3e33c0f6d589c8966568705ab968dfe1f57adc13ece31266d0d0e8a9d7299d7"
+     }
+    }
+   ],
+   "name_vi": "Punchy PE (Hoạt ảnh tay kiểu Punchy!)",
+   "summary_vi": "Combo kiếm, động tác đào theo dụng cụ, nhai khi ăn, lồng đèn đung đưa và ngắm đồ khi đứng yên",
+   "description_vi": "Hoạt ảnh góc nhìn thứ nhất kiểu Punchy!, viết mới cho bản này.\n\n- **Combo kiếm**: kiếm, rìu, chùy hoặc đinh ba chém ba nhát khác nhau liên tiếp (chém từ phải, chém ngược lại, bổ từ trên xuống); đánh khi đang rơi có động tác chí mạng riêng.\n- **Động tác đào**: có bắt đầu, lặp và kết thúc theo dụng cụ: cuốc chim bổ tới trước, rìu chặt ngang, xẻng xúc, cuốc đất cào, tay không thì đấm.\n- **Ăn và uống** có động tác nhai; **đặt khối** thì với tay ra; **đổi đồ** thì tay hạ xuống rồi đưa đồ mới lên.\n- **Lồng đèn và đuốc** đung đưa khi bạn quay và bước đi.\n- **Ngắm đồ**: đứng yên cầm dụng cụ hay vũ khí một lúc, tay sẽ xoay nó lên ngắm.\n\n## Trên điện thoại\n\nKhông cần bấm gì: chơi là thấy. Tùy chọn > Mod > Punchy PE có công tắc cho từng phần và Mức độ (Nhẹ, Vừa, Mạnh).\n\n## Nên biết\n\nChỉ có tay ở góc nhìn thứ nhất chuyển động: camera, thế giới và mục tiêu bạn đánh không đổi, nên chạy được cả chơi đơn, LAN và mọi server. Dùng chung tốt với Lively Hands (đung đưa) và Actions & Stuff PE (leo, bơi...). Punchy! (Punchy Guys Studios) giữ bản quyền (ARR), nên không dùng mã hay tệp hoạt ảnh nào của nó: đây là bản làm lại từ đầu theo những gì nó làm, giấy phép MIT."
   },
   {
    "id": "rarity_borders",
@@ -538,6 +1438,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/maliferen/horizon-rarity-borders",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.1.1",
@@ -550,7 +1454,9 @@
       "sha256": "664de3d6ac432c375ab52c26d1dc2ab0b0f2ebe1f1b94a681375ae9e44158089"
      }
     }
-   ]
+   ],
+   "summary_vi": "Viền ô vật phẩm theo màu độ hiếm",
+   "description_vi": "Một viền màu quanh mỗi ô vật phẩm theo độ hiếm, để đồ hiếm và đồ phù phép nổi bật: vàng cho không phổ biến, xanh ngọc cho hiếm, tím cho sử thi.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Rarity Borders bật hoặc tắt mod, thêm viền xám cho đồ thường, và viền trên thanh vật phẩm nếu muốn."
   },
   {
    "id": "resourcify",
@@ -563,6 +1469,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/tariksabanuz/ResourcifyHorizon",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.1.2",
@@ -575,7 +1485,9 @@
       "sha256": "3afe8dd3d2ada0cfd1932e1675283f68ee202152c26281aac1e8787b3707aad9"
      }
     }
-   ]
+   ],
+   "summary_vi": "Tìm và cài gói tài nguyên từ Modrinth ngay trong game",
+   "description_vi": "Tìm và cài gói tài nguyên từ Modrinth mà không cần rời game. Nút + ở góc trên bên phải màn hình Gói tài nguyên mở trang tìm kiếm: sắp theo mức liên quan, lượt tải hoặc ngày, xem ảnh, phiên bản và lượt tải của từng gói, rồi chạm Cài đặt.\n\n## Nên biết\n\nGói được cài chỉ là được tải về: hãy bật nó trong danh sách Gói tài nguyên như mọi gói khác. Chỉ hỗ trợ gói tài nguyên, từ Modrinth."
   },
   {
    "id": "rider_hud",
@@ -588,6 +1500,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/maliferen/horizon-rider-hud",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.1.0",
@@ -600,7 +1516,9 @@
       "sha256": "2f8121390f87672ff023ad1933503248d19b3092b2f5a27debc8612a7f520b10"
      }
     }
-   ]
+   ],
+   "summary_vi": "Máu thú cưỡi, thanh đói và thanh nhảy cùng lúc khi cưỡi",
+   "description_vi": "Khi cưỡi ngựa hay bất kỳ thú cưỡi nào, thanh đói của bạn vẫn giữ nguyên chỗ, còn máu của thú cưỡi hiện ở hàng phía trên, thay vì cái này thay cái kia. Thanh kinh nghiệm cũng giữ nguyên, thanh nhảy chỉ thế chỗ khi bạn đang lấy đà nhảy.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Rider HUD có phần cài đặt: tắt mod, hoặc bỏ thanh đói hay thanh kinh nghiệm khi cưỡi."
   },
   {
    "id": "rightharvest",
@@ -613,6 +1531,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/Domanffe/rightharvest",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.1.1",
@@ -620,12 +1542,14 @@
      "game": "26.3",
      "file": {
       "name": "rightharvest-0.1.1.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/rightharvest-0.1.1.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/rightharvest-0.1.1.hnmod",
       "size": 3861,
       "sha256": "d933c3f2ba02b8b68747b18373e2e43eeadbad14e264122d045ee562f6510c31"
      }
     }
-   ]
+   ],
+   "summary_vi": "Chạm vào cây trồng chín: thu hoạch và gieo lại",
+   "description_vi": "Chạm vào cây trồng đã chín bằng tay không: nó được thu hoạch và gieo lại ngay, không cần phá rồi trồng lại. Tay đang cầm đồ (cuốc, hạt giống, bột xương) vẫn làm như cũ.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod."
   },
   {
    "id": "rmotd",
@@ -638,6 +1562,10 @@
    ],
    "license": "CC-BY-SA-4.0",
    "source": "https://github.com/Vakarux12/RMotd",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "1.0.0",
@@ -650,7 +1578,9 @@
       "sha256": "68d43b760e95178a67bc1c7d54fbde004eee4bb764d9891d83bd4e4fa4bd8ce5"
      }
     }
-   ]
+   ],
+   "summary_vi": "Thông điệp trong ngày thay phiên nhau cho thế giới có người khác vào",
+   "description_vi": "Các thông điệp trong ngày thay phiên nhau: dòng chữ hiện dưới tên thế giới của bạn trong danh sách máy chủ đổi mỗi lần.\n\n- `/motd create` kèm tên và nội dung để thêm một thông điệp, `/randommotd` bật hoặc tắt việc thay phiên, và `/motd reload` đọc lại cài đặt.\n\n## Nên biết\n\nDành cho thế giới bạn mở LAN. Các lệnh cần quyền quản trị viên."
   },
   {
    "id": "shulker_peek",
@@ -663,6 +1593,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/vstxx/shulkerpeek",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.1.0",
@@ -670,12 +1604,14 @@
      "game": "26.3",
      "file": {
       "name": "shulker_peek-0.1.0.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/shulker_peek-0.1.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/shulker_peek-0.1.0.hnmod",
       "size": 13766,
       "sha256": "39fb87a01527430154d6899c7c482ddfbfacc1805adaffb479c7234ac1fbbee6"
      }
     }
-   ]
+   ],
+   "summary_vi": "Xem đồ trong hộp shulker ngay trong chú thích",
+   "description_vi": "Xem hộp shulker chứa gì mà không cần mở: chú thích của nó hiện các vật phẩm bên trong dạng lưới.\n\n## Trên điện thoại\n\nChạm vào hộp shulker trong túi đồ (hoặc trỏ chuột ảo vào). Tùy chọn > Mod > ShulkerPeek > Cấu hình chọn hiện luôn hay chỉ khi giữ Shift, và kiểu hiển thị."
   },
   {
    "id": "smartf3",
@@ -688,6 +1624,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/d3grando/smartf3",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.1.0",
@@ -695,12 +1635,46 @@
      "game": "26.3",
      "file": {
       "name": "smartf3-0.1.0.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/smartf3-0.1.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/smartf3-0.1.0.hnmod",
       "size": 24559,
       "sha256": "9da4e8d85f93a11f49e39d00271aa95c114f6df968598efab40c7c7ed46c0823"
      }
     }
-   ]
+   ],
+   "summary_vi": "Màn hình gỡ lỗi F3 gọn gàng hơn",
+   "description_vi": "Màn hình gỡ lỗi gọn gàng hơn: cùng thông tin như F3, mỗi dòng là một nhãn và giá trị, vị trí của bạn ở cột trái, điện thoại và thứ bạn nhìn ở cột phải.\n\n## Trên điện thoại\n\nMở màn hình gỡ lỗi bằng nút ở hàng trên như thường lệ: các nút cảm ứng vẫn ở trên màn hình. Tùy chọn > Mod > SmartF3 > Cài đặt chọn dòng nào được hiện, bố cục gọn, và một chạm để về màn hình gốc."
+  },
+  {
+   "id": "sound_physics",
+   "kind": "native-mod",
+   "name": "Sound Physics",
+   "summary": "Occlusion, muffling, reverb and echoes on the game sounds",
+   "description": "Sounds as they would be in the real world, measured against the blocks around you each frame, in the spirit of Sound Physics Remastered.\n\n- **Occlusion**: sounds behind blocks are quieter and muffled by what the blocks are made of. Wool absorbs, stone stops, glass barely does.\n- **Reverb**: caves and stone rooms ring; under water everything is dull.\n- **Echoes**: far walls, cliffs and hillsides send a sound back after the time it takes there and back.\n\n## On a phone\n\nIt works by itself. Options > Mods > Sound Physics turns occlusion, reverb and the distant echo on or off, and sets how strong they are.\n\n## Good to know\n\nIt measures with rays every frame: on an older phone, turn the distant echo off if the frame rate drops.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "1.1.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "sound_physics-1.1.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/sound_physics-1.1.0.hnmod",
+      "size": 18989,
+      "sha256": "39a1076f9516b545d61dc06e69dc893fe7c901df21934b2432ad301cd0b6544e"
+     }
+    }
+   ],
+   "name_vi": "Sound Physics (Vật lý âm thanh)",
+   "summary_vi": "Che khuất, làm đục, vang và tiếng vọng cho âm thanh trong game",
+   "description_vi": "Âm thanh như ngoài đời thật, được đo theo các khối quanh bạn mỗi khung hình, theo tinh thần Sound Physics Remastered.\n\n- **Che khuất**: âm thanh sau khối nhỏ hơn và đục đi theo chất liệu của khối. Len hút âm, đá chặn âm, kính gần như không cản.\n- **Vang**: hang động và phòng đá vang vọng; dưới nước mọi thứ đều đục.\n- **Tiếng vọng**: tường xa, vách đá và sườn đồi dội âm thanh trở lại sau đúng thời gian đi và về.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Sound Physics bật tắt che khuất, vang và tiếng vọng xa, và chỉnh độ mạnh.\n\n## Nên biết\n\nMod đo bằng tia mỗi khung hình: trên điện thoại cũ, hãy tắt tiếng vọng xa nếu khung hình bị tụt.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
   },
   {
    "id": "status_effect_hud",
@@ -713,6 +1687,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/CayMac97/status-effect-hud",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "1.0.0",
@@ -720,12 +1698,14 @@
      "game": "26.3",
      "file": {
       "name": "status_effect_hud-1.0.0.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/status_effect_hud-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/status_effect_hud-1.0.0.hnmod",
       "size": 6776,
       "sha256": "803d3840d1b272747cb6e133c8164a6bbc2d2a4ec6890d56da680ce40bbf7f99"
      }
     }
-   ]
+   ],
+   "summary_vi": "Các hiệu ứng của bạn và thời gian còn lại",
+   "description_vi": "Các hiệu ứng thuốc và đèn hiệu của bạn trên màn hình, kèm tên, cấp độ, thời gian còn lại (đổi màu khi sắp hết) và một thanh theo màu của từng hiệu ứng.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Status Effect HUD chọn góc hiển thị, kiểu đầy đủ hay gọn, các thanh và nền."
   },
   {
    "id": "stuck",
@@ -738,6 +1718,10 @@
    ],
    "license": "CC-BY-SA-4.0",
    "source": "https://github.com/Vakarux12/Stuck",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "1.0.0",
@@ -750,7 +1734,41 @@
       "sha256": "8e6292d9c89f660e72f01e54be4103b5273017955c7bd8034dd5ae8ec2e98630"
      }
     }
-   ]
+   ],
+   "summary_vi": "Lệnh /stuck đưa người chơi bị kẹt đến chỗ an toàn",
+   "description_vi": "Lệnh `/stuck` (hoặc `/escape`) đưa người chơi bị kẹt đến một chỗ an toàn gần đó, ví dụ thoát khỏi lớp đá nền trên nóc Nether. Có thời gian chờ giữa hai lần dùng.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod."
+  },
+  {
+   "id": "toggle_sprint",
+   "kind": "native-mod",
+   "name": "Toggle Sprint",
+   "summary": "Sprint and sneak without holding a key, with a status line",
+   "description": "Toggle sprint and toggle sneak, as Better Sprinting and the Lunar or Badlion ToggleSprint do:\n\n- **Toggle** sprinting and sneaking without holding a key; sneaking pauses while an inventory is open.\n- **A status line** in a corner: Sprinting (Toggled), Sneaking (Key Held), Flying, Swimming, Gliding or Riding.\n- **Creative flight boost**: fly 1 to 4 times faster while sprinting.\n\n## On a phone\n\nIts keys (V to sprint, C to sneak) can go on touch buttons of your own: add one in the layout editor (H > Controls) and give it the key. Options > Mods > Toggle Sprint sets the corner, the box, the colour and the flight boost.\n\n## Good to know\n\nSprinting is not toggled on to start with: press V (or the button you gave it) to turn it on. Horizon PE's 1.0.1 also leaves the touch controls' own sneak and sprint alone. It needs the whole game built: a build with it takes 30 to 60 minutes, not about 5.",
+   "authors": [
+    "CayMac",
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/CayMac97/toggle-sprint",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "1.0.1",
+     "api": "native-1/ba6344a59cb9e755b730dcf02285fc0d33b97d3c/3f99a5c60dfa311cc365524c44ae2fd799bfa1de",
+     "game": "26.3",
+     "file": {
+      "name": "toggle_sprint-1.0.1.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/toggle_sprint-1.0.1.hnmod",
+      "size": 8696,
+      "sha256": "ddba48998ca6833f5b3d64d0e02474f4e562587079d6ab1a3994a300fe0b7504"
+     }
+    }
+   ],
+   "summary_vi": "Bật tắt chạy nhanh và ngồi, kèm dòng trạng thái và tăng tốc bay",
+   "description_vi": "Bật tắt chạy nhanh và ngồi, như Better Sprinting và ToggleSprint của Lunar hay Badlion:\n\n- **Bật tắt** chạy nhanh và ngồi mà không cần giữ phím; ngồi tạm dừng khi mở túi đồ.\n- **Dòng trạng thái** ở một góc: Sprinting (Toggled), Sneaking (Key Held), Flying, Swimming, Gliding hoặc Riding.\n- **Tăng tốc bay ở chế độ sáng tạo**: bay nhanh gấp 1 đến 4 lần khi chạy nhanh.\n\n## Trên điện thoại\n\nCác phím của mod (V chạy nhanh, C ngồi) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Toggle Sprint chọn góc, khung nền, màu chữ và mức tăng tốc bay.\n\n## Nên biết\n\nChạy nhanh không còn tự bật sẵn: bấm V (hoặc nút bạn đã gán) để bật. Bản 1.0.1 của Horizon PE cũng không còn chặn nút ngồi và chạy nhanh của điều khiển cảm ứng. Cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
   },
   {
    "id": "treefall",
@@ -763,19 +1781,57 @@
    ],
    "license": "MIT",
    "source": "https://github.com/d3grando/treefall",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
-     "version": "0.3.0",
+     "version": "0.3.1",
      "api": "native-1/142388e1c136e622652ec7505af15d8ad195e041/0d6b103c70633d8fd9443d8d0acd3aadaacedb06",
      "game": "26.3",
      "file": {
-      "name": "treefall-0.3.0.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/treefall-0.3.0.hnmod",
-      "size": 31390,
-      "sha256": "0439cad71be4d38cca3c8e506030bd2ff2d8c99ef792e1828b007691d4a56ce2"
+      "name": "treefall-0.3.1.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/treefall-0.3.1.hnmod",
+      "size": 33975,
+      "sha256": "6641b9a38a1469c7a4f41e8793ef4759a7be3bfdc2578e7d219980548ceae54b"
      }
     }
-   ]
+   ],
+   "summary_vi": "Chặt một khúc gỗ, cả cây đổ xuống",
+   "description_vi": "Chặt khúc gỗ dưới cùng của một cái cây bằng rìu, cả cây sẽ đổ xuống. Mỗi khúc gỗ rơi ra như khi bạn tự phá, rìu bị mòn và bạn đói đi như khi tự chặt.\n\n## Trên điện thoại\n\nNgồi xuống khi chặt để chỉ chặt một khúc. Tùy chọn > Mod > TreeFall > Cài đặt chỉnh công cụ, quy tắc ngồi xuống và cây lớn nhất có thể đổ.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod."
+  },
+  {
+   "id": "vein_miner",
+   "kind": "native-mod",
+   "name": "Vein Miner",
+   "summary": "Sneak and break an ore: the whole vein goes",
+   "description": "Sneak and break an ore: the touching blocks of it (deepslate ores too) are broken with it, through the game's own breaking, so the tool wears, everything drops and experience is given.\n\n- Only when the tool in your hand can mine that ore.\n- A block limit, always on (without sneaking), any-block veins and tool protection (it stops before the tool breaks) can be set.\n\n## On a phone\n\nHold the sneak button and break the ore. Options > Mods > Vein Miner has its settings.\n\n## Good to know\n\nIt changes the world itself, so it works in your own worlds and in a LAN or shared world you host. On someone else's server it works only if that server has it.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "vein_miner-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/vein_miner-1.0.0.hnmod",
+      "size": 7673,
+      "sha256": "c011fc5e4f63aea2e95720afd3db2f1b981c392a531497af0434266d2d701b24"
+     }
+    }
+   ],
+   "name_vi": "Vein Miner (Đào cả mạch)",
+   "summary_vi": "Ngồi xuống và phá quặng: cả mạch quặng đi theo",
+   "description_vi": "Ngồi xuống và phá một khối quặng: các khối quặng chạm nhau (cả quặng deepslate) bị phá theo, qua cơ chế phá khối của chính game, nên công cụ bị mòn, mọi thứ đều rơi và bạn nhận kinh nghiệm.\n\n- Chỉ khi công cụ trên tay đào được loại quặng đó.\n- Có thể chỉnh giới hạn số khối, luôn bật (không cần ngồi), đào mạch mọi loại khối, và bảo vệ công cụ (dừng trước khi công cụ hỏng).\n\n## Trên điện thoại\n\nGiữ nút ngồi và phá khối quặng. Tùy chọn > Mod > Vein Miner có phần cài đặt.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
   },
   {
    "id": "veinminer",
@@ -788,6 +1844,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/levzzz5154/horizon-veinminer",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.3.2",
@@ -800,7 +1860,9 @@
       "sha256": "31a4249da1b35972ae8b34201373c86352f4adc2f5cb3e015749d1fbfecf00a0"
      }
     }
-   ]
+   ],
+   "summary_vi": "Đào cả mạch quặng phía máy chủ",
+   "description_vi": "Phá một khối của mạch quặng, phần còn lại của mạch đi theo, tối đa 100 khối; cả gỗ của một cái cây. Mỗi khối đều rơi đồ, cho kinh nghiệm và làm mòn công cụ như khi bạn tự phá, và dừng lại khi công cụ hết độ bền. Không chạy ở chế độ sáng tạo.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod."
   },
   {
    "id": "viahorizon",
@@ -813,6 +1875,10 @@
    ],
    "license": "GPL-3.0",
    "source": "https://github.com/hhhhsffd/viahorizon",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.8.8-dev",
@@ -825,7 +1891,9 @@
       "sha256": "ee28b2131a066870acdd853dcf31096bc556cb574a9599f00cd296c1d563a2ba"
      }
     }
-   ]
+   ],
+   "summary_vi": "Chọn phiên bản máy chủ Minecraft khi chơi bằng Horizon",
+   "description_vi": "Vào được máy chủ chạy phiên bản Minecraft cũ hơn: mod phiên dịch giữa trò chơi này và máy chủ, như ViaFabricPlus trên Java. Đã thử ở đây với máy chủ 1.8.9, 1.12.2, 1.16.5, 1.20.4 và 1.21.1; tác giả ghi hỗ trợ từ 1.7.2 trở lên.\n\n## Trên điện thoại\n\nTùy chọn > Mod > ViaHorizon > Cấu hình chọn phiên bản của máy chủ. Để ở \"Use config.json\" thì mod tự dò.\n\n## Nên biết\n\nMod thay đổi phần mạng của chính trò chơi, nên cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút. Bản chuyển không chính thức của ViaFabricPlus."
   },
   {
    "id": "waymap",
@@ -838,6 +1906,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/Lauch2/horizon-waymap-mod",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "0.2.1",
@@ -845,12 +1917,14 @@
      "game": "26.3",
      "file": {
       "name": "waymap-0.2.1.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/waymap-0.2.1.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/waymap-0.2.1.hnmod",
       "size": 37266,
       "sha256": "f3c457ef689f2c562e8fd8089716744b30c9a88082835abba054c3cc25458457"
      }
     }
-   ]
+   ],
+   "summary_vi": "Điểm đánh dấu tự đặt tên và màu, trong thế giới và trên bản đồ nhỏ",
+   "description_vi": "Điểm đánh dấu bạn tự đặt tên và màu, hiện trong thế giới kèm khoảng cách và trên bản đồ nhỏ, lưu riêng cho từng thế giới (thế giới chung dùng cùng một danh sách dù ai làm chủ).\n\n## Trên điện thoại\n\nMod có hai nút riêng: **danh sách điểm đánh dấu** (phím M) và **thêm điểm đánh dấu** tại chỗ bạn đứng (phím N), có thể di chuyển hoặc ẩn trong Control Hub. Chạm vào ô tên hoặc số trong trình sửa sẽ bật bàn phím. Tùy chọn > Mod > Waymap có phần cài đặt."
   },
   {
    "id": "waypoints",
@@ -863,6 +1937,10 @@
    ],
    "license": "See its source",
    "source": "https://github.com/Nirokx/horizon-waypoints",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "1.1.0",
@@ -875,7 +1953,9 @@
       "sha256": "8ff61c453204ac26cdbe24588ccaa5660af3ffbc815fb4ad0ef4d7d7e6b1bae9"
      }
     }
-   ]
+   ],
+   "summary_vi": "Điểm đánh dấu: N để tạo, M để xem danh sách, tên và khoảng cách trong thế giới",
+   "description_vi": "Điểm đánh dấu tại chỗ bạn đứng: đặt tên, tọa độ, chiều không gian và màu, rồi thấy tên, khoảng cách và dấu của nó trong thế giới. Danh sách lọc theo chiều không gian và cho ẩn, hiện, sửa hoặc xóa từng điểm. Khi bạn chết, một điểm đỏ đánh dấu chỗ đó; giữ lại năm điểm mới nhất.\n\n## Trên điện thoại\n\nMod có hai nút riêng: **danh sách điểm đánh dấu** (phím M) và **điểm mới** (phím N), có thể di chuyển hoặc ẩn trong Control Hub. Tùy chọn > Mod > Waypoints có các phím và bật tắt nhãn cùng điểm chỗ chết."
   },
   {
    "id": "zoom",
@@ -888,6 +1968,10 @@
    ],
    "license": "MIT",
    "source": "https://github.com/horizon-rust/horizon-mods",
+   "tags": [
+    "native",
+    "rust"
+   ],
    "versions": [
     {
      "version": "2.0.0",
@@ -895,12 +1979,15 @@
      "game": "26.3",
      "file": {
       "name": "zoom-2.0.0.hnmod",
-      "url": "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/{ref}/packaging/ios/older-bundles/zoom-2.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/zoom-2.0.0.hnmod",
       "size": 5959,
       "sha256": "6739a0e6ac599b3c69fe3071f78cf02f14d1fbae787af18d1414db4c7b4b7967"
      }
     }
-   ]
+   ],
+   "name_vi": "Zoom (Phóng to)",
+   "summary_vi": "Giữ một phím để phóng to",
+   "description_vi": "Phóng to như ống nhòm, nhưng với bất kỳ vật phẩm nào trên tay.\n\n## Trên điện thoại\n\nMod có nút **zoom** (hình kính lúp), có thể di chuyển hoặc ẩn trong Control Hub: chạm để phóng to và chạm lần nữa để thu lại, hoặc giữ nút để phóng to trong lúc ngón tay còn đặt trên đó. Kính lúp chuyển màu vàng khi đang phóng. Tùy chọn > Mod > Zoom chỉnh mức phóng ban đầu."
   }
  ]
 }

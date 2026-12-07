@@ -124,6 +124,9 @@ pub struct Older {
     /// It needs the whole game compiled with it ([`FULL_MINUTES`]), not the 5-minute build: a
     /// build with it is that long, whatever else it has.
     pub full: bool,
+    /// Horizon PE: listed in the Catalog's own HNMod channel (older-mods.json's
+    /// `"channel": "hnmod"`: the .hnmod mods made for this edition), not under Older.
+    pub hnmod: bool,
 }
 
 fn older_in(text: &str) -> std::collections::BTreeMap<String, Older> {
@@ -138,8 +141,16 @@ fn older_in(text: &str) -> std::collections::BTreeMap<String, Older> {
             let version = m["version"].as_str()?;
             names_a_mod(id, version).then(|| {
                 let full = m["route"].as_str() == Some("full");
+                let hnmod = m["channel"].as_str() == Some(HNMOD_CHANNEL);
                 let version = version.to_owned();
-                (id.clone(), Older { version, full })
+                (
+                    id.clone(),
+                    Older {
+                        version,
+                        full,
+                        hnmod,
+                    },
+                )
             })
         })
         .collect()
@@ -153,11 +164,63 @@ const OLDER_CATALOG: &str = include_str!("../../../packaging/ios/registry/older-
 /// [`OLDER_CATALOG`] as the catalog adds it to the registry's index: a file kept in this
 /// repository (a Mods edition mod's, packaged) is downloaded from the branch or tag the app was
 /// built from, which has it.
+///
+/// Horizon PE: the repository too (`{repo}`): the one the app was built from (`HORIZON_IOS_REPO`,
+/// ios.yml's), whose branch has the files, else the upstream one. And in the game's language:
+/// an entry's Vietnamese name, summary and description (`name_vi`, ...) while it is Vietnamese,
+/// its English otherwise and for whatever has no Vietnamese.
 pub fn older_catalog() -> String {
+    older_catalog_in(vietnamese())
+}
+
+/// [`older_catalog`], in Vietnamese or not.
+fn older_catalog_in(vietnamese: bool) -> String {
     let at = option_env!("HORIZON_IOS_BRANCH")
         .filter(|at| !at.is_empty())
         .unwrap_or("main");
-    OLDER_CATALOG.replace("{ref}", at)
+    let repo = option_env!("HORIZON_IOS_REPO")
+        .filter(|repo| !repo.is_empty())
+        .unwrap_or(UPSTREAM_REPO);
+    let text = OLDER_CATALOG.replace("{ref}", at).replace("{repo}", repo);
+    if vietnamese {
+        in_vietnamese(text)
+    } else {
+        text
+    }
+}
+
+/// An index's entries with their Vietnamese (`name_vi`, `summary_vi`, `description_vi`) in place
+/// of their English; a field without one, or with an empty one, stays English. The text as it
+/// was when it is not an index.
+fn in_vietnamese(text: String) -> String {
+    let Ok(mut index) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return text;
+    };
+    let Some(projects) = index["projects"].as_array_mut() else {
+        return text;
+    };
+    for project in projects.iter_mut().filter(|project| project.is_object()) {
+        for field in ["name", "summary", "description"] {
+            let vi = project
+                .get(format!("{field}_vi"))
+                .and_then(serde_json::Value::as_str)
+                .map(str::trim)
+                .filter(|vi| !vi.is_empty())
+                .map(str::to_owned);
+            if let Some(vi) = vi {
+                project[field] = serde_json::Value::String(vi);
+            }
+        }
+    }
+    serde_json::to_string(&index).unwrap_or(text)
+}
+
+/// Horizon PE: the repository this port came from, whose files an app built elsewhere reads.
+pub const UPSTREAM_REPO: &str = "shopifygav222/horizon-pocket-edition-ios";
+
+/// Whether the game's language is Vietnamese (`vi_vn`).
+fn vietnamese() -> bool {
+    crate::lang::code().to_ascii_lowercase().starts_with("vi")
 }
 
 /// The older-format mods a build of this app's release takes, by id.
@@ -184,9 +247,14 @@ fn needs_full_in(list: &std::collections::BTreeMap<String, Older>, mods: &[Strin
 /// The most mods a build takes (the service's own limit is its to change; this is the app's).
 pub const MOST_MODS: usize = 24;
 
+/// This fork's own mod builds service (packaging/mod-builds-worker/HUONG-DAN.md), asked before
+/// the repository's `HORIZON_MOD_BUILDS_URL` variable (a wrong one can't hide it): the address its
+/// Cloudflare Worker answers at, with no slash at its end.
+const FORK_SERVICE: &str = "https://horizon-pe-mod-builds.vetcuongje.workers.dev";
+
 /// The service's address, without a slash at its end; None when this build has none.
 pub fn service() -> Option<&'static str> {
-    address(BUILT_WITH)
+    address(Some(FORK_SERVICE)).or_else(|| address(BUILT_WITH))
 }
 
 fn address(built_with: Option<&'static str>) -> Option<&'static str> {
@@ -446,6 +514,11 @@ pub const FULL_MINUTES: &str = "30 to 60";
 /// ([`USUAL_MINUTES`], [`FULL_MINUTES`]; a test keeps them the same).
 pub const OLDER_TAG: &str = "OLDER · 5 MIN";
 pub const OLDER_FULL_TAG: &str = "OLDER · 30-60 MIN";
+/// Horizon PE: the same for a mod of the HNMod channel ([`Older::hnmod`]).
+pub const HNMOD_TAG: &str = "HNMOD · 5 MIN";
+pub const HNMOD_FULL_TAG: &str = "HNMOD · 30-60 MIN";
+/// Horizon PE: older-mods.json's `channel` of the Catalog's HNMod channel.
+pub const HNMOD_CHANNEL: &str = "hnmod";
 
 /// What the Mods page says while a build waits its turn, `minutes` after it was asked for.
 /// GitHub lends a few machines at a time, so a build waits while other players' are made: said
@@ -629,9 +702,11 @@ mod tests {
     fn the_buildable_list_is_this_engines_or_none() {
         let (engine, built_with) = buildable_in(BUILDABLE, None).expect("the list the app carries");
         // What is drawn knows the list without asking for it; the mods that change the game's own
-        // source (in the catalog, and in no build) are not on it.
+        // source without a pure-mod_api iOS port are not on it.
         assert_eq!(buildable_known(), &built_with);
-        assert!(!built_with.contains("voice_chat") && !built_with.contains("freecam_plus"));
+        assert!(!built_with.contains("horizonmatica") && !built_with.contains("first_person_body"));
+        assert!(built_with.contains("voice_chat") && built_with.contains("earshot"));
+        assert!(built_with.contains("freecam_plus") && built_with.contains("universal_viewer"));
         assert!(!engine.is_empty());
         assert!(built_with.iter().all(|id| names_a_mod(id, "0")));
         let text =
@@ -885,7 +960,7 @@ mod tests {
         let all = if fetched.is_some() {
             index.projects.len()
         } else {
-            13
+            26
         };
         assert!(
             checked >= all,
@@ -921,7 +996,87 @@ mod tests {
             assert_eq!(bundle.manifest.version, p.versions[0].version);
             packaged += 1;
         }
-        assert!(packaged >= 12, "only {packaged} packaged mods");
+        assert!(packaged >= 26, "only {packaged} packaged mods");
+    }
+
+    /// Horizon PE: in Vietnamese every older mod's entry has its own name, summary and page
+    /// (packaging/ios/registry/older-descriptions-vi.json), the same mod and file as in English,
+    /// still an index the catalog reads; a field without Vietnamese stays English.
+    #[test]
+    fn the_older_mods_catalog_reads_in_vietnamese_too() {
+        use horizon_mod_package::index::Index;
+        let english = Index::parse(&older_catalog_in(false)).unwrap();
+        let vietnamese = Index::parse(&older_catalog_in(true))
+            .expect("the Vietnamese older catalog is not an index the catalog reads");
+        assert_eq!(english.projects.len(), vietnamese.projects.len());
+        for (en, vi) in english.projects.iter().zip(&vietnamese.projects) {
+            assert_eq!(en.id, vi.id);
+            assert_eq!(en.versions, vi.versions, "{}", en.id);
+            assert_eq!(en.license, vi.license, "{}", en.id);
+            assert_ne!(en.summary, vi.summary, "{}: no Vietnamese summary", en.id);
+            assert_ne!(
+                en.description, vi.description,
+                "{}: no Vietnamese page",
+                en.id
+            );
+            assert!(!vi.name.trim().is_empty() && !vi.summary.trim().is_empty());
+            assert!(!vi.description.contains('<'), "{}", en.id);
+            // A mod its author left unfinished says so in Vietnamese too (catalog_page).
+            assert_eq!(
+                crate::catalog_page::unfinished(&en.description).is_some(),
+                crate::catalog_page::unfinished(&vi.description).is_some(),
+                "{}",
+                en.id
+            );
+        }
+        let text = r#"{"projects":[{"name":"A","summary":"S","summary_vi":" ","name_vi":"Â"},1]}"#;
+        let read: serde_json::Value = serde_json::from_str(&in_vietnamese(text.into())).unwrap();
+        assert_eq!(read["projects"][0]["name"], "Â");
+        assert_eq!(read["projects"][0]["summary"], "S");
+        assert_eq!(in_vietnamese("not json".into()), "not json");
+    }
+
+    /// Horizon PE: the Catalog's HNMod channel lists the .hnmod mods made for this edition, each
+    /// with its file kept here and the channel's tag in the catalog, and nothing else.
+    #[test]
+    fn the_hnmod_channel_lists_this_editions_hnmods() {
+        let channel: std::collections::BTreeSet<&str> = older()
+            .iter()
+            .filter(|(_, m)| m.hnmod)
+            .map(|(id, _)| id.as_str())
+            .collect();
+        let expected = [
+            "accurate_block_placement",
+            "actions_stuff_pe",
+            "block_counter",
+            "bridgingmod_pe",
+            "fps_hud",
+            "liteminer",
+            "low_health_alert",
+            "punchy_pe",
+        ];
+        assert_eq!(channel, expected.into_iter().collect());
+        let index = horizon_mod_package::index::Index::parse(&older_catalog()).unwrap();
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        for p in &index.projects {
+            let tagged = p.tags.iter().any(|t| t == HNMOD_CHANNEL);
+            assert_eq!(tagged, channel.contains(p.id.as_str()), "{}", p.id);
+            if tagged {
+                let file = root
+                    .join("packaging/ios/older-bundles")
+                    .join(&p.versions[0].file.name);
+                assert!(file.is_file(), "{}", file.display());
+            }
+        }
+        assert!(HNMOD_TAG.starts_with("HNMOD · ") && HNMOD_FULL_TAG.ends_with("30-60 MIN"));
+    }
+
+    /// Horizon PE: a file this repository keeps is downloaded from the repository the app was
+    /// built from, or the upstream one: never a `{repo}` left in an address.
+    #[test]
+    fn the_older_mods_files_name_a_repository() {
+        assert!(!older_catalog_in(false).contains("{repo}"));
+        assert!(!older_catalog_in(true).contains("{ref}"));
     }
 
     /// The app's key for a build is the service's (worker.test.mjs's build of these mods).
@@ -981,14 +1136,8 @@ mod tests {
         for (id, older) in list {
             assert!(names_a_mod(id, &older.version), "{id}@{}", older.version);
         }
-        // Left out by the owner: never offered.
-        for out in [
-            "toggle_sprint",
-            "eatinganimation",
-            "serverify",
-            "fence_perch",
-        ] {
-            assert!(!list.contains_key(out), "{out}");
-        }
+        // Left out by the owner: never offered. Horizon PE: this fork's owner listed
+        // toggle_sprint, eatinganimation and fence_perch again (tools/older_mods_list.py).
+        assert!(!list.contains_key("serverify"), "serverify");
     }
 }

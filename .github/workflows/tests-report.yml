@@ -1,0 +1,67 @@
+name: tests-report
+# Horizon PE: ios-guard's tests of the iOS port's host-side code, each command run whatever the
+# one before did, and what failed said as annotations (the panics and the failing tests' names),
+# for where its logs can't be read. On demand, and when this file changes.
+on:
+  push:
+    paths:
+      - .github/workflows/tests-report.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Rust and the ALSA and udev headers the client links against
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev libvulkan1 mesa-vulkan-drivers
+          bash tools/ci/rustup_install.sh --profile minimal --component clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: guard-desktop-tests
+          save-if: false
+      - name: The tests
+        run: |
+          set +e
+          fail=0
+          run() {
+            echo "::group::$*"
+            "$@" > out.log 2>&1
+            code=$?
+            tail -n 40 out.log
+            echo "::endgroup::"
+            if [ "$code" != 0 ]; then
+              fail=1
+              python3 - "$*" <<'PY'
+          import re, sys
+          text = open('out.log', encoding='utf-8', errors='replace').read()
+          keep = []
+          lines = text.splitlines()
+          for i, l in enumerate(lines):
+              if re.match(r'^error(\[E\d+\])?: ', l) or 'panicked at' in l or l.startswith('---- ') or re.match(r'^\s+\S+ FAILED$|^test .* FAILED$|^failures:$|^test result', l):
+                  keep.extend(lines[i:i + 8] if ('panicked' in l or l.startswith('error')) else [l])
+          body = '\n'.join(keep)[:30000] or text[-6000:]
+          body = body.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print(f"::error title={sys.argv[1][:80]}::{body}")
+          PY
+            fi
+          }
+          run cargo test -p horizon-client-render --lib -- auth:: android_controls keypad:: a_finger_scrolls_from_a_cycle_button_and_drags_a_slider an_ios_screen_reports_its_white_and_headroom hotbar_touch_is_generous_and_slides the_mods_pages_top_is_drawn_in_titled_parts the_native_game_page_says_which_game_runs the_compact_layout_is_kept_where_its_records_are_read downloaded_controls_
+          run cargo test -p horizon-client-render --lib -- options_ui::
+          run cargo test -p starling-catalog --test catalog -- every_older_mod_file_the_ios_catalog_lists_may_be_downloaded
+          run python3 tools/older_files.py "$RUNNER_TEMP/older-files"
+          export HORIZON_OLDER_FILES="$RUNNER_TEMP/older-files"
+          run cargo test -p horizon-client-lib --lib -- ios_releases:: starling_releases:: preparer:: mod_builds:: catalog_page:: whats_new:: typed_text:: touch_mod_keys:: stick_tests:: old_mod_settings:: virtual_mouse_ a_finger_scrolls_the_offers_both_ways the_fallback_index_parses the_buttons_tab_rows_are_hit_under_the_hotbar_magnifier the_layout_editor_has_only_the_controls_of_what_the_app_has
+          run cargo test -p horizon-mod-api-gen --lib -- patch::applied_returns::
+          # The same three Options tests on the commit this branch was made from: whether a
+          # failure of theirs is this branch's.
+          git fetch -q --depth 1 origin d4dbc496b5e13c7921f6ace0bce6cb1ad38250c6
+          git -c advice.detachedHead=false checkout -q d4dbc496b5e13c7921f6ace0bce6cb1ad38250c6 -- crates/horizon-client-render
+          run cargo test -p horizon-client-render --lib -- options_ui::tests::horizon_option_pages_follow_the_language options_ui::tests::extras_from_horizon_settings_edit_shared_settings_and_return options_ui::tests::horizon_pages_slider_and_wheel_parity
+          git checkout -q HEAD -- crates/horizon-client-render
+          exit $fail

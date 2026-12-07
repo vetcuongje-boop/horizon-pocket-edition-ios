@@ -5,6 +5,7 @@ fn shulker_peek_listed(
     mods: &mut Vec<crate::game::native_hooks::NativeMod>,
 ) {
     use crate::game::shulker_peek as m;
+    let vi_from = mods.len();
     let game = &*game;
     m::load(|key| game.native_setting(m::ID, key));
     let on = game.native_on(m::ID);
@@ -16,4 +17,6 @@ fn shulker_peek_listed(
         description: m::DESCRIPTION.into(),
         keys: Vec::new(),
     });
+    // Horizon PE: in Vietnamese while the game is (hz_vi_shulker_peek).
+    crate::game::hz_vi_shulker_peek::rows(&mut mods[vi_from..]);
 }

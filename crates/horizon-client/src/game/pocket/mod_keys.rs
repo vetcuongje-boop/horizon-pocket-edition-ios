@@ -99,6 +99,54 @@ pub(super) const ADD_WAYPOINT: ModButton = ModButton {
         },
     ],
 };
+/// Voice-chat mute toggle, a tap: Earshot's and Voice Chat's (`M` by default).
+#[allow(dead_code)]
+pub(super) const VOICE_MUTE: ModButton = ModButton {
+    keys: &[
+        ModKey {
+            mod_id: "earshot",
+            name: "mute",
+            default: "key.keyboard.m",
+        },
+        ModKey {
+            mod_id: "voice_chat",
+            name: "mute",
+            default: "key.keyboard.m",
+        },
+    ],
+};
+/// Voice-chat settings screen, a tap: Earshot's and Voice Chat's (`V` by default).
+#[allow(dead_code)]
+pub(super) const VOICE_MENU: ModButton = ModButton {
+    keys: &[
+        ModKey {
+            mod_id: "earshot",
+            name: "menu",
+            default: "key.keyboard.v",
+        },
+        ModKey {
+            mod_id: "voice_chat",
+            name: "menu",
+            default: "key.keyboard.v",
+        },
+    ],
+};
+/// Push-to-talk, held: Earshot's (`key.mouse.4`) and Voice Chat's (`key.keyboard.caps.lock`).
+#[allow(dead_code)]
+pub(super) const PUSH_TO_TALK: ModButton = ModButton {
+    keys: &[
+        ModKey {
+            mod_id: "earshot",
+            name: "push_to_talk",
+            default: "key.mouse.4",
+        },
+        ModKey {
+            mod_id: "voice_chat",
+            name: "push_to_talk",
+            default: "key.keyboard.caps.lock",
+        },
+    ],
+};
 
 /// What is held, and which of the mods are in this app.
 #[derive(Default)]
@@ -111,6 +159,9 @@ pub(super) struct ModKeys {
     /// The mod whose own screen is open says one of its text fields was tapped: the phone's
     /// keyboard is up for it (`native_mod_screen_typing`).
     typing: bool,
+    /// Whether the touch microphone button last muted a native voice mod (`earshot` / `voice_chat`).
+    #[allow(dead_code)]
+    pub mod_voice_muted: bool,
 }
 
 impl Game<'_> {
@@ -119,7 +170,13 @@ impl Game<'_> {
         if self.mod_keys.built.is_none() {
             let mut mods = Vec::new();
             self.native_mods(&mut mods);
-            self.mod_keys.built = Some(mods.into_iter().map(|m| m.id).collect());
+            let mut ids: Vec<String> = mods.into_iter().map(|m| m.id).collect();
+            for code_id in mod_api::__private::installed_code_ids() {
+                if !ids.iter().any(|existing| existing == code_id) {
+                    ids.push(code_id.to_owned());
+                }
+            }
+            self.mod_keys.built = Some(ids);
         }
         let built = self.mod_keys.built.as_ref();
         built.is_some_and(|ids| ids.iter().any(|m| m == id))
@@ -248,10 +305,33 @@ impl Game<'_> {
         }
     }
 
-    /// The key by its name (`key.keyboard.z`) to the mods, as a keyboard's reaches them
-    /// (`native_key`), and to nothing else: the game's own binding of the same key (B's emote
-    /// wheel, a key the player gave to both) is not pressed by a mod's button.
+    /// The key by its name (`key.keyboard.z`, `key.mouse.4`) to the mods, as a keyboard's or
+    /// mouse button's reaches them (`native_input.mappings`, `native_input_key`, `native_key`),
+    /// and to nothing else: the game's own binding of the same key (B's emote wheel, a key the
+    /// player gave to both) is not pressed by a mod's button.
     fn mod_key_send(&mut self, name: &str, down: bool) {
+        let action = if down {
+            horizon_client::keymapping::KeyAction::Press
+        } else {
+            horizon_client::keymapping::KeyAction::Release
+        };
+        let mod_action = if down {
+            mod_api::KeyAction::Press
+        } else {
+            mod_api::KeyAction::Release
+        };
+        let mouse = name.starts_with("key.mouse.");
+        let screen_open = self.mod_mappings_screen_open();
+        let modifiers = super::key_codes::glfw_modifiers(self.modifiers);
+        self.native_input
+            .mappings
+            .input(name, action, mouse, screen_open, modifiers);
+        if !mouse {
+            let name_owned = name.to_owned();
+            self.with_user_input(true, |game| {
+                game.native_input_key(&name_owned, Some(&name_owned), 0, mod_action, modifiers);
+            });
+        }
         self.native_key(name, down);
     }
 }

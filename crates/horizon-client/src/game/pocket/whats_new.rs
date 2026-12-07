@@ -88,6 +88,14 @@ fn card() -> std::sync::MutexGuard<'static, Card> {
         if let Some((version, _)) = crate::android::app_version() {
             card.notes = whats_new::notes(&version);
             card.open = whats_new::due(&version, seen.as_deref()).is_some();
+            // A first start with the app's own version and no notes for it would leave the card
+            // silently closed (seen on device: the title's taps were never swallowed, so the
+            // card had not opened); say which of the two it was.
+            if card.notes.is_none() {
+                log::info!("Horizon PE: no What's new notes for version {version:?}");
+            }
+        } else {
+            log::warn!("Horizon PE: app version unknown; the What's new card stays closed");
         }
     }
     card

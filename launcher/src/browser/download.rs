@@ -9,11 +9,12 @@ use std::path::{Path, PathBuf};
 /// Hosts a file may come from: Modrinth's and CurseForge's file servers, and the release assets
 /// of Horizon's registry (and, see [`github_release_asset`], of the repository a registry entry
 /// names).
-const HOSTS: [&str; 5] = [
+const HOSTS: [&str; 6] = [
     "https://cdn.modrinth.com/",
     "https://edge.forgecdn.net/",
     "https://mediafilez.forgecdn.net/",
     horizon_mod_package::index::FILE_HOST,
+    horizon_addresses::MOD_MIRROR_FILES,
     // The registry's files at their address before the move to horizon-rust (GitHub redirects it).
     "https://github.com/ludovic111/horizon-mods/releases/download/",
 ];
@@ -43,11 +44,29 @@ pub fn github_release_asset(url: &str) -> bool {
 /// Worlds + Mods edition's own mods, which have no release of their author's to come from. Only
 /// that folder of that repository on GitHub's file host is vouched for, nothing else there; the
 /// index's SHA-256 pins the bytes, as for a release asset.
+///
+/// Horizon PE: that repository, or the one the app was built from (`HORIZON_IOS_REPO`, ios.yml's:
+/// a fork keeps its own files, which its Catalog names).
 pub fn ios_older_bundle(url: &str) -> bool {
     const REPOSITORY: &str =
         "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/";
     const FOLDER: &str = "/packaging/ios/older-bundles/";
-    let Some(rest) = url.strip_prefix(REPOSITORY) else {
+    let own = option_env!("HORIZON_IOS_REPO")
+        .filter(|repo| {
+            let parts: Vec<&str> = repo.split('/').collect();
+            parts.len() == 2
+                && parts.iter().all(|p| {
+                    !p.is_empty()
+                        && p.bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+                        && !p.starts_with('.')
+                })
+        })
+        .map(|repo| format!("https://raw.githubusercontent.com/{repo}/"));
+    let Some(rest) = url
+        .strip_prefix(REPOSITORY)
+        .or_else(|| own.as_deref().and_then(|own| url.strip_prefix(own)))
+    else {
         return false;
     };
     let Some((at, name)) = rest.rsplit_once(FOLDER) else {

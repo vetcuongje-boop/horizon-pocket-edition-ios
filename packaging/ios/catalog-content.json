@@ -1,5 +1,5 @@
 {
- "checked": "2026-11-27",
+ "checked": "2026-12-05",
  "mods": {
   "additional_lights": "3.1.4",
   "arsenal": "0.2.1",
@@ -11,13 +11,21 @@
   "betterstrongholds": "0.2.0",
   "betterwitchhuts": "0.2.0",
   "cratedelight": "26.07.01-horizon.3",
+  "day_counter": "1.0.0",
+  "deepbore_quarry": "0.1.0",
   "ends_delight": "2.5-horizon.4",
   "factory_blocks": "1.4.2",
+  "flesh_to_leather": "1.0.0",
+  "gravestone": "1.0.0",
   "karak_house": "0.2.0",
   "kotost_gems": "0.2.0",
+  "kotost_mage_items": "0.6.2",
+  "mcwdoors": "0.1.0",
   "mcwfences": "1.0.1",
+  "mcwpaths": "0.1.0",
   "mcwtrpdoors": "1.1.5",
   "mifa": "0.2.2",
+  "mvs": "0.1.0",
   "nethersdelight": "4.1.1-horizon.3",
   "netherstarrecipe": "1.0.0",
   "oceansdelight": "1.0.2-horizon.3",
@@ -36,6 +44,7 @@
   "vaststar": "0.1.1",
   "vastunify": "0.1.0",
   "voltz": "0.3.0",
+  "wayfarer_stones": "0.6.1",
   "xtonesreworked": "1.1.1-1.21.1"
  }
 }

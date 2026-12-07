@@ -54,6 +54,18 @@ jobs:
           for mod, row in refused.items():
               print(f"left out: {mod} {row['version']}: {row['refused']}")
           PY
+      # Horizon PE: the list once more as annotations, in pieces, for whoever can read a run's
+      # annotations but not its artifacts (tools/catalog_from_annotations.py puts it back together).
+      - name: The list as annotations
+        run: |
+          python3 - packaging/ios/catalog-content.json <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1], encoding="utf-8"))
+          text = json.dumps(data, separators=(",", ":"))
+          parts = [text[i:i + 3000] for i in range(0, len(text), 3000)]
+          for n, part in enumerate(parts):
+              print(f"::notice title=catalog-content {n + 1}/{len(parts)}::{part}")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: catalog-content

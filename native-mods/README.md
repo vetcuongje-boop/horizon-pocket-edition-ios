@@ -2,7 +2,12 @@
 
 `wrench` is Starling's own example. `sound_physics`, `block_debris`, `physics`, `orbital`,
 `freecam`, `freelook`, `vein_miner`, `footsteps`, `lively_hands`, `death_coords`,
-`durability_notifier` and `day_clock` are this fork's own (below).
+`durability_notifier` and `day_clock` are this fork's own (below). `liteminer` is
+bartekchomik26-dotcom's LiteMiner 1.0.0 for Horizon
+(https://github.com/bartekchomik26-dotcom/Liteminer-rust, a port of iamkaf's Liteminer), ported to
+this fork (below). `block_counter`, `low_health_alert`, `fps_hud`, `accurate_block_placement`,
+`bridgingmod_pe`, `punchy_pe` and `actions_stuff_pe` are this fork's mods of the
+Catalog's HNMod channel (below): not in every build, a player installs them and presses Build.
 The other fifteen are the mods Horizon PE: Shared Worlds + Mods
 is built with (`docs/shared-worlds-mods.md`): each folder is its author's bundle for Minecraft 26.3
 as published in Horizon's mod registry (https://horizon-rust.github.io/horizon-mods), unpacked.
@@ -32,8 +37,8 @@ edition is built from exactly these sources.
 | Folder | Mod, version | What it does | Licence |
 | --- | --- | --- | --- |
 | `sound_physics` | Sound Physics 1.1.0 | Real occlusion, low-pass and reverb on the game's sounds, measured against the world each frame: sounds behind blocks are quieter and muffled by what they are made of (wool absorbs, stone stops, glass barely does), caves and stone rooms ring, under water everything is dull. A distant echo: rays all around find far walls, cliffs and hillsides, which become a panned multi-tap delay (the time sound takes there and back), fed back between facing walls. It mixes through a copy of the mixer (`audio::mix_with`) with the effects added while it is on. Inspired by Sound Physics Remastered (henkelmax, sonicether); written anew, no code shared | MIT |
-| `block_debris` | Block Debris 1.0.0 | A broken block bursts into small solid pieces of itself (its own model, lit where each is) that fly, tumble, fall, bounce off the ground and settle before they fade; drawn only, nothing in the world changes | MIT |
-| `physics` | Physics 1.0.0 | A port of the Physics Mod's destructible, dynamic world: broken blocks shatter into falling pieces that pile up, water lifts and pushes them with buoyancy and currents, dropped items roll and bounce on landing, and structures collapse when their support is removed | MIT |
+| `block_debris` | Block Debris 1.0.1 | A broken block bursts into small solid pieces of itself (its own model, lit where each is) that fly, tumble, fall, bounce off the ground and settle before they fade; drawn only, nothing in the world changes (1.0.1: it steps aside only while Horizon Physics' Crumbling blocks are on) | MIT |
+| `physics` | Physics 1.1.1 | A port of the Physics Mod's destructible, dynamic world: broken blocks shatter into falling pieces that pile up, water lifts and pushes them with buoyancy and currents, dropped items roll and bounce on landing, and structures collapse when their support is removed (1.1.0: what a broken block held up and that no longer reaches natural ground is taken out of the world as if broken, in bursts of pieces; 1.0.0 drew pieces over sand and dirt and left the blocks). It respects its switch in Options > Mods, and steps aside for each part Horizon Physics does itself (1.1.1: pieces, collapses and items each on their own, `horizon_client::mod_presence`; 1.1.0 stood aside for all of it whenever Horizon Physics was on) | MIT |
 | `orbital` | Orbital Laser 0.5.20 | Port of Stink-O's Orbital Laser (`https://github.com/Stink-O/orbital-laser`, its `LICENSE` and `NOTICE`): fifteen orbital strikes, the Uplink radial wheel, Metal-safe WGSL post-processing and world-warp passes, touch controls (`UPLINK`, hold-to-designate, `CLOSE`, software keyboard), LAN/single-player terrain edits, and optional 84 MB sound pack download | MIT |
 
 | `freecam` | Freecam 1.0.0 | The camera leaves the player and flies on its own (`camera_view`, `turn_player`, the movement keys taken for it); the Freecam key (U) or a touch button bound to it, wheel for speed, Ctrl to fly faster. After umbx-dot's horizon-freecam (MIT); written anew | MIT |
@@ -44,17 +49,76 @@ edition is built from exactly these sources.
 | `death_coords` | Death Coordinates 1.0.0 | On dying, where it happened is kept for that world, told in the chat and shown in a corner (any of four) with the distance and compass direction, hidden again once the player is back there; in the spirit of Death Coordinates and Death Finder | MIT |
 | `durability_notifier` | Durability Notifier 1.0.0 | The held tools and the armour are watched: wearing down past a share (5 to 25%) and again when about to break, a line in the action bar and a sound say so; in the spirit of Durability Notifier and Durability Ping | MIT |
 | `day_clock` | Day Clock 1.0.0 | The world's day number and time of day (as a clock reads it; only the day outside the Overworld) in a corner, 24- or 12-hour, with the real time if wanted; in the spirit of Day Counter and Better Clock | MIT |
-| `orbital` | Orbital Laser 0.5.20 | Clean-room Rust port of Orbital Laser: 15 orbital strikes, the Uplink radial wheel, custom strike audio and iOS touch HUD controls | MIT |
 | `punchy` | Punchy 3.1.0 | First-person GeckoLib/Blockbench animations (223 clips), synthesized 44.1 kHz weapon/inspect/gift/cake sound cues, camera motion and iOS touch Inspect button | MIT |
-| `vcraft` | VCraft Reborn 2.0.6 | Clean-room Rust port of VCraft Reborn: 3D block-place bounce, tumbling thrown items, HitFlash, SweepSlash & shield sparks, BubblePops, ExplosionVisuals, Visuality, HotbarGlide & PickupFeed | MIT |
+| `vcraft` | VCraft Reborn 2.0.6 | Clean-room Rust port of VCraft Reborn: 3D combat slashes, sparks, tumbling thrown items, holstered weapons, dynamic lights, spatial Foley sounds and smooth HUD transitions | MIT |
+| `block_counter` | Block Counter 1.0.0 | HNMod channel. The blocks the player broke, this session and in all (kept in its settings), in a corner; each count can be reset from its page | MIT |
+| `low_health_alert` | Low Health Alert 1.0.0 | HNMod channel. At 2 to 6 hearts or less the screen's edges pulse red (faster the lower), and on the drop a line in the action bar and a heartbeat say so; quiet in creative and spectator | MIT |
+| `fps_hud` | FPS & CPS HUD 1.0.0 | HNMod channel. Frames a second in a corner, green, yellow or red by how smooth, with the 1% low and slowest frame and clicks a second if wanted | MIT |
+| `accurate_block_placement` | Accurate Block Placement Reborn 1.0.0 | HNMod channel. A held Use with a block places at once on every new spot the view comes to and adds nothing while the view stays (before `remote_handle_input`, the held Use's timer); building backwards a block a step; only in the player's own worlds unless asked. After Accurate Block Placement: Reborn (Clayborn, Flourick, schwar, KadTheHunter; MIT); written anew | MIT |
+| `bridgingmod_pe` | Bridging Mod 1.0.0 | HNMod channel. Bedrock-style reach-around bridging: with the crosshair out past a block's edge, Use places against that block's side in the gap looked into (`remote_use` HEAD, the hit given to the game's own use), with a see-through outline; on the client, so on any server. After squeeglii's Bridging Mod (MIT); written anew. Replaces the registry's server-side `bridgingmod` 0.2.2, which waited for an air click this edition never sends with a block in hand | MIT |
+| `punchy_pe` | Punchy PE 1.0.0 | HNMod channel. First-person clips after Punchy!: a three-hit sword combo and a critical clip, mining start/loop/end by tool, chewing, a placing reach, an item-switch dip, swinging lanterns and torches and an idle inspect (the pose put on `HandSway::to_world`'s return, as Lively Hands does); each part has a switch and there is a Strength | MIT |
+| `actions_stuff_pe` | Actions & Stuff PE 1.0.0 | HNMod channel. First-person actions after the Actions & Stuff add-on: climbing, swimming, crawling, treading water, elytra lean, falling flail and landing brace, a hurt flinch from the hit's side, shivering, burning, low-health tremble, reins and rowing; each part has a switch and there is a Strength | MIT |
+
+## Other authors' older-format mods, fixed here
+
+`horizon_physics` (tariksabanuz's Horizon Physics 0.20.7, https://github.com/tariksabanuz/PhysicsModHorizon,
+tag v4.8) and `toggle_sprint` (CayMac's Toggle Sprint 1.0.0, https://github.com/CayMac97/toggle-sprint)
+are Catalog mods a player installs (`packaging/ios/older-mods.json`), kept here with fixes, each
+marked "Horizon PE" in its source, so a build takes them from these folders:
+
+- Horizon Physics 0.20.8: the cloth cape is held by the player's own place this frame, not by last
+  frame's camera (the camera moves between frames, most in third person, and the cloth took each
+  move for the player's and flapped wildly). It tells the edition's mods it is at work
+  (`horizon_client::mod_presence`): Physics and Block Debris leave it the blocks, collapses and
+  items, and TreeFall leaves it the trees while its Collapse is on, so a cut tree tips over.
+- Horizon Physics 0.20.9: collapses and falling trees work in single player (its server thread
+  brings them down and hands the fall to the window: the window never breaks a block itself, so
+  they never came); the cape is held in check (damped, kept up with the player, never swung past
+  Cape Max Swing or further than it is long) and Cloth Settings tune its stiffness, damping, wind
+  push, swing and weight; pieces in water float or sink by how much of them is under the surface,
+  with drag that grows with speed (Liquid Settings: Water Buoyancy, Water Thickness).
+- Horizon Physics 0.20.10: it tells each part of its work on its own (`mod_presence`: crumbling
+  blocks, item physics, collapse and its Collapse Limit), so the edition's mods step aside only for
+  what it really does (0.20.9's one "at work" made Physics and Block Debris stand aside even with
+  its Crumbling blocks or Item physics off, and then nobody did it).
+- Horizon Physics 0.20.11: a mob killed in the world becomes its ragdoll again. The world's mobs are
+  drawn through `render_skinned` (on the GPU) or `render_with_hidden` (players, armour, modded or
+  glowing mobs), never through `render_with`, the only one 0.20.10 hooked (the inventory's
+  preview's): a dying mob was never captured and only its vanilla death fell over. Both take the
+  same hook now (`mob_skinned.rs`, `mob_hidden.rs`), the red hurt tint and the knock away from the
+  player kept on the pieces.
+- TreeFall 0.3.1: it leaves a tree to Horizon Physics' collapse only when that collapse is on and
+  the tree is within its Collapse Limit; a bigger tree (which the collapse would leave standing)
+  TreeFall fells itself (0.3.0 left every tree to it while its Collapse was on).
+- Toggle Sprint 1.0.1: sprinting is not toggled on to start with (kept under a new key,
+  `sprint_toggle_on`, so 1.0.0's saved `true` is not read back), and it lets go only of the sneak
+  and sprint keys it held itself (1.0.0 took them out of the game's keys every frame, undoing the
+  touch controls' sneak and sprint).
+
+## The HNMod channel
+
+The Catalog's Mods shelf has a filter of its own, **HNMod** (beside All, Native, Older and
+Content), for the `.hnmod` mods made or ported for this edition: `liteminer` (also in every build),
+`block_counter`, `low_health_alert`, `fps_hud`, `accurate_block_placement`, `bridgingmod_pe`,
+`punchy_pe` and `actions_stuff_pe`. Each is an older-format entry
+(`packaging/ios/older-mods.json`, `"channel": "hnmod"`) whose bundle is kept in
+`packaging/ios/older-bundles/` and listed in `packaging/ios/registry/older-catalog.json` (tag
+`hnmod`, written by `tools/older_catalog.py`): Install it there, then Build at the top of the Mods
+page, and the build service compiles it into the app from its folder here.
 
 Each has a page in **Options > Mods** (on/off and its settings) and can be turned off there. The
 keys of Freecam and Freelook are listed on their pages and can be bound to a touch button.
 
 ## Changed here
 
-Nine of them are not as their authors released them. Every change is marked "Horizon PE" in the
-source it is in.
+None of the fifteen is quite as its author released it any more, nor is `wrench`: Horizon PE says
+each one's row in Options > Mods, its keys and its settings buttons in Vietnamese while the game's
+language is Vietnamese (`vi_vn`), and leaves its English as it was otherwise (its tests read that).
+The Vietnamese is a `vi.rs` beside the mod's sources (a table of its texts, used by its `list` and
+`settings` helpers); Better Dynamic Lights has it in its own `runtime.rs` (`t`, set from `glue.rs`),
+so its settings screen is Vietnamese too, and Jade has a `data/lang/vi_vn.json` beside the jar's
+languages. A text the table lacks stays English. Nine of them have more changes, below. Every
+change is marked "Horizon PE" in the source it is in.
 
 | Mod | Change |
 | --- | --- |
@@ -67,6 +131,7 @@ source it is in.
 | TreeFall | Largest tree starts at 2048 logs (the mod's own: 256) |
 | Status Effect HUD | It starts bottom left (the mod's own: top right) |
 | Jade | The overlay starts at the left of the screen, in its upper part (Jade's own: the centre, the top). On the 0.9.0 engine: it reads the block looked at, block entities and unopened loot through helpers of its own (the engine's were renamed or reshaped), `/jade` is not hooked on a server's console (the engine and a phone have none), its rule is read at `server_started`, and a mod machine's energy and fluid tank lines are left out (a cauldron's content is still shown) |
+| LiteMiner | Ported to this fork from bartekchomik26-dotcom's LiteMiner 1.0.0 for Horizon: the key is K (its own: `` ` ``, grave) and toggles by default (its own: held), so a touch button bound to K turns it on and off; Scroll Up / Scroll Down (the touch buttons, as the mouse wheel) turn the shape while it is on; the selection's outline is drawn with the fork's custom world geometry (`native_submit_custom_geometry`; the fork has no world primitives hook); a tool used on a block is Starling's old hook (`native_use_item_on_old`); and a vein's drops and experience come together through the level's drop path (`GameLevel::block_drop_item`, `drop_resources_now`) as well as `pop_resource` / `spawn_orbs`. Its LICENSE and NOTICE.md are kept beside its sources |
 
 Jade is licensed CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/): it is
 shared here, changed as said above, under that same licence, and not for commercial use. The MIT

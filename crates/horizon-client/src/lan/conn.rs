@@ -2050,9 +2050,8 @@ fn play(
         .resource_pack
         .as_ref()
         .is_some_and(|p| p.required);
-    // A Horizon client in a world that carries voices: within the relay's reach from now
-    // until the connection ends (lan::voice).
-    let voice = parts.brand == "horizon" && shared.voice.on();
+    // Horizon clients are registered with `lan::voice` for the life of the connection.
+    let voice = parts.brand == "horizon";
     if voice {
         shared
             .voice

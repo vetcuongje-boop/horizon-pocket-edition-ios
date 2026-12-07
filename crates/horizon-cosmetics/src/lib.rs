@@ -34,6 +34,7 @@ pub use fx::{
     MAX_COMPANION_REACH, MAX_LAG, MAX_PARTICLE_SIZE, MAX_SPRITE, MAX_TRAIL_LIFETIME,
     MAX_TRAIL_RATE, MAX_TRAIL_SPRITES, Trail,
 };
+pub use horizon_addresses::MOD_MIRROR_FILES;
 pub use item::{
     Animation, Axis, Bone, Error, FORMAT, Face, Item, MAX_MARK, MAX_PARTS, MAX_REACH, MAX_TEXTURE,
     MAX_VERTICES, Motion, Part, Slot, Tag, Texture,

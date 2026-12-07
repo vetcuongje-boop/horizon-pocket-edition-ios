@@ -1,0 +1,33 @@
+name: mod-builds-service-check
+# The fork's mod builds service (packaging/mod-builds-worker, the address in
+# crates/horizon-client/src/mod_builds.rs `FORK_SERVICE`) answers, and reads this repository with
+# its token: a build's state for a key nobody asked for is `none`. Starts no build.
+on:
+  push:
+    paths:
+      - .github/workflows/mod-builds-service-check.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Ask the service
+        run: |
+          set -euo pipefail
+          url=$(sed -n 's/^const FORK_SERVICE: &str = "\(https:[^"]*\)";/\1/p' crates/horizon-client/src/mod_builds.rs)
+          [ -n "$url" ] || { echo "::error::no FORK_SERVICE address"; exit 1; }
+          echo "service: $url"
+          curl -sS --retry 3 "$url/" | tee root.json; echo
+          grep -q '"service":"horizon-pe-mod-builds"' root.json || { echo "::error::$url is not the mod builds service"; exit 1; }
+          code=$(curl -sS --retry 3 -o state.json -w '%{http_code}' "$url/v1/build/000000000000000000000000")
+          echo "GET /v1/build/<unused key>: $code $(cat state.json)"
+          if [ "$code" != 200 ] || ! grep -q '"state":"none"' state.json; then
+            echo "::error::the service could not read the repository: $code $(cat state.json)"; exit 1
+          fi
+          echo "::notice::the mod builds service answers and reads the repository with its token"

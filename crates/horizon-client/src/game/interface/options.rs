@@ -641,7 +641,15 @@ impl Game<'_> {
                     self.settings.shader_packs =
                         horizon_client::shader_pack_list::scan(&Self::shader_packs_dir());
                 }
-                Event::ListMods => self.list_copied_native_mods(),
+                Event::ListMods => {
+                    self.list_copied_native_mods();
+                    // Horizon PE: the old mods' buttons as they are now (native_compat.rs).
+                    self.refresh_old_native_pages();
+                    // Horizon PE: every code mod's page with its config files' values or its
+                    // On switch, so each has settings (auto_settings.rs).
+                    self.auto_settings_all();
+                    self.ui.options.layout_changed();
+                }
                 Event::ModToggled(i) => self.mod_toggled(i),
                 Event::NativeGame(act) => self.native_game_button(act),
                 // Saved; the next frame's `shader_pack_inputs` loads the pick.
@@ -670,8 +678,16 @@ impl Game<'_> {
                     #[cfg(any(target_os = "android", target_os = "ios"))]
                     crate::android::restart_app();
                 }
-                Event::NativeSettings(i) => self.native_settings_refresh(i),
-                Event::NativeSetting(i, j) => self.native_setting_event(i, j),
+                // Horizon PE: the page is laid out again from what the mod says now, so a
+                // button shows its new value as soon as it is pressed.
+                Event::NativeSettings(i) => {
+                    self.native_settings_refresh(i);
+                    self.ui.options.layout_changed();
+                }
+                Event::NativeSetting(i, j) => {
+                    self.native_setting_event(i, j);
+                    self.ui.options.layout_changed();
+                }
                 Event::Credits => self.open_win_screen(false, super::win::Finish::Options),
                 Event::HudEditor => self.open_hud_editor(true),
                 // AccessibilityOptionsScreen's link button: ConfirmLinkScreen

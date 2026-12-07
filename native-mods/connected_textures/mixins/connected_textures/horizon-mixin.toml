@@ -23,6 +23,13 @@ name = "native_connected_textures_fxc"
 source = "fxc_runtime.rs"
 visibility = "pub"
 
+# Horizon PE: the mod's text in Vietnamese while the game's language is (vi.rs).
+[[module]]
+id = "vi"
+file = "crates/horizon-client/src/game.rs"
+name = "hz_vi_connected_textures"
+source = "vi.rs"
+
 [[injection]]
 id = "fxc"
 kind = "HEAD"

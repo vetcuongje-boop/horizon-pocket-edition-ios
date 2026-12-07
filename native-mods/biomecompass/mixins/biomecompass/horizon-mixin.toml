@@ -38,6 +38,13 @@ file = "crates/horizon-client/src/game.rs"
 name = "biomecompass_native"
 source = "native.rs"
 
+# Horizon PE: the mod's text in Vietnamese while the game's language is (vi.rs).
+[[module]]
+id = "vi"
+file = "crates/horizon-client/src/game.rs"
+name = "hz_vi_biomecompass"
+source = "vi.rs"
+
 # Hook point: `/biomecompass` (`/bcompass`), typed or clicked in chat.
 [[injection]]
 id = "command"

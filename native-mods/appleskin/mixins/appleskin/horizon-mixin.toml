@@ -30,6 +30,13 @@ file = "crates/horizon-client/src/game.rs"
 name = "official_appleskin_bar"
 source = "bar.rs"
 
+# Horizon PE: the mod's text in Vietnamese while the game's language is (vi.rs).
+[[module]]
+id = "vi"
+file = "crates/horizon-client/src/game.rs"
+name = "hz_vi_appleskin"
+source = "vi.rs"
+
 [[injection]]
 id = "hud"
 kind = "HEAD"

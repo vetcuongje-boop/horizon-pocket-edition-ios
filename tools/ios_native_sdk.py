@@ -34,6 +34,7 @@ dependency that is not a registry crate is refused, with the reason.
 import hashlib
 import io
 import json
+import posixpath
 import re
 import shutil
 import sys
@@ -41,6 +42,11 @@ import tomllib
 import urllib.request
 import zipfile
 from pathlib import Path
+
+try:
+    from ios_native_sdk_ports import adapt_for_ios
+except ImportError:  # pragma: no cover - imported as `tools.ios_native_sdk`
+    from tools.ios_native_sdk_ports import adapt_for_ios
 
 ROOT = Path(__file__).resolve().parent.parent
 MODS_DIR = "native-mods-build"
@@ -61,32 +67,55 @@ class Refused(Exception):
     """Why a build can't take a mod."""
 
 
+BUNDLED_INDEX = ROOT / "packaging" / "ios" / "registry" / "index.json"
+
+
 def projects(index: Path) -> dict:
     data = json.loads(index.read_text(encoding="utf-8"))
     revoked = {(r.get("id"), r.get("version")) for r in data.get("revoked", []) if isinstance(r, dict)}
     return {p["id"]: p for p in data["projects"] if p.get("kind") == "native-mod"}, revoked
 
 
-def find(index: Path, mod_id: str, version: str) -> dict:
-    """The registry's file for `mod_id` at `version`: its url, size and sha256."""
+def find(index: Path, mod_id: str, version: str, fallback: Path | None = BUNDLED_INDEX) -> dict:
+    """The registry's file for `mod_id` at `version`: its url, size and sha256.
+
+    Falls back to the repository's bundled index (`packaging/ios/registry/index.json`) when the
+    caller's index is a stale upstream mirror lacking newer catalog entries or versions.
+    """
     listed, revoked = projects(index)
     project = listed.get(mod_id)
-    if project is None:
-        raise Refused(f"{mod_id}: the catalog has no native mod by that name")
     if (mod_id, version) in revoked:
         raise Refused(f"{mod_id} {version}: the catalog took that version back")
-    for entry in project.get("versions", []):
-        if entry.get("version") == version:
-            return entry["file"]
+    if project is not None:
+        for entry in project.get("versions", []):
+            if entry.get("version") == version:
+                return entry["file"]
+    if fallback is not None and fallback.is_file() and index.resolve() != fallback.resolve():
+        fb_listed, fb_revoked = projects(fallback)
+        if (mod_id, version) in fb_revoked:
+            raise Refused(f"{mod_id} {version}: the catalog took that version back")
+        fb_project = fb_listed.get(mod_id)
+        if fb_project is not None:
+            for entry in fb_project.get("versions", []):
+                if entry.get("version") == version:
+                    return entry["file"]
+    if project is None:
+        raise Refused(f"{mod_id}: the catalog has no native mod by that name")
     raise Refused(f"{mod_id}: the catalog has no version {version}")
+
+
+ALLOWED_FETCH = re.compile(
+    r"https://(?:github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases/download/[^?#]+"
+    r"|dl\.playhorizon\.dev/mods/[^?#]+)"
+)
 
 
 def fetch(file: dict) -> bytes:
     url = file["url"]
-    # The registry's own storage, or (this port's copy of the index, while the registry is away) a
-    # release of the author's repository. Either way the file must be the one the index lists.
-    if not re.fullmatch(r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases/download/[^?#]+", url):
-        raise Refused(f"{url}: not a release file on GitHub")
+    # The registry's own storage, or a release of the author's repository on GitHub.
+    # Either way the file must match the SHA-256 the index lists.
+    if not ALLOWED_FETCH.fullmatch(url):
+        raise Refused(f"{url}: not a release file on GitHub or the Horizon mirror")
     if int(file.get("size", 0)) > MOST_BYTES:
         raise Refused(f"{file.get('name')}: larger than a mod's package may be")
     with urllib.request.urlopen(url, timeout=120) as response:
@@ -94,6 +123,23 @@ def fetch(file: dict) -> bytes:
     if len(data) > MOST_BYTES or hashlib.sha256(data).hexdigest() != file["sha256"]:
         raise Refused(f"{file.get('name')}: not the file the catalog lists (its SHA-256 differs)")
     return data
+
+
+def rebase_manifest_root(files: dict[str, bytes]) -> dict[str, bytes]:
+    """Rebase a nested manifest layout (`<subdir>/horizon-mod.toml`) while keeping top-level assets/data."""
+    if "horizon-mod.toml" in files:
+        return files
+    manifests = sorted(name for name in files if name.endswith("/horizon-mod.toml"))
+    if len(manifests) != 1:
+        return files
+    prefix = manifests[0][:-len("horizon-mod.toml")]
+    out = {}
+    for name, data in files.items():
+        if name.startswith(prefix):
+            out[name[len(prefix):]] = data
+        elif name.startswith(("assets/", "data/")) and name not in out:
+            out[name] = data
+    return out
 
 
 def members(data: bytes) -> dict[str, bytes]:
@@ -115,16 +161,95 @@ def members(data: bytes) -> dict[str, bytes]:
     return files
 
 
-def hooks_path(files: dict[str, bytes], mod_id: str) -> str:
+def hooks_path(files: dict[str, bytes], mod_id: str, subcrate_prefixes: tuple[str, ...] = ()) -> str:
     """Where `#[horizon_mod]` puts the mod's `hooks()`: the module of the file that has the attribute."""
+    attr = re.compile(r"#\[\s*(\w+\s*::\s*)?horizon_mod\s*\]")
+    lib_text = files.get("src/lib.rs", b"").decode("utf-8", errors="replace")
+    if attr.search(lib_text):
+        return "crate::hooks"
+    for inc in re.findall(r'include!\(\s*"([^"]+)"\s*\)', lib_text):
+        inc_path = posixpath.normpath(posixpath.join("src", inc))
+        if inc_path in files and attr.search(files[inc_path].decode("utf-8", errors="replace")):
+            return "crate::hooks"
     for name in sorted(files):
         if not (name.startswith("src/") and name.endswith(".rs")):
             continue
+        if any(name.startswith(prefix + "/") for prefix in subcrate_prefixes):
+            continue
         text = files[name].decode("utf-8", errors="replace")
-        if re.search(r"#\[\s*(\w+\s*::\s*)?horizon_mod\s*\]", text):
+        if attr.search(text):
             module = [part for part in Path(name[4:]).with_suffix("").parts if part not in ("lib", "mod")]
             return "::".join(["crate", *module, "hooks"])
     raise Refused(f"{mod_id}: no #[horizon_mod] in its source")
+
+
+def _check_cargo_tables(mod_id: str, cargo: dict) -> None:
+    for section in ("build-dependencies", "patch", "replace"):
+        if section in cargo:
+            raise Refused(f"{mod_id}: its Cargo.toml has [{section}], which a build from the catalog does not take")
+    targets = cargo.get("target")
+    if isinstance(targets, dict):
+        for cfg_key in targets:
+            if "wasm32" not in str(cfg_key):
+                raise Refused(f"{mod_id}: its Cargo.toml has [target.{cfg_key}], which a build from the catalog does not take")
+    elif targets is not None:
+        raise Refused(f"{mod_id}: its Cargo.toml has [target], which a build from the catalog does not take")
+    if cargo.get("package", {}).get("build"):
+        raise Refused(f"{mod_id}: it has a build script, which a build from the catalog does not run")
+    if cargo.get("lib", {}).get("proc-macro"):
+        raise Refused(f"{mod_id}: a procedural macro is no mod")
+
+
+def _plan_subcrate(files: dict[str, bytes], mod_id: str, dep_name: str, spec: dict) -> tuple[dict, dict]:
+    raw_path = spec.get("path", "")
+    if not isinstance(raw_path, str) or not raw_path or raw_path.startswith(("/", "\\")) or "\\" in raw_path:
+        raise Refused(f"{mod_id}: its dependency {dep_name} is not a registry crate")
+    norm = posixpath.normpath(raw_path).strip("/")
+    if not norm or norm == "." or norm.startswith("..") or "/../" in f"/{norm}/":
+        raise Refused(f"{mod_id}: its dependency {dep_name} is not a registry crate")
+    cargo_key = f"{norm}/Cargo.toml"
+    lib_key = f"{norm}/src/lib.rs"
+    if cargo_key not in files or lib_key not in files:
+        raise Refused(f"{mod_id}: its dependency {dep_name} is not a registry crate")
+    if f"{norm}/build.rs" in files:
+        raise Refused(f"{mod_id}: subcrate {dep_name} has a build script")
+    sub_cargo = tomllib.loads(files[cargo_key].decode("utf-8"))
+    _check_cargo_tables(f"{mod_id} ({dep_name})", sub_cargo)
+    sub_deps = []
+    for sname, sspec in sub_cargo.get("dependencies", {}).items():
+        spkg = sspec.get("package", sname) if isinstance(sspec, dict) else sname
+        if spkg == API:
+            sub_deps.append((sname, None))
+        elif isinstance(sspec, str):
+            sub_deps.append((sname, {"version": sspec}))
+        elif isinstance(sspec, dict) and not any(k in sspec for k in ("path", "git", "registry", "registry-index")):
+            sub_deps.append((sname, sspec))
+        else:
+            raise Refused(f"{mod_id}: subcrate {dep_name} dependency {sname} is not a registry crate")
+    slug = re.sub(r"[^a-z0-9_]", "_", dep_name.lower().replace("-", "_")).strip("_") or "sub"
+    pkg_name = f"hmod-{mod_id}--{slug}"
+    dir_name = f"{mod_id}__{slug}"
+    declared_pkg = sub_cargo.get("package", {}).get("name", dep_name)
+    lib_name = sub_cargo.get("lib", {}).get("name") or str(declared_pkg).replace("-", "_")
+    lib_rel = sub_cargo.get("lib", {}).get("path", "src/lib.rs")
+    sub_plan = {
+        "prefix": norm,
+        "dir_name": dir_name,
+        "pkg_name": pkg_name,
+        "lib_name": lib_name,
+        "lib_path": lib_rel,
+        "edition": str(sub_cargo.get("package", {}).get("edition", "2024")),
+        "dependencies": sub_deps,
+        "features": sub_cargo.get("features", {}),
+    }
+    parent_dep = {"package": pkg_name, "path": f"../{dir_name}"}
+    if "features" in spec:
+        parent_dep["features"] = spec["features"]
+    if "default-features" in spec:
+        parent_dep["default-features"] = spec["default-features"]
+    if "optional" in spec:
+        parent_dep["optional"] = spec["optional"]
+    return sub_plan, parent_dep
 
 
 def plan(files: dict[str, bytes]) -> dict:
@@ -149,15 +274,11 @@ def plan(files: dict[str, bytes]) -> dict:
     if "Cargo.toml" not in files or "src/lib.rs" not in files:
         raise Refused(f"{mod_id}: the package has no Cargo.toml or src/lib.rs")
     cargo = tomllib.loads(files["Cargo.toml"].decode("utf-8"))
-    for section in ("build-dependencies", "target", "patch", "replace", "workspace"):
-        if section in cargo:
-            raise Refused(f"{mod_id}: its Cargo.toml has [{section}], which a build from the catalog does not take")
-    if cargo.get("package", {}).get("build"):
-        raise Refused(f"{mod_id}: it has a build script, which a build from the catalog does not run")
-    if cargo.get("lib", {}).get("proc-macro"):
-        raise Refused(f"{mod_id}: a procedural macro is no mod")
+    _check_cargo_tables(mod_id, cargo)
     api_name = None
     dependencies = []
+    subcrates = []
+    seen_slugs = set()
     for name, spec in cargo.get("dependencies", {}).items():
         package = spec.get("package", name) if isinstance(spec, dict) else name
         if package == API:
@@ -165,6 +286,15 @@ def plan(files: dict[str, bytes]) -> dict:
             dependencies.append((name, None))
         elif isinstance(spec, str):
             dependencies.append((name, {"version": spec}))
+        elif isinstance(spec, dict) and "path" in spec and not any(
+            key in spec for key in ("git", "registry", "registry-index")
+        ):
+            sub_plan, parent_dep = _plan_subcrate(files, mod_id, name, spec)
+            if sub_plan["dir_name"] in seen_slugs:
+                raise Refused(f"{mod_id}: duplicate subcrate name {name}")
+            seen_slugs.add(sub_plan["dir_name"])
+            subcrates.append(sub_plan)
+            dependencies.append((name, parent_dep))
         elif any(key in spec for key in ("path", "git", "registry", "registry-index")):
             raise Refused(f"{mod_id}: its dependency {name} is not a registry crate")
         else:
@@ -174,13 +304,15 @@ def plan(files: dict[str, bytes]) -> dict:
     side = SIDES.get(manifest.get("side", "both"))
     if side is None:
         raise Refused(f"{mod_id}: its side {manifest.get('side')!r} is none a mod has")
+    sub_prefixes = tuple(s["prefix"] for s in subcrates)
     return {
         "id": mod_id,
         "version": version,
         "side": side,
-        "hooks": hooks_path(files, mod_id),
+        "hooks": hooks_path(files, mod_id, sub_prefixes),
         "api": API_LIB if api_name == API else api_name.replace("-", "_"),
         "dependencies": dependencies,
+        "subcrates": subcrates,
         "edition": str(cargo.get("package", {}).get("edition", "2024")),
         "features": cargo.get("features", {}),
     }
@@ -281,16 +413,57 @@ pub fn built() -> (
 '''
 
 
+def subcrate_manifest(sub: dict) -> str:
+    api = (ROOT / "crates" / API).as_posix()
+    lines = [
+        "[package]",
+        f'name = "{sub["pkg_name"]}"',
+        'version = "0.0.0"',
+        f'edition = "{sub["edition"]}"',
+        "publish = false",
+        "",
+        "[lib]",
+        f'name = "{sub["lib_name"]}"',
+        f'path = "{sub["lib_path"]}"',
+        "",
+        "[dependencies]",
+    ]
+    for name, spec in sub["dependencies"]:
+        if spec is None:
+            package = "" if name == API else f'package = "{API}", '
+            lines.append(f'{name} = {{ {package}path = "{api}" }}')
+        else:
+            lines.append(f"{name} = {value(spec)}")
+    if sub["features"]:
+        lines += ["", "[features]"] + [f"{name} = {value(list(on))}" for name, on in sub["features"].items()]
+    return "\n".join(lines) + "\n"
+
+
 def unpack(folder: Path, mod_id: str, files: dict[str, bytes], p: dict) -> None:
     """The mod as the workspace package `folder/<id>/`, with its entry for the program."""
+    subcrates = p.get("subcrates", ())
+    sub_prefixes = tuple(s["prefix"] + "/" for s in subcrates)
     work = folder / mod_id
     for name, data in files.items():
+        if any(name.startswith(pref) for pref in sub_prefixes):
+            continue
         target = work / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
     (work / "Cargo.toml").write_text(package_manifest(p), encoding="utf-8")
     with open(work / "src" / "lib.rs", "a", encoding="utf-8") as lib:
         lib.write(ENTRY.format(api=p["api"], id=mod_id, hooks=p["hooks"]))
+    for sub in subcrates:
+        sub_work = folder / sub["dir_name"]
+        pref = sub["prefix"] + "/"
+        for name, data in files.items():
+            if not name.startswith(pref):
+                continue
+            rel = name[len(pref):]
+            target = sub_work / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        (sub_work / "Cargo.toml").write_text(subcrate_manifest(sub), encoding="utf-8")
 
 
 def workspace_member() -> None:
@@ -321,11 +494,12 @@ def survey(index: Path, report: Path) -> None:
         try:
             if not ID.fullmatch(mod_id) or not VERSION.fullmatch(version):
                 raise Refused(f"{mod_id}@{version} is not a name a build takes")
-            files = members(fetch(versions[0]["file"]))
-            p = plan(files)
+            raw_files = rebase_manifest_root(members(fetch(versions[0]["file"])))
+            build_files = adapt_for_ios(raw_files)
+            p = plan(build_files)
             if (p["id"], p["version"]) != (mod_id, version):
                 raise Refused(f"the package says it is {p['id']} {p['version']}")
-            unpack(folder, mod_id, files, p)
+            unpack(folder, mod_id, build_files, p)
             row["package"] = f"hmod-{mod_id}"
         except Refused as why:
             row["refused"] = str(why)
@@ -392,18 +566,19 @@ def add(index: Path, out: Path, wanted: list[str]) -> None:
     plans = []
     for mod_id, version in sorted(asked):
         try:
-            files = members(fetch(find(index, mod_id, version)))
-            p = plan(files)
+            raw_files = rebase_manifest_root(members(fetch(find(index, mod_id, version))))
+            build_files = adapt_for_ios(raw_files)
+            p = plan(build_files)
             if (p["id"], p["version"]) != (mod_id, version):
                 raise Refused(f"{mod_id} {version}: the package says it is {p['id']} {p['version']}")
         except Refused as why:
             sys.exit(f"ios_native_sdk: {why}")
         # The package as it came, for the app: the engine reads a built mod's manifest and content.
-        for name, data in files.items():
+        for name, data in raw_files.items():
             target = out / "horizon-native-mods" / mod_id / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
-        unpack(folder, mod_id, files, p)
+        unpack(folder, mod_id, build_files, p)
         plans.append(p)
 
     workspace_member()
@@ -429,13 +604,15 @@ def listing(index: Path) -> None:
 
 def check(package: Path) -> None:
     try:
-        p = plan(members(package.read_bytes()))
+        p = plan(adapt_for_ios(rebase_manifest_root(members(package.read_bytes()))))
     except Refused as why:
         sys.exit(f"ios_native_sdk: {why}")
     print(f"{p['id']} {p['version']}: a build can take it ({p['hooks']})")
 
 
 def self_test() -> None:
+    import tempfile
+
     def package(manifest: str, cargo: str, lib: str = "#[horizon_mod]\npub struct M;\n", more=()) -> dict:
         files = {"horizon-mod.toml": manifest.encode(), "Cargo.toml": cargo.encode(), "src/lib.rs": lib.encode()}
         files.update(more)
@@ -451,6 +628,44 @@ def self_test() -> None:
     assert 'name = "hmod-zoom"' in made and 'name = "hmod_zoom"' in made, made
     assert 'serde = { version = "1" }' in made, made
     assert "crates/horizon-mod-api" in made and ".horizon" not in made, made
+    # `[workspace]` and wasm32-only `[target]` tables are accepted cleanly.
+    with_ws = cargo + "\n[workspace]\n[target.'cfg(target_arch = \"wasm32\")'.dependencies]\ngetrandom = \"0.2\"\n"
+    assert plan(package(manifest, with_ws))["id"] == "zoom"
+    # `include!("hooks.rs")` in `src/lib.rs` resolves `hooks` at `crate::hooks`.
+    inc_pkg = package(
+        manifest,
+        cargo,
+        lib='include!("hooks.rs");\n',
+        more={"src/hooks.rs": b"#[mod_api::horizon_mod]\npub struct M;\n"},
+    )
+    assert plan(inc_pkg)["hooks"] == "crate::hooks"
+    # Local subcrate inside the package unpacks beside the parent crate under `hmod-<id>--<subcrate>`.
+    sub_pkg = package(
+        manifest,
+        cargo + 'zoom-core = { path = "src/core" }\n',
+        more={
+            "src/core/Cargo.toml": (
+                b'[package]\nname = "zoom-core"\nversion = "0.1.0"\nedition = "2024"\n'
+                b'[dependencies]\nserde_json = "1"\n'
+            ),
+            "src/core/src/lib.rs": b"pub fn answer() -> u32 { 42 }\n",
+        },
+    )
+    sub_p = plan(sub_pkg)
+    assert len(sub_p["subcrates"]) == 1 and sub_p["subcrates"][0]["pkg_name"] == "hmod-zoom--zoom_core", sub_p
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        unpack(tmp_path, "zoom", sub_pkg, sub_p)
+        parent_toml = (tmp_path / "zoom" / "Cargo.toml").read_text(encoding="utf-8")
+        sub_toml = (tmp_path / "zoom__zoom_core" / "Cargo.toml").read_text(encoding="utf-8")
+        assert 'package = "hmod-zoom--zoom_core"' in parent_toml and 'path = "../zoom__zoom_core"' in parent_toml
+        assert 'name = "hmod-zoom--zoom_core"' in sub_toml and 'name = "zoom_core"' in sub_toml
+        assert not (tmp_path / "zoom" / "src" / "core" / "Cargo.toml").exists()
+        assert (tmp_path / "zoom__zoom_core" / "src" / "lib.rs").is_file()
+    # Mirror URLs on `dl.playhorizon.dev/mods/` and GitHub release URLs are accepted; others refused.
+    assert ALLOWED_FETCH.fullmatch("https://dl.playhorizon.dev/mods/files/zoom/1.2.0/zoom.hmod")
+    assert ALLOWED_FETCH.fullmatch("https://github.com/a/b/releases/download/v1/zoom.hmod")
+    assert not ALLOWED_FETCH.fullmatch("https://evil.example/zoom.hmod")
     # The API crate under another name, and the attribute in a module of its own.
     renamed = cargo.replace("horizon-mod-api = {", 'mod_api = { package = "horizon-mod-api",')
     p = plan(package(manifest, renamed, lib="mod hud;\n", more={"src/hud/mod.rs": b"#[mod_api::horizon_mod]\nstruct H;\n"}))
@@ -463,6 +678,8 @@ def self_test() -> None:
         package(manifest, cargo, more={"build.rs": b"fn main() {}"}),
         package(manifest, cargo + 'evil = { git = "https://example.com/x" }\n'),
         package(manifest, cargo + 'near = { path = "../x" }\n'),
+        package(manifest, cargo + 'missing = { path = "src/missing" }\n'),
+        package(manifest, cargo + "\n[target.'cfg(unix)'.dependencies]\nlibc = \"0.2\"\n"),
         package(manifest, cargo.replace("[dependencies]", '[build-dependencies]\ncc = "1"\n[dependencies]')),
         package(manifest, cargo, lib="pub struct M;\n"),
         package(manifest.replace('"zoom"', '"Zoom"'), cargo),

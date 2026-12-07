@@ -25,7 +25,7 @@ or open it to change its settings and keys. Their sources, as built, are in the 
 | Armor Status | 1.0.0 | Armour and held items with their durability | CayMac | MIT | [CayMac97/armor-status](https://github.com/CayMac97/armor-status) |
 | Status Effect HUD | 1.0.0 | Your effects and their time left | CayMac | MIT | [CayMac97/status-effect-hud](https://github.com/CayMac97/status-effect-hud) |
 | Coordinates HUD | 2.0.0 | Your position and facing | Horizon | MIT | [horizon-rust/horizon-mods](https://github.com/horizon-rust/horizon-mods/tree/main/native/coords-hud) |
-| TreeFall | 0.3.0 | Cut one log and the tree falls | d3grando | MIT | [d3grando/treefall](https://github.com/d3grando/treefall) |
+| TreeFall | 0.3.1 | Cut one log and the tree falls | d3grando | MIT | [d3grando/treefall](https://github.com/d3grando/treefall) |
 | RightClickHarvest | 0.1.1 | Tap a ripe crop: picked and sown again | Domanffe | MIT | [Domanffe/rightharvest](https://github.com/Domanffe/rightharvest) |
 | ShulkerPeek | 0.1.0 | A shulker box's contents in its tooltip | vstxx | MIT | [vstxx/shulkerpeek](https://github.com/vstxx/shulkerpeek) |
 | Enchantment Hints | 0.1.0 | What each enchantment does, under its name | d3grando | MIT | [d3grando/enchantmenthints](https://github.com/d3grando/enchantmenthints) |
@@ -34,7 +34,7 @@ or open it to change its settings and keys. Their sources, as built, are in the 
 | ContinuityHorizon | 0.1.7 | Connected textures | tariksabanuz | MIT | [tariksabanuz/ContinuityHorizon](https://github.com/tariksabanuz/ContinuityHorizon) |
 | Better Dynamic Lights | 1.0.3 | Held and dropped light sources light the world | DeportedToHell | MIT | [DeportedToHell/MCRE-Mods](https://github.com/DeportedToHell/MCRE-Mods) |
 | Sound Physics | 1.1.0 | Sounds muffled by the blocks in their way, caves that ring, far cliffs and ravines that echo back, dull sound under water (after Sound Physics Remastered) | this fork | MIT | [`native-mods/sound_physics`](../native-mods/sound_physics) |
-| Block Debris | 1.0.0 | A broken block bursts into small pieces that tumble, bounce and settle | this fork | MIT | [`native-mods/block_debris`](../native-mods/block_debris) |
+| Block Debris | 1.0.1 | A broken block bursts into small pieces that tumble, bounce and settle | this fork | MIT | [`native-mods/block_debris`](../native-mods/block_debris) |
 | Freecam | 1.0.0 | Fly the camera away from the player (U, or a touch button) | this fork | MIT | [`native-mods/freecam`](../native-mods/freecam) |
 | Freelook | 1.0.0 | Hold Left Alt to look around while walking on | this fork | MIT | [`native-mods/freelook`](../native-mods/freelook) |
 | Vein Miner | 1.0.0 | Sneak and mine one ore: the whole vein comes out | this fork | MIT | [`native-mods/vein_miner`](../native-mods/vein_miner) |
@@ -43,6 +43,22 @@ or open it to change its settings and keys. Their sources, as built, are in the 
 | Death Coordinates | 1.0.0 | Remembers where you died (each world), tells it in the chat and shows it in a corner with the distance and direction | this fork | MIT | [`native-mods/death_coords`](../native-mods/death_coords) |
 | Durability Notifier | 1.0.0 | A line and a sound when a tool, weapon or armour piece wears down, and again before it breaks | this fork | MIT | [`native-mods/durability_notifier`](../native-mods/durability_notifier) |
 | Day Clock | 1.0.0 | The world's day number and time of day in a corner, with the real time if wanted | this fork | MIT | [`native-mods/day_clock`](../native-mods/day_clock) |
+| LiteMiner | 1.0.0 | Press K (or a touch button bound to K) and mine: the vein, a tunnel, a staircase or a 3x3 comes with it; Scroll Up / Scroll Down change the shape while it is on (after Liteminer by Kaf) | bartekchomik26-dotcom (port of iamkaf's Liteminer); changed here | MIT | [`native-mods/liteminer`](../native-mods/liteminer) |
+
+### The HNMod channel
+
+Not in every build: the Catalog's **HNMod** filter (Mods shelf) lists these `.hnmod` mods made for
+this edition, with LiteMiner; Install one, then Build, and the build service compiles it in.
+
+| Mod | Version | What it does | Author | Licence | Source |
+| --- | --- | --- | --- | --- | --- |
+| Block Counter | 1.0.0 | The blocks you broke, this session and in all, in a corner | this fork | MIT | [`native-mods/block_counter`](../native-mods/block_counter) |
+| Low Health Alert | 1.0.0 | Red pulsing edges, a line and a heartbeat when your health runs low | this fork | MIT | [`native-mods/low_health_alert`](../native-mods/low_health_alert) |
+| FPS & CPS HUD | 1.0.0 | Frames a second coloured by how smooth, the 1% low and clicks a second | this fork | MIT | [`native-mods/fps_hud`](../native-mods/fps_hud) |
+| Accurate Block Placement Reborn | 1.0.0 | Hold Use with a block: every new spot you look at gets its block at once, none pile up while you look still (after Accurate Block Placement: Reborn) | this fork | MIT | [`native-mods/accurate_block_placement`](../native-mods/accurate_block_placement) |
+| Bridging Mod | 1.0.0 | Bedrock-style bridging: look past a block's edge and Use places against its side, with a preview outline (after squeeglii's Bridging Mod) | this fork | MIT | [`native-mods/bridgingmod_pe`](../native-mods/bridgingmod_pe) |
+| Punchy PE | 1.0.0 | First-person clips after Punchy!: sword combo, critical hit, mining by tool, chewing, placing reach, switch dip, lantern swing, idle inspect | this fork | MIT | [`native-mods/punchy_pe`](../native-mods/punchy_pe) |
+| Actions & Stuff PE | 1.0.0 | First-person actions after the Actions & Stuff add-on: climbing, swimming, crawling, gliding, falling, hurt flinch, cold, fire, riding | this fork | MIT | [`native-mods/actions_stuff_pe`](../native-mods/actions_stuff_pe) |
 
 Nine of them differ from their authors' releases here, each marked "Horizon PE" in its source:
 Coordinates HUD, Armor Status and Enchantment Hints ([below](#what-was-changed-in-three-mods)), and
@@ -161,7 +177,7 @@ In a fork, **Actions > ios > Run workflow**, **Use workflow from** `shared-world
 and keep the unsigned .ipa**, and put this in **Native mods to build in**:
 
 ```
-appleskin armor_status biomecompass connected_textures coords_hud dynamiclights enchantmenthints jade rightharvest shulker_peek smartf3 status_effect_hud treefall waymap zoom block_debris sound_physics freecam freelook vein_miner footsteps lively_hands death_coords durability_notifier day_clock
+appleskin armor_status biomecompass connected_textures coords_hud dynamiclights enchantmenthints jade rightharvest shulker_peek smartf3 status_effect_hud treefall waymap zoom block_debris sound_physics freecam freelook vein_miner footsteps lively_hands death_coords durability_notifier day_clock liteminer
 ```
 
 A mod id that is a folder of `native-mods/` is built from that folder (these fifteen, as changed

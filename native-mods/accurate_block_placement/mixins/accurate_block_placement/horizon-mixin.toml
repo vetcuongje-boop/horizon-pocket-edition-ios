@@ -1,0 +1,67 @@
+[mod]
+id = "accurate_block_placement"
+version = "1.0.0"
+priority = 100
+
+# Accurate Block Placement Reborn for Horizon PE: hold Use with a block and every new spot the view
+# moves to gets its block at once, and no more blocks pile up while the view stays still.
+# Built for this edition's Horizon: besides the hook points it reads the use timer of the
+# window's input (`use_delay`, pinned below), so it is made for this one commit.
+[compatibility]
+horizon_revision = "fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca"
+
+[[module]]
+id = "glue"
+file = "crates/horizon-client/src/game.rs"
+name = "accurate_block_placement_glue"
+source = "glue.rs"
+
+[[injection]]
+id = "list"
+hook = "mods"
+hook_version = 1
+kind = "HEAD"
+helper = "list.rs"
+bindings = [
+  { name = "mods", ty = "&mut Vec<crate::game::native_hooks::NativeMod>", value = "&mut *mods" },
+]
+
+[[injection]]
+id = "settings"
+hook = "settings"
+hook_version = 1
+kind = "HEAD"
+helper = "settings.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "mod_id", ty = "&str", value = "mod_id" },
+  { name = "buttons", ty = "&mut Vec<String>", value = "&mut *buttons" },
+]
+
+[[injection]]
+id = "click"
+hook = "settings_click"
+hook_version = 1
+kind = "HEAD"
+helper = "click.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "mod_id", ty = "&str", value = "mod_id" },
+  { name = "button", ty = "usize", value = "button" },
+]
+
+# Pinned: Minecraft.tick, in the window joined to a world (every single-player world, LAN and
+# servers), just before handleKeybinds (`remote_handle_input`) reads the held Use's timer
+# (`rightClickDelay == 0`): the timer is 0 when the view came to a new spot for the block in
+# hand. (handleKeybinds itself has statements for phones only, which a mixin's target can't.)
+[[injection]]
+id = "delay"
+kind = "BEFORE_CALL"
+target = "horizon_client::game::remote::client_level_tick::Game<'_>::tick_remote_level_body"
+selector = "self.remote_handle_input"
+require = 1
+ordinal = 0
+helper = "delay.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+]

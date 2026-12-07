@@ -3245,7 +3245,9 @@ impl Game<'_> {
             .installed
             .retain(|row| !rows.iter().any(|code| code.id == row.id));
         for mut row in rows {
-            let settings = self.native_page_settings(&row.id);
+            let mut settings = self.native_page_settings(&row.id);
+            // Horizon PE: and its config files' values, or its On switch (auto_settings.rs).
+            self.auto_settings(&row.id, &mut settings);
             let mappings: Vec<KeyMapping> = registered
                 .iter()
                 .filter(|(owner, _)| *owner == row.id)
@@ -3308,8 +3310,14 @@ impl Game<'_> {
     /// Setting `j` of native mod `i`'s page (its index in Options > Mods) changed on the page:
     /// kept as the mod registered it, then the mod is told (`setting_changed`).
     pub(super) fn native_setting_event(&mut self, i: usize, j: usize) {
+        // Horizon PE: a value of the mod's config files, or its On switch (auto_settings.rs).
+        if self.auto_setting_event(i, j) {
+            self.auto_settings_refresh(i);
+            return;
+        }
         // Starling: a button of a mod made for the old hooks (native_compat.rs).
         if self.old_native_setting_event(i, j) {
+            self.auto_settings_refresh(i);
             return;
         }
         let Some(row) = self.settings.mods.installed.get(i) else {
@@ -3337,12 +3345,15 @@ impl Game<'_> {
     pub(super) fn native_settings_refresh(&mut self, i: usize) {
         // Starling: the buttons of a mod made for the old hooks (native_compat.rs).
         if self.old_native_settings_refresh(i) {
+            self.auto_settings_refresh(i);
             return;
         }
         let Some(id) = self.settings.mods.installed.get(i).map(|m| m.id.clone()) else {
             return;
         };
-        let settings = self.native_page_settings(&id);
+        let mut settings = self.native_page_settings(&id);
+        // Horizon PE: and its config files' values as they are now (auto_settings.rs).
+        self.auto_settings(&id, &mut settings);
         let row = self.settings.mods.installed.get_mut(i);
         if let Some(page) = row.and_then(|m| m.native.as_mut()) {
             page.settings = settings;

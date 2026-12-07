@@ -27,9 +27,97 @@ pub fn russian(language: &str) -> bool {
     language.starts_with("ru")
 }
 
-/// One text in both languages.
+/// One text in both languages; Horizon PE: in Vietnamese too, while the game's language is
+/// Vietnamese (`set_vietnamese`), from `vietnamese`'s table, English where it has none.
 fn t(ru: bool, en: &'static str, russian: &'static str) -> &'static str {
-    if ru { russian } else { en }
+    if ru {
+        russian
+    } else if VIETNAMESE.load(std::sync::atomic::Ordering::Relaxed) {
+        vietnamese(en).unwrap_or(en)
+    } else {
+        en
+    }
+}
+
+/// Horizon PE: whether the game's language is Vietnamese. The glue sets it from the game's
+/// language each time it asks for Russian (`russian`), so this file stays without the game; it is
+/// off until then, and in the tests.
+static VIETNAMESE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Horizon PE: the game's language is Vietnamese (`true`) or not.
+pub fn set_vietnamese(on: bool) {
+    VIETNAMESE.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Horizon PE: an English text of the mod in Vietnamese, when this table has it.
+fn vietnamese(en: &str) -> Option<&'static str> {
+    Some(match en {
+        "Horizon's built-in dynamic lights, with more: besides held and dropped items and burning mobs, glowing \
+         creatures, projectiles, TNT and minecarts shine too, water puts out fire, and every kind of light has its \
+         own switch." => "Ánh sáng động có sẵn của Horizon, nhưng nhiều hơn: ngoài vật cầm trên tay, vật rơi trên đất \
+         và sinh vật đang cháy, các sinh vật phát sáng, vật phóng, TNT và xe goòng cũng toả sáng, nước dập tắt lửa, \
+         và mỗi loại nguồn sáng có công tắc riêng.",
+        "Dynamic Lights" => "Ánh sáng động",
+        "Your Hands" => "Tay của bạn",
+        "Other Players" => "Người chơi khác",
+        "Mobs" => "Sinh vật",
+        "Dropped Items" => "Vật phẩm rơi",
+        "Burning Entities" => "Thực thể đang cháy",
+        "Glowing Creatures" => "Sinh vật phát sáng",
+        "Projectiles" => "Vật phóng",
+        "TNT and Minecarts" => "TNT và xe goòng",
+        "Water Puts Out Fire" => "Nước dập tắt lửa",
+        "Brightness" => "Độ sáng",
+        "Max Light Sources" => "Số nguồn sáng tối đa",
+        "Range" => "Phạm vi",
+        "Glowing items, burning entities and glowing creatures light up the blocks and mobs around them \
+         as they move. While on, this takes the place of Dynamic lights in Horizon Extras." => {
+            "Vật phẩm phát sáng, thực thể đang cháy và sinh vật phát sáng chiếu sáng các khối và sinh vật \
+             xung quanh khi chúng di chuyển. Khi bật, tính năng này thay cho Ánh sáng động trong Horizon Extras."
+        }
+        "A torch, lantern or other glowing item in your main hand or off hand lights your way." => {
+            "Đuốc, đèn lồng hay vật phát sáng khác trên tay chính hoặc tay phụ soi sáng đường bạn đi."
+        }
+        "Glowing items held by other players." => "Vật phẩm phát sáng do người chơi khác cầm.",
+        "Glowing items held by mobs and armor stands, such as a zombie with a torch." => {
+            "Vật phẩm phát sáng do sinh vật và giá treo giáp cầm, chẳng hạn zombie cầm đuốc."
+        }
+        "Glowing items lying on the ground." => "Vật phẩm phát sáng nằm trên mặt đất.",
+        "Players, mobs, items and arrows on fire shine as brightly as fire." => {
+            "Người chơi, sinh vật, vật phẩm và mũi tên đang cháy sáng rực như lửa."
+        }
+        "Blazes, magma cubes, glow squids, allays and vexes give off light of their own." => {
+            "Quỷ lửa, khối magma, mực phát sáng, allay và vex tự phát ra ánh sáng."
+        }
+        "Fireballs, dragon fireballs, wither skulls, shulker bullets, spectral arrows and firework rockets \
+         light their way." => {
+            "Cầu lửa, cầu lửa của rồng, đầu lâu wither, đạn shulker, mũi tên quang phổ và pháo hoa \
+             soi sáng đường bay của chúng."
+        }
+        "Primed TNT, a lit minecart with TNT and a running minecart with furnace glow." => {
+            "TNT đã kích nổ, xe goòng chở TNT đang cháy và xe goòng chở lò nung đang chạy sẽ phát sáng."
+        }
+        "Torches, campfires, lava buckets, fireballs and blazes give no light underwater." => {
+            "Đuốc, lửa trại, xô dung nham, cầu lửa và quỷ lửa không phát sáng dưới nước."
+        }
+        "How bright the lights are, compared with the light the same blocks give when placed." => {
+            "Độ sáng của nguồn sáng, so với ánh sáng mà chính khối đó toả ra khi được đặt xuống."
+        }
+        "How many of the light sources nearest to you shine at once (16 at most). Fewer is faster on a \
+         weak graphics card." => {
+            "Số nguồn sáng gần bạn nhất được toả sáng cùng lúc (tối đa 16). Càng ít thì càng mượt \
+             trên card đồ hoạ yếu."
+        }
+        "Light sources farther than this from the camera give no light." => {
+            "Nguồn sáng ở xa camera hơn khoảng này sẽ không phát sáng."
+        }
+        "Configure..." => "Cấu hình...",
+        "Light Sources" => "Nguồn sáng",
+        "Lighting" => "Chiếu sáng",
+        "Controls" => "Điều khiển",
+        "Toggle Dynamic Lights" => "Bật/tắt ánh sáng động",
+        _ => return None,
+    })
 }
 
 pub fn description(ru: bool) -> &'static str {
@@ -369,6 +457,10 @@ impl Opt {
 /// "64 Blocks", "64 блока".
 pub fn blocks(n: u8, ru: bool) -> String {
     if !ru {
+        // Horizon PE: in Vietnamese too (`set_vietnamese`).
+        if VIETNAMESE.load(std::sync::atomic::Ordering::Relaxed) {
+            return format!("{n} khối");
+        }
         return format!("{n} Blocks");
     }
     let word = match (n % 10, n % 100) {

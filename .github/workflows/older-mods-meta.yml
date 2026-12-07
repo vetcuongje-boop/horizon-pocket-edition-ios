@@ -1,0 +1,55 @@
+name: older-mods-meta
+# Horizon PE: what the Catalog's entry of an older-format mod must say of its file
+# (packaging/ios/registry/older-catalog.json, tools/older_catalog.py), read from the file itself:
+# each mod of packaging/ios/registry/older.json without an `api` is downloaded from its author's
+# release, checked against the size and SHA-256 listed there, and its horizon-native.json read
+# (nothing in it is run). Each mod's line is a notice of this run: id, version, api. On demand, and when this file changes.
+on:
+  push:
+    paths:
+      - .github/workflows/older-mods-meta.yml
+  workflow_dispatch:
+    inputs:
+      mods:
+        description: "Only these mods (ids, spaces or commas); every one without an api when empty"
+        required: false
+permissions:
+  contents: read
+jobs:
+  meta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: The older mods' own manifests
+        env:
+          ONLY: ${{ inputs.mods }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, io, json, os, re, urllib.request, zipfile
+          only = [m for m in re.split(r"[\s,]+", os.environ.get("ONLY", "")) if m]
+          projects = json.load(open("packaging/ios/registry/older.json", encoding="utf-8"))["projects"]
+          for p in projects:
+              v = p["versions"][0]
+              if (only and p["id"] not in only) or (not only and v.get("api")):
+                  continue
+              f = v["file"]
+              try:
+                  if not f["url"].startswith("https://github.com/") or "/releases/download/" not in f["url"]:
+                      raise ValueError("not a GitHub release asset")
+                  req = urllib.request.Request(f["url"], headers={"User-Agent": "horizon-pe-ci"})
+                  data = urllib.request.urlopen(req, timeout=120).read(64 << 20)
+                  if len(data) != int(f["size"]) or hashlib.sha256(data).hexdigest() != f["sha256"]:
+                      raise ValueError("size or SHA-256 differs from older.json")
+                  with zipfile.ZipFile(io.BytesIO(data)) as zf:
+                      names = [n for n in zf.namelist() if n.endswith("horizon-native.json")]
+                      if not names:
+                          raise ValueError("no horizon-native.json")
+                      m = json.loads(zf.read(min(names, key=len)))
+                  api = f"native-1/{m['horizon']}/{m['mixins']}"
+                  print(f"::notice title={p['id']}::{p['id']} {m.get('version')} {m.get('game')} {api}")
+              except Exception as e:
+                  print(f"::warning title={p['id']}::{p['id']} failed: {e}")
+          PY

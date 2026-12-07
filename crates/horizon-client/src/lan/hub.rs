@@ -1515,12 +1515,12 @@ impl Hub {
         }));
         // PlayerList.placeNewPlayer: ClientboundUpdateRecipesPacket.
         g.send(&raw(ids::UPDATE_RECIPES, self.sync.recipes.clone()));
-        // OnDatapackSyncEvent.sendRecipes: the recipes the native mods asked
-        // for, to a Horizon client only.
+        // OnDatapackSyncEvent.sendRecipes: native mod recipes, to a Horizon client only.
         if g.brand == "horizon" {
             super::recipes::send_content(g);
             super::recipes::advertise_viewer_channels(g);
         }
+        super::announced_channels::advertise_raw_channels(g);
         // PlayerList.sendPlayerPermissionLevel, then the recipe book.
         self.send_permission_level(i);
         self.send_initial_recipe_book(i);

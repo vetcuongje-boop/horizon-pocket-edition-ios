@@ -38,7 +38,9 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-REPOSITORY = 'shopifygav222/horizon-pocket-edition-ios'
+# Horizon PE: the repository is the app's own (`{repo}`, which mod_builds::older_catalog fills in
+# with the one the app was built from, as `{ref}`): a fork's Catalog downloads the fork's files.
+REPOSITORY = '{repo}'
 BUNDLES = Path('packaging/ios/older-bundles')
 GAME = '26.3'
 # Fixed: the same folder packs to the same bytes, so its SHA-256 holds.
@@ -70,7 +72,78 @@ IN_REPO = {
     'waymap': ('Waymap', 'Waypoints you name and colour, in the world and on a minimap', ['Aron'], 'MIT',
                'https://github.com/Lauch2/horizon-waymap-mod'),
     'zoom': ('Zoom', 'Hold a key to zoom in', ['Horizon'], 'MIT', 'https://github.com/horizon-rust/horizon-mods'),
+    # Horizon PE: the rest of native-mods/ (its README.md): built into this edition, in the Catalog
+    # so a player can read what each one does.
+    'biomecompass': ('BiomeCompass', 'Find the nearest biome you name', ['d3grando'], 'MIT',
+                     'https://github.com/d3grando/biomecompass'),
+    'connected_textures': ('ContinuityHorizon', 'Connected textures for glass, bookshelves and more',
+                           ['tariksabanuz'], 'MIT', 'https://github.com/tariksabanuz/ContinuityHorizon'),
+    'block_debris': ('Block Debris', 'A broken block bursts into small pieces of itself', ['Horizon PE'], 'MIT',
+                     'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'day_clock': ('Day Clock', "The world's day and time of day in a corner", ['Horizon PE'], 'MIT',
+                  'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'death_coords': ('Death Coordinates', 'Where you died, kept and shown until you are back', ['Horizon PE'],
+                     'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'durability_notifier': ('Durability Notifier', 'Says when a tool or armour is about to break',
+                            ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'footsteps': ('Footsteps', 'Richer footstep sounds: heel and toe, armour, plants, water', ['Horizon PE'],
+                  'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'freecam': ('Freecam', 'The camera leaves the player and flies on its own', ['Horizon PE'], 'MIT',
+                'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'freelook': ('Freelook', 'Look around the player while they keep their direction', ['Horizon PE'], 'MIT',
+                 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'lively_hands': ('Lively Hands', 'First-person hands that sway, bob and punch', ['Horizon PE'], 'MIT',
+                     'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'physics': ('Physics', 'Blocks shatter into pieces, items roll, structures collapse', ['Horizon PE'], 'MIT',
+                'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'sound_physics': ('Sound Physics', 'Occlusion, muffling, reverb and echoes on the game sounds',
+                      ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'vein_miner': ('Vein Miner', 'Sneak and break an ore: the whole vein goes', ['Horizon PE'], 'MIT',
+                   'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    # Horizon PE (2026-12-05): older-format mods of other authors, fixed here (native-mods/<id>):
+    # Horizon Physics 0.20.10 (its cape held by the player and kept in check, tunable cloth and
+    # water, collapses in single player; it tells the edition's Physics, Block Debris and
+    # TreeFall each part of its work it does) and Toggle Sprint 1.0.1 (not
+    # toggled on to start with, and it lets go only of the keys it held).
+    'horizon_physics': ('Horizon Physics', 'PhysicsMod-style physics: crumbling blocks, ragdolls, falling trees',
+                        ['tariksabanuz', 'Horizon PE'], 'MIT', 'https://github.com/tariksabanuz/PhysicsModHorizon'),
+    'toggle_sprint': ('Toggle Sprint', 'Sprint and sneak without holding a key, with a status line',
+                      ['CayMac', 'Horizon PE'], 'MIT', 'https://github.com/CayMac97/toggle-sprint'),
+    # Horizon PE: the HNMod channel (packaging/ios/older-mods.json's `"channel": "hnmod"`): the
+    # .hnmod mods made or ported for this edition, under a Catalog filter of their own.
+    'liteminer': ('LiteMiner', 'Press K and mine: the vein, a tunnel, a staircase or a 3x3 goes',
+                  ['bartekchomik26-dotcom', 'Horizon PE'], 'MIT',
+                  'https://github.com/bartekchomik26-dotcom/Liteminer-rust'),
+    'block_counter': ('Block Counter', 'The blocks you broke, this session and in all', ['Horizon PE'], 'MIT',
+                      'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'low_health_alert': ('Low Health Alert', 'Red edges and a heartbeat when your health runs low',
+                         ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'fps_hud': ('FPS & CPS HUD', 'Frames a second, coloured by how smooth, and clicks a second',
+                ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    # Horizon PE (2026-12-05): ports of Modrinth mods, written anew for this edition.
+    'accurate_block_placement': ('Accurate Block Placement Reborn',
+                                 'Hold Use with a block: every new spot you look at gets one at once',
+                                 ['Horizon PE'], 'MIT',
+                                 'https://github.com/KadTheHunter/AccurateBlockPlacement-Reborn'),
+    'bridgingmod_pe': ('Bridging Mod', 'Bedrock-style bridging: place blocks into the gap you look at, with a preview',
+                       ['Horizon PE'], 'MIT', 'https://github.com/squeeglii/BridgingMod'),
+    # Horizon PE (2026-12-05): first-person animations after Punchy! and the Actions & Stuff
+    # add-on, written anew (both originals are ARR or paid: none of their files are used).
+    'punchy_pe': ('Punchy PE', 'Sword combos, mining clips by tool, chewing, lantern swing and idle inspect',
+                  ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'actions_stuff_pe': ('Actions & Stuff PE',
+                         'Hands that climb, swim, crawl, glide, flail, flinch, shiver and ride',
+                         ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
 }
+
+# Horizon PE: a mod the registry names by its repository, by the name its README gives it.
+NAMES = {'chat_animation': 'Chat Animation', 'horizon_physics': 'Horizon Physics'}
+
+# Horizon PE: each mod's name, summary and description in Vietnamese
+# (packaging/ios/registry/older-descriptions-vi.json: {id: {name, summary, description}}), shown
+# while the game's language is Vietnamese (mod_builds::older_catalog); a mod without them is
+# shown in English.
+VIETNAMESE = Path('packaging/ios/registry/older-descriptions-vi.json')
 
 
 def pack(mod):
@@ -121,6 +194,11 @@ def main():
     if missing:
         raise SystemExit(f'older_catalog: no description in registry/older-descriptions.json for {", ".join(missing)}')
     registry = {p['id']: p for p in json.loads(Path('packaging/ios/registry/older.json').read_text(encoding='utf-8'))['projects']}
+    # Horizon PE: the `api` each file says of itself, for a mod older.json lists without one: read
+    # from the file by the older-mods-meta workflow (packaging/ios/registry/older-apis.json).
+    apis_file = Path('packaging/ios/registry/older-apis.json')
+    apis = json.loads(apis_file.read_text(encoding='utf-8')) if apis_file.is_file() else {}
+    vietnamese = json.loads(VIETNAMESE.read_text(encoding='utf-8')) if VIETNAMESE.is_file() else {}
     projects = []
     BUNDLES.mkdir(parents=True, exist_ok=True)
     for mod, want in sorted(listed.items()):
@@ -133,9 +211,16 @@ def main():
             if manifest['id'] != mod or manifest['version'] != version or manifest['game'] != GAME:
                 raise SystemExit(f'older_catalog: native-mods/{mod} is not {mod} {version} for {GAME}')
             api = native_api(manifest)
-            data = pack(mod)
             file_name = f'{mod}-{version}.hnmod'
-            (BUNDLES / file_name).write_bytes(data)
+            # Horizon PE: a version packaged before stays the bytes it was: an app already
+            # installed reads this branch's file against the SHA-256 it was built with. A mod's
+            # changed sources (its Vietnamese, ...) reach its builds from native-mods/ itself.
+            kept = BUNDLES / file_name
+            if kept.is_file():
+                data = kept.read_bytes()
+            else:
+                data = pack(mod)
+                kept.write_bytes(data)
             file = {'name': file_name,
                     'url': f'https://raw.githubusercontent.com/{REPOSITORY}/{{ref}}/{BUNDLES.as_posix()}/{file_name}',
                     'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
@@ -146,20 +231,27 @@ def main():
             entry = next((v for v in project['versions'] if v['version'] == version), None)
             if not entry:
                 raise SystemExit(f'older_catalog: registry/older.json has no {mod} {version}')
-            name, source, file = project['name'], project['source'], entry['file']
-            api = entry.get('api', '')
+            name, source, file = NAMES.get(mod, project['name']), project['source'], entry['file']
+            api = entry.get('api', '') or apis.get(mod, '')
             if not api.startswith('native-1/') or entry.get('game') != GAME:
                 raise SystemExit(f'older_catalog: registry/older.json gives {mod} {version} no native api for {GAME}')
             summary, licence, authors = github(source, saved) if source.startswith('https://github.com/') \
                 else ('', 'See its source', [])
-        projects.append({
+        project = {
             'id': mod, 'kind': 'native-mod', 'name': name,
             # Some repositories' descriptions start with stray marks (a backslash and a space).
             'summary': summary.lstrip('\\ ').strip() or name,
             'description': described[mod].strip(),
             'authors': authors, 'license': licence, 'source': source,
+            # Horizon PE: what the Catalog's search finds each by, beside its words.
+            'tags': ['native', 'rust'] + (['hnmod'] if want.get('channel') == 'hnmod' else []),
             'versions': [{'version': version, 'api': api, 'game': GAME, 'file': file}],
-        })
+        }
+        for field in ('name', 'summary', 'description'):
+            text = str(vietnamese.get(mod, {}).get(field, '')).strip()
+            if text:
+                project[f'{field}_vi'] = text
+        projects.append(project)
     # A file of a mod no longer listed, or of another version, stays: an app of an earlier
     # release downloads it from the branch it was built from (mod_builds::older_catalog), so
     # it is never taken away.

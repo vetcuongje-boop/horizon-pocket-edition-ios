@@ -1,0 +1,78 @@
+[mod]
+id = "bridgingmod_pe"
+version = "1.0.0"
+priority = 100
+
+# Bridging Mod for Horizon PE: with a block in hand and the crosshair out past an edge into the
+# air, Use places the block against the side of the block the player stands by (Bedrock's
+# reach-around), with a preview of where it goes. As squeeglii's Bridging Mod does it: on the
+# client, as an ordinary use on that block's side, so it works in single player, on LAN and on
+# servers without any mod there.
+# Built for this edition's Horizon: besides the hook points it takes the window's use
+# (`remote_use`, pinned below), so it is made for this one commit.
+[compatibility]
+horizon_revision = "fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca"
+
+[[module]]
+id = "glue"
+file = "crates/horizon-client/src/game.rs"
+name = "bridgingmod_pe_glue"
+source = "glue.rs"
+
+[[injection]]
+id = "list"
+hook = "mods"
+hook_version = 1
+kind = "HEAD"
+helper = "list.rs"
+bindings = [
+  { name = "mods", ty = "&mut Vec<crate::game::native_hooks::NativeMod>", value = "&mut *mods" },
+]
+
+[[injection]]
+id = "settings"
+hook = "settings"
+hook_version = 1
+kind = "HEAD"
+helper = "settings.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "mod_id", ty = "&str", value = "mod_id" },
+  { name = "buttons", ty = "&mut Vec<String>", value = "&mut *buttons" },
+]
+
+[[injection]]
+id = "click"
+hook = "settings_click"
+hook_version = 1
+kind = "HEAD"
+helper = "click.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "mod_id", ty = "&str", value = "mod_id" },
+  { name = "button", ty = "usize", value = "button" },
+]
+
+# Pinned: Minecraft.startUseItem in the window joined to a world (every single-player world, LAN
+# and servers): with the crosshair on nothing, the use goes to the bridge's block side.
+[[injection]]
+id = "use"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client::game::remote::interaction_actions::Game<'_>::remote_use"
+helper = "use.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "attempt", ty = "mod_api::InteractionAttempt", value = "attempt" },
+]
+
+# Hook point: the preview of where the block goes, drawn with the world.
+[[injection]]
+id = "world"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::Game<'_>::native_submit_custom_geometry"
+helper = "world.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "self" },
+  { name = "draw", ty = "&mut horizon_client::world_geometry::WorldGeometry", value = "&mut *draw" },
+]

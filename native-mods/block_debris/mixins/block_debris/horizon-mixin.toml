@@ -1,6 +1,6 @@
 [mod]
 id = "block_debris"
-version = "1.0.0"
+version = "1.0.1"
 priority = 100
 
 # Built for this edition's Horizon: besides the hook points it starts its

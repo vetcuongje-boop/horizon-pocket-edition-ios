@@ -15,7 +15,7 @@ use std::time::Duration;
 
 pub(super) const ID: &str = "freecam";
 const NAME: &str = "Freecam";
-const VERSION: &str = "1.0.0";
+const VERSION: &str = "1.0.1";
 pub(super) const KEY: &str = "toggle";
 pub(super) const DEFAULT_KEY: &str = "key.keyboard.u";
 
@@ -134,14 +134,46 @@ pub(super) fn turn(xo: f64, yo: f64) -> bool {
     true
 }
 
-/// The movement keys of a tick: kept for the camera, and the player stands still.
+/// The touch stick (or a pad's left stick) of this tick, as the game's steering saw it
+/// (`steer`): its own angle and tilt, which the camera flies by instead of the eight directions
+/// of the keys it pressed. Taken by `movement`, later in the same tick.
+static STICK: Mutex<Option<[f32; 2]>> = Mutex::new(None);
+
+fn stick() -> std::sync::MutexGuard<'static, Option<[f32; 2]>> {
+    STICK.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// `remote::stick_steer`: on a server whose stick steers the player (the stick's "Free"
+/// mode), steering would turn the player's body toward the stick and press only Forward, so
+/// the player turned while the camera flew straight ahead whichever way the stick pointed.
+/// While the camera flies there is no steering: the stick's keys (and its own vector, kept
+/// here) reach `movement`, which gives them to the camera. True when it took the steering.
+pub(super) fn steer(stick_now: Option<[f32; 2]>) -> bool {
+    if !active() {
+        return false;
+    }
+    *stick() = stick_now;
+    true
+}
+
+/// The movement keys of a tick: kept for the camera, and the player stands still. The keys,
+/// the touch stick and a pad all come here (`Keys::with_stick`): a stick flies the camera as
+/// the keys do, at its own angle and tilt where the game had them.
 pub(super) fn movement(forward: &mut f32, strafe: &mut f32, jump: &mut bool, sneak: &mut bool) {
+    let steered = stick().take();
     let mut kept = cam();
     let Some(c) = kept.as_mut() else {
         return;
     };
     let up = f32::from(u8::from(*jump)) - f32::from(u8::from(*sneak));
-    c.input = [strafe.clamp(-1.0, 1.0), forward.clamp(-1.0, 1.0), up];
+    let (mut s, mut f) = (*strafe, *forward);
+    // The stick's vector, when the keys it pressed lost it (a server's eight directions).
+    if let Some([left, ahead]) = steered
+        && left.hypot(ahead) > 0.3
+    {
+        (s, f) = (left, ahead);
+    }
+    c.input = [s.clamp(-1.0, 1.0), f.clamp(-1.0, 1.0), up];
     *forward = 0.0;
     *strafe = 0.0;
     *jump = false;

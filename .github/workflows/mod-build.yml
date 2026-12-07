@@ -120,8 +120,26 @@ jobs:
           # The catalog has each of them, as native mods a build can take (their files are fetched
           # and read by the build itself; here only the catalog's list).
           # Horizon's registry, else this port's copy of its index (packaging/ios/registry).
-          curl -fsSL --retry 3 https://horizon-rust.github.io/horizon-mods/index.json -o index.json \
+          curl -fsSL --retry 3 https://dl.playhorizon.dev/mods/index.json -o index.json \
             || cp packaging/ios/registry/index.json index.json
+          python3 - index.json packaging/ios/registry/index.json <<'PY'
+          import json, sys
+          main_path, fb_path = sys.argv[1:]
+          main = json.load(open(main_path, encoding="utf-8"))
+          fb = json.load(open(fb_path, encoding="utf-8"))
+          by_id = {p["id"]: p for p in main.get("projects", []) if "id" in p}
+          for p in fb.get("projects", []):
+              pid = p.get("id")
+              if pid and pid not in by_id:
+                  main.setdefault("projects", []).append(p)
+                  by_id[pid] = p
+              elif pid in by_id:
+                  have = {v.get("version") for v in by_id[pid].get("versions", [])}
+                  for v in p.get("versions", []):
+                      if v.get("version") not in have:
+                          by_id[pid].setdefault("versions", []).append(v)
+          json.dump(main, open(main_path, "w", encoding="utf-8"))
+          PY
           python3 tools/ios_native_sdk.py list index.json > catalog.txt
           while read -r id version; do
             python3 - "$id" "$version" index.json <<'PY'
@@ -137,7 +155,9 @@ jobs:
           # The mods this edition is always built with (the Mods edition's), in the old format,
           # and the player's older-format mods with them.
           built_in=""
-          if [ -f native-mods/built-in.txt ]; then
+          # The plain edition (a `-shared-worlds` tag, no mods built in: its app is built so)
+          # takes the player's mods alone.
+          if [ -f native-mods/built-in.txt ] && [[ "$TAG" != *-shared-worlds ]]; then
             built_in=$(grep -v '^#' native-mods/built-in.txt | tr -s ' \n' ' ' | sed 's/^ *//; s/ *$//')
           fi
           # The player's older mods: applied with them (ios.yml `mods`), and named apart

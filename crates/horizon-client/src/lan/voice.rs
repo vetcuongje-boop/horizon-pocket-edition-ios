@@ -76,21 +76,37 @@ fn packet(data: Vec<u8>) -> Vec<u8> {
 }
 
 pub struct Relay {
-    on: bool,
+    on: AtomicBool,
     peers: Mutex<Vec<Peer>>,
 }
 
 impl Relay {
     pub fn new(on: bool) -> Self {
         Self {
-            on,
+            on: AtomicBool::new(on),
             peers: Mutex::new(Vec::new()),
         }
     }
 
     /// This world carries voices.
     pub fn on(&self) -> bool {
-        self.on
+        self.on.load(Ordering::SeqCst)
+    }
+
+    /// Turns voice chat on or off for this world (when a singleplayer world opens to LAN or
+    /// closes again). Connections already playing stay tracked so they can join once opened.
+    pub fn set_on(&self, on: bool) {
+        let was = self.on.swap(on, Ordering::SeqCst);
+        if was && !on {
+            let mut peers = self.peers();
+            for peer in peers.iter_mut() {
+                peer.id = None;
+                peer.enabled = false;
+                peer.mic_live = false;
+                peer.unwanted.clear();
+                peer.since = None;
+            }
+        }
     }
 
     fn peers(&self) -> MutexGuard<'_, Vec<Peer>> {
@@ -98,11 +114,9 @@ impl Relay {
     }
 
     /// A Horizon client started playing. It is in voice chat's reach once its game says so
-    /// ([`Up::Join`]); a splitscreen seat never does.
+    /// ([`Up::Join`]); a splitscreen seat never does. Tracked even before a singleplayer world
+    /// opens to LAN so the host can join voice chat as soon as the world is published.
     pub fn enter(&self, conn: u32, uuid: u128, name: &str, sender: PlayerSender) {
-        if !self.on {
-            return;
-        }
         let now = Instant::now();
         let mut peers = self.peers();
         peers.retain(|p| p.conn != conn);
@@ -129,7 +143,7 @@ impl Relay {
             return;
         };
         let was_in = peers.remove(at).id.is_some();
-        if was_in {
+        if was_in && self.on() {
             tell_everyone(&peers);
         }
     }
@@ -140,7 +154,7 @@ impl Relay {
     }
 
     fn handle_at(&self, conn: u32, data: &[u8], now: Instant) {
-        if !self.on {
+        if !self.on() {
             return;
         }
         let Some(message) = Up::decode(data) else {
@@ -563,5 +577,27 @@ mod tests {
         set_wanted(false);
         assert!(!wanted());
         assert_eq!(offer(), [VERSION]);
+    }
+
+    #[test]
+    fn a_singleplayer_world_opened_to_lan_lets_the_host_and_guests_talk_until_closed() {
+        let relay = Relay::new(false);
+        let host = Player::new(&relay, 1, "Host");
+        host.join(&relay, true, true);
+        assert!(host.got().is_empty(), "quiet before Open to LAN");
+
+        relay.set_on(true);
+        assert!(relay.on());
+        let guest = Player::new(&relay, 2, "Guest");
+        host.join(&relay, true, true);
+        guest.join(&relay, true, false);
+        let _ = (host.got(), guest.got());
+        host.say(&relay, &frame(0, 0), Instant::now());
+        assert_eq!(guest.frames(), vec![(0, 0)]);
+
+        relay.set_on(false);
+        assert!(!relay.on());
+        host.say(&relay, &frame(1, 0), Instant::now());
+        assert!(guest.got().is_empty(), "silent again once closed");
     }
 }

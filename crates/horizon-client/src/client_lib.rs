@@ -120,6 +120,8 @@ pub mod item_tooltip;
 pub mod join_seq;
 pub mod kinetics;
 pub mod mod_builds;
+// Horizon PE: an older-format mod at work, said to the edition's mods that do the same work.
+pub mod mod_presence;
 pub mod move_gate;
 /// Game-owned JSON metadata conversion, shared by recipe and API adapters.
 pub use horizon_core::json_nbt;

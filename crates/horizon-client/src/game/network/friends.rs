@@ -271,6 +271,16 @@ impl Game<'_> {
         if self.shared_active() {
             return self.draw_shared_screen(batch);
         }
+        // On a remote Horizon server or LAN guest session, the Friends button opens Voice Chat.
+        if self.remote.is_some() && self.integrated.is_none() {
+            if !self.voice.page_open() {
+                self.voice_page_show();
+            }
+            return self.draw_voice_page(batch);
+        }
+        if self.voice.page_open() {
+            return self.draw_voice_page(batch);
+        }
         self.tick_friends();
         let view = self.friends_view();
         horizon_client::widgets::begin_screen(|| {
@@ -288,6 +298,9 @@ impl Game<'_> {
     pub(super) fn friends_screen_click(&mut self) {
         if self.shared_active() {
             return self.shared_screen_click();
+        }
+        if self.voice.page_open() || (self.remote.is_some() && self.integrated.is_none()) {
+            return self.voice_page_click();
         }
         let view = self.friends_view();
         let Some(action) =
@@ -310,6 +323,7 @@ impl Game<'_> {
             }
             Action::Copy => self.friends_copy(),
             Action::Stop => self.friends_stop(),
+            Action::Voice => self.voice_page_show(),
             // The system browser, as the folder buttons open their folders.
             Action::Help => {
                 if let Some(url) = &view.help {
@@ -338,10 +352,16 @@ impl Game<'_> {
             }
             None => Vec::new(),
         };
+        let voice = self.voice_offered().then(|| self.voice.enabled());
         let Some(s) = &self.friends else {
             return FriendsView {
-                // A shared world's Friends screen is every player's, its guests' too.
-                shown: self.shared_active() || self.remote.is_none() || self.integrated.is_some(),
+                // A shared world's Friends screen is every player's, its guests' too; a Horizon
+                // server or LAN guest session with voice chat also opens Voice Chat from here.
+                shown: self.shared_active()
+                    || self.remote.is_none()
+                    || self.integrated.is_some()
+                    || voice.is_some(),
+                voice,
                 ..FriendsView::default()
             };
         };
@@ -377,6 +397,7 @@ impl Game<'_> {
             copied: s
                 .copied
                 .is_some_and(|t| t.elapsed() < Duration::from_secs(2)),
+            voice,
         }
     }
 

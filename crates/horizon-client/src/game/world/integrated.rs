@@ -1292,8 +1292,9 @@ impl Game<'_> {
         };
         match pending {
             Publish::Open(listener, settings) => {
-                if let Err(e) = host.hub.lan.listen_on(listener, true) {
-                    log::error!("Horizon: Open to LAN: {e}");
+                match host.hub.lan.listen_on(listener, true) {
+                    Ok(_) => host.hub.lan.shared.voice.set_on(true),
+                    Err(e) => log::error!("Horizon: Open to LAN: {e}"),
                 }
                 host.settings = settings;
                 host.hub.config.force_game_mode = settings.force_game_mode;
@@ -1303,6 +1304,11 @@ impl Game<'_> {
             }
             Publish::Close => {
                 host.hub.lan.stop_listening();
+                host.hub
+                    .lan
+                    .shared
+                    .voice
+                    .set_on(horizon_client::lan::voice::wanted());
                 log::info!(
                     "Unpublishing integrated server (was on port {})",
                     host.settings.port

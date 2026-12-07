@@ -141,6 +141,9 @@ enum Kinds {
     Content,
     /// Horizon PE (iOS): the older-format mods, each with how long a build with it takes.
     Older,
+    /// Horizon PE (iOS): the HNMod channel, the .hnmod mods made for this edition
+    /// (`mod_builds::Older::hnmod`), built into the app as the older ones are.
+    Hnmod,
 }
 
 const KINDS: &[(Kinds, &str)] = if cfg!(target_os = "ios") {
@@ -148,6 +151,7 @@ const KINDS: &[(Kinds, &str)] = if cfg!(target_os = "ios") {
         (Kinds::All, "All"),
         (Kinds::Native, "Native"),
         (Kinds::Older, "Older"),
+        (Kinds::Hnmod, "HNMod"),
         (Kinds::Content, "Content"),
     ]
 } else {
@@ -166,7 +170,8 @@ impl Kinds {
                 starling_catalog::is_native_mod(project) && older_of(project).is_none()
             }
             Kinds::Content => !starling_catalog::is_native_mod(project),
-            Kinds::Older => older_of(project).is_some(),
+            Kinds::Older => older_of(project).is_some_and(|older| !older.hnmod),
+            Kinds::Hnmod => older_of(project).is_some_and(|older| older.hnmod),
         }
     }
 }
@@ -183,6 +188,18 @@ fn older_of(project: &Project) -> Option<&'static horizon_client::mod_builds::Ol
 /// Horizon PE: what an older-format mod's page says of it: how long a build with it takes.
 fn older_note(older: &horizon_client::mod_builds::Older) -> String {
     use horizon_client::mod_builds::{FULL_MINUTES, USUAL_MINUTES};
+    if older.hnmod {
+        let minutes = if older.full {
+            format!("{FULL_MINUTES} minutes")
+        } else {
+            format!("about {USUAL_MINUTES} minutes")
+        };
+        return format!(
+            "HNMod channel: a .hnmod mod made for this edition. It is built into the app like any \
+             native mod; a build with it takes {minutes}. After installing it, press Build at the \
+             top of the Mods page."
+        );
+    }
     if older.full {
         format!(
             "Older-format mod that needs the whole game built: a build with it takes \
@@ -211,15 +228,29 @@ const TAG_H: f32 = 28.0;
 
 /// Horizon PE: what kind of mod `project` is, as its row and its page say it: the word, its
 /// plate's colour and its ink. None off the Mods shelf.
-fn kind_tag(card: &Catalog, project: &Project) -> Option<(&'static str, u32, u32)> {
+/// In the game's language (`starling.catalog.tag.*`), English where it has none.
+fn kind_tag(card: &Catalog, project: &Project) -> Option<(String, u32, u32)> {
     if card.shelf != Shelf::Mods {
         return None;
     }
     use horizon_client::catalog_page::{TagKind, tag_colours};
-    use horizon_client::mod_builds::{OLDER_FULL_TAG, OLDER_TAG};
+    use horizon_client::mod_builds::{HNMOD_FULL_TAG, HNMOD_TAG, OLDER_FULL_TAG, OLDER_TAG};
+    let mut key = None;
     let (words, kind) = if let Some(older) = older_of(project) {
         // The build time, said on the row: the whole difference an older mod makes.
-        if older.full {
+        // Horizon PE: a mod of the HNMod channel says so instead of OLDER.
+        if older.hnmod {
+            key = Some(if older.full {
+                "starling.catalog.tag.hnmod_full"
+            } else {
+                "starling.catalog.tag.hnmod"
+            });
+            if older.full {
+                (HNMOD_FULL_TAG, TagKind::OlderFull)
+            } else {
+                (HNMOD_TAG, TagKind::Older)
+            }
+        } else if older.full {
             (OLDER_FULL_TAG, TagKind::OlderFull)
         } else {
             (OLDER_TAG, TagKind::Older)
@@ -229,12 +260,19 @@ fn kind_tag(card: &Catalog, project: &Project) -> Option<(&'static str, u32, u32
     } else {
         ("CONTENT", TagKind::Content)
     };
+    let key = key.unwrap_or(match kind {
+        TagKind::OlderFull => "starling.catalog.tag.older_full",
+        TagKind::Older => "starling.catalog.tag.older",
+        TagKind::Native => "starling.catalog.tag.native",
+        TagKind::Content => "starling.catalog.tag.content",
+    });
     let (plate, ink) = tag_colours(kind);
-    Some((words, plate, ink))
+    Some((horizon_client::lang::get_or(key, words), plate, ink))
 }
 
 /// A tag's plate at (x, y); how wide it is.
-fn tag(ui: &mut Ui<'_>, x: f32, y: f32, (text, fill, ink): (&str, u32, u32)) -> f32 {
+fn tag(ui: &mut Ui<'_>, x: f32, y: f32, (text, fill, ink): (String, u32, u32)) -> f32 {
+    let text = text.as_str();
     let width = ui.measure(Face::Semibold, TAG_TEXT, text) + 20.0;
     ui.rounded(x, y, width, TAG_H, 8.0, fill);
     ui.text_line(Face::Semibold, TAG_TEXT, TAG_H, x + 10.0, y, ink, text);

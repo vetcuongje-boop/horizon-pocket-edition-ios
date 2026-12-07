@@ -1350,22 +1350,23 @@ impl Game<'_> {
             log("WARN", "Perhaps a server is already running on that port?");
             return Ok(());
         }
-        if let Some(transfers) = transfers
-            && let Some(host) = self.lan.as_mut()
-        {
-            let s = &transfers.settings;
-            log(
-                "INFO",
-                &format!(
-                    "Transfers on (server.toml [transfer]): players expected for {} s ({} s at most, {} at once), frozen for {} ticks and held for {} ticks at most",
-                    s.expect.as_secs(),
-                    s.max_expect.as_secs(),
-                    s.max_expected,
-                    s.max_freeze_ticks,
-                    s.max_hold_ticks
-                ),
-            );
-            host.hub.transfers = Some(transfers);
+        if let Some(host) = self.lan.as_mut() {
+            host.hub.lan.shared.voice.set_on(true);
+            if let Some(transfers) = transfers {
+                let s = &transfers.settings;
+                log(
+                    "INFO",
+                    &format!(
+                        "Transfers on (server.toml [transfer]): players expected for {} s ({} s at most, {} at once), frozen for {} ticks and held for {} ticks at most",
+                        s.expect.as_secs(),
+                        s.max_expect.as_secs(),
+                        s.max_expected,
+                        s.max_freeze_ticks,
+                        s.max_hold_ticks
+                    ),
+                );
+                host.hub.transfers = Some(transfers);
+            }
         }
         self.sync_ops(&lists);
         let anticheat = load_anticheat();

@@ -15,7 +15,7 @@ pub type Actor = [i32; 4];
 /// The mod's id: its row in Options > Mods and its settings folder
 /// (`horizon-mods/.horizon-mod-data/treefall/`).
 pub const ID: &str = "treefall";
-pub const VERSION: &str = "0.3.0";
+pub const VERSION: &str = "0.3.1";
 pub const DESCRIPTION: &str =
     "Cut one log of a natural tree with an axe and the whole tree comes down.";
 /// The configuration, in the mod's settings folder: what the settings page

@@ -39,6 +39,8 @@ pub struct FriendsView {
     pub notice: Option<String>,
     /// The code was just copied.
     pub copied: bool,
+    /// Voice chat is offered in this open world, and whether it is currently on.
+    pub voice: Option<bool>,
 }
 
 /// A button's action.
@@ -47,6 +49,8 @@ pub enum Action {
     Share,
     Copy,
     Stop,
+    /// Open voice chat's page.
+    Voice,
     /// Open the troubleshooting page.
     Help,
     Done,
@@ -149,7 +153,12 @@ fn layout(
         }
         // Where friends paste the code, while it fits above the footer.
         let hint = hint();
-        if y + 10.0 * wrap(&hint, width, atlas).len() as f32 <= h - 33.0 {
+        let footer_top = if view.voice.is_some() {
+            h - 57.0
+        } else {
+            h - 33.0
+        };
+        if y + 10.0 * wrap(&hint, width, atlas).len() as f32 <= footer_top {
             add(&mut lines, &hint, grey(), &mut y);
         }
     } else {
@@ -171,6 +180,20 @@ fn layout(
             label: tr("horizon.friends.start_sharing", "Start Sharing"),
             action: Action::Share,
             active: view.shown,
+        });
+    }
+    if let Some(enabled) = view.voice {
+        buttons.push(Button {
+            x: cx - 100.0,
+            y: h - 51.0,
+            w: 200.0,
+            label: if enabled {
+                tr("horizon.voice.button_on", "Voice Chat: On")
+            } else {
+                tr("horizon.voice.button_off", "Voice Chat: Off")
+            },
+            action: Action::Voice,
+            active: true,
         });
     }
     // HeaderAndFooterLayout's footer: Done, beside Troubleshooting when
@@ -342,5 +365,26 @@ mod tests {
         let (_, buttons) = layout(&atlas, (427.0, 240.0), &view);
         let share = buttons.iter().find(|b| b.action == Action::Share).unwrap();
         assert!(!share.active);
+    }
+
+    #[test]
+    fn open_world_offers_voice_chat_button() {
+        let atlas = atlas();
+        let size = (427.0, 240.0);
+        let view = FriendsView {
+            shown: true,
+            sharing: true,
+            code: Some("ABCD-EFGH".into()),
+            status: "Friends can join.".into(),
+            voice: Some(true),
+            ..FriendsView::default()
+        };
+        let (lines, buttons) = layout(&atlas, size, &view);
+        assert!(lines.iter().all(|(_, _, y)| y + 9.0 <= size.1 - 51.0));
+        let voice = buttons.iter().find(|b| b.action == Action::Voice).unwrap();
+        assert_eq!(
+            click(&atlas, size, (voice.x + 1.0, voice.y + 1.0), &view),
+            Some(Action::Voice)
+        );
     }
 }

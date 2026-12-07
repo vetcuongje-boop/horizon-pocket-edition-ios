@@ -325,11 +325,18 @@ impl Game<'_> {
     /// game (and lower-priority hooks) break the block as usual. Only the
     /// game that owns the world fells (not a window joined to a server).
     pub(super) fn treefall_break_block(&mut self, pos: Position) -> Option<Result<()>> {
+        // Horizon PE: while Horizon Physics brings down what lost its support, it fells the
+        // tree (it tips over as whole blocks); felling it here first left it nothing to do.
+        // 0.3.1: only a tree its collapse takes (its Collapse Limit); a bigger one it would
+        // leave standing, so TreeFall fells that one itself.
         if !on(self) || self.remote.is_some() {
             return None;
         }
         let config = config(self);
         let plan = shared(|s| s.runtime.plan(&mut Native { game: self }, &config, pos)).ok()?;
+        if horizon_client::mod_presence::horizon_physics_collapses(plan.logs.len()) {
+            return None;
+        }
         shared(|s| s.runtime.forget_speed());
         Some(self.with_player_actor(|game| {
             let result = fell_tree(&mut Native { game }, &config, &plan);
@@ -343,7 +350,7 @@ impl Game<'_> {
     /// game's own value. Asked by the game that owns the world and, in single
     /// player, by the window as it mines too, so both cut as slowly.
     pub(super) fn treefall_destroy_progress(&self, pos: Position) -> Option<f32> {
-        if MEASURING.get() || !on(self) {
+        if MEASURING.get() || !on(self) || horizon_client::mod_presence::horizon_physics_collapse() {
             return None;
         }
         let config = config(self);

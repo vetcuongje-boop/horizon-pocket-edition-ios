@@ -51,6 +51,7 @@ const TIMED_FROM: u32 = 3;
 const FRAME_MS: i64 = 20;
 
 struct Packet {
+    seq: u16,
     flags: u8,
     len: usize,
     data: [u8; MAX_PACKET],
@@ -83,8 +84,9 @@ pub struct Jitter {
     since_skip: u32,
     /// The frames to hold for the bursts seen lately, worked out as frames arrive.
     wanted: usize,
-    /// The last frame taken in.
+    /// The last frame taken in, and the last one decoded for playout.
     last: Option<u16>,
+    last_played: Option<u16>,
     /// Frames taken in since the stretch began.
     since_start: u32,
     /// When the frame arrivals are timed from came, and its number.
@@ -110,6 +112,7 @@ impl Jitter {
             since_skip: 0,
             wanted: MIN_TARGET,
             last: None,
+            last_played: None,
             since_start: 0,
             base: None,
             late: VecDeque::with_capacity(WINDOW + 1),
@@ -158,6 +161,7 @@ impl Jitter {
         let mut data = [0u8; MAX_PACKET];
         data[..opus.len()].copy_from_slice(opus);
         self.held.push_back(Packet {
+            seq,
             flags,
             len: opus.len(),
             data,
@@ -250,6 +254,27 @@ impl Jitter {
         } else if self.held.len() <= self.target {
             self.catching = false;
         }
+        // A single frame lost on the way, with the next frame already here: reconstruct the
+        // missing 20 ms from Opus in-band FEC before playing the next packet on the following
+        // pull.
+        if !self.catching
+            && self.concealed == 0
+            && let (Some(prev), Some(next)) = (self.last_played, self.held.front())
+            && next.flags & (START | END) == 0
+            && next.len > 0
+            && next.seq.wrapping_sub(prev) == 2
+        {
+            self.last_played = Some(prev.wrapping_add(1));
+            if self
+                .decoder
+                .decode_fec(&next.data[..next.len], &mut self.pcm)
+                .is_err()
+            {
+                self.pcm = [0.0; FRAME];
+            }
+            self.level = rms(&self.pcm);
+            return;
+        }
         let mut skipped = 0;
         let packet = loop {
             let Some(packet) = self.held.pop_front() else {
@@ -316,6 +341,7 @@ impl Jitter {
         if packet.flags & START != 0 {
             let _ = self.decoder.reset();
         }
+        self.last_played = Some(packet.seq);
         if packet.len == 0
             || self
                 .decoder
@@ -367,6 +393,7 @@ impl Jitter {
         self.since_skip = 0;
         self.level = 0.0;
         self.last = None;
+        self.last_played = None;
         self.base = None;
         self.since_start = 0;
         let _ = self.decoder.reset();
@@ -624,5 +651,16 @@ mod tests {
         let mut out = [1.0; 100];
         line.jitter.pull(&mut out);
         assert_eq!(out, [0.0; 100]);
+    }
+
+    #[test]
+    fn a_single_lost_packet_is_reconstructed_from_inband_fec() {
+        let (mut line, mut encoder) = line();
+        line.speak(&mut encoder, 0, 0, 30, true, |sent| sent + 20);
+        // Drop packet 12 so packet 13 follows packet 11 directly.
+        line.sent.retain(|(_, seq, _, _)| *seq != 12);
+        line.run(900);
+        assert_eq!(line.gaps(160, 560), 0, "FEC left a silent hole");
+        assert!(amplitude_at(&line.heard[48 * 160..48 * 560], 440.0) > 0.35);
     }
 }

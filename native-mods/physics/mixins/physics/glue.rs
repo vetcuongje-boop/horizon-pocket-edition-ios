@@ -19,13 +19,12 @@
 //   block rolls a little, bounces once, and comes to rest — the Physics Mod's
 //   item gravity, applied through the game's own item-landing hook.
 //
-// - **Structure collapse** (sụp đổ cấu trúc): when a player breaks a block, the
-//   blocks above it that have no support fall as debris, one at a time, cascading
-//   down — the Physics Mod's cave-ins and structure collapse.
+// - **Structure collapse** (sụp đổ cấu trúc): when a player breaks a block, what
+//   it held up and that no longer reaches the ground (a bridge without its pillar,
+//   a cut tree) bursts into pieces and is taken out of the world as if broken.
 //
-// The pieces and rolled items are drawn only: nothing in the world is changed
-// by the fracturing, water or item systems. The collapse system spawns debris
-// pieces for unsupported blocks (drawn, not placed).
+// The pieces are drawn only: nothing in the world is changed by the fracturing
+// or water systems. The collapse takes the fallen blocks out of the world.
 use super::Game;
 use glam::{DVec3, Mat4, Quat, Vec3};
 use horizon_client::blocks::{Fluid, RenderShape};
@@ -37,7 +36,7 @@ use std::time::Instant;
 
 pub(super) const ID: &str = "physics";
 const NAME: &str = "Physics";
-const VERSION: &str = "1.0.0";
+const VERSION: &str = "1.1.1";
 
 // ---- tuning -----------------------------------------------------------------------
 
@@ -146,6 +145,30 @@ fn store(game: &Game<'_>, s: Settings) {
     if !s.enabled {
         clear_state();
     }
+}
+
+/// The parts of the mod's work that Horizon Physics may do too.
+#[derive(Clone, Copy)]
+enum Part {
+    Pieces,
+    Collapse,
+    Items,
+}
+
+/// Horizon PE (1.1.0): whether the mod does its work: on in Options > Mods (1.0.0 read only its
+/// own switch), and Horizon Physics not doing that part in the build (with both, a block broke
+/// into pieces twice and a collapse came down twice). 1.1.1: it steps aside only for the part
+/// Horizon Physics does this frame (1.1.0 stood aside whenever Horizon Physics was on at all,
+/// so with its Blocks or Collapse switched off, nobody broke blocks into pieces or brought
+/// anything down).
+fn active(game: &Game<'_>, part: Part) -> bool {
+    use horizon_client::mod_presence as hp;
+    game.native_on(ID)
+        && !match part {
+            Part::Pieces => hp::horizon_physics_blocks(),
+            Part::Collapse => hp::horizon_physics_collapse(),
+            Part::Items => hp::horizon_physics_items(),
+        }
 }
 
 fn vietnamese() -> bool {
@@ -281,7 +304,7 @@ fn range(seed: &mut u64, lo: f32, hi: f32) -> f32 {
 /// `destroy_particles`: the block at `pos` broke, so its pieces start flying.
 pub(super) fn spawn(game: &Game<'_>, pos: [i32; 3], state: BlockStateId) {
     let s = settings(game);
-    if !s.enabled || !s.fracture {
+    if !s.enabled || !s.fracture || !active(game, Part::Pieces) {
         return;
     }
     let facts = game.res.facts();
@@ -500,7 +523,7 @@ pub(super) fn draw(game: &Game<'_>, camera: DVec3, out: &mut Vec<Vertex>) {
         return;
     }
     let s = settings(game);
-    if !s.enabled {
+    if !s.enabled || !game.native_on(ID) {
         clear_state();
         return;
     }
@@ -548,72 +571,128 @@ pub(super) fn draw(game: &Game<'_>, camera: DVec3, out: &mut Vec<Vertex>) {
 
 // ---- structure collapse --------------------------------------------------------------
 
-/// Blocks that fall when their support is removed: gravity blocks and a few
-/// others the Physics Mod treats as collapsible.
-fn collapsible(game: &Game<'_>, state: BlockStateId) -> bool {
+/// The most blocks a collapse looks through: a bigger structure is taken as held up.
+const COLLAPSE_LIMIT: usize = 128;
+
+/// What a block is to a collapse: 0 holds nothing up (air, fluids, plants, torches), 1 the
+/// ground (natural stone, dirt, sand and the like: what a structure stands on), 2 leaves, 3 part
+/// of a structure (planks, logs, bricks, glass, anything built or grown on the ground).
+fn collapse_kind(game: &Game<'_>, p: [i32; 3]) -> u8 {
+    const GROUND: &[&str] = &[
+        "minecraft:stone", "minecraft:deepslate", "minecraft:granite", "minecraft:diorite",
+        "minecraft:andesite", "minecraft:tuff", "minecraft:calcite", "minecraft:dirt",
+        "minecraft:coarse_dirt", "minecraft:rooted_dirt", "minecraft:grass_block", "minecraft:podzol",
+        "minecraft:mycelium", "minecraft:farmland", "minecraft:dirt_path", "minecraft:mud",
+        "minecraft:clay", "minecraft:sand", "minecraft:red_sand", "minecraft:gravel",
+        "minecraft:sandstone", "minecraft:red_sandstone", "minecraft:terracotta",
+        "minecraft:snow_block", "minecraft:ice", "minecraft:packed_ice", "minecraft:blue_ice",
+        "minecraft:netherrack", "minecraft:soul_sand", "minecraft:soul_soil", "minecraft:basalt",
+        "minecraft:blackstone", "minecraft:end_stone", "minecraft:obsidian", "minecraft:moss_block",
+        "minecraft:pale_moss_block", "minecraft:magma_block", "minecraft:dripstone_block",
+        "minecraft:smooth_basalt", "minecraft:crimson_nylium", "minecraft:warped_nylium",
+        "minecraft:bedrock", "minecraft:powder_snow", "minecraft:suspicious_sand",
+        "minecraft:suspicious_gravel",
+    ];
+    let state = game.world.block(p[0], p[1], p[2]);
+    if game.world.is_air(state) {
+        return 0;
+    }
     let f = game.res.facts().get(state);
     if f.fluid != Fluid::None || !f.full_collision {
-        return false;
+        return 0;
     }
-    // Gravity blocks (sand, gravel, concrete powder, anvil) and a few
-    // physics-friendly blocks (dirt, grass block, snow) collapse.
-    let name = game
-        .res
-        .facts()
-        .get(state)
-        .name
-        .to_ascii_lowercase();
-    matches!(
-        name.as_str(),
-        "minecraft:sand"
-            | "minecraft:red_sand"
-            | "minecraft:gravel"
-            | "minecraft:concrete_powder"
-            | "minecraft:anvil"
-            | "minecraft:dirt"
-            | "minecraft:grass_block"
-            | "minecraft:snow_block"
-            | "minecraft:snow"
-    )
+    let name: &str = &f.name;
+    if name.ends_with("_leaves") {
+        2
+    } else if GROUND.contains(&name)
+        || name.ends_with("_ore")
+        || name.ends_with("_terracotta")
+        || name.ends_with("_concrete_powder")
+    {
+        1
+    } else {
+        3
+    }
 }
 
-/// `native_player_destroyed_block`: a block was broken at `pos`. Look up the
-/// column above it: any collapsible block with no support (no solid block
-/// directly below) spawns debris pieces that fall — a visual collapse. The
-/// world itself is not changed: gravity blocks (sand, gravel) already fall in
-/// vanilla, and the other collapsible blocks are shown as falling debris.
+thread_local! {
+    /// A collapse in progress: the blocks it takes out are not looked at again.
+    static COLLAPSING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// `native_player_destroyed_block`: a player broke the block at `pos`. Horizon PE (1.1.0): what it
+/// held up and that no longer reaches the ground (a bridge whose pillar was taken, a tree whose
+/// trunk was cut, a roof without its walls) comes down: each block of it bursts into falling
+/// pieces and is taken out of the world as if broken (its drops fall, in survival). 1.0.0 only
+/// drew pieces over sand and dirt and left every block where it was, so nothing seemed to fall.
+/// In the player's own world (and a LAN or shared world they host), not on someone's server.
 pub(super) fn collapse(game: &mut Game<'_>, pos: [i32; 3]) {
     let s = settings(game);
-    if !s.enabled || !s.collapse {
+    if !s.enabled || !s.collapse || !active(game, Part::Collapse) || game.remote.is_some() || COLLAPSING.get() {
         return;
     }
-    // Scan up from just above the broken block.
-    let mut y = pos[1] + 1;
-    let max_y = game.world.layout().max_y();
-    // The highest block we already spawned debris for: above it the cascade
-    // continues (a block whose support just fell is now unsupported too).
-    let mut broke = false;
-    while y <= max_y {
-        let state = game.world.block(pos[0], y, pos[2]);
-        if state == game.res.facts().air {
-            y += 1;
+    if !game.world.is_air(game.world.block(pos[0], pos[1], pos[2])) {
+        return;
+    }
+    const SIDES: [[i32; 3]; 6] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    let step = |p: [i32; 3], d: [i32; 3]| [p[0] + d[0], p[1] + d[1], p[2] + d[2]];
+    // Each part the broken block touched, with all it is joined to: held up when that reaches
+    // the ground (or is too big to tell), else falling.
+    let mut seen: std::collections::HashSet<[i32; 3]> = std::collections::HashSet::new();
+    let mut falling: Vec<[i32; 3]> = Vec::new();
+    for d in SIDES {
+        let start = step(pos, d);
+        if seen.contains(&start) || collapse_kind(game, start) != 3 {
             continue;
         }
-        if collapsible(game, state) {
-            // Check support: a solid block directly below. If the block below
-            // is air or a non-solid, this block has lost its support.
-            let below = game.world.block(pos[0], y - 1, pos[2]);
-            let below_solid = game.res.facts().get(below).full_collision;
-            if !below_solid || broke {
-                // Spawn debris for this block and let it fall. Mark that we
-                // broke a block here: the next block above, if also
-                // collapsible, sees no support and falls too.
-                spawn(game, [pos[0], y, pos[2]], state);
-                broke = true;
+        seen.insert(start);
+        let mut group = vec![start];
+        let mut queue = std::collections::VecDeque::from([start]);
+        let mut held = false;
+        'search: while let Some(p) = queue.pop_front() {
+            for d in SIDES {
+                let n = step(p, d);
+                if n == pos || seen.contains(&n) {
+                    continue;
+                }
+                match collapse_kind(game, n) {
+                    1 => {
+                        held = true;
+                        break 'search;
+                    }
+                    3 => {
+                        seen.insert(n);
+                        group.push(n);
+                        queue.push_back(n);
+                        if group.len() > COLLAPSE_LIMIT {
+                            held = true;
+                            break 'search;
+                        }
+                    }
+                    _ => {}
+                }
             }
         }
-        y += 1;
+        if !held {
+            falling.extend(group);
+        }
     }
+    if falling.is_empty() {
+        return;
+    }
+    // The lowest first, so a falling column comes down from its foot.
+    falling.sort_by_key(|p| p[1]);
+    let drops = !game.creative;
+    COLLAPSING.set(true);
+    for p in falling {
+        let state = game.world.block(p[0], p[1], p[2]);
+        spawn(game, p, state);
+        let at = horizon_core::position::BlockPos::new(p[0], p[1], p[2]);
+        game.with_level(|b, level, ticks| {
+            let _ = b.destroy_block(level, ticks, at, drops);
+        });
+    }
+    COLLAPSING.set(false);
 }
 
 // ---- item physics -----------------------------------------------------------------------
@@ -624,7 +703,7 @@ pub(super) fn collapse(game: &mut Game<'_>, pos: [i32; 3]) {
 /// game's own item physics carry it.
 pub(super) fn item(game: &mut Game<'_>, entity: u32, _block_pos: [i32; 3], item_pos: [f64; 3]) {
     let s = settings(game);
-    if !s.enabled || !s.items {
+    if !s.enabled || !s.items || !active(game, Part::Items) {
         return;
     }
     // Find the item entity in `dropped` by its id.

@@ -571,12 +571,19 @@ impl Game<'_> {
         let (voice_on, mic_live) = (self.voice.enabled(), self.voice.mic_on());
         // The mods' buttons (game/pocket/mod_keys.rs): in the editor while a mod they are for is
         // in the app, and there while one is on.
-        use super::mod_keys::{ADD_WAYPOINT, ZOOM};
+        use super::mod_keys::{ADD_WAYPOINT, VOICE_MUTE, ZOOM};
         let zoom_mod = (self.mod_button_built(&ZOOM), self.mod_button_ready(&ZOOM));
         let waypoint_mod = (
             self.mod_button_built(&ADD_WAYPOINT),
             self.mod_button_ready(&ADD_WAYPOINT),
         );
+        let mod_voice_on = (self.lan_port().is_some()
+            || (self.remote.is_some() && self.integrated.is_none()))
+            && self.mod_button_ready(&VOICE_MUTE);
+        if !mod_voice_on {
+            self.mod_keys.mod_voice_muted = false;
+        }
+        let mod_voice_muted = self.mod_keys.mod_voice_muted;
         let (hotbar_surface, hotbar_area, hotbar_gui, hotbar_per_mm) = self.big_hotbar_room(shown);
         if in_menu {
             self.mobile.hotbar.cancel();
@@ -586,10 +593,11 @@ impl Game<'_> {
         (tc.waypoints_in_app, tc.waypoints_available) = waypoint_mod;
         tc.auxiliary_only = self.settings.keypad.enabled;
         tc.shield_available = shield_available;
-        // This edition has voice chat: its microphone is one of the controls (and the editor's).
+        // This edition has voice chat (and native voice mods): its microphone is one of the
+        // controls (and the editor's).
         tc.voice_in_app = true;
-        tc.voice_available = voice_on;
-        tc.voice_muted = !mic_live;
+        tc.voice_available = voice_on || mod_voice_on;
+        tc.voice_muted = if voice_on { !mic_live } else { mod_voice_muted };
         tc.context_use = tc.settings.contextual_interact && context_use;
         tc.goy_rendered_by_ui = true;
         tc.break_progress = breaking;
@@ -687,7 +695,12 @@ impl Game<'_> {
             self.debug_key(KeyCode::F3, KeyAction::Release);
         }
         if voice {
-            self.voice_toggle_mic();
+            if self.voice.enabled() {
+                self.voice_toggle_mic();
+            } else if mod_voice_on && !in_menu {
+                self.mod_keys.mod_voice_muted = !self.mod_keys.mod_voice_muted;
+                self.mod_key_tap(&VOICE_MUTE);
+            }
         }
         self.mod_key_hold("touch", &ZOOM, zoom);
         if waypoints && !in_menu {
@@ -839,6 +852,14 @@ impl Game<'_> {
         }
         match self.android_aux_touch(t, events, id) {
             Ok(true) => {
+                // Horizon PE: which touch this ate (the reports say "clicks but nothing
+                // opens": a tap this consumes never reaches the menu behind it).
+                log::info!(
+                    "Horizon: touch {:?} at ({:.0},{:.0}) eaten by aux controls",
+                    t.phase,
+                    t.location.x,
+                    t.location.y
+                );
                 self.mobile_click_feedback();
                 return;
             }
@@ -1369,14 +1390,24 @@ impl Game<'_> {
             return;
         }
         if name == "mouse.scroll.up" || name == "mouse.scroll.down" {
+            // Horizon PE: one wheel notch, through what the mouse wheel goes through
+            // (game.rs's scroll and `hotbar_step`): a mod made for the old hooks
+            // (`native_wheel`), then a mod's `MouseScrolling` (LiteMiner turns its shape
+            // there), may take it before the hotbar does. Up is the wheel's +1, the slot
+            // before; down its -1, the slot after (both used to go to the slot before).
             if down {
-                let scroll_y = if name == "mouse.scroll.up" { 1.0 } else { -1.0 };
-                if self.screen_mouse_scrolled([0.0, scroll_y]) {
+                let wheel: i32 = if name == "mouse.scroll.up" { 1 } else { -1 };
+                if self.screen_mouse_scrolled([0.0, f64::from(wheel)]) {
                     return;
                 }
-                let delta = if name == "mouse.scroll.up" { 8.0 } else { 1.0 };
+                if self.hotbar_takes_wheel()
+                    && (self.native_wheel_event(wheel as f32)
+                        || self.hotbar_scroll_canceled([0.0, f64::from(wheel)], [0, wheel]))
+                {
+                    return;
+                }
                 let next = horizon_client::mouse::ScrollWheelHandler::next_selection(
-                    delta,
+                    f64::from(wheel),
                     self.selected as i32,
                     9,
                 );
@@ -2476,14 +2507,29 @@ impl Game<'_> {
             let [w, h] = self.touch_size();
             let slop = horizon_client::touch::slop(w as f32, h as f32);
             self.touch_menu_pointer(events, id, t, point, slop);
+            // This branch returns before `gesture()` sees the Ended: release the state a
+            // Started may have left there, or it outlives the finger (see release_gesture).
+            if matches!(t.phase, TouchPhase::Ended | TouchPhase::Cancelled) {
+                self.mobile.ui.release_gesture(t.id);
+            }
             self.android_menu_touch_release(t.phase);
             return;
         }
         if self.mobile.ui.virtual_mouse {
+            if matches!(t.phase, TouchPhase::Ended | TouchPhase::Cancelled) {
+                self.mobile.ui.release_gesture(t.id);
+            }
             self.android_virtual_touch(t, events, id);
             return;
         }
         let Some(b) = self.gui_batch() else {
+            // Horizon PE: a silent return here drops the tap with no click and no action.
+            log::warn!(
+                "Horizon: menu touch {:?} at ({:.0},{:.0}) dropped: no gui batch",
+                t.phase,
+                t.location.x,
+                t.location.y
+            );
             return;
         };
         let (x, y) = self.interface_point([t.location.x as f32, t.location.y as f32], b.scale);
@@ -2544,6 +2590,10 @@ impl Game<'_> {
                 );
             }
             self.keyboard_after_tap(t, [t.location.x as f32, t.location.y as f32]);
+            // As the branches above: this return skips `gesture()`'s Ended.
+            if matches!(t.phase, TouchPhase::Ended | TouchPhase::Cancelled) {
+                self.mobile.ui.release_gesture(t.id);
+            }
             self.android_menu_touch_release(t.phase);
             return;
         }
@@ -2559,6 +2609,15 @@ impl Game<'_> {
         };
         match gesture {
             Gesture::Tap => {
+                // Horizon PE: the tap became a click pair here; say so, with the phase that
+                // decided it (a tap turned into a scroll logs nothing today).
+                if t.phase == TouchPhase::Ended {
+                    log::info!(
+                        "Horizon: menu tap at ({:.0},{:.0}) -> click pair",
+                        t.location.x,
+                        t.location.y
+                    );
+                }
                 let field = mobile_platform::field_at(p);
                 for state in [ElementState::Pressed, ElementState::Released] {
                     self.handle_window_event(

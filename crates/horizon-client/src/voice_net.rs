@@ -76,6 +76,16 @@ impl Link {
         self.offered.load(Ordering::SeqCst)
     }
 
+    /// Marks whether the local integrated server currently offers voice chat (when a
+    /// singleplayer world opens to LAN or closes again after configuration finished).
+    pub fn set_offered(&self, offered: bool) {
+        self.offered.store(offered, Ordering::SeqCst);
+        if !offered {
+            self.attach(None);
+            self.told.lock().unwrap_or_else(|e| e.into_inner()).clear();
+        }
+    }
+
     /// The others' voices go to `playout` from now on (None: nowhere, voice chat is off).
     pub fn attach(&self, playout: Option<Arc<Playout>>) {
         *self.playout.lock().unwrap_or_else(|e| e.into_inner()) = playout;

@@ -255,6 +255,9 @@ fn jar_lang(code: &str) -> Option<&'static [u8]> {
         "ru_ru" => horizon_client::native_data!("jade", "lang/ru_ru.json"),
         "tr_tr" => horizon_client::native_data!("jade", "lang/tr_tr.json"),
         "uk_ua" => horizon_client::native_data!("jade", "lang/uk_ua.json"),
+        // Horizon PE: Vietnamese (the jar has none): the options page, the keys and the tooltip's
+        // lines; what it lacks reads English.
+        "vi_vn" => horizon_client::native_data!("jade", "lang/vi_vn.json"),
         "zh_cn" => horizon_client::native_data!("jade", "lang/zh_cn.json"),
         "zh_tw" => horizon_client::native_data!("jade", "lang/zh_tw.json"),
         _ => return None,
@@ -2945,7 +2948,13 @@ pub fn listed(mods: &mut Vec<crate::game::native_hooks::NativeMod>) {
     mods.push(crate::game::native_hooks::NativeMod {
         id: ID.into(),
         title: "Jade 26.3.5".into(),
-        description: "Shows what you are looking at.".into(),
+        // Horizon PE: in Vietnamese while the game is.
+        description: if horizon_client::lang::code().to_ascii_lowercase().starts_with("vi") {
+            "Hiện thông tin về thứ bạn đang nhìn."
+        } else {
+            "Shows what you are looking at."
+        }
+        .into(),
         keys: KEYS.iter().map(|k| k.map(String::from)).collect(),
     });
 }

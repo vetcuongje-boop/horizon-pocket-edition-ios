@@ -30,9 +30,14 @@ fn every_older_mod_file_the_ios_catalog_lists_may_be_downloaded() {
         "v1.1.2",
         "main",
     ] {
-        let index: serde_json::Value = serde_json::from_str(&text.replace("{ref}", at)).unwrap();
+        // Horizon PE: `{repo}` is the app's own repository (mod_builds::older_catalog); an app
+        // built elsewhere reads the upstream one's.
+        let text = text
+            .replace("{ref}", at)
+            .replace("{repo}", "shopifygav222/horizon-pocket-edition-ios");
+        let index: serde_json::Value = serde_json::from_str(&text).unwrap();
         let projects = index["projects"].as_array().unwrap();
-        assert_eq!(projects.len(), 36);
+        assert_eq!(projects.len(), 63);
         for p in projects {
             let f = &p["versions"][0]["file"];
             let (url, name) = (f["url"].as_str().unwrap(), f["name"].as_str().unwrap());
@@ -45,7 +50,7 @@ fn every_older_mod_file_the_ios_catalog_lists_may_be_downloaded() {
             );
         }
     }
-    assert!(kept >= 4 * 12, "{kept}");
+    assert!(kept >= 4 * 26, "{kept}");
     // Nothing else on that host: another repository, another folder, a way out of it.
     let ours = "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios";
     for url in [

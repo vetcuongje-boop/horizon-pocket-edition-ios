@@ -50,10 +50,11 @@ impl Encoder {
         encoder.set_vbr(true)?;
         encoder.set_complexity(COMPLEXITY)?;
         encoder.set_signal(opus::Signal::Voice)?;
-        // Nothing is lost on the way, so nothing is spent on spare copies; and silence is not
-        // sent at all (the gate decides), so the codec's own silence frames stay off.
-        encoder.set_inband_fec(false)?;
-        encoder.set_packet_loss_perc(0)?;
+        // In-band forward error correction embeds a compact low-bitrate copy of the previous
+        // speech frame so mobile Wi-Fi/cellular jitter or loss recovers cleanly; silence is
+        // still gated upstream, so DTX stays off.
+        encoder.set_inband_fec(true)?;
+        encoder.set_packet_loss_perc(8)?;
         encoder.set_dtx(false)?;
         Ok(Self(encoder))
     }
@@ -86,6 +87,21 @@ impl Decoder {
         match self.0.decode_float(packet, out, false)? {
             FRAME => Ok(()),
             n => Err(Error(format!("a frame of {n} samples"))),
+        }
+    }
+
+    /// Fills `out` using the redundant copy of the lost frame carried inside `next_packet`
+    /// (Opus in-band FEC), falling back to packet-loss concealment if `next_packet` is empty.
+    pub fn decode_fec(&mut self, next_packet: &[u8], out: &mut [f32; FRAME]) -> Result<()> {
+        if next_packet.is_empty() {
+            return self.conceal(out);
+        }
+        if next_packet.len() > MAX_PACKET {
+            return Err(Error(format!("a frame of {} bytes", next_packet.len())));
+        }
+        match self.0.decode_float(next_packet, out, true)? {
+            FRAME => Ok(()),
+            n => Err(Error(format!("a recovered frame of {n} samples"))),
         }
     }
 
@@ -188,6 +204,33 @@ pub(crate) mod tests {
             heard.extend_from_slice(&out);
         }
         assert!(amplitude_at(&heard[FRAME * 22..], 300.0) > 0.25);
+    }
+
+    #[test]
+    fn a_dropped_frame_is_recovered_from_the_next_packet_fec() {
+        let mut encoder = Encoder::new().unwrap();
+        let mut decoder = Decoder::new().unwrap();
+        let frames = tone(340.0, 0.45, 24);
+        let packets: Vec<Vec<u8>> = frames
+            .iter()
+            .map(|frame| {
+                let mut packet = [0u8; MAX_PACKET];
+                let n = encoder.encode(frame, &mut packet).unwrap();
+                packet[..n].to_vec()
+            })
+            .collect();
+        for packet in &packets[..15] {
+            let mut out = [0.0; FRAME];
+            decoder.decode(packet, &mut out).unwrap();
+        }
+        // Frame 15 was lost; recover it from packet 16's in-band FEC, then decode packet 16.
+        let mut recovered = [0.0; FRAME];
+        decoder.decode_fec(&packets[16], &mut recovered).unwrap();
+        assert!(recovered.iter().all(|s| s.is_finite() && s.abs() <= 1.0));
+        assert!(rms(&recovered) > 0.01);
+        let mut next = [0.0; FRAME];
+        decoder.decode(&packets[16], &mut next).unwrap();
+        assert!(rms(&next) > 0.1);
     }
 
     #[test]

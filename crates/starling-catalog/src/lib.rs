@@ -82,11 +82,24 @@ pub fn search(
                 .collect())
         }
         Shelf::ResourcePacks => {
-            let mut query = Query::new(text, Kind::ResourcePack);
-            query.everything = everything;
-            query.offset = offset;
-            query.limit = limit;
-            Modrinth.search(&query)
+            let mut own_query = Query::new(text, Kind::ResourcePack);
+            own_query.everything = everything;
+            own_query.limit = usize::MAX;
+            let own: Vec<Project> = Registry
+                .search(&own_query)
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|p| everything || p.support().installable())
+                .collect();
+            let mut page: Vec<Project> = own.iter().skip(offset).take(limit).cloned().collect();
+            if page.len() < limit {
+                let mut query = Query::new(text, Kind::ResourcePack);
+                query.everything = everything;
+                query.offset = offset.saturating_sub(own.len());
+                query.limit = limit - page.len();
+                page.extend(Modrinth.search(&query)?);
+            }
+            Ok(page)
         }
         Shelf::ShaderPacks => {
             // The Java packs are the shelf. The registry's only come up when searched for, ahead
