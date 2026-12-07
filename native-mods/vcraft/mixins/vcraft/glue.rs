@@ -1,6 +1,6 @@
 // Clean-room Rust runtime, VI/EN settings & `/vcraft` command for VCraft Reborn 2.0.6 on Horizon PE.
 use super::Game;
-use horizon_core::chat::{ChatColor, Text};
+use horizon_client::text::Text;
 
 pub(super) const ID: &str = "vcraft";
 pub(super) const VERSION: &str = "2.0.6";
@@ -293,7 +293,7 @@ pub(super) fn run_command(game: &mut Game<'_>, command: &str, ran: &mut bool) {
     let vi = is_vi(game);
     match parts.next() {
         Some("fxtest") => {
-            if let Some(eye) = game.eye_position() {
+            if let Some(eye) = super::vcraft_world::player_eye(game) {
                 let yr = game.yaw.to_radians();
                 let target = [
                     eye[0] - f64::from(yr.sin()) * 3.5,
@@ -309,51 +309,51 @@ pub(super) fn run_command(game: &mut Game<'_>, command: &str, ran: &mut bool) {
                 );
             }
             let msg = if vi {
-                "[VCraft] Đã kích hoạt trình diễn hiệu ứng 3D, Âm thanh & HUD!"
+                "§b[VCraft] Đã kích hoạt trình diễn hiệu ứng 3D, Âm thanh & HUD!"
             } else {
-                "[VCraft] Triggered live 3D visual, spatial sound & HUD showcase!"
+                "§b[VCraft] Triggered live 3D visual, spatial sound & HUD showcase!"
             };
-            game.add_chat(Text::literal(msg).color(ChatColor::Aqua));
+            game.orbital_chat_line(Text::literal(msg));
         }
         Some("explosion") => {
             let next = (settings(game).explosion_style + 1) % 5;
             game.native_set_setting(ID, "explosion_style", &next.to_string());
             let msg = format!(
-                "[VCraft] ExplosionVisuals -> {}",
+                "§6[VCraft] ExplosionVisuals -> {}",
                 explosion_label(vi, next)
             );
-            game.add_chat(Text::literal(msg).color(ChatColor::Gold));
+            game.orbital_chat_line(Text::literal(msg));
         }
         Some("hitflash") => {
             let next = (settings(game).hit_flash + 1) % 4;
             game.native_set_setting(ID, "hit_flash", &next.to_string());
-            let msg = format!("[VCraft] HitFlash -> {}", hit_flash_label(vi, next));
-            game.add_chat(Text::literal(msg).color(ChatColor::LightPurple));
+            let msg = format!("§d[VCraft] HitFlash -> {}", hit_flash_label(vi, next));
+            game.orbital_chat_line(Text::literal(msg));
         }
         Some("blood") => {
             let next = (settings(game).kill_fx + 1) % 3;
             game.native_set_setting(ID, "kill_fx", &next.to_string());
-            let msg = format!("[VCraft] KillFX -> {}", kill_fx_label(vi, next));
-            game.add_chat(Text::literal(msg).color(ChatColor::Red));
+            let msg = format!("§c[VCraft] KillFX -> {}", kill_fx_label(vi, next));
+            game.orbital_chat_line(Text::literal(msg));
         }
         _ => {
             let c = settings(game);
             let msg = if vi {
                 format!(
-                    "[VCraft Reborn {VERSION}] Trạng thái: {} | Nổ: {} | HitFlash: {} | Lệnh: /vcraft <fxtest|explosion|hitflash|blood>",
+                    "§a[VCraft Reborn {VERSION}] Trạng thái: {} | Nổ: {} | HitFlash: {} | Lệnh: /vcraft <fxtest|explosion|hitflash|blood>",
                     on_off(true, c.enabled),
                     explosion_label(true, c.explosion_style),
                     hit_flash_label(true, c.hit_flash),
                 )
             } else {
                 format!(
-                    "[VCraft Reborn {VERSION}] Status: {} | Explosion: {} | HitFlash: {} | Usage: /vcraft <fxtest|explosion|hitflash|blood>",
+                    "§a[VCraft Reborn {VERSION}] Status: {} | Explosion: {} | HitFlash: {} | Usage: /vcraft <fxtest|explosion|hitflash|blood>",
                     on_off(false, c.enabled),
                     explosion_label(false, c.explosion_style),
                     hit_flash_label(false, c.hit_flash),
                 )
             };
-            game.add_chat(Text::literal(msg).color(ChatColor::Green));
+            game.orbital_chat_line(Text::literal(msg));
         }
     }
 }

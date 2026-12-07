@@ -396,7 +396,7 @@ pub(super) fn on_screen_render_post(game: &Game<'_>, draw: &mut HudBatch) {
     if !cfg.enabled || !cfg.ui_motion || !game.native_on(super::vcraft::ID) {
         return;
     }
-    let [w, h] = game.native_gui_size();
+    let [w, h] = game.native_size(draw);
     HUD.with(|st| {
         let s = st.borrow();
         // 1. `PopupScale` spring open card glow around center container area
@@ -441,7 +441,7 @@ pub(super) fn on_gui_layer_post(game: &Game<'_>, layer: &str, draw: &mut HudBatc
     if !cfg.enabled || !game.native_on(super::vcraft::ID) {
         return;
     }
-    let [w, h] = game.native_gui_size();
+    let [w, h] = game.native_size(draw);
     let bar_x = (w - HOTBAR_BAR_W) * 0.5;
     let bar_y = h - 22.0;
 
@@ -643,169 +643,197 @@ pub(super) fn frame(game: &mut Game<'_>) {
             super::vcraft_audio::play_ui(game, "low_hp_beat", 0.22 * low_hp_ratio * gain, 0.92);
         }
     }
+}
 
-    if game.ui.hide_gui || game.screen != super::Screen::Playing {
+/// Full-screen HUD pass (`native_hud`): draws `DamageVignette`, `FireOverlayHudRenderer`,
+/// `HeartDamagePop`/`HeartSparks`, and `PickupFeed`!
+pub(super) fn draw_hud(game: &mut Game<'_>, batch: &mut HudBatch) {
+    if !game.native_window() || game.ui.hide_gui || game.screen != super::Screen::Playing {
         return;
     }
+    let cfg = super::vcraft::settings(game);
+    if !cfg.enabled || !game.native_on(super::vcraft::ID) {
+        return;
+    }
+    let soul_under = game.player.as_ref().is_some_and(|p| {
+        let st = game.world.block(
+            p.position.x.floor() as i32,
+            (p.position.y - 0.2).floor() as i32,
+            p.position.z.floor() as i32,
+        );
+        game.res.facts().get(st).name.contains("soul")
+    });
+    let low_hp_ratio = game.player.as_ref().map_or(0.0, |p| {
+        let hp = p.health.health();
+        if hp > 0.0 && hp <= 6.0 {
+            ((6.0 - hp) / 5.0).clamp(0.15, 1.0)
+        } else {
+            0.0
+        }
+    });
+    let [w, h] = game.native_size(batch);
+    let atlas = game.orbital_gui_atlas();
+    HUD.with(|st| {
+        let s = st.borrow();
 
-    let [w, h] = game.native_gui_size();
-    game.native_draw(|game, batch| {
-        HUD.with(|st| {
-            let s = st.borrow();
-
-            // A. `DamageVignetteRenderer` + Low-HP Heartbeat Crimson Edge Glow
-            if cfg.hud_fx {
-                let hit_a = if s.vignette_active {
-                    (1.0 - s.vignette_age).powi(2) * 0.62
-                } else {
-                    0.0
-                };
-                let low_a = if low_hp_ratio > 0.0 {
-                    let beat = (s.heartbeat_phase * std::f32::consts::TAU).sin() * 0.5 + 0.5;
-                    low_hp_ratio * (0.14 + 0.22 * beat)
-                } else {
-                    0.0
-                };
-                let vig = (hit_a + low_a).clamp(0.0, 0.72);
-                if vig > 0.01 {
-                    let bands = 6_usize;
-                    let max_t = (h.min(w) * 0.14).clamp(18.0, 44.0);
-                    for i in 0..bands {
-                        let f0 = i as f32 / bands as f32;
-                        let f1 = (i + 1) as f32 / bands as f32;
-                        let t0 = f0 * max_t;
-                        let thick = (f1 - f0) * max_t;
-                        let a = ((1.0 - f0).powi(2) * vig * 150.0) as u8;
-                        if a < 2 {
-                            continue;
-                        }
-                        let c = [188, 16, 28, a];
-                        batch.quad([0.0, t0], [w, thick], c);
-                        batch.quad([0.0, h - t0 - thick], [w, thick], c);
-                        batch.quad([t0, t0 + thick], [thick, (h - 2.0 * (t0 + thick)).max(0.0)], c);
-                        batch.quad(
-                            [w - t0 - thick, t0 + thick],
-                            [thick, (h - 2.0 * (t0 + thick)).max(0.0)],
-                            c,
-                        );
-                    }
-                }
-
-                // B. `FireOverlayHudRenderer`: bottom ember gradient + rising sparks!
-                if s.fire_alpha > 0.01 {
-                    let pulse = 0.82 + 0.18 * (s.fire_pulse * std::f32::consts::TAU).sin();
-                    let base_rgb = if soul_under {
-                        [48, 210, 245]
-                    } else {
-                        [255, 118, 24]
-                    };
-                    let bands = 6_usize;
-                    let max_h = (h * 0.16).clamp(24.0, 48.0);
-                    for i in 0..bands {
-                        let f0 = i as f32 / bands as f32;
-                        let band_h = max_h / bands as f32;
-                        let y = h - (i as f32 + 1.0) * band_h;
-                        let a = ((1.0 - f0).powi(2) * s.fire_alpha * pulse * 125.0) as u8;
-                        if a > 2 {
-                            batch.quad([0.0, y], [w, band_h], [base_rgb[0], base_rgb[1], base_rgb[2], a]);
-                        }
-                    }
-                    for e in &s.fire_embers {
-                        let u = (e.age / e.life).clamp(0.0, 1.0);
-                        let a = ((1.0 - u) * s.fire_alpha * 235.0) as u8;
-                        let c = if e.soul {
-                            [115, 242, 255, a]
-                        } else {
-                            [255, (215.0 - 95.0 * u) as u8, 52, a]
-                        };
-                        let ex = (e.x_norm * w).clamp(4.0, w - 4.0);
-                        let ey = h - 4.0 - e.y_offset;
-                        batch.quad([ex, ey], [e.size, e.size], c);
-                    }
-                }
-
-                // C. `HeartDamagePopRenderer` + `HeartSparks`
-                for p in &s.heart_pops {
-                    let u = (p.age / p.life).clamp(0.0, 1.0);
-                    let r = 3.5 + 4.5 * (1.0 - (1.0 - u).powi(2));
-                    let a = ((1.0 - u) * 195.0) as u8;
-                    let c = [p.color[0], p.color[1], p.color[2], a];
-                    batch.quad([p.x - r, p.y - r], [r * 2.0, 1.2], c);
-                    batch.quad([p.x - r, p.y + r - 1.2], [r * 2.0, 1.2], c);
-                    batch.quad([p.x - r, p.y - r], [1.2, r * 2.0], c);
-                    batch.quad([p.x + r - 1.2, p.y - r], [1.2, r * 2.0], c);
-                }
-                for sp in &s.heart_sparks {
-                    let u = (sp.age / sp.life).clamp(0.0, 1.0);
-                    let a = ((1.0 - u) * (sp.color[3] as f32)) as u8;
-                    if a > 4 {
-                        batch.quad(
-                            [sp.x - sp.size * 0.5, sp.y - sp.size * 0.5],
-                            [sp.size, sp.size],
-                            [sp.color[0], sp.color[1], sp.color[2], a],
-                        );
-                    }
-                }
-            }
-
-            // D. `PickupFeed` (`BOX_WIDTH = 132`, `ROW_H = 19`, `easeOutCubic` / `easeInCubic`)
-            if cfg.pickup_feed && !s.feed.is_empty() {
-                let row_h = 19.0_f32;
-                let base_y = (h - 76.0).max(36.0);
-                for (idx, row) in s.feed.iter().rev().enumerate() {
-                    let enter = (row.age / 0.22).clamp(0.0, 1.0);
-                    let enter_ease = 1.0 - (1.0 - enter).powi(3);
-                    let exit = ((row.age - (FEED_HOLD_SECS - 0.35)) / 0.35).clamp(0.0, 1.0);
-                    let exit_ease = exit.powi(3);
-                    let vis = (enter_ease * (1.0 - exit_ease)).clamp(0.0, 1.0);
-                    if vis <= 0.02 {
+        // A. `DamageVignetteRenderer` + Low-HP Heartbeat Crimson Edge Glow
+        if cfg.hud_fx {
+            let hit_a = if s.vignette_active {
+                (1.0 - s.vignette_age).powi(2) * 0.62
+            } else {
+                0.0
+            };
+            let low_a = if low_hp_ratio > 0.0 {
+                let beat = (s.heartbeat_phase * std::f32::consts::TAU).sin() * 0.5 + 0.5;
+                low_hp_ratio * (0.14 + 0.22 * beat)
+            } else {
+                0.0
+            };
+            let vig = (hit_a + low_a).clamp(0.0, 0.72);
+            if vig > 0.01 {
+                let bands = 6_usize;
+                let max_t = (h.min(w) * 0.14).clamp(18.0, 44.0);
+                for i in 0..bands {
+                    let f0 = i as f32 / bands as f32;
+                    let f1 = (i + 1) as f32 / bands as f32;
+                    let t0 = f0 * max_t;
+                    let thick = (f1 - f0) * max_t;
+                    let a = ((1.0 - f0).powi(2) * vig * 150.0) as u8;
+                    if a < 2 {
                         continue;
                     }
-                    let count_str = if row.stack.is_none() {
-                        format!("+{} XP", row.xp)
-                    } else {
-                        format!("+{}", row.count)
-                    };
-                    let name_w = game.native_text_width(batch, &row.label);
-                    let cnt_w = game.native_text_width(batch, &count_str);
-                    let card_w = (24.0 + name_w + 10.0 + cnt_w + 8.0).clamp(96.0, 172.0);
-                    let slide = (1.0 - vis) * (card_w + 14.0);
-                    let rx = w - card_w - 8.0 + slide;
-                    let ry = base_y - (idx as f32) * (row_h + 3.0);
-                    let bg_a = (158.0 * vis) as u8;
-                    let accent = if row.stack.is_none() {
-                        [142, 245, 96, (225.0 * vis) as u8]
-                    } else {
-                        [255, 218, 108, (220.0 * vis) as u8]
-                    };
-                    batch.quad([rx, ry], [card_w, row_h], [12, 15, 22, bg_a]);
-                    batch.quad([rx, ry], [2.0, row_h], accent);
-                    if row.pulse > 0.02 {
-                        let pa = (row.pulse * 65.0 * vis) as u8;
-                        batch.quad([rx, ry], [card_w, row_h], [255, 240, 180, pa]);
-                    }
-                    if let Some(stack) = &row.stack {
-                        let _ = game.native_item_stack(batch, stack, [rx + 4.0, ry + 2.5], 14.0);
-                    } else {
-                        batch.quad([rx + 7.0, ry + 6.5], [6.0, 6.0], [148, 255, 96, (240.0 * vis) as u8]);
-                    }
-                    let text_a = (245.0 * vis) as u8;
-                    game.native_text(
-                        batch,
-                        &row.label,
-                        [rx + 21.0, ry + 5.5],
-                        u32::from_be_bytes([text_a, 242, 245, 250]),
-                        true,
-                    );
-                    game.native_text(
-                        batch,
-                        &count_str,
-                        [rx + card_w - cnt_w - 5.0, ry + 5.5],
-                        u32::from_be_bytes([accent[3], accent[0], accent[1], accent[2]]),
-                        true,
+                    let c = [188, 16, 28, a];
+                    batch.quad([0.0, t0], [w, thick], c);
+                    batch.quad([0.0, h - t0 - thick], [w, thick], c);
+                    batch.quad([t0, t0 + thick], [thick, (h - 2.0 * (t0 + thick)).max(0.0)], c);
+                    batch.quad(
+                        [w - t0 - thick, t0 + thick],
+                        [thick, (h - 2.0 * (t0 + thick)).max(0.0)],
+                        c,
                     );
                 }
             }
-        });
+
+            // B. `FireOverlayHudRenderer`: bottom ember gradient + rising sparks!
+            if s.fire_alpha > 0.01 {
+                let pulse = 0.82 + 0.18 * (s.fire_pulse * std::f32::consts::TAU).sin();
+                let base_rgb = if soul_under {
+                    [48, 210, 245]
+                } else {
+                    [255, 118, 24]
+                };
+                let bands = 6_usize;
+                let max_h = (h * 0.16).clamp(24.0, 48.0);
+                for i in 0..bands {
+                    let f0 = i as f32 / bands as f32;
+                    let band_h = max_h / bands as f32;
+                    let y = h - (i as f32 + 1.0) * band_h;
+                    let a = ((1.0 - f0).powi(2) * s.fire_alpha * pulse * 125.0) as u8;
+                    if a > 2 {
+                        batch.quad([0.0, y], [w, band_h], [base_rgb[0], base_rgb[1], base_rgb[2], a]);
+                    }
+                }
+                for e in &s.fire_embers {
+                    let u = (e.age / e.life).clamp(0.0, 1.0);
+                    let a = ((1.0 - u) * s.fire_alpha * 235.0) as u8;
+                    let c = if e.soul {
+                        [115, 242, 255, a]
+                    } else {
+                        [255, (215.0 - 95.0 * u) as u8, 52, a]
+                    };
+                    let ex = (e.x_norm * w).clamp(4.0, w - 4.0);
+                    let ey = h - 4.0 - e.y_offset;
+                    batch.quad([ex, ey], [e.size, e.size], c);
+                }
+            }
+
+            // C. `HeartDamagePopRenderer` + `HeartSparks`
+            for p in &s.heart_pops {
+                let u = (p.age / p.life).clamp(0.0, 1.0);
+                let r = 3.5 + 4.5 * (1.0 - (1.0 - u).powi(2));
+                let a = ((1.0 - u) * 195.0) as u8;
+                let c = [p.color[0], p.color[1], p.color[2], a];
+                batch.quad([p.x - r, p.y - r], [r * 2.0, 1.2], c);
+                batch.quad([p.x - r, p.y + r - 1.2], [r * 2.0, 1.2], c);
+                batch.quad([p.x - r, p.y - r], [1.2, r * 2.0], c);
+                batch.quad([p.x + r - 1.2, p.y - r], [1.2, r * 2.0], c);
+            }
+            for sp in &s.heart_sparks {
+                let u = (sp.age / sp.life).clamp(0.0, 1.0);
+                let a = ((1.0 - u) * (sp.color[3] as f32)) as u8;
+                if a > 4 {
+                    batch.quad(
+                        [sp.x - sp.size * 0.5, sp.y - sp.size * 0.5],
+                        [sp.size, sp.size],
+                        [sp.color[0], sp.color[1], sp.color[2], a],
+                    );
+                }
+            }
+        }
+
+        // D. `PickupFeed` (`BOX_WIDTH = 132`, `ROW_H = 19`, `easeOutCubic` / `easeInCubic`)
+        if cfg.pickup_feed && !s.feed.is_empty() {
+            let row_h = 19.0_f32;
+            let base_y = (h - 76.0).max(36.0);
+            for (idx, row) in s.feed.iter().rev().enumerate() {
+                let enter = (row.age / 0.22).clamp(0.0, 1.0);
+                let enter_ease = 1.0 - (1.0 - enter).powi(3);
+                let exit = ((row.age - (FEED_HOLD_SECS - 0.35)) / 0.35).clamp(0.0, 1.0);
+                let exit_ease = exit.powi(3);
+                let vis = (enter_ease * (1.0 - exit_ease)).clamp(0.0, 1.0);
+                if vis <= 0.02 {
+                    continue;
+                }
+                let count_str = if row.stack.is_none() {
+                    format!("+{} XP", row.xp)
+                } else {
+                    format!("+{}", row.count)
+                };
+                let name_w = HudBatch::text_width(atlas, &row.label);
+                let cnt_w = HudBatch::text_width(atlas, &count_str);
+                let card_w = (24.0 + name_w + 10.0 + cnt_w + 8.0).clamp(96.0, 172.0);
+                let slide = (1.0 - vis) * (card_w + 14.0);
+                let rx = w - card_w - 8.0 + slide;
+                let ry = base_y - (idx as f32) * (row_h + 3.0);
+                let bg_a = (158.0 * vis) as u8;
+                let accent = if row.stack.is_none() {
+                    [142, 245, 96, (225.0 * vis) as u8]
+                } else {
+                    [255, 218, 108, (220.0 * vis) as u8]
+                };
+                batch.quad([rx, ry], [card_w, row_h], [12, 15, 22, bg_a]);
+                batch.quad([rx, ry], [2.0, row_h], accent);
+                if row.pulse > 0.02 {
+                    let pa = (row.pulse * 65.0 * vis) as u8;
+                    batch.quad([rx, ry], [card_w, row_h], [255, 240, 180, pa]);
+                }
+                if let Some(stack) = &row.stack {
+                    let _ = game.native_item_stack(batch, stack, [rx + 4.0, ry + 2.5], 14.0);
+                } else {
+                    batch.quad(
+                        [rx + 7.0, ry + 6.5],
+                        [6.0, 6.0],
+                        [148, 255, 96, (240.0 * vis) as u8],
+                    );
+                }
+                let text_a = (245.0 * vis) as u8;
+                batch.text(
+                    atlas,
+                    &row.label,
+                    rx + 21.0,
+                    ry + 5.5,
+                    [242, 245, 250, text_a],
+                    true,
+                );
+                batch.text(
+                    atlas,
+                    &count_str,
+                    rx + card_w - cnt_w - 5.0,
+                    ry + 5.5,
+                    accent,
+                    true,
+                );
+            }
+        }
     });
 }

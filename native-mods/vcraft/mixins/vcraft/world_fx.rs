@@ -147,6 +147,15 @@ fn rgba_le([r, g, b, a]: [u8; 4]) -> u32 {
     u32::from_le_bytes([r, g, b, a])
 }
 
+pub(super) fn player_eye(game: &Game<'_>) -> Option<[f64; 3]> {
+    let p = game.player.as_ref()?;
+    Some([
+        p.position.x,
+        p.position.y + f64::from(p.dimensions.eye_height),
+        p.position.z,
+    ])
+}
+
 pub(super) fn reset() {
     WORLD.with(|w| *w.borrow_mut() = WorldState::default());
 }
@@ -340,7 +349,7 @@ pub(super) fn on_player_attack(game: &mut Game<'_>, id: i32, distance: f64) {
     if !cfg.enabled || !game.native_on(super::vcraft::ID) {
         return;
     }
-    let Some(eye) = game.eye_position() else {
+    let Some(eye) = player_eye(game) else {
         return;
     };
     let yaw_rad = game.yaw.to_radians();
@@ -825,12 +834,9 @@ pub(super) fn trigger_explosion_fx(game: &mut Game<'_>, at: [f64; 3], power: f32
         super::vcraft_audio::play_spatial(game, "explosion_sub", at, 36.0, 0.72 * gain, 1.0);
     }
     let submerged = super::vcraft_audio::block_submerged(game, at);
-    let dist = game
-        .eye_position()
-        .map_or(8.0, |e| {
-            ((e[0] - at[0]).powi(2) + (e[1] - at[1]).powi(2) + (e[2] - at[2]).powi(2)).sqrt()
-                as f32
-        });
+    let dist = player_eye(game).map_or(8.0, |e| {
+        ((e[0] - at[0]).powi(2) + (e[1] - at[1]).powi(2) + (e[2] - at[2]).powi(2)).sqrt() as f32
+    });
     let trauma = ((1.0 - dist / 24.0).clamp(0.0, 1.0) * 0.72 * (power / 2.0).clamp(0.5, 1.4))
         .clamp(0.0, 0.95);
 

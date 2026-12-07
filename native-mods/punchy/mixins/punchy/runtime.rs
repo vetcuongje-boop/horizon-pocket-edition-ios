@@ -6,7 +6,6 @@
 use super::*;
 use glam::{EulerRot, Mat4, Quat, Vec3};
 use horizon_client::hud::{HudBatch, rgba};
-use horizon_client::hud_vector::Pen;
 use horizon_core::use_animation::UseAnimation;
 use punchy_engine::player::Playback;
 use punchy_engine::{Clip, Pose, SoundCursor, actions as action, phases, resources};
@@ -255,7 +254,7 @@ pub(super) fn tick(game: &mut Game<'_>) {
             (
                 (vx * vx + vz * vz).sqrt(),
                 p.velocity.y as f32,
-                p.on_ground,
+                p.ground.on_ground,
                 p.sprinting,
             )
         },
@@ -539,22 +538,22 @@ pub(super) fn run_command(game: &mut Game<'_>, command: &str, ran: &mut bool) {
         "reload" => {
             STATE.with(|s| *s.borrow_mut() = State::default());
             let msg = if vi {
-                "Punchy: Đã nạp lại 223 clip hoạt ảnh & âm thanh."
+                "§b[Punchy] Đã nạp lại 223 clip hoạt ảnh & âm thanh."
             } else {
-                "Punchy: Reloaded 223 animation clips & sound bank."
+                "§b[Punchy] Reloaded 223 animation clips & sound bank."
             };
-            game.native_client_action_bar(horizon_client::text::Text::plain(msg), false);
+            game.orbital_chat_line(horizon_client::text::Text::literal(msg));
         }
         "sound" => {
             let next = (sound_level_idx(game) + 1) % 4;
             game.native_set_setting(ID, "sound_level", &next.to_string());
             let label = sound_level_label(vi, next);
             let msg = if vi {
-                format!("Punchy Âm thanh: {label}")
+                format!("§b[Punchy] Âm thanh: {label}")
             } else {
-                format!("Punchy Sound: {label}")
+                format!("§b[Punchy] Sound: {label}")
             };
-            game.native_client_action_bar(horizon_client::text::Text::plain(&msg), false);
+            game.orbital_chat_line(horizon_client::text::Text::literal(msg));
         }
         _ => {
             trigger_inspect();
@@ -624,7 +623,6 @@ pub(super) fn gui_layer_post(game: &Game<'_>, layer: &str, batch: &mut HudBatch)
             .as_ref()
             .is_some_and(|p| !p.stopping && p.clip.name.contains("inspect"))
     });
-    let mut pen = Pen::new(batch, 1.0);
     let bg = if active_inspect {
         rgba(38, 92, 138, 196)
     } else {
@@ -635,19 +633,16 @@ pub(super) fn gui_layer_post(game: &Game<'_>, layer: &str, batch: &mut HudBatch)
     } else {
         rgba(220, 230, 245, 130)
     };
-    pen.rounded_fill([x0, y0, x1, y1], 4.5, bg);
-    pen.rounded_stroke(
-        [x0, y0, x1, y1],
-        4.5,
-        horizon_client::hud_vector::Line {
-            width: 1.0,
-            color: border,
-            dash: None,
-        },
-    );
+    let bw = x1 - x0;
+    let bh = y1 - y0;
+    batch.quad([x0, y0], [bw, bh], bg);
+    batch.quad([x0, y0], [bw, 1.0], border);
+    batch.quad([x0, y1 - 1.0], [bw, 1.0], border);
+    batch.quad([x0, y0 + 1.0], [1.0, bh - 2.0], border);
+    batch.quad([x1 - 1.0, y0 + 1.0], [1.0, bh - 2.0], border);
     let label = if vietnamese() { "NGẮM" } else { "INSP" };
     let atlas = game.orbital_gui_atlas();
-    let tw = batch.measure(atlas, label);
+    let tw = HudBatch::text_width(atlas, label);
     let tx = (x0 + x1 - tw) * 0.5;
     let ty = y0 + (y1 - y0 - 8.0) * 0.5;
     batch.text(atlas, label, tx, ty, rgba(245, 250, 255, 235), true);

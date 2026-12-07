@@ -80,9 +80,19 @@ bindings = [
 ]
 
 [[injection]]
+id = "hud_panel"
+kind = "HEAD"
+target = "horizon_client::game::native_compat::Game<'_>::native_hud"
+helper = "hud_panel.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "batch", ty = "&mut horizon_client::hud::HudBatch", value = "&mut *batch" },
+]
+
+[[injection]]
 id = "reset"
 kind = "HEAD"
-target = "horizon_client::game::native_compat::Game<'_>::native_reset"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_client_level_unload"
 helper = "reset.rs"
 bindings = [
   { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
