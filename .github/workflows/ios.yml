@@ -70,6 +70,10 @@ on:
         description: Also build and start it in the Simulator
         type: boolean
         default: false
+      runner:
+        description: "The macOS runner (macos-26, macos-15, or macos-15-intel)"
+        type: string
+        default: macos-26
 permissions:
   contents: read
 concurrency:

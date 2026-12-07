@@ -637,7 +637,36 @@ impl Game<'_> {
         Some((TrackingTarget::Entity(id), mob_tracking_body(mob)))
     }
 
+    /// A phone that runs hot gives up frames and clouds until it cools
+    /// (`horizon_client::thermal_relief`): the platform is asked once a second from here, once
+    /// a tick, and the frame cap and the clouds follow what it says (`Game::framerate_limit`,
+    /// the frame's `clouds`). Nothing of the player's settings changes, and the relief says so
+    /// in the chat when it starts and when it ends.
+    fn tick_thermal_relief(&mut self) {
+        if !horizon_client::PHONE {
+            return;
+        }
+        use horizon_client::thermal_relief::Change;
+        let now = std::time::Instant::now();
+        let change = self.thermal.observe(now, horizon_client::system_stats::thermal_now);
+        let (key, fallback) = match change {
+            None => return,
+            Some(Change::Relief) => (
+                "pocket.thermal.relief",
+                "The device is hot: Horizon draws fewer frames and leaves the clouds out until it cools.",
+            ),
+            Some(Change::Restored) => (
+                "pocket.thermal.restored",
+                "The device is cool again: the frame rate and the clouds are back.",
+            ),
+        };
+        let said = horizon_client::lang::get_or(key, fallback);
+        log::info!("Horizon: {said}");
+        self.system_message(horizon_client::text::Text::literal(said));
+    }
+
     pub(super) fn tick_particles(&mut self) {
+        self.tick_thermal_relief();
         // A client mod's `clear_particles`, before this tick adds any.
         self.apply_mod_particle_clear();
         self.update_animation_inputs();

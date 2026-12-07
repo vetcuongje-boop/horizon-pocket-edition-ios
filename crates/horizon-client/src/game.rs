@@ -1033,6 +1033,10 @@ struct Game<'a> {
     /// `FogRenderer`'s evolving state.
     fog: horizon_client::fog::FogState,
     screen_fx: horizon_client::screen_effects::ScreenEffects,
+    /// A phone's thermal relief (`ThermalRelief`): the frame rate and the clouds it lowers
+    /// while the device runs hot, and gives back when it cools. The player's settings are never
+    /// touched, so nothing of this reaches `options.txt` or `horizon-graphics.txt`.
+    thermal: horizon_client::thermal_relief::ThermalRelief,
     /// `LocalPlayer.itemActivation`: the totem flying up to the screen.
     item_activation: horizon_client::item_activation::ItemActivation,
     weather_parameters: horizon_client::weather::ParameterCache,
@@ -9066,7 +9070,10 @@ impl Game<'_> {
             glint_ticks: self.glint_frame.scroll_ticks(),
             clouds: (!title
                 && self.overworld_skybox()
-                && horizon_client::clouds::visible(&self.settings.clouds, sky.cloud_color[3]))
+                && horizon_client::clouds::visible(
+                    self.thermal.clouds(&self.settings.clouds),
+                    sky.cloud_color[3],
+                ))
             .then(|| self.gui.atlas.sprites.get("horizon/white"))
             .flatten()
             .map(|white| horizon_client::clouds::Input {
@@ -9076,7 +9083,7 @@ impl Game<'_> {
                 time: self.world.game_time,
                 partial_tick: alpha,
                 range: self.settings.cloud_range,
-                fast: self.settings.clouds == "fast",
+                fast: self.thermal.clouds(&self.settings.clouds) == "fast",
                 color: sky.cloud_color,
             }),
             entities: &entities,
@@ -10981,6 +10988,7 @@ impl<'a> Game<'a> {
             standalone_geometry,
             fog: Default::default(),
             screen_fx: Default::default(),
+            thermal: Default::default(),
             item_activation: Default::default(),
             weather_parameters: Default::default(),
             panorama_rotation: Default::default(),

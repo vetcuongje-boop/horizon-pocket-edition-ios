@@ -997,6 +997,9 @@ impl Game<'_> {
             .settings
             .horizon
             .battery_limit(limit, self.title.is_none(), self.focused);
+        // A phone that runs hot draws fewer frames until it cools (`thermal_relief`): applied
+        // here, as Battery Mode's, so the option itself stays what the player chose.
+        let limit = self.thermal.fps(limit);
         // Starling: a phone's menu over the world draws at most 60 frames a second
         // (`menu_frame_cap`). No `cfg` here: dynamic_fps_for_rust hooks this function, and
         // horizon-mixins refuses a target body with one.

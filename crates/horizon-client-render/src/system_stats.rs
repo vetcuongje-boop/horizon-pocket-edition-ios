@@ -40,6 +40,14 @@ pub fn set_device(ram_bytes: u64, fastest_mhz: u32) {
     let _ = DEVICE.set((ram_bytes, fastest_mhz));
 }
 
+/// The device's thermal status now, 0 (none) to 6 (shutdown) as `Probes::thermal_status` gives
+/// it, without the sampler's thread and its `/proc` reads: thermal relief asks once a second
+/// (`thermal_relief`), on a phone with the Stats overlay closed. None where the platform does
+/// not say.
+pub fn thermal_now() -> Option<i32> {
+    (PROBES.get()?.thermal_status)()
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SystemSample {
     pub rss_bytes: Option<u64>,

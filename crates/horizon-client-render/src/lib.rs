@@ -183,6 +183,7 @@ pub mod tab_list;
 pub mod test_block;
 pub mod test_instance_block;
 pub mod testgen;
+pub mod thermal_relief;
 pub mod title_edition;
 pub mod touch;
 pub mod trims;

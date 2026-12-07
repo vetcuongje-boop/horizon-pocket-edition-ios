@@ -42,7 +42,8 @@ pub(super) struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            enabled: true,
+            // Horizon PE: off by default when full Punchy 3.1.0 is built in; toggleable in Mods.
+            enabled: false,
             strength: 1,
             combo: true,
             critical: true,

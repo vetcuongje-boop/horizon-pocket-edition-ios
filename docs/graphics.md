@@ -100,6 +100,35 @@ decodes and is cached with it, so the option costs nothing while it is off.
 
 A full opaque cube means `RenderShape::Model`, `can_occlude`, `solid_render` and a full collision shape. Glass, water, slabs, stairs, chests and unknown or partial models are not opaque neighbours, so they always expose a leaf. Missing chunks, missing sections, the column's Y limits, section boundaries and the mask's outer shell are unknown rather than assumed to continue, so nothing is hidden at an edge the worker cannot see (or that the neighbouring section may not have meshed yet). A resource pack that may replace block models (anything besides `vanilla`) turns leaf culling off, as it does for entity culling.
 
+## Thermal relief
+
+A phone that plays for a few minutes heats up and throttles: the chip the GPU and the render
+thread share is held back by the heat they made themselves, the same scene starts missing vsync,
+and the game stutters. Drawing more frames is what keeps it hot, so the cure is fewer frames for a
+while. While the platform reports thermal pressure for long enough (`AThermalStatus` on Android,
+`NSProcessInfo.thermalState` on iOS — the probes of the Stats overlay, which nothing else acted
+on), Horizon caps the frame rate at **30** and leaves the **clouds** out, and gives both back once
+the device has been cool for three minutes (`thermal_relief.rs`).
+
+Nothing here changes the player's settings: the cap is applied where the frame rate is decided
+(`Game::framerate_limit`, as Battery Mode's) and the clouds where the frame reads them, so
+`options.txt` and `horizon-graphics.txt` keep what the player chose and the graphics screen goes on
+showing it. Only phones do this (`PHONE`), and the chat says so when it starts and when it ends.
+
+- Pressure at least `moderate` (iOS `serious`, which iOS reports as 3) for 30 s turns it on; at
+  least `critical` takes 10 s. Cool — `light`/`fair` or nothing at all — for 180 s turns it off;
+  a platform that stops reporting counts as cool rather than capping the device for good.
+- Each relief after the first waits 60 s longer than the one before, up to four steps, so a phone
+  that heats up again and again spends more of its time at full draw instead of switching back
+  and forth.
+- The platform is asked once a second (`system_stats::thermal_now`, without the sampler thread),
+  and a cap below 30 (`Max Framerate`, Battery Mode, a menu) stays as it is: the relief only ever
+  lowers.
+- Only what a frame gives up without remeshing or reloading chunks is relieved. Render distance,
+  Resolution Scale and the biome blend are not touched: the first two restart the streamer or the
+  frame's targets and the third meshes every section again, so each would cost a hitch larger than
+  the relief.
+
 ## Distant terrain
 
 **LOD Distance** is off by default. Enable it on the graphics settings' General page with the slider, from 64 chunks up to 4194304, which covers the whole world. With LODs enabled, **Full Detail Distance** controls the nearby normal chunks; LOD Distance controls the outer view. Keep the nearby range modest, for example 12 chunks with a 256-chunk LOD distance. Increasing the distant range does not increase simulation distance. The world is planned in up to 22 levels, and from level 6 up (cells of 64 blocks or more) a tile is a heightmap of its surface and water instead of full strata. Past 1024 chunks the cells are also larger, about 1/48 of their distance. On a 2 GiB GPU the whole world costs about twice the 1024-chunk quads (5.5 M against 2.8 M at reduced far detail), so keep the slider lower on weak GPUs. `lod-distance` over the control socket takes the same range.
