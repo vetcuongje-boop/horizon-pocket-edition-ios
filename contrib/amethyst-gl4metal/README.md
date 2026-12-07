@@ -47,81 +47,70 @@ the plumbing (renderer list, CMake target, availability gate) stays.
 
 ---
 
-## 2. iOS 16, and what that costs
+## 2. iOS 16, and where the library comes from
 
-The goal was iOS 16, the floor this fork actually supports. That rules out the only prebuilt
-`libgl4metal.dylib` in circulation (HynisJE's): its `LC_BUILD_VERSION` says `minos 26.0.0`, and iOS
-refuses to load a library newer than the OS. So the renderer is **built from source**, against
-Amethyst's own deployment target.
+The goal was iOS 16. The only prebuilt `libgl4metal.dylib` this overlay first used (HynisJE's
+`main` branch) has `LC_BUILD_VERSION minos 26.0.0`, and iOS refuses to load a library newer than
+the OS.
 
-What made that possible: upstream gl4metal builds at `-DCMAKE_OSX_DEPLOYMENT_TARGET=14.0` in its own
-CI (`bec2ffa`, and every successful run since), and its Metal 4 code is gated at runtime on
-`ctx.metal4Enabled`, which is only set inside `@available(iOS 26.0, *)`. On iOS 16–25 the library is
-therefore a complete classic-Metal OpenGL 3.3 driver.
+**HynisJE's `dev` branch fixes that.** Its
+[Natives/resources/Frameworks/libgl4metal.dylib](https://github.com/congcq/HynisJE/blob/dev/Natives/resources/Frameworks/libgl4metal.dylib)
+is `minos 14.0.0`, 6,674,864 bytes, 800 exported symbols including `gl4metalInit`,
+`glMakeCurrent`, `glSwapBuffers` and the GL 3.3 core entry points. It is the same library in the
+build from [CI run 47609040534](https://github.com/congcq/HynisJE/actions/runs/47609040534)
+(`dev` at `be49967`, "Development build", success). So the overlay ships **that** binary instead of
+building the renderer, and no iOS 26 SDK is needed to build Amethyst any more.
 
-Two consequences, both wired into the patch:
-
-- **The SDK to compile it still has to be iOS 26.** The sources name MTL4 types, so the declarations
-  have to exist at compile time even though they are guarded at run time. Building needs Xcode's
-  iOS 26 SDK; the product deploys to 16.
-- **The Metal 4 path is switched off below iOS 26** — `wmgl_prepare_environment()` sets
-  `GL4METAL_DISABLE_METAL4=1`, which gl4metal honours. Only the compute/transfer part of the driver
-  uses Metal 4; rasterisation is classic Metal on every OS, so this changes performance, not what
-  renders.
+What is still true about Metal 4: `ctx.metal4Enabled` is only set inside `@available(iOS 26.0, *)`
+with an Apple7 GPU, so on iOS 16–25 this library is the complete classic Metal path.
+`wmgl_prepare_environment()` sets `GL4METAL_DISABLE_METAL4=1` below iOS 26 so no Metal 4 object is
+created on an OS that lacks the API.
 
 The floor lives in two places that must agree: `GL4METAL_MIN_IOS` in
-`overlay/Natives/cmake/gl4metal.cmake` and `wmgl_min_ios` in `overlay/Natives/ctxbridges/mgl_bridge.m`.
-Raising only the first gives a library the app will not load; raising only the second gives an entry
-that dlopen refuses.
+`Natives/cmake/gl4metal.cmake` and `wmgl_min_ios` in `Natives/ctxbridges/mgl_bridge.m`. A third
+piece checks the binary itself: `check_min_ios.py` reads the Mach-O's `LC_BUILD_VERSION` and fails
+the CMake configure if the dylib deploys above `GL4METAL_MIN_IOS` — a too-new minimum is otherwise
+invisible, because the build succeeds and the library just never loads.
 
-It is not enough to pass the flag, because gl4metal's own CMakeLists appends a bare
-`-target arm64-apple-ios` to `CMAKE_C_FLAGS`, which resets the minimum to the SDK default depending
-on flag order. So the CMake file names the version explicitly in the flags *and* runs
-`check_min_ios.py` after the build: it reads the Mach-O's `LC_BUILD_VERSION` and fails the build if
-the binary deploys above `GL4METAL_MIN_IOS`. A too-new minimum is otherwise invisible — the build
-succeeds and the library simply never loads on the devices it was meant for.
-
-If gl4metal ever stops building at 16, the fallbacks are to raise `GL4METAL_MIN_IOS` to the oldest
-target that builds, and to keep ANGLE/MobileGlues for older devices — not to claim support that has
-not been built.
-
----
-
-## 3. Apply
+## 3. Apply, and build an IPA
 
 ```bash
 git clone https://github.com/vetcuongje-boop/Amethyst-iOS-VIP.git
 cd Amethyst-iOS-VIP
 git checkout master
 
-# 1. the patch: code, the new files, the repo's new README, and the submodule entry.
-#    `git am`, not `git apply`: git apply turns the submodule gitlink (160000) into an empty file
-#    and the submodule is then silently never registered.
+# 1. the patch: code, the new files, the repo's new README, and a CI workflow
 git am /path/to/contrib/amethyst-gl4metal/patches/0001-gl4metal-renderer.patch
 
-# 2. the renderer source (the patch adds the .gitmodules entry and the gitlink;
-#    this materialises it)
-git submodule update --init --recursive Natives/external/gl4metal
-git -C Natives/external/gl4metal submodule update --init --recursive
+# 2. the renderer binary (6.4 MB, not committed)
+/path/to/contrib/amethyst-gl4metal/fetch-gl4metal.sh
+#    writes Natives/resources/Frameworks/libgl4metal.dylib and verifies its minimum OS
 
-# 3. build (unchanged Makefile; the new CMake include builds and copies the dylib)
+# 3. build
 export SDKPATH="$(xcrun --sdk iphoneos --show-sdk-path)"
 make native
 ```
 
-The patch pins the renderer to MetalFFL `cd6cb83` (gl4metal 1.1, the state HynisJE tests).
-The patch is a mailbox-format commit (`git format-patch`) for exactly this reason: it carries the
-gitlink, its message and its authorship, and `git am` applies submodule entries the way `git apply`
-cannot.
+**For an IPA without a Mac**, the patch adds `.github/workflows/build-ipa.yml`. The fork's own
+`development.yml` cannot do it: it runs on Taylen27's self-hosted runner and is gated on
+`if: github.actor == 'Taylen27'`, so on this fork it never runs. The new workflow uses hosted
+`macos-latest`, fetches the renderer, builds, and uploads:
+
+- `Amethyst-GL4Metal-ipa` — `*.ipa` for AltStore/SideStore
+- `Amethyst-GL4Metal-trollstore` — `*.tipa` with TrollStore's JIT entitlement
+- `Amethyst-GL4Metal-dSYM`
+
+Trigger it from **Actions → Build IPA → Run workflow**, or push to `feat/gl4metal-renderer`. Expect
+40–70 minutes; the slimmed IPA is ~50 MB (no JREs bundled), the full one ~200 MB. It has not been
+run yet — see the note at the end.
 
 **Verified:** `git am` applies cleanly on a pristine `vetcuongje-boop/Amethyst-iOS-VIP@master`
-(commit `63ce88f`), 14 files, with the submodule gitlink intact (`160000 cd6cb83`); the submodule
-and its own glslang/SPIRV-Cross submodules fetch; `check_min_ios.py` correctly rejects the known
-iOS 26 dylib for a 16.0 floor. **Not verified:** the build and the iOS 16 run itself — they need
-macOS, an iOS 26 SDK, `ldid` and JDK 8. This sandbox has `make` only, so nothing here was compiled
-or run on a device. §6 is the test list.
-
----
+(commit `63ce88f`), 13 files; every file in the patch is byte-identical to `overlay/`;
+`fetch-gl4metal.sh` downloads the dylib and `check_min_ios.py` reports `14.0.0 <= 16.0`;
+`check_min_ios.py` correctly *rejects* HynisJE `main`'s dylib (26.0) for a 16.0 floor.
+**Not verified:** the app build and a device run — this sandbox is Linux x86_64 with no
+clang, cmake, Xcode, iOS SDK or Java, so nothing here was compiled. The workflow is the way to get a
+binary; §6 is what to check when it lands.
 
 ## 4. What the patch changes
 
@@ -130,7 +119,8 @@ or run on a device. §6 is the test list.
 | `README.md` | **replaced** — one new introduction for the fork (`overlay/README.md`) |
 | `Natives/ctxbridges/mgl_bridge.h` | **new** — the `gl4metal*` entry points, `wmgl_is_available()`, `wmgl_prepare_environment()` |
 | `Natives/ctxbridges/mgl_bridge.m` | **new** — `br_*` hooks over `glMakeCurrent`/`glSwapBuffers` |
-| `Natives/cmake/gl4metal.cmake` | **new** — builds `libgl4metal.dylib` from source at `GL4METAL_MIN_IOS` |
+| `Natives/cmake/gl4metal.cmake` | **new** — ships `Natives/resources/Frameworks/libgl4metal.dylib` and checks its minimum OS |
+| `.github/workflows/build-ipa.yml` | **new** — hosted-macOS build producing ipa/tipa artifacts |
 | `Natives/cmake/check_min_ios.py` | **new** — build-time check that the built dylib really deploys that low |
 | `.gitmodules` + `Natives/external/gl4metal` | **new** — the renderer as a submodule, pinned to `cd6cb83` |
 | `Natives/CMakeLists.txt` | compiles `mgl_bridge.m`, includes `cmake/gl4metal.cmake` |

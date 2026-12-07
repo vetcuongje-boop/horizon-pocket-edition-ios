@@ -1,14 +1,20 @@
 # Amethyst iOS — T27 build
+
 **Minecraft: Java Edition on iPhone and iPad**, with GL4Metal as a fifth renderer.
+
 This is the iOS/iPadOS launcher from [Taylen27/Amethyst-iOS](https://github.com/Taylen27/Amethyst-iOS),
 itself a fork of [AngelAuraMC/Amethyst-iOS](https://github.com/AngelAuraMC/Amethyst-iOS). Amethyst
 descends from zhuowei's [Boardwalk](https://github.com/zhuowei/Boardwalk). Nothing here is an
 official Minecraft product, and none of it ships Mojang's files: the game is downloaded from Mojang
 on your own device, with your own account.
+
 The one thing this build adds is **GL4Metal** — congchu's OpenGL 3.3 Core driver that speaks Metal
 directly, with no EGL, no GLES and no translation layer in between.
+
 ---
+
 ## 1. What you get
+
 - **The real Java Edition**, from the earliest beta to the newest snapshot, not Pocket Edition.
 - **Mods**: Forge, Fabric, OptiFine and Quilt, with a modpack and mod installer built into the launcher.
 - **Controls made for touch**: movable, resizable on-screen controls, plus keyboard, mouse and
@@ -41,6 +47,9 @@ through GLES first. It is marked experimental, and it is.
 
 - iPhone 8 and later
 - iPad (6th generation) and later, iPad Air (3rd generation) and later, iPad mini (5th generation) and later
+- iPad Pro (all models)
+- iPod touch (7th generation)
+
 Anything that runs iOS 16 has the GPU this needs. Older Amethyst releases claim iOS 14; this build
 does not, because its deployment target follows the renderer's.
 
@@ -49,9 +58,8 @@ withholds JIT from apps it is not debugging, so one of the workarounds in §4 is
 
 ## 3. Installing
 
-1. Get an IPA. There are no published builds of this fork yet; build one (§6), or use a release
-   from [upstream Amethyst](https://github.com/AngelAuraMC/Amethyst-iOS/releases) and add the
-   renderer yourself.
+1. Get an IPA. There are no published releases of this fork yet: build one from the Actions tab
+   (§6), or use a release from [upstream Amethyst](https://github.com/AngelAuraMC/Amethyst-iOS).
 2. Install it with a tool that can sign it and grant JIT.
 
 **TrollStore** is the recommendation where it is supported: permanent signing, JIT without a
@@ -100,8 +108,12 @@ Worth knowing:
 
 ## 6. Building
 
-Needs macOS with Xcode (an **iOS 26 SDK** — GL4Metal's sources reference Metal 4 types), `ldid`,
-`cmake`, and JDK 8.
+The easiest way is **Actions → Build IPA → Run workflow**: it builds on GitHub's macOS runners and
+leaves `Amethyst-GL4Metal-ipa` and `Amethyst-GL4Metal-trollstore` to download. It takes 40–70
+minutes; the slimmed IPA is ~50 MB and expects a Java runtime you supply, the full one (~200 MB)
+bundles them.
+
+To build locally, you need macOS with Xcode, `ldid`, `cmake` and JDK 8.
 
 ```bash
 git clone https://github.com/vetcuongje-boop/Amethyst-iOS-VIP.git
@@ -118,10 +130,13 @@ export SDKPATH="$(xcrun --sdk iphoneos --show-sdk-path)"
 make native          # or: make all
 ```
 
-`libgl4metal.dylib` is built out of tree by `Natives/cmake/gl4metal.cmake` with
-`-DCMAKE_OSX_DEPLOYMENT_TARGET=16.0`, and the Makefile copies it into
-`AngelAuraAmethyst.app/Frameworks` like the other renderers. To move the floor, change
-`GL4METAL_MIN_IOS` there and `wmgl_min_ios` in `Natives/ctxbridges/mgl_bridge.m` together.
+`Natives/resources/Frameworks/libgl4metal.dylib` is the renderer, sitting with the other four; the
+Makefile copies `Natives/resources/*` into the bundle. It is not committed — 6.4 MB, and it is
+HynisJE's build rather than ours — so a clean checkout needs
+`contrib/amethyst-gl4metal/fetch-gl4metal.sh` once. That script also checks the library's minimum
+OS, which CMake verifies again: a dylib that deploys above the target would build fine and then
+refuse to load. To move the floor, change `GL4METAL_MIN_IOS` in `Natives/cmake/gl4metal.cmake` and
+`wmgl_min_ios` in `Natives/ctxbridges/mgl_bridge.m` together.
 
 The renderer's log is on by default (`GL4METAL_DEBUG 1`), which is useful for a first run and noisy
 afterwards.
@@ -155,6 +170,7 @@ Third-party components, all as upstream shipped them:
 - [UnzipKit](https://github.com/abbeycode/UnzipKit) — BSD 2
 - [DBNumberedSlider](https://github.com/immago/DBNumberedSlider) — Apache 2.0
 - [NRFileManager](https://github.com/mozilla-mobile/firefox-ios) — MPL 2.0
+- [AltKit](https://github.com/rileytestut/AltKit)
 - [gl4metal](https://github.com/congcq/gl4metal) — **LGPL-2.1**
 - [glslang](https://github.com/congcq/glslang), [SPIRV-Cross](https://github.com/congcq/SPIRV-Cross) — Apache 2.0 / Khronos
 - Minecraft avatars by [MCHeads](https://mc-heads.net)

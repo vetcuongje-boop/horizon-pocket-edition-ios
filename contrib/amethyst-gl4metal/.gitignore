@@ -1,0 +1,5 @@
+# The renderer binary is 6.4 MB. It is reproducible: same file as
+# congcq/HynisJE @ dev, Natives/resources/Frameworks/libgl4metal.dylib (minos 14.0),
+# fetched by fetch-gl4metal.sh.
+/libs/*
+!/libs/.gitkeep

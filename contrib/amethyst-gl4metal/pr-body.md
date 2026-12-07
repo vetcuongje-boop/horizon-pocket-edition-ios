@@ -19,24 +19,24 @@ The alternative that was compared, `congcq/MGL`, is macOS-first (`NSView`) and l
 | Exposes | GL 2.1 | **GL 3.3 Core** | GL 3.2 Core | GL 4.0 | GL 4.1 |
 | Path | → GLES | **→ Metal** | → GLES 3 → Metal | → GLES → Metal | → Vulkan → Metal |
 
-## iOS 16, from source
+## iOS 16: which library, and why
 
-The only prebuilt `libgl4metal.dylib` in circulation (from `congcq/HynisJE`) is built for iOS 26
-(`LC_BUILD_VERSION minos 26.0.0`), and iOS will not load a library newer than the OS — so it cannot
-serve this fork's iOS 16 floor.
+HynisJE's `main` carries `libgl4metal.dylib` with `LC_BUILD_VERSION minos 26.0.0`, which iOS refuses
+to load below 26. Its **`dev` branch** carries a `minos 14.0.0` build (the one in
+[CI run 47609040534](https://github.com/congcq/HynisJE/actions/runs/47609040534), `dev` @ `be49967`,
+success): 6,674,864 bytes, 800 exported symbols, including `gl4metalInit`/`glMakeCurrent`/
+`glSwapBuffers`. That is the binary this PR ships, so no iOS 26 SDK is needed to build the app.
 
-The library is therefore **built from source** at `Natives/external/gl4metal`, pinned to `MetalFFL`
-`cd6cb83`, with `-DCMAKE_OSX_DEPLOYMENT_TARGET=16.0`. This works because upstream gl4metal already
-builds at 14.0 in its own CI (`bec2ffa` and every run since), and its Metal 4 path is gated at
-runtime:
+Metal 4 stays gated where it belongs: `initializeMetal4Backend()` only sets `ctx.metal4Enabled`
+inside `@available(iOS 26.0, *)` with an Apple7 GPU and the Metal4 feature set, so on iOS 16–25 this
+is the complete classic Metal path; `wmgl_prepare_environment()` also sets
+`GL4METAL_DISABLE_METAL4=1` below 26.
 
-- `initializeMetal4Backend()` only sets `ctx.metal4Enabled` inside `@available(iOS 26.0, *)` with an
-  Apple7 GPU and the Metal4 feature set; everything else runs the complete classic Metal path.
-- `wmgl_prepare_environment()` additionally sets `GL4METAL_DISABLE_METAL4=1` below iOS 26, so no
-  Metal 4 object is created on an OS that does not have the API.
-
-Compiling it still needs an **iOS 26 SDK** (the sources name MTL4 types inside the availability
-guards, so the declarations must exist); deploying does not.
+The dylib is **not committed** (6.4 MB, and it is HynisJE's build rather than ours):
+`contrib/amethyst-gl4metal/fetch-gl4metal.sh` fetches it into
+`Natives/resources/Frameworks/`, beside the other four renderers. `check_min_ios.py` reads the
+Mach-O's `LC_BUILD_VERSION` at CMake configure time and fails if it deploys above the target — a
+too-new minimum is otherwise invisible, because the build succeeds and the library never loads.
 
 ## The bridge
 
@@ -67,10 +67,18 @@ including gl4metal's LGPL-2.1, which differs from Amethyst's GPLv3.
 The News tab is untouched: it loads `wiki.angelauramc.dev/patchnotes/changelogs/IOS.html` from
 `LauncherNewsViewController.m`, so changing it is a URL decision, not a text one.
 
+## Getting a build
+
+The fork's `development.yml` cannot produce one: it runs on Taylen27's self-hosted runner and is
+gated on `if: github.actor == 'Taylen27'`, so on this fork it never runs. This PR adds
+`.github/workflows/build-ipa.yml`, which builds on hosted `macos-latest` and uploads
+`Amethyst-GL4Metal-ipa`, `Amethyst-GL4Metal-trollstore` and dSYM artifacts. Trigger it from the
+Actions tab (`Build IPA → Run workflow`); 40–70 minutes.
+
 ## Not verified
 
-**Nothing here was compiled or run on a device.** The change was written and checked in an
-environment with no macOS, no Apple SDK, no `cmake` and no clang. What *was* verified: the patch
+**Nothing here was compiled or run on a device.** The change was written and checked in a Linux
+sandbox with no macOS, no Apple SDK, no `cmake`, no clang and no Java. What *was* verified: the patch
 applies cleanly to `master` at `63ce88f` (13 files), and the resulting tree is consistent
 (balance-checked ObjC, submodule gitlink present and pinned).
 

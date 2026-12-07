@@ -1,6 +1,6 @@
-From 2cb6c5932a5238da76af574f6afb33933c053ace Mon Sep 17 00:00:00 2001
+From d85e85581e6196afb5d97994fc32f66717cfca72 Mon Sep 17 00:00:00 2001
 From: vetcuongje-boop <vetcuongje-boop@users.noreply.github.com>
-Date: Mon, 7 Dec 2026 12:13:44 +0000
+Date: Mon, 7 Dec 2026 12:33:32 +0000
 Subject: [PATCH] feat(renderer): add GL4Metal (OpenGL 3.3 Core on Metal), iOS
  16+
 
@@ -13,64 +13,171 @@ points directly and draws into a CAMetalLayer given with glMakeCurrent(layer),
 presenting in glSwapBuffers(). So there is no egl* call to shim -- the bridge
 implements only the br_* hooks egl_bridge.m already dispatches to.
 
-Built from source at Natives/external/gl4metal (MetalFFL cd6cb83) with
--DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 rather than shipped as a binary: the only
-prebuilt gl4metal in circulation (HynisJE's) is LC_BUILD_VERSION minos 26.0, and
-iOS will not load a library newer than the OS. Upstream builds at 14.0 in its own
-CI, and Metal 4 is gated on ctx.metal4Enabled (set only inside
-@available(iOS 26.0, *)), so on iOS 16-25 this is the complete classic Metal path.
-wmgl_prepare_environment() also sets GL4METAL_DISABLE_METAL4=1 below 26 so no
-Metal 4 object is created on an OS without the API. Compiling still needs an
-iOS 26 SDK; deploying does not.
+The library is the one congcq/HynisJE ships on its dev branch (the build in CI
+run 47609040534), LC_BUILD_VERSION minos 14.0, so it loads on iOS 16 and up. It
+goes in Natives/resources/Frameworks/ with the other four renderers; it is not
+committed (6.4 MB) and build-ipa.yml fetches it before building. The main branch
+of HynisJE carries minos 26.0, which iOS will not load below 26 -- that is why
+the dev build is the one used.
 
-The renderer is listed only where wmgl_is_available() says it can run, and a
-profile that already names it falls back to ANGLE instead of launching with no
-context -- both failures the reference bridge in HynisJE has.
+The renderer is listed only where wmgl_is_available() says it can run (iOS 16+,
+a Metal device, the library loads), and a profile that already names it falls
+back to ANGLE instead of launching with no context. check_min_ios.py fails the
+build if the dylib's real minimum is above the deployment target we claim.
 
-Also replaces the fork's README with one introduction for this build: its five
-renderers and which to pick, iOS 16 requirements, install and JIT, using
-GL4Metal, building, credits and licences. Upstream's text pointed at
-AngelAuraMC's wiki, releases and Discord for a build they do not publish, and
-claimed iOS 14.
+Also adds .github/workflows/build-ipa.yml: the fork's own workflow runs on a
+self-hosted runner and is gated on github.actor == 'Taylen27', so it never runs
+here. The new one builds on hosted macOS and uploads ipa/tipa artifacts.
 
-Not built or run on a device: that needs macOS, an iOS 26 SDK, ldid and JDK 8.
+And replaces the fork's README with one introduction for this build.
+
+Not built or run on a device.
 
 Co-Authored-By: Arena Agent <agent@arena.ai>
 ---
- .gitmodules                                   |   3 +
+ .github/workflows/build-ipa.yml               | 115 ++++++++
  Natives/CMakeLists.txt                        |   4 +
  Natives/LauncherPreferences.m                 |  23 +-
  Natives/cmake/check_min_ios.py                |  95 +++++++
- Natives/cmake/gl4metal.cmake                  |  71 +++++
+ Natives/cmake/gl4metal.cmake                  |  49 ++++
  Natives/ctxbridges/bridge_tbl.h               |   2 +
  Natives/ctxbridges/mgl_bridge.h               |  29 ++
  Natives/ctxbridges/mgl_bridge.m               | 143 ++++++++++
  Natives/egl_bridge.m                          |  13 +
- Natives/external/gl4metal                     |   1 +
  .../resources/en.lproj/Localizable.strings    |   2 +
  .../resources/vi.lproj/Localizable.strings    |   2 +
  Natives/utils.h                               |   1 +
- README.md                                     | 257 +++++++++++-------
- 14 files changed, 545 insertions(+), 101 deletions(-)
+ README.md                                     | 263 +++++++++++-------
+ 13 files changed, 640 insertions(+), 101 deletions(-)
+ create mode 100644 .github/workflows/build-ipa.yml
  create mode 100644 Natives/cmake/check_min_ios.py
  create mode 100644 Natives/cmake/gl4metal.cmake
  create mode 100644 Natives/ctxbridges/mgl_bridge.h
  create mode 100644 Natives/ctxbridges/mgl_bridge.m
- create mode 160000 Natives/external/gl4metal
 
-diff --git a/.gitmodules b/.gitmodules
-index 8622f62..9f40ddf 100644
---- a/.gitmodules
-+++ b/.gitmodules
-@@ -12,3 +12,6 @@
- 	path = Natives/external/MobileGlues
- 	url = https://github.com/MobileGL-Dev/MobileGlues
- 	branch = main
-+[submodule "Natives/external/gl4metal"]
-+	path = Natives/external/gl4metal
-+	url = https://github.com/vetcuongje-boop/MetalFFL.git
+diff --git a/.github/workflows/build-ipa.yml b/.github/workflows/build-ipa.yml
+new file mode 100644
+index 0000000..898a4d5
+--- /dev/null
++++ b/.github/workflows/build-ipa.yml
+@@ -0,0 +1,115 @@
++name: Build IPA
++
++# Why this file exists: the fork's own development.yml runs on Taylen27's self-hosted runner and is
++# gated with `if: github.actor == 'Taylen27'`, so on this fork it never runs. This workflow uses
++# GitHub's hosted macOS runner and needs nothing set up on anyone's machine.
++#
++# It produces, as downloadable artifacts:
++#   *.ipa        - signed for sideloading (ldid ad-hoc; AltStore/SideStore install it)
++#   *-trollstore.tipa - same app with TrollStore's JIT entitlement
++#
++# Build time is long (gl4es, Mesa, MobileGlues, four JREs, the Java app). Expect 40-70 minutes on
++# the hosted runner; the full (non-slimmed) IPA is ~200 MB, the slimmed one ~50 MB without JREs.
++
++on:
++  workflow_dispatch:
++    inputs:
++      min_ios:
++        description: "Minimum iOS the GL4Metal renderer must support (checked, not applied to the app)"
++        required: false
++        default: "16.0"
++      slimmed_only:
++        description: "Skip the IPA that bundles the JREs (smaller, the app expects an external runtime)"
++        type: boolean
++        default: false
++  push:
++    branches: [feat/gl4metal-renderer]
++
++jobs:
++  build:
++    name: iOS
++    runs-on: macos-latest
++    timeout-minutes: 180
++    steps:
++      - name: Checkout
++        uses: actions/checkout@v4
++        with:
++          submodules: recursive
++
++      - name: Toolchain
++        run: |
++          brew install ldid make temurin@8 || brew install ldid make openjdk@8
++          # gmake is GNU make, which the Makefile's conditionals expect; cmake and clang ship with
++          # the runner. xcodebuild is not used: the Makefile drives cmake directly.
++          echo "cmake: $(cmake --version | head -1)"
++          echo "sdk:   $(xcrun --sdk iphoneos --show-sdk-path)"
++          echo "jdk8:  $(/usr/libexec/java_home -v 1.8 2>/dev/null || echo '$JAVA_HOME_8_X64')"
++
++      - name: Point the build at JDK 8
++        run: |
++          jdk8="$(/usr/libexec/java_home -v 1.8 2>/dev/null || echo "$JAVA_HOME_8_X64")"
++          if [ -z "$jdk8" ] || [ ! -x "$jdk8/bin/javac" ]; then
++            echo "No JDK 8 found; the Java app is compiled with javac 8" >&2
++            exit 1
++          fi
++          echo "BOOTJDK=$jdk8" >> "$GITHUB_ENV"
++
++      - name: Check the GL4Metal renderer is present and loads on iOS 16
++        run: |
++          lib="Natives/resources/Frameworks/libgl4metal.dylib"
++          if [ ! -f "$lib" ]; then
++            # Not committed: 6.4 MB of binary, and it is HynisJE's build, not ours to vendor.
++            echo "Fetching the renderer from congcq/HynisJE@dev"
++            git clone -q --depth 1 --branch dev https://github.com/congcq/HynisJE.git /tmp/hynisje
++            install -m 755 /tmp/hynisje/Natives/resources/Frameworks/libgl4metal.dylib "$lib"
++          fi
++          python3 contrib/amethyst-gl4metal/overlay/Natives/cmake/check_min_ios.py \
++            "$lib" "${{ inputs.min_ios || '16.0' }}"
++
++      - name: Build
++        env:
++          SLIMMED: "1"
++        run: |
++          export SDKPATH="$(xcrun --sdk iphoneos --show-sdk-path)"
++          export PATH="/opt/homebrew/bin:$PATH"
++          deploy="${{ inputs.min_ios || '16.0' }}"
++          # The Makefile hardcodes -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 in its native target; the
++          # app's own floor is 14, and only the renderer needed 16, which its own check enforces.
++          # So the app is built as upstream builds it, and nothing here overrides that.
++          echo "Building with SDK $SDKPATH"
++          gmake -j"$(sysctl -n hw.ncpu)" dsym package PLATFORM=2 BOOTJDK="$BOOTJDK"
++          gmake -j"$(sysctl -n hw.ncpu)" dsym package PLATFORM=2 BOOTJDK="$BOOTJDK" TROLLSTORE_JIT_ENT=1
++
++      - name: Collect artifacts
++        run: |
++          mkdir -p out
++          find artifacts -maxdepth 1 -name '*.ipa' -exec cp {} out/ \;
++          find artifacts -maxdepth 1 -name '*.tipa' -exec cp {} out/ \;
++          ls -lh out/
++          # Fail loudly rather than uploading nothing.
++          test -n "$(ls -A out)"
++
++      - name: Upload IPA
++        uses: actions/upload-artifact@v4
++        with:
++          name: Amethyst-GL4Metal-ipa
++          path: out/*.ipa
++          if-no-files-found: error
++          retention-days: 14
++
++      - name: Upload TrollStore tipa
++        uses: actions/upload-artifact@v4
++        with:
++          name: Amethyst-GL4Metal-trollstore
++          path: out/*.tipa
++          if-no-files-found: warn
++          retention-days: 14
++
++      - name: Upload dSYM
++        uses: actions/upload-artifact@v4
++        if: always()
++        with:
++          name: Amethyst-GL4Metal-dSYM
++          path: artifacts/*.dSYM
++          if-no-files-found: ignore
++          retention-days: 7
 diff --git a/Natives/CMakeLists.txt b/Natives/CMakeLists.txt
-index 08004e6..1f3e1bf 100644
+index 08004e6..be59b7e 100644
 --- a/Natives/CMakeLists.txt
 +++ b/Natives/CMakeLists.txt
 @@ -107,6 +107,7 @@ add_executable(AngelAuraAmethyst
@@ -86,7 +193,7 @@ index 08004e6..1f3e1bf 100644
    MACOSX_FRAMEWORK_IDENTIFIER org.cmake.ExecutableTarget
    MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_LIST_DIR}/Info.plist")
 +
-+# GL4Metal: OpenGL 3.3 Core on Metal, built from source, see Natives/cmake/gl4metal.cmake
++# GL4Metal: OpenGL 3.3 Core on Metal, see Natives/cmake/gl4metal.cmake
 +include("${CMAKE_CURRENT_LIST_DIR}/cmake/gl4metal.cmake")
 diff --git a/Natives/LauncherPreferences.m b/Natives/LauncherPreferences.m
 index aefdfe8..266a8da 100644
@@ -245,81 +352,59 @@ index 0000000..968a780
 +    sys.exit(main())
 diff --git a/Natives/cmake/gl4metal.cmake b/Natives/cmake/gl4metal.cmake
 new file mode 100644
-index 0000000..c9b7501
+index 0000000..5d49e55
 --- /dev/null
 +++ b/Natives/cmake/gl4metal.cmake
-@@ -0,0 +1,71 @@
+@@ -0,0 +1,49 @@
 +# GL4Metal (congcq/gl4metal, fork: vetcuongje-boop/MetalFFL) for Amethyst.
 +#
 +# Included at the end of Natives/CMakeLists.txt by patches/0001-gl4metal-renderer.patch.
 +#
-+# The library is built from source, against Amethyst's own deployment target, so it runs on the
-+# same devices as the game. There is deliberately no prebuilt-binary mode: the only prebuilt
-+# gl4metal in circulation (HynisJE's) is built for iOS 26 and cannot be loaded on iOS 16-25.
++# The renderer ships as a prebuilt dylib, like the other four renderers do: it belongs in
++# Natives/resources/Frameworks/ next to libgl4es_114.dylib, which the Makefile already copies into
++# the app bundle with `cp -R $(SOURCEDIR)/Natives/resources/*`.
 +#
-+#   git submodule add https://github.com/vetcuongje-boop/MetalFFL Natives/external/gl4metal
-+#   (its own submodules: congcq/glslang and congcq/SPIRV-Cross)
++# The binary is HynisJE's dev build (CI run 47609040534), LC_BUILD_VERSION minos 14.0, so it loads
++# on iOS 16 and up. Building gl4metal here instead would need an iOS 26 SDK for no gain, and the
++# only other prebuilt in circulation (HynisJE main) is minos 26.0 and cannot load below iOS 26.
 +#
-+# Requires an iOS 26 SDK to compile: the sources reference MTL4 types inside
-+# @available(iOS 26.0, *) blocks, and those declarations only exist in a 26 SDK or newer.
-+# The resulting binary still deploys back to AMETHYST_GL4METAL_MIN_IOS.
++#   contrib/amethyst-gl4metal/fetch-gl4metal.sh   # writes Natives/resources/Frameworks/libgl4metal.dylib
++#
++# Set AMETHYST_GL4METAL_BUNDLED=OFF to build without the renderer; the option then disappears from
++# the renderer list rather than failing at launch.
 +
 +set(GL4METAL_MIN_IOS "16.0" CACHE STRING "Minimum iOS the GL4Metal renderer deploys to")
 +
-+set(GL4METAL_DIR "${CMAKE_CURRENT_LIST_DIR}/../external/gl4metal")
++set(GL4METAL_LIB "${CMAKE_CURRENT_LIST_DIR}/../resources/Frameworks/libgl4metal.dylib")
 +
-+if(NOT EXISTS "${GL4METAL_DIR}/CMakeLists.txt")
-+  message(FATAL_ERROR
-+    "GL4Metal source is missing at ${GL4METAL_DIR}.\n"
-+    "Run: git submodule update --init --recursive Natives/external/gl4metal\n"
-+    "(and its own submodules: external/glslang, external/SPIRV-Cross)")
++option(AMETHYST_GL4METAL_BUNDLED "Ship libgl4metal.dylib" ON)
++
++if(AMETHYST_GL4METAL_BUNDLED)
++  if(NOT EXISTS "${GL4METAL_LIB}")
++    message(FATAL_ERROR
++      "AMETHYST_GL4METAL_BUNDLED is ON but ${GL4METAL_LIB} is missing.\n"
++      "Fetch it with: contrib/amethyst-gl4metal/fetch-gl4metal.sh\n"
++      "or configure with -DAMETHYST_GL4METAL_BUNDLED=OFF.")
++  endif()
++
++  # Fail here, not at run time: a dylib whose minimum is newer than the deployment target is
++  # invisible - the app builds, and the library simply never loads on the devices it was meant for.
++  # check_min_ios.py reads the Mach-O's LC_BUILD_VERSION.
++  execute_process(
++    COMMAND python3 "${CMAKE_CURRENT_LIST_DIR}/check_min_ios.py" "${GL4METAL_LIB}" "${GL4METAL_MIN_IOS}"
++    RESULT_VARIABLE gl4metal_check
++    OUTPUT_VARIABLE gl4metal_check_output
++    ERROR_VARIABLE gl4metal_check_output)
++  message(STATUS "${gl4metal_check_output}")
++  if(NOT gl4metal_check EQUAL 0)
++    message(FATAL_ERROR "libgl4metal.dylib does not deploy to iOS ${GL4METAL_MIN_IOS} or lower")
++  endif()
++
++  # It is already inside Natives/resources/, which the payload step copies wholesale, so there is
++  # nothing to stage; this only keeps a copy in the build dir for anything that looks there (the
++  # development workflow uploads build/*.dylib when it runs).
++  configure_file("${GL4METAL_LIB}" "${CMAKE_CURRENT_BINARY_DIR}/libgl4metal.dylib" COPYONLY)
 +endif()
-+
-+# gl4metal is a standalone project with its own CMakeLists and install rules, so build it out of
-+# tree with its own cache rather than add_subdirectory() (which would also import its
-+# glslang/SPIRV-Cross targets into the app's target namespace).
-+set(GL4METAL_BUILDDIR "${CMAKE_CURRENT_BINARY_DIR}/gl4metal")
-+
-+add_custom_target(gl4metal ALL
-+  COMMAND ${CMAKE_COMMAND} -E echo "Building libgl4metal.dylib (iOS ${GL4METAL_MIN_IOS} target)"
-+  COMMAND ${CMAKE_COMMAND}
-+          -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
-+          -DCMAKE_SYSTEM_NAME=Darwin
-+          -DCMAKE_SYSTEM_PROCESSOR=aarch64
-+          -DCMAKE_OSX_SYSROOT=${CMAKE_OSX_SYSROOT}
-+          -DCMAKE_OSX_ARCHITECTURES=arm64
-+          -DCMAKE_OSX_DEPLOYMENT_TARGET=${GL4METAL_MIN_IOS}
-+          # gl4metal appends a bare "-target arm64-apple-ios" to these, which would reset the
-+          # minimum to the SDK default; naming the version explicitly keeps flag order harmless.
-+          "-DCMAKE_C_FLAGS=-arch arm64 -target arm64-apple-ios${GL4METAL_MIN_IOS}"
-+          "-DCMAKE_CXX_FLAGS=-arch arm64 -target arm64-apple-ios${GL4METAL_MIN_IOS}"
-+          -S "${GL4METAL_DIR}"
-+          -B "${GL4METAL_BUILDDIR}"
-+  COMMAND ${CMAKE_COMMAND} --build "${GL4METAL_BUILDDIR}" --config ${CMAKE_BUILD_TYPE}
-+          --target gl4metal
-+  # The Makefile's `cp $(WORKINGDIR)/*.dylib .../Frameworks/` ships whatever lands here.
-+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
-+          "${GL4METAL_BUILDDIR}/libgl4metal.dylib"
-+          "${CMAKE_CURRENT_BINARY_DIR}/libgl4metal.dylib"
-+  COMMENT "gl4metal: OpenGL 3.3 Core on Metal"
-+  VERBATIM)
-+
-+# The deployment target is the whole point of the source build, so verify the binary rather than
-+# trusting the flags: a newer minimum is a dlopen miss on exactly the devices this is for.
-+add_custom_target(gl4metal_deploy_check ALL
-+  COMMAND ${CMAKE_COMMAND} -E echo "Verifying libgl4metal.dylib deploys to iOS ${GL4METAL_MIN_IOS}"
-+  COMMAND ${CMAKE_COMMAND} -E env python3
-+          ${CMAKE_CURRENT_LIST_DIR}/check_min_ios.py
-+          ${CMAKE_CURRENT_BINARY_DIR}/libgl4metal.dylib
-+          ${GL4METAL_MIN_IOS}
-+  COMMENT "gl4metal: deployment target check"
-+  VERBATIM)
-+add_dependencies(gl4metal_deploy_check gl4metal)
-+
-+# Make the app depend on the renderer so a plain `cmake --build` produces both.
-+add_dependencies(AngelAuraAmethyst gl4metal gl4metal_deploy_check)
-+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/libgl4metal.dylib" DESTINATION Frameworks
-+        OPTIONAL)
 diff --git a/Natives/ctxbridges/bridge_tbl.h b/Natives/ctxbridges/bridge_tbl.h
 index e251416..d0cc0e6 100644
 --- a/Natives/ctxbridges/bridge_tbl.h
@@ -545,13 +630,6 @@ index 606ccf1..b522750 100644
      } else if ([renderer isEqualToString:@ RENDERER_NAME_MOBILEGLUES]) {
          renderer = @ RENDERER_NAME_MOBILEGLUES;
          setenv("RENDERER", renderer.UTF8String, 1);
-diff --git a/Natives/external/gl4metal b/Natives/external/gl4metal
-new file mode 160000
-index 0000000..cd6cb83
---- /dev/null
-+++ b/Natives/external/gl4metal
-@@ -0,0 +1 @@
-+Subproject commit cd6cb832bc2dde70561b22f6e883664333106d82
 diff --git a/Natives/resources/en.lproj/Localizable.strings b/Natives/resources/en.lproj/Localizable.strings
 index 9541a1f..2645f47 100644
 --- a/Natives/resources/en.lproj/Localizable.strings
@@ -602,10 +680,10 @@ index 431b61e..a854e9a 100644
  #define RENDERER_NAME_MOBILEGLUES "libmobileglues.dylib"
  #define RENDERER_NAME_VK_ZINK "libOSMesa.8.dylib"
 diff --git a/README.md b/README.md
-index 29a5bd6..9755d50 100644
+index 29a5bd6..fee07b0 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,107 +1,170 @@
+@@ -1,107 +1,176 @@
 -# Angel Aura Amethyst (iOS)
 -[![Development build](https://github.com/AngelAuraMC/Amethyst-iOS/actions/workflows/development.yml/badge.svg?branch=main)](https://github.com/AngelAuraMC/Amethyst-iOS/actions/workflows/development.yml)
 -[![Crowdin](https://badges.crowdin.net/angelauramc/localized.svg)](https://crowdin.com/project/angelauramc)
@@ -760,9 +838,8 @@ index 29a5bd6..9755d50 100644
 +
 +## 3. Installing
 +
-+1. Get an IPA. There are no published builds of this fork yet; build one (§6), or use a release
-+   from [upstream Amethyst](https://github.com/AngelAuraMC/Amethyst-iOS/releases) and add the
-+   renderer yourself.
++1. Get an IPA. There are no published releases of this fork yet: build one from the Actions tab
++   (§6), or use a release from [upstream Amethyst](https://github.com/AngelAuraMC/Amethyst-iOS).
 +2. Install it with a tool that can sign it and grant JIT.
 +
 +**TrollStore** is the recommendation where it is supported: permanent signing, JIT without a
@@ -811,8 +888,12 @@ index 29a5bd6..9755d50 100644
 +
 +## 6. Building
 +
-+Needs macOS with Xcode (an **iOS 26 SDK** — GL4Metal's sources reference Metal 4 types), `ldid`,
-+`cmake`, and JDK 8.
++The easiest way is **Actions → Build IPA → Run workflow**: it builds on GitHub's macOS runners and
++leaves `Amethyst-GL4Metal-ipa` and `Amethyst-GL4Metal-trollstore` to download. It takes 40–70
++minutes; the slimmed IPA is ~50 MB and expects a Java runtime you supply, the full one (~200 MB)
++bundles them.
++
++To build locally, you need macOS with Xcode, `ldid`, `cmake` and JDK 8.
 +
 +```bash
 +git clone https://github.com/vetcuongje-boop/Amethyst-iOS-VIP.git
@@ -829,10 +910,13 @@ index 29a5bd6..9755d50 100644
 +make native          # or: make all
 +```
 +
-+`libgl4metal.dylib` is built out of tree by `Natives/cmake/gl4metal.cmake` with
-+`-DCMAKE_OSX_DEPLOYMENT_TARGET=16.0`, and the Makefile copies it into
-+`AngelAuraAmethyst.app/Frameworks` like the other renderers. To move the floor, change
-+`GL4METAL_MIN_IOS` there and `wmgl_min_ios` in `Natives/ctxbridges/mgl_bridge.m` together.
++`Natives/resources/Frameworks/libgl4metal.dylib` is the renderer, sitting with the other four; the
++Makefile copies `Natives/resources/*` into the bundle. It is not committed — 6.4 MB, and it is
++HynisJE's build rather than ours — so a clean checkout needs
++`contrib/amethyst-gl4metal/fetch-gl4metal.sh` once. That script also checks the library's minimum
++OS, which CMake verifies again: a dylib that deploys above the target would build fine and then
++refuse to load. To move the floor, change `GL4METAL_MIN_IOS` in `Natives/cmake/gl4metal.cmake` and
++`wmgl_min_ios` in `Natives/ctxbridges/mgl_bridge.m` together.
 +
 +The renderer's log is on by default (`GL4METAL_DEBUG 1`), which is useful for a first run and noisy
 +afterwards.

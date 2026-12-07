@@ -11,8 +11,8 @@
 #   --workdir DIR   where to clone (default: a fresh mktemp -d)
 #   --push          push the branch and open the PR (needs `gh auth status` to succeed)
 #
-# Without --push it stops after committing locally and prints the diff summary, which is enough to
-# inspect or build the result.
+# Without --push it stops after committing locally and follows up by building an IPA on GitHub's
+# runners instead (see .github/workflows/build-ipa.yml), so no Mac is needed to get a testable app.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -81,9 +81,9 @@ git --no-pager show --stat --oneline HEAD | tail -n +2
 
 echo
 echo "Next:"
-echo "  git -C $workdir submodule update --init --recursive Natives/external/gl4metal"
-echo "  git -C $workdir/Natives/external/gl4metal submodule update --init --recursive"
-echo "  export SDKPATH=\"\$(xcrun --sdk iphoneos --show-sdk-path)\" && make -C $workdir native"
+echo "  1. $here/fetch-gl4metal.sh $workdir/Natives/resources/Frameworks/libgl4metal.dylib"
+echo "  2. push this branch and run Actions -> Build IPA (no Mac needed), or locally:"
+echo "     export SDKPATH=\"\$(xcrun --sdk iphoneos --show-sdk-path)\" && make -C $workdir native"
 
 if [ "$push" = 0 ]; then
     echo

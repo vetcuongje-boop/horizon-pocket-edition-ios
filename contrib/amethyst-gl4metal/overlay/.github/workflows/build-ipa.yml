@@ -1,0 +1,115 @@
+name: Build IPA
+
+# Why this file exists: the fork's own development.yml runs on Taylen27's self-hosted runner and is
+# gated with `if: github.actor == 'Taylen27'`, so on this fork it never runs. This workflow uses
+# GitHub's hosted macOS runner and needs nothing set up on anyone's machine.
+#
+# It produces, as downloadable artifacts:
+#   *.ipa        - signed for sideloading (ldid ad-hoc; AltStore/SideStore install it)
+#   *-trollstore.tipa - same app with TrollStore's JIT entitlement
+#
+# Build time is long (gl4es, Mesa, MobileGlues, four JREs, the Java app). Expect 40-70 minutes on
+# the hosted runner; the full (non-slimmed) IPA is ~200 MB, the slimmed one ~50 MB without JREs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      min_ios:
+        description: "Minimum iOS the GL4Metal renderer must support (checked, not applied to the app)"
+        required: false
+        default: "16.0"
+      slimmed_only:
+        description: "Skip the IPA that bundles the JREs (smaller, the app expects an external runtime)"
+        type: boolean
+        default: false
+  push:
+    branches: [feat/gl4metal-renderer]
+
+jobs:
+  build:
+    name: iOS
+    runs-on: macos-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Toolchain
+        run: |
+          brew install ldid make temurin@8 || brew install ldid make openjdk@8
+          # gmake is GNU make, which the Makefile's conditionals expect; cmake and clang ship with
+          # the runner. xcodebuild is not used: the Makefile drives cmake directly.
+          echo "cmake: $(cmake --version | head -1)"
+          echo "sdk:   $(xcrun --sdk iphoneos --show-sdk-path)"
+          echo "jdk8:  $(/usr/libexec/java_home -v 1.8 2>/dev/null || echo '$JAVA_HOME_8_X64')"
+
+      - name: Point the build at JDK 8
+        run: |
+          jdk8="$(/usr/libexec/java_home -v 1.8 2>/dev/null || echo "$JAVA_HOME_8_X64")"
+          if [ -z "$jdk8" ] || [ ! -x "$jdk8/bin/javac" ]; then
+            echo "No JDK 8 found; the Java app is compiled with javac 8" >&2
+            exit 1
+          fi
+          echo "BOOTJDK=$jdk8" >> "$GITHUB_ENV"
+
+      - name: Check the GL4Metal renderer is present and loads on iOS 16
+        run: |
+          lib="Natives/resources/Frameworks/libgl4metal.dylib"
+          if [ ! -f "$lib" ]; then
+            # Not committed: 6.4 MB of binary, and it is HynisJE's build, not ours to vendor.
+            echo "Fetching the renderer from congcq/HynisJE@dev"
+            git clone -q --depth 1 --branch dev https://github.com/congcq/HynisJE.git /tmp/hynisje
+            install -m 755 /tmp/hynisje/Natives/resources/Frameworks/libgl4metal.dylib "$lib"
+          fi
+          python3 contrib/amethyst-gl4metal/overlay/Natives/cmake/check_min_ios.py \
+            "$lib" "${{ inputs.min_ios || '16.0' }}"
+
+      - name: Build
+        env:
+          SLIMMED: "1"
+        run: |
+          export SDKPATH="$(xcrun --sdk iphoneos --show-sdk-path)"
+          export PATH="/opt/homebrew/bin:$PATH"
+          deploy="${{ inputs.min_ios || '16.0' }}"
+          # The Makefile hardcodes -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 in its native target; the
+          # app's own floor is 14, and only the renderer needed 16, which its own check enforces.
+          # So the app is built as upstream builds it, and nothing here overrides that.
+          echo "Building with SDK $SDKPATH"
+          gmake -j"$(sysctl -n hw.ncpu)" dsym package PLATFORM=2 BOOTJDK="$BOOTJDK"
+          gmake -j"$(sysctl -n hw.ncpu)" dsym package PLATFORM=2 BOOTJDK="$BOOTJDK" TROLLSTORE_JIT_ENT=1
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p out
+          find artifacts -maxdepth 1 -name '*.ipa' -exec cp {} out/ \;
+          find artifacts -maxdepth 1 -name '*.tipa' -exec cp {} out/ \;
+          ls -lh out/
+          # Fail loudly rather than uploading nothing.
+          test -n "$(ls -A out)"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Amethyst-GL4Metal-ipa
+          path: out/*.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload TrollStore tipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Amethyst-GL4Metal-trollstore
+          path: out/*.tipa
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload dSYM
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Amethyst-GL4Metal-dSYM
+          path: artifacts/*.dSYM
+          if-no-files-found: ignore
+          retention-days: 7
