@@ -1,7 +1,7 @@
 [mod]
 id = "punchy"
 version = "3.1.0"
-priority = 110
+priority = 95
 
 [compatibility]
 horizon_revision = "95e01bd23b7b6390cfb97f0662d1dedc16dc7fd1"

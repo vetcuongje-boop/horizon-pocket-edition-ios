@@ -395,7 +395,6 @@ pub(super) fn on_player_attack(game: &mut Game<'_>, id: i32, distance: f64) {
     WORLD.with(|w| {
         let mut s = w.borrow_mut();
         s.last_hit_flash_at = Some(Instant::now());
-        let seed = &mut s.seed;
         if is_blade {
             let slash_color = if held_item.contains("diamond") || held_item.contains("trident") {
                 [135, 245, 255, 225]
@@ -409,7 +408,7 @@ pub(super) fn on_player_attack(game: &mut Game<'_>, id: i32, distance: f64) {
             if s.slashes.len() >= MAX_SLASHES {
                 s.slashes.remove(0);
             }
-            let tilt = rand_range(seed, -0.55, 0.55);
+            let tilt = rand_range(&mut s.seed, -0.55, 0.55);
             s.slashes.push(SlashFx {
                 pos: DVec3::from_array(eye) + forward * (d * 0.78),
                 yaw: game.yaw,
