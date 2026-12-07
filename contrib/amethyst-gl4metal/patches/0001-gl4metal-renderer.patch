@@ -1,0 +1,878 @@
+From 2cb6c5932a5238da76af574f6afb33933c053ace Mon Sep 17 00:00:00 2001
+From: vetcuongje-boop <vetcuongje-boop@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 12:13:44 +0000
+Subject: [PATCH] feat(renderer): add GL4Metal (OpenGL 3.3 Core on Metal), iOS
+ 16+
+
+Minecraft: Java Edition draws with OpenGL; iOS has Metal. This adds congchu's
+gl4metal (congcq/gl4metal, fork: MetalFFL) as a fifth renderer, next to gl4es,
+ANGLE, MobileGlues and Zink.
+
+Unlike the others it is not EGL and not GLES: it exports OpenGL 3.3 Core entry
+points directly and draws into a CAMetalLayer given with glMakeCurrent(layer),
+presenting in glSwapBuffers(). So there is no egl* call to shim -- the bridge
+implements only the br_* hooks egl_bridge.m already dispatches to.
+
+Built from source at Natives/external/gl4metal (MetalFFL cd6cb83) with
+-DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 rather than shipped as a binary: the only
+prebuilt gl4metal in circulation (HynisJE's) is LC_BUILD_VERSION minos 26.0, and
+iOS will not load a library newer than the OS. Upstream builds at 14.0 in its own
+CI, and Metal 4 is gated on ctx.metal4Enabled (set only inside
+@available(iOS 26.0, *)), so on iOS 16-25 this is the complete classic Metal path.
+wmgl_prepare_environment() also sets GL4METAL_DISABLE_METAL4=1 below 26 so no
+Metal 4 object is created on an OS without the API. Compiling still needs an
+iOS 26 SDK; deploying does not.
+
+The renderer is listed only where wmgl_is_available() says it can run, and a
+profile that already names it falls back to ANGLE instead of launching with no
+context -- both failures the reference bridge in HynisJE has.
+
+Also replaces the fork's README with one introduction for this build: its five
+renderers and which to pick, iOS 16 requirements, install and JIT, using
+GL4Metal, building, credits and licences. Upstream's text pointed at
+AngelAuraMC's wiki, releases and Discord for a build they do not publish, and
+claimed iOS 14.
+
+Not built or run on a device: that needs macOS, an iOS 26 SDK, ldid and JDK 8.
+
+Co-Authored-By: Arena Agent <agent@arena.ai>
+---
+ .gitmodules                                   |   3 +
+ Natives/CMakeLists.txt                        |   4 +
+ Natives/LauncherPreferences.m                 |  23 +-
+ Natives/cmake/check_min_ios.py                |  95 +++++++
+ Natives/cmake/gl4metal.cmake                  |  71 +++++
+ Natives/ctxbridges/bridge_tbl.h               |   2 +
+ Natives/ctxbridges/mgl_bridge.h               |  29 ++
+ Natives/ctxbridges/mgl_bridge.m               | 143 ++++++++++
+ Natives/egl_bridge.m                          |  13 +
+ Natives/external/gl4metal                     |   1 +
+ .../resources/en.lproj/Localizable.strings    |   2 +
+ .../resources/vi.lproj/Localizable.strings    |   2 +
+ Natives/utils.h                               |   1 +
+ README.md                                     | 257 +++++++++++-------
+ 14 files changed, 545 insertions(+), 101 deletions(-)
+ create mode 100644 Natives/cmake/check_min_ios.py
+ create mode 100644 Natives/cmake/gl4metal.cmake
+ create mode 100644 Natives/ctxbridges/mgl_bridge.h
+ create mode 100644 Natives/ctxbridges/mgl_bridge.m
+ create mode 160000 Natives/external/gl4metal
+
+diff --git a/.gitmodules b/.gitmodules
+index 8622f62..9f40ddf 100644
+--- a/.gitmodules
++++ b/.gitmodules
+@@ -12,3 +12,6 @@
+ 	path = Natives/external/MobileGlues
+ 	url = https://github.com/MobileGL-Dev/MobileGlues
+ 	branch = main
++[submodule "Natives/external/gl4metal"]
++	path = Natives/external/gl4metal
++	url = https://github.com/vetcuongje-boop/MetalFFL.git
+diff --git a/Natives/CMakeLists.txt b/Natives/CMakeLists.txt
+index 08004e6..1f3e1bf 100644
+--- a/Natives/CMakeLists.txt
++++ b/Natives/CMakeLists.txt
+@@ -107,6 +107,7 @@ add_executable(AngelAuraAmethyst
+   authenticator/MicrosoftAuthenticator.m
+ 
+   ctxbridges/gl_bridge.m
++  ctxbridges/mgl_bridge.m
+   ctxbridges/osm_bridge.m
+  
+   customcontrols/ControlButton.m
+@@ -207,3 +208,6 @@ set_target_properties(AngelAuraAmethyst PROPERTIES
+   MACOSX_BUNDLE TRUE
+   MACOSX_FRAMEWORK_IDENTIFIER org.cmake.ExecutableTarget
+   MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_LIST_DIR}/Info.plist")
++
++# GL4Metal: OpenGL 3.3 Core on Metal, built from source, see Natives/cmake/gl4metal.cmake
++include("${CMAKE_CURRENT_LIST_DIR}/cmake/gl4metal.cmake")
+diff --git a/Natives/LauncherPreferences.m b/Natives/LauncherPreferences.m
+index aefdfe8..266a8da 100644
+--- a/Natives/LauncherPreferences.m
++++ b/Natives/LauncherPreferences.m
+@@ -3,6 +3,7 @@
+ #import "LauncherPreferences.h"
+ #import "PLPreferences.h"
+ #import "UIKit+hook.h"
++#import "ctxbridges/mgl_bridge.h" // wmgl_is_available(): can this device run GL4Metal?
+ #import <CoreFoundation/CoreFoundation.h>
+ 
+ static PLPreferences* pref;
+@@ -136,11 +137,18 @@ NSString* getSelectedJavaHome(NSString* defaultJRETag, int minVersion) {
+ NSArray* getRendererKeys(BOOL containsDefault) {
+     NSMutableArray *array = @[
+         @"auto",
+-        @ RENDERER_NAME_GL4ES,
++        @ RENDERER_NAME_GL4ES
++    ].mutableCopy;
++
++    if (wmgl_is_available()) {
++        [array addObject:@ RENDERER_NAME_GL4METAL];
++    }
++
++    [array addObjectsFromArray:@[
+         @ RENDERER_NAME_MTL_ANGLE,
+         @ RENDERER_NAME_MOBILEGLUES,
+         @ RENDERER_NAME_VK_ZINK
+-    ].mutableCopy;
++    ]];
+ 
+     if (containsDefault) {
+         [array insertObject:@"(default)" atIndex:0];
+@@ -154,11 +162,18 @@ NSArray* getRendererNames(BOOL containsDefault) {
+ 
+     array = @[
+         localize(@"preference.title.renderer.debug.auto", nil),
+-        localize(@"preference.title.renderer.debug.gl4es", nil),
++        localize(@"preference.title.renderer.debug.gl4es", nil)
++    ].mutableCopy;
++
++    if (wmgl_is_available()) {
++        [array addObject:localize(@"preference.title.renderer.debug.gl4metal", nil)];
++    }
++
++    [array addObjectsFromArray:@[
+         localize(@"preference.title.renderer.debug.angle", nil),
+         localize(@"preference.title.renderer.debug.mg", nil),
+         localize(@"preference.title.renderer.debug.zink", nil)
+-    ].mutableCopy;
++    ]];
+ 
+     if (containsDefault) {
+         [array insertObject:@"(default)" atIndex:0];
+diff --git a/Natives/cmake/check_min_ios.py b/Natives/cmake/check_min_ios.py
+new file mode 100644
+index 0000000..968a780
+--- /dev/null
++++ b/Natives/cmake/check_min_ios.py
+@@ -0,0 +1,95 @@
++#!/usr/bin/env python3
++"""Fail the build if libgl4metal.dylib deploys newer than asked.
++
++The renderer is built with -DCMAKE_OSX_DEPLOYMENT_TARGET=<min>, but gl4metal's own CMakeLists
++appends a bare `-target arm64-apple-ios` to CMAKE_C_FLAGS, so the minimum actually stamped into the
++Mach-O is decided by flag order and the SDK. iOS refuses to load a library whose minimum is newer
++than the OS, and the failure is a silent dlopen miss at runtime, not a build error -- so check the
++binary itself.
++
++Usage: check_min_ios.py <path-to-dylib> <min-ios, e.g. 16.0>
++Exit status: 0 when the dylib's minimum is <= the requested minimum, 1 otherwise, 2 on a parsing
++problem.
++"""
++
++import struct
++import sys
++
++LC_VERSION_MIN_IPHONEOS = 0x24
++LC_BUILD_VERSION = 0x32
++PLATFORM_IOS = 2
++
++MH_MAGIC_64 = 0xFEEDFACF
++
++
++def version_tuple(value):
++    return (value >> 16, (value >> 8) & 0xFF, value & 0xFF)
++
++
++def describe(path):
++    """Return (platform, minimum_version) from a 64-bit Mach-O, or raise ValueError."""
++    with open(path, "rb") as fh:
++        header = fh.read(32)
++        if len(header) < 32:
++            raise ValueError("file is too short to be a Mach-O")
++        magic, _, _, _, ncmds, _, _, _ = struct.unpack("<IiiIIIII", header)
++        if magic != MH_MAGIC_64:
++            raise ValueError("not a 64-bit Mach-O (magic 0x%X)" % magic)
++
++        for _ in range(ncmds):
++            cmd_bytes = fh.read(8)
++            if len(cmd_bytes) < 8:
++                raise ValueError("truncated load commands")
++            cmd, size = struct.unpack("<II", cmd_bytes)
++            body = fh.read(size - 8)
++            if cmd == LC_BUILD_VERSION:
++                platform, minos = struct.unpack("<II", body[:8])
++                return platform, version_tuple(minos)
++            if cmd == LC_VERSION_MIN_IPHONEOS:
++                minos = struct.unpack("<I", body[:4])[0]
++                return PLATFORM_IOS, version_tuple(minos)
++    raise ValueError("no LC_BUILD_VERSION or LC_VERSION_MIN_IPHONEOS in the load commands")
++
++
++def main():
++    if len(sys.argv) != 3:
++        print(__doc__.strip().splitlines()[0], file=sys.stderr)
++        print("usage: check_min_ios.py <dylib> <min-ios>", file=sys.stderr)
++        return 2
++
++    path, wanted_text = sys.argv[1], sys.argv[2]
++    try:
++        wanted = tuple(int(part) for part in wanted_text.split("."))
++    except ValueError:
++        print("check_min_ios: bad minimum %r" % wanted_text, file=sys.stderr)
++        return 2
++    wanted = (wanted + (0, 0))[:3]
++
++    try:
++        platform, minimum = describe(path)
++    except (OSError, ValueError, struct.error) as error:
++        print("check_min_ios: cannot read %s: %s" % (path, error), file=sys.stderr)
++        return 2
++
++    shown = "%d.%d.%d" % minimum
++    if platform != PLATFORM_IOS:
++        print("check_min_ios: %s is built for platform %d, not iOS (%d)"
++              % (path, platform, PLATFORM_IOS), file=sys.stderr)
++        return 1
++    if minimum > wanted:
++        print("check_min_ios: %s deploys to iOS %s, but %s was requested.\n"
++              "The renderer would refuse to load on any device below %s. Pass\n"
++              "  -DCMAKE_C_FLAGS=\"-arch arm64 -target arm64-apple-ios%s\"\n"
++              "and the same for CMAKE_CXX_FLAGS (gl4metal appends its own bare -target, so the\n"
++              "explicit -miphoneos-version-min from CMake is what makes this stick)."
++              % (path, shown, "%d.%d" % wanted[:2], shown, "%d.%d" % wanted[:2]),
++              file=sys.stderr)
++        return 1
++
++    print("check_min_ios: %s deploys to iOS %s (<= %d.%d), as intended"
++          % (path, shown, wanted[0], wanted[1]))
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/Natives/cmake/gl4metal.cmake b/Natives/cmake/gl4metal.cmake
+new file mode 100644
+index 0000000..c9b7501
+--- /dev/null
++++ b/Natives/cmake/gl4metal.cmake
+@@ -0,0 +1,71 @@
++# GL4Metal (congcq/gl4metal, fork: vetcuongje-boop/MetalFFL) for Amethyst.
++#
++# Included at the end of Natives/CMakeLists.txt by patches/0001-gl4metal-renderer.patch.
++#
++# The library is built from source, against Amethyst's own deployment target, so it runs on the
++# same devices as the game. There is deliberately no prebuilt-binary mode: the only prebuilt
++# gl4metal in circulation (HynisJE's) is built for iOS 26 and cannot be loaded on iOS 16-25.
++#
++#   git submodule add https://github.com/vetcuongje-boop/MetalFFL Natives/external/gl4metal
++#   (its own submodules: congcq/glslang and congcq/SPIRV-Cross)
++#
++# Requires an iOS 26 SDK to compile: the sources reference MTL4 types inside
++# @available(iOS 26.0, *) blocks, and those declarations only exist in a 26 SDK or newer.
++# The resulting binary still deploys back to AMETHYST_GL4METAL_MIN_IOS.
++
++set(GL4METAL_MIN_IOS "16.0" CACHE STRING "Minimum iOS the GL4Metal renderer deploys to")
++
++set(GL4METAL_DIR "${CMAKE_CURRENT_LIST_DIR}/../external/gl4metal")
++
++if(NOT EXISTS "${GL4METAL_DIR}/CMakeLists.txt")
++  message(FATAL_ERROR
++    "GL4Metal source is missing at ${GL4METAL_DIR}.\n"
++    "Run: git submodule update --init --recursive Natives/external/gl4metal\n"
++    "(and its own submodules: external/glslang, external/SPIRV-Cross)")
++endif()
++
++# gl4metal is a standalone project with its own CMakeLists and install rules, so build it out of
++# tree with its own cache rather than add_subdirectory() (which would also import its
++# glslang/SPIRV-Cross targets into the app's target namespace).
++set(GL4METAL_BUILDDIR "${CMAKE_CURRENT_BINARY_DIR}/gl4metal")
++
++add_custom_target(gl4metal ALL
++  COMMAND ${CMAKE_COMMAND} -E echo "Building libgl4metal.dylib (iOS ${GL4METAL_MIN_IOS} target)"
++  COMMAND ${CMAKE_COMMAND}
++          -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
++          -DCMAKE_SYSTEM_NAME=Darwin
++          -DCMAKE_SYSTEM_PROCESSOR=aarch64
++          -DCMAKE_OSX_SYSROOT=${CMAKE_OSX_SYSROOT}
++          -DCMAKE_OSX_ARCHITECTURES=arm64
++          -DCMAKE_OSX_DEPLOYMENT_TARGET=${GL4METAL_MIN_IOS}
++          # gl4metal appends a bare "-target arm64-apple-ios" to these, which would reset the
++          # minimum to the SDK default; naming the version explicitly keeps flag order harmless.
++          "-DCMAKE_C_FLAGS=-arch arm64 -target arm64-apple-ios${GL4METAL_MIN_IOS}"
++          "-DCMAKE_CXX_FLAGS=-arch arm64 -target arm64-apple-ios${GL4METAL_MIN_IOS}"
++          -S "${GL4METAL_DIR}"
++          -B "${GL4METAL_BUILDDIR}"
++  COMMAND ${CMAKE_COMMAND} --build "${GL4METAL_BUILDDIR}" --config ${CMAKE_BUILD_TYPE}
++          --target gl4metal
++  # The Makefile's `cp $(WORKINGDIR)/*.dylib .../Frameworks/` ships whatever lands here.
++  COMMAND ${CMAKE_COMMAND} -E copy_if_different
++          "${GL4METAL_BUILDDIR}/libgl4metal.dylib"
++          "${CMAKE_CURRENT_BINARY_DIR}/libgl4metal.dylib"
++  COMMENT "gl4metal: OpenGL 3.3 Core on Metal"
++  VERBATIM)
++
++# The deployment target is the whole point of the source build, so verify the binary rather than
++# trusting the flags: a newer minimum is a dlopen miss on exactly the devices this is for.
++add_custom_target(gl4metal_deploy_check ALL
++  COMMAND ${CMAKE_COMMAND} -E echo "Verifying libgl4metal.dylib deploys to iOS ${GL4METAL_MIN_IOS}"
++  COMMAND ${CMAKE_COMMAND} -E env python3
++          ${CMAKE_CURRENT_LIST_DIR}/check_min_ios.py
++          ${CMAKE_CURRENT_BINARY_DIR}/libgl4metal.dylib
++          ${GL4METAL_MIN_IOS}
++  COMMENT "gl4metal: deployment target check"
++  VERBATIM)
++add_dependencies(gl4metal_deploy_check gl4metal)
++
++# Make the app depend on the renderer so a plain `cmake --build` produces both.
++add_dependencies(AngelAuraAmethyst gl4metal gl4metal_deploy_check)
++install(FILES "${CMAKE_CURRENT_BINARY_DIR}/libgl4metal.dylib" DESTINATION Frameworks
++        OPTIONAL)
+diff --git a/Natives/ctxbridges/bridge_tbl.h b/Natives/ctxbridges/bridge_tbl.h
+index e251416..d0cc0e6 100644
+--- a/Natives/ctxbridges/bridge_tbl.h
++++ b/Natives/ctxbridges/bridge_tbl.h
+@@ -2,10 +2,12 @@
+ 
+ #include <stdlib.h>
+ #include "gl_bridge.h"
++#include "mgl_bridge.h"
+ #include "osm_bridge.h"
+ 
+ typedef union {
+     gl_render_window_t gl;
++    mgl_render_window_t mgl;
+     osm_render_window_t osm;
+ } basic_render_window_t;
+ 
+diff --git a/Natives/ctxbridges/mgl_bridge.h b/Natives/ctxbridges/mgl_bridge.h
+new file mode 100644
+index 0000000..7ae9dc6
+--- /dev/null
++++ b/Natives/ctxbridges/mgl_bridge.h
+@@ -0,0 +1,29 @@
++#pragma once
++
++// GL4Metal backend for Amethyst.
++//
++// gl4metal (congcq/gl4metal, forked as vetcuongje-boop/MetalFFL) is not EGL and not GLES: it
++// exports OpenGL 3.3 Core Profile entry points directly and draws into a CAMetalLayer given with
++// `glMakeCurrent(void *metalLayer)`, presenting in `glSwapBuffers()`. There is therefore no
++// egl* call to shim: this bridge only implements the hooks egl_bridge.m dispatches to
++// (`br_init`, `br_init_context`, `br_make_current`, `br_swap_buffers`, `br_swap_interval`,
++// `br_terminate`).
++//
++// Built from source at Natives/external/gl4metal (see Natives/cmake/gl4metal.cmake) with a
++// deployment target of iOS 16, so it runs on the same devices as Amethyst itself.
++
++#import <QuartzCore/QuartzCore.h>
++
++#include <stdbool.h>
++
++// True when this device can run the renderer: iOS 16 or newer and a Metal device present, and the
++// library loads. The list of renderers is filtered by this, so the option never appears where
++// running it would only fail at launch.
++bool wmgl_is_available(void);
++
++// The library's minimum OS. On anything newer than that gl4metal's Metal 4 command path is
++// available in principle; below it, this sets GL4METAL_DISABLE_METAL4=1 so no Metal 4 object is
++// ever created on an OS that does not have the API.
++void wmgl_prepare_environment(void);
++
++void set_mgl_bridge_tbl(void);
+diff --git a/Natives/ctxbridges/mgl_bridge.m b/Natives/ctxbridges/mgl_bridge.m
+new file mode 100644
+index 0000000..6dcc3fa
+--- /dev/null
++++ b/Natives/ctxbridges/mgl_bridge.m
+@@ -0,0 +1,143 @@
++#import "mgl_bridge.h"
++
++#import "SurfaceViewController.h"
++
++#include <dlfcn.h>
++#include <stdlib.h>
++
++#include "bridge_tbl.h"
++#include "utils.h"
++
++// The renderer is built from source (Natives/cmake/gl4metal.cmake) against Amethyst's own
++// deployment target, but it is still loaded by name so that an app whose Frameworks folder does
++// not carry libgl4metal.dylib keeps working: a missing library is a normal "unavailable" answer.
++static mgl_library handle;
++static bool wmgl_loaded = false;
++
++// Must match AMETHYST_GL4METAL_MIN_IOS in Natives/cmake/gl4metal.cmake. gl4metal's Metal 4
++// command path is API_AVAILABLE(iOS 26); below that the library still runs, on its classic Metal
++// path, which is the whole of its rendering except compute/transfer dispatches.
++static const int wmgl_min_ios = 16;
++
++static bool wmgl_load(void) {
++    if (wmgl_loaded) return handle.glMakeCurrent != NULL && handle.glSwapBuffers != NULL;
++    wmgl_loaded = true;
++
++    void *dl_handle = dlopen("@rpath/libgl4metal.dylib", RTLD_GLOBAL | RTLD_NOW);
++    if (!dl_handle) {
++        NSDebugLog(@"GL4Metal: cannot load libgl4metal.dylib: %s", dlerror());
++        return false;
++    }
++
++    handle.gl4metalInit = (bool (*)(void))dlsym(dl_handle, "gl4metalInit");
++    handle.glMakeCurrent = (void (*)(void *))dlsym(dl_handle, "glMakeCurrent");
++    handle.glSwapBuffers = (void (*)(void))dlsym(dl_handle, "glSwapBuffers");
++    handle.glSwapInterval = (void (*)(int))dlsym(dl_handle, "glSwapInterval");
++
++    if (!handle.gl4metalInit || !handle.glMakeCurrent || !handle.glSwapBuffers) {
++        NSDebugLog(@"GL4Metal: libgl4metal.dylib is missing gl4metalInit/glMakeCurrent/glSwapBuffers");
++        handle.glMakeCurrent = NULL;
++        handle.glSwapBuffers = NULL;
++        return false;
++    }
++    return true;
++}
++
++void wmgl_prepare_environment(void) {
++    if (@available(iOS 26.0, *)) {
++        // The caller's choice: let gl4metal probe its Metal 4 path (it still requires an Apple7
++        // GPU and the Metal4 feature set, and falls back to classic Metal otherwise).
++        return;
++    }
++    // Never create a Metal 4 object on an OS without the API, even if the library was built with
++    // a newer SDK than this deployment target.
++    setenv("GL4METAL_DISABLE_METAL4", "1", 1);
++}
++
++bool wmgl_is_available(void) {
++    // The library's own minimum, not the game's: they are wired together in the CMake file, and
++    // raising this one without raising the other only produces a dlopen that cannot succeed.
++    if (NSProcessInfo.processInfo.operatingSystemVersion.majorVersion < wmgl_min_ios) return false;
++    if (!MTLCreateSystemDefaultDevice()) return false;
++    return wmgl_load();
++}
++
++static bool mgl_init(void) {
++    if (!wmgl_load()) return false;
++    wmgl_prepare_environment();
++    // gl4metalInit() builds the calling thread's Metal context: MTLContext is thread_local and
++    // the initialization flag is too, so this must run on the thread that will issue GL work,
++    // which is why it is called again from mgl_make_current() rather than cached globally.
++    return handle.gl4metalInit();
++}
++
++static basic_render_window_t *mgl_init_context(basic_render_window_t *share) {
++    mgl_render_window_t *bundle = calloc(1, sizeof(mgl_render_window_t));
++    if (!bundle) return NULL;
++
++    // GameSurfaceView returns CAMetalLayer for every renderer that is not OSMesa/Zink.
++    // glMakeCurrent(nil) is a no-op instead of a failure, so a nil layer must be reported here.
++    CALayer *layer = SurfaceViewController.surface.layer;
++    if (![layer isKindOfClass:CAMetalLayer.class]) {
++        NSDebugLog(@"GL4Metal: surface layer is %@, expected CAMetalLayer", layer.class);
++        free(bundle);
++        return NULL;
++    }
++
++    bundle->layer = (__bridge void *)layer;
++    bundle->context = (void *)1; // gl4metal owns the context; nothing to keep here
++    return (basic_render_window_t *)bundle;
++}
++
++static void mgl_make_current(basic_render_window_t *bundle) {
++    if (!bundle) {
++        if (handle.glMakeCurrent) handle.glMakeCurrent(NULL);
++        currentBundle = NULL;
++        return;
++    }
++
++    mgl_render_window_t *mgl_bundle = (mgl_render_window_t *)bundle;
++
++    // The GL context is per thread, so initialize again whenever a thread first makes this
++    // window current; gl4metalInit() is idempotent per thread.
++    if (!handle.gl4metalInit || !handle.gl4metalInit()) {
++        NSDebugLog(@"GL4Metal: failed to initialize this thread's Metal context");
++        currentBundle = NULL;
++        return;
++    }
++    if (!handle.glMakeCurrent || !mgl_bundle->layer) {
++        NSDebugLog(@"GL4Metal: cannot make a context current (no entry point or no layer)");
++        currentBundle = NULL;
++        return;
++    }
++
++    handle.glMakeCurrent(mgl_bundle->layer);
++    currentBundle = bundle;
++}
++
++static void mgl_swap_buffers(void) {
++    if (!currentBundle) return;
++    if (handle.glSwapBuffers) handle.glSwapBuffers();
++}
++
++static void mgl_swap_interval(int interval) {
++    // gl4metal's own glSwapInterval is a stub (pacing comes from the CAMetalLayer), and
++    // pojavSwapInterval() is called on the JVM thread, not the render thread that owns ctx.
++    // Leave presentation pacing to the layer rather than sending an interval to another ctx.
++    (void)interval;
++}
++
++static void mgl_terminate(void) {
++    // gl4metal keeps its per-thread context until the thread exits; there is no destroy entry
++    // point to call. Detach the bridge so a later renderer switch starts from a clean table.
++    currentBundle = NULL;
++}
++
++void set_mgl_bridge_tbl(void) {
++    br_init = mgl_init;
++    br_init_context = (br_init_context_t)mgl_init_context;
++    br_make_current = (br_make_current_t)mgl_make_current;
++    br_swap_buffers = mgl_swap_buffers;
++    br_swap_interval = mgl_swap_interval;
++    br_terminate = mgl_terminate;
++}
+diff --git a/Natives/egl_bridge.m b/Natives/egl_bridge.m
+index 606ccf1..b522750 100644
+--- a/Natives/egl_bridge.m
++++ b/Natives/egl_bridge.m
+@@ -56,6 +56,19 @@ int pojavInitOpenGL() {
+         renderer = @ RENDERER_NAME_GL4ES;
+         setenv("RENDERER", renderer.UTF8String, 1);
+         set_gl_bridge_tbl();
++    } else if ([renderer isEqualToString:@ RENDERER_NAME_GL4METAL]) {
++        if (wmgl_is_available()) {
++            renderer = @ RENDERER_NAME_GL4METAL;
++            setenv("RENDERER", renderer.UTF8String, 1);
++            set_mgl_bridge_tbl();
++        } else {
++            // A profile made on a device that had the renderer must not leave this one without a
++            // context it can create, so fall back to what "auto" selects.
++            NSLog(@"GL4Metal is unavailable on this device; falling back to %@", @ RENDERER_NAME_MTL_ANGLE);
++            renderer = @ RENDERER_NAME_MTL_ANGLE;
++            setenv("RENDERER", renderer.UTF8String, 1);
++            set_gl_bridge_tbl();
++        }
+     } else if ([renderer isEqualToString:@ RENDERER_NAME_MOBILEGLUES]) {
+         renderer = @ RENDERER_NAME_MOBILEGLUES;
+         setenv("RENDERER", renderer.UTF8String, 1);
+diff --git a/Natives/external/gl4metal b/Natives/external/gl4metal
+new file mode 160000
+index 0000000..cd6cb83
+--- /dev/null
++++ b/Natives/external/gl4metal
+@@ -0,0 +1 @@
++Subproject commit cd6cb832bc2dde70561b22f6e883664333106d82
+diff --git a/Natives/resources/en.lproj/Localizable.strings b/Natives/resources/en.lproj/Localizable.strings
+index 9541a1f..2645f47 100644
+--- a/Natives/resources/en.lproj/Localizable.strings
++++ b/Natives/resources/en.lproj/Localizable.strings
+@@ -176,12 +176,14 @@
+ 
+ "preference.title.renderer.release.auto" = "Auto";
+ "preference.title.renderer.release.gl4es" = "holy gl4es";
++"preference.title.renderer.release.gl4metal" = "GL4Metal";
+ "preference.title.renderer.release.angle" = "ANGLE";
+ "preference.title.renderer.release.mg" = "MobileGlues";
+ "preference.title.renderer.release.zink" = "Zink";
+ 
+ "preference.title.renderer.debug.auto" = "Auto: gl4es or ANGLE";
+ "preference.title.renderer.debug.gl4es" = "holy gl4es - exports OpenGL 2.1";
++"preference.title.renderer.debug.gl4metal" = "GL4Metal (iOS 16+) - exports OpenGL 3.3 (Core Profile), EXPERIMENTAL";
+ "preference.title.renderer.debug.angle" = "ANGLE (1.17+) - exports OpenGL 3.2 (Core Profile, limited)";
+ "preference.title.renderer.debug.mg" = "MobileGlues (1.17+) - exports OpenGL 4.0, EXPERIMENTAL";
+ "preference.title.renderer.debug.zink" = "Zink (Mesa 21.0) - exports OpenGL 4.1";
+diff --git a/Natives/resources/vi.lproj/Localizable.strings b/Natives/resources/vi.lproj/Localizable.strings
+index 657adec..7f0f4f7 100644
+--- a/Natives/resources/vi.lproj/Localizable.strings
++++ b/Natives/resources/vi.lproj/Localizable.strings
+@@ -164,11 +164,13 @@
+ 
+ "preference.title.renderer.release.auto" = "Tự động";
+ "preference.title.renderer.release.gl4es" = "gl4es Thần Thánh";
++"preference.title.renderer.release.gl4metal" = "GL4Metal";
+ "preference.title.renderer.release.angle" = "GÓC";
+ "preference.title.renderer.release.zink" = "Kẽm";
+ 
+ "preference.title.renderer.debug.auto" = "Tự động: gl4es hoặc ANGLE";
+ "preference.title.renderer.debug.gl4es" = "gl4es 1.1.4 - xuất ra OpenGL 2.1";
++"preference.title.renderer.debug.gl4metal" = "GL4Metal (iOS 16+) - xuất ra OpenGL 3.3 (Core Profile), THỬ NGHIỆM";
+ "preference.title.renderer.debug.angle" = "tinygl4angle (1.17+) - xuất ra OpenGL 3.2 (Core Profile, bị giới hạn)";
+ "preference.title.renderer.debug.zink" = "Zink (Mesa 21.0) - xuất ra OpenGL 4.1";
+ 
+diff --git a/Natives/utils.h b/Natives/utils.h
+index 431b61e..a854e9a 100644
+--- a/Natives/utils.h
++++ b/Natives/utils.h
+@@ -35,6 +35,7 @@
+ #define GLFW_VISIBLE 0x00020004
+ 
+ #define RENDERER_NAME_GL4ES "libgl4es_114.dylib"
++#define RENDERER_NAME_GL4METAL "libgl4metal.dylib"
+ #define RENDERER_NAME_MTL_ANGLE "libtinygl4angle.dylib"
+ #define RENDERER_NAME_MOBILEGLUES "libmobileglues.dylib"
+ #define RENDERER_NAME_VK_ZINK "libOSMesa.8.dylib"
+diff --git a/README.md b/README.md
+index 29a5bd6..9755d50 100644
+--- a/README.md
++++ b/README.md
+@@ -1,107 +1,170 @@
+-# Angel Aura Amethyst (iOS)
+-[![Development build](https://github.com/AngelAuraMC/Amethyst-iOS/actions/workflows/development.yml/badge.svg?branch=main)](https://github.com/AngelAuraMC/Amethyst-iOS/actions/workflows/development.yml)
+-[![Crowdin](https://badges.crowdin.net/angelauramc/localized.svg)](https://crowdin.com/project/angelauramc)
+-[![Discord](https://img.shields.io/discord/724163890803638273.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2)](https://discord.gg/5ptqkyZxEy)
++# Amethyst iOS — T27 build
+ 
++**Minecraft: Java Edition on iPhone and iPad**, with GL4Metal as a fifth renderer.
+ 
++This is the iOS/iPadOS launcher from [Taylen27/Amethyst-iOS](https://github.com/Taylen27/Amethyst-iOS),
++itself a fork of [AngelAuraMC/Amethyst-iOS](https://github.com/AngelAuraMC/Amethyst-iOS). Amethyst
++descends from zhuowei's [Boardwalk](https://github.com/zhuowei/Boardwalk). Nothing here is an
++official Minecraft product, and none of it ships Mojang's files: the game is downloaded from Mojang
++on your own device, with your own account.
+ 
+-## Introduction
+-Amethyst is a Minecraft: Java Edition launcher for Android, iOS, and iPadOS, based off of zhuowei's [Boardwalk](https://github.com/zhuowei/Boardwalk) project.
+-* Supports most versions of Minecraft: Java Edition, from the very first beta to the newest snapshots.
+-* Supports Forge, Fabric, OptiFine, and Quilt for you to customize the experience with supported mods.
+-* Includes customizable on-screen controls, keyboard and mouse support, and game controller support.
+-* Optimized for jailbroken and TrollStore devices to enable better capabilities.
+-* Microsoft account and demo mode support for logging into Minecraft.
+-* ...and much more!
++The one thing this build adds is **GL4Metal** — congchu's OpenGL 3.3 Core driver that speaks Metal
++directly, with no EGL, no GLES and no translation layer in between.
+ 
+-This repository contains the code for our iOS and iPadOS port of Amethyst. Looking for [Android?](https://github.com/AngelAuraMC/Amethyst-Android)
++---
+ 
+-## Getting started with Amethyst
+-The [Amethyst wiki](https://wiki.angelauramc.dev/wiki/getting_started/INSTALL.html#ios) has extensive documentation on how to install, set up, and play! For those who wish to install quickly, here's the basics:
++## 1. What you get
+ 
+-### Requirements
+-At the minimum, you'll need one of the following devices on **iOS 14.0** and later:
+-- iPhone 6s and later
+-- iPad (5th generation) and later
+-- iPad Air (2nd generation) and later
+-- iPad mini (4th generation) and later
++- **The real Java Edition**, from the earliest beta to the newest snapshot, not Pocket Edition.
++- **Mods**: Forge, Fabric, OptiFine and Quilt, with a modpack and mod installer built into the launcher.
++- **Controls made for touch**: movable, resizable on-screen controls, plus keyboard, mouse and
++  controllers (DualSense included).
++- **JIT-aware**: built for TrollStore and jailbroken devices, and usable on stock iOS with a
++  sideloading tool that can attach a debugger.
++- **Microsoft accounts** and **demo mode**, handled in-app.
++
++### The five renderers
++
++Minecraft: Java Edition draws with OpenGL; iOS has Metal. Everything below is a bridge between the
++two, and they are not interchangeable — a version, a mod or a shader pack may work on one and not
++another. Pick per profile, in **Settings → Video → Renderer**.
++
++| Renderer | Exposes | Notes |
++| --- | --- | --- |
++| holy gl4es | OpenGL 2.1 | The safe default. Old versions, and anything modern that only needs 2.1. |
++| **GL4Metal** | OpenGL 3.3 Core | **New here.** Desktop GL on Metal directly. Needs iOS 16+. |
++| ANGLE | OpenGL 3.2 Core (limited) | Broadest compatibility for 1.17+; some GL 3.3 features missing. |
++| MobileGlues | OpenGL 4.0 | Experimental; highest advertised version besides Zink. |
++| Zink (Mesa) | OpenGL 4.1 | GL → Vulkan → MoltenVK → Metal. The longest path, and the slowest. |
++
++GL4Metal is what to try if you want a shader-heavy modpack on a modern device: it is the only
++renderer in the list that implements the desktop GL that Sodium and Iris expect, without routing
++through GLES first. It is marked experimental, and it is.
++
++## 2. Requirements
++
++**iOS 16.0 or newer**, on a 64-bit device with Metal:
++
++- iPhone 8 and later
++- iPad (6th generation) and later, iPad Air (3rd generation) and later, iPad mini (5th generation) and later
+ - iPad Pro (all models)
+ - iPod touch (7th generation)
+ 
+-However, we recommend one of the following devices on **iOS 14.0** and later:
+-- iPhone XS and later, excluding iPhone XR and iPhone SE (2nd generation)
+-- iPad (10th generation) and later
+-- iPad Air (4th generation) and later
+-- iPad mini (6th generation) and later
+-- iPad Pro (all models, except for 9.7-inch)
+-
+-Recommended devices provide a smoother and more enjoyable gameplay experience compared to other supported devices.
+-- iOS 17.x and iOS 18.x is supported. However, a computer is required. For more information, please check out [the official wiki](https://wiki.angelauramc.dev/wiki/faq/ios/JIT.html#what-are-the-methods-to-enable-jit)
+-
+-### Setting up to sideload
+-Amethyst can be sideloaded in many ways. Our recommended solution is to install [TrollStore](https://github.com/opa334/TrollStore) if your iOS version supports it. Installing with TrollStore allows you to permanently sign the application, automatically enable JIT, and increase memory limits.
+-
+-If you cannot, [AltStore](https://altstore.io) and [SideStore](https://sidestore.io) are your next best options.
+-- Signing services that do not use your UDID (and use distribution certificates) are not supported, as Amethyst requires capabilities they do not allow. However, if you do managed to gain access to a Development certificate, due to it having the necessary entitlement (being com.apple.security.get-task-allow) to attach a debugger to the running process (enabling JIT), you may use a Development certificate.
+-  
+-- Only install sideloading software and Amethyst from trusted sources. We are not responsible for any harm caused by using unofficial software.
+-- Jailbreaks also benefit from permenant signing, autoJIT, and increased memory limits. However, we do not recommend them on devices intended for regular use.
+-
+-### Installing Amethyst
+-#### Release build (TrollStore)
+-1. Download an IPA of Amethyst in [Releases](https://github.com/AngelAuraMC/Amethyst-iOS/releases).
+-2. Open the package in TrollStore using the share menu.
+-
+-#### Release build (AltStore/SideStore trusted source)
+-These builds will be available soon, stay tuned.
+-
+-#### Nightly builds
+-*These builds can contain game-breaking bugs. Use with caution.*
+-1. Download an IPA build of Amethyst in the [Actions tab](https://github.com/AngelAuraMC/Amethyst-iOS/actions).
+-2. Open the downloaded IPA in your sideloading app to install.
+-
+-#### Nightly builds (AltStore/SideStore trusted sources)
+-These builds will be available soon, stay tuned.
+-
+-### Enabling JIT
+-Amethyst makes use of **just-in-time compilation**, or JIT, to provide usable speeds for the end user. JIT is not supported on iOS without the application being debugged, so workarounds are required to enable it. You can use this chart to determine the best solution for you and your setup.
+-| Application         | AltStore | SideStore | StikDebug | TrollStore | Jitterbug          | Jailbroken |
+-|---------------------|----------|-----------|-----------|------------|--------------------|------------|
+-| Requires ext-device | Yes      | Yes (#)   | Yes (#)   | No         | If VPN unavailable | No         |
+-| Requires Wi-Fi      | Yes      | Yes (#)   | Yes (#)   | No         | Yes                | No         |
+-| Auto enabled        | Yes (*)  | No        | Yes       | Yes        | No                 | Yes        |
+-
+-(*) AltServer running on the local network is required.
+-(#) Only the first time.
+-
+-## Contributors
+-Amethyst is amazing, and surprisingly stable, and it wouldn't be this way without the commmunity that helped and contribute to the project! Some notable names:
+-
+-@crystall1nedev - Project manager, iOS port developer  
+-@khanhduytran0 - iOS port developer  
+-@artdeell  
+-@Mathius-Boulay  
+-@zhuowei  
+-@jkcoxson   
+-@Diatrus 
+-
+-## Third party components and their licenses
+-- [Caciocavallo](https://github.com/PojavLauncherTeam/caciocavallo): [GNU GPLv2 License](https://github.com/PojavLauncherTeam/caciocavallo/blob/master/LICENSE).
+-- [jsr305](https://code.google.com/p/jsr-305): [3-Clause BSD License](http://opensource.org/licenses/BSD-3-Clause).
+-- [Boardwalk](https://github.com/zhuowei/Boardwalk): [Apache 2.0 License](https://github.com/zhuowei/Boardwalk/blob/master/LICENSE) 
+-- [GL4ES](https://github.com/ptitSeb/gl4es) by @lunixbochs @ptitSeb: [MIT License](https://github.com/ptitSeb/gl4es/blob/master/LICENSE).
+-- [Mesa 3D Graphics Library](https://gitlab.freedesktop.org/mesa/mesa): [MIT License](https://docs.mesa3d.org/license.html).
+-- [MetalANGLE](https://github.com/khanhduytran0/metalangle) by @kakashidinho and ANGLE team: [BSD 2.0 License](https://github.com/kakashidinho/metalangle/blob/master/LICENSE).
+-- [MoltenVK](https://github.com/KhronosGroup/MoltenVK): [Apache 2.0 License](https://github.com/KhronosGroup/MoltenVK/blob/master/LICENSE).
+-- [openal-soft](https://github.com/kcat/openal-soft): [LGPLv2 License](https://github.com/kcat/openal-soft/blob/master/COPYING).
+-- [Azul Zulu JDK](https://www.azul.com/downloads/?package=jdk): [GNU GPLv2 License](https://openjdk.java.net/legal/gplv2+ce.html).
+-- [LWJGL3](https://github.com/PojavLauncherTeam/lwjgl3): [BSD-3 License](https://github.com/LWJGL/lwjgl3/blob/master/LICENSE.md).
+-- [LWJGLX](https://github.com/PojavLauncherTeam/lwjglx) (LWJGL2 API compatibility layer for LWJGL3): unknown license.
+-- [DBNumberedSlider](https://github.com/khanhduytran0/DBNumberedSlider): [Apache 2.0 License](https://github.com/immago/DBNumberedSlider/blob/master/LICENSE)
+-- [fishhook](https://github.com/khanhduytran0/fishhook): [BSD-3 License](https://github.com/facebook/fishhook/blob/main/LICENSE).
+-- [shaderc](https://github.com/khanhduytran0/shaderc) (used by Vulkan rendering mods): [Apache 2.0 License](https://github.com/google/shaderc/blob/main/LICENSE).
+-- [NRFileManager](https://github.com/mozilla-mobile/firefox-ios/tree/b2f89ac40835c5988a1a3eb642982544e00f0f90/ThirdParty/NRFileManager): [MPL-2.0 License](https://www.mozilla.org/en-US/MPL/2.0)
++Anything that runs iOS 16 has the GPU this needs. Older Amethyst releases claim iOS 14; this build
++does not, because its deployment target follows the renderer's.
++
++**JIT matters more than the device.** Without just-in-time compilation the game runs, badly. iOS
++withholds JIT from apps it is not debugging, so one of the workarounds in §4 is not optional.
++
++## 3. Installing
++
++1. Get an IPA. There are no published builds of this fork yet; build one (§6), or use a release
++   from [upstream Amethyst](https://github.com/AngelAuraMC/Amethyst-iOS/releases) and add the
++   renderer yourself.
++2. Install it with a tool that can sign it and grant JIT.
++
++**TrollStore** is the recommendation where it is supported: permanent signing, JIT without a
++computer, and a higher memory limit. **AltStore** or **SideStore** are the next best, and need a
++computer nearby for the first install.
++
++Signing services that use distribution certificates without your UDID **will not work**: Amethyst
++needs entitlements they do not grant. A development certificate is fine, because it carries
++`com.apple.security.get-task-allow`, which is what makes JIT possible.
++
++Install sideloading tools and IPAs only from sources you trust. A jailbreak gives the same
++benefits as TrollStore; it is not recommended on a device you rely on.
++
++## 4. JIT
++
++| | AltStore | SideStore | StikDebug | TrollStore | Jitterbug | Jailbroken |
++| --- | --- | --- | --- | --- | --- | --- |
++| Needs a second device | yes | yes ⁽¹⁾ | yes ⁽¹⁾ | no | if no VPN | no |
++| Needs Wi-Fi | yes | yes ⁽¹⁾ | yes ⁽¹⁾ | no | yes | no |
++| Enabled automatically | yes ⁽²⁾ | no | yes | yes | no | yes |
++
++⁽¹⁾ first time only. ⁽²⁾ needs AltServer on the local network.
++
++If the game starts and then sits at a black screen, JIT is the first thing to check — not the
++renderer.
++
++## 5. Using GL4Metal
++
++Select it in **Settings → Video → Renderer** (or per profile in the profile editor), then launch a
++**1.17 or newer** version. Below 1.17, use gl4es: the game asks for a GL 2.1 context and GL4Metal
++reports 3.3, which is the wrong answer.
++
++It appears in the list only where it can run. On a device below iOS 16, or one where the library
++failed to load, the entry is absent, and a profile that already names it falls back to ANGLE with a
++line in the log rather than launching with no context at all.
++
++Worth knowing:
++
++- **Metal 4 is not used below iOS 26.** GL4Metal has a Metal 4 command path for iOS 26 and later
++  with an Apple7 GPU; on everything older it runs its complete classic Metal path. This is handled
++  automatically, and can be forced off with `GL4METAL_DISABLE_METAL4=1`.
++- **It is a work in progress.** GL4Metal does not implement all of GL 3.3. A missing entry point
++  shows up as a crash in the GL call that wanted it, not a polite error.
++- **Change resolution in Settings, not in-game**, if the picture comes back the wrong size: the
++  renderer sizes itself from the layer Amethyst gives it.
++
++## 6. Building
++
++Needs macOS with Xcode (an **iOS 26 SDK** — GL4Metal's sources reference Metal 4 types), `ldid`,
++`cmake`, and JDK 8.
++
++```bash
++git clone https://github.com/vetcuongje-boop/Amethyst-iOS-VIP.git
++cd Amethyst-iOS-VIP
++
++# submodules, including the renderer
++git submodule update --init --recursive
++
++# the renderer's own submodules (glslang, SPIRV-Cross forks)
++git -C Natives/external/gl4metal submodule update --init --recursive
++
++# build
++export SDKPATH="$(xcrun --sdk iphoneos --show-sdk-path)"
++make native          # or: make all
++```
++
++`libgl4metal.dylib` is built out of tree by `Natives/cmake/gl4metal.cmake` with
++`-DCMAKE_OSX_DEPLOYMENT_TARGET=16.0`, and the Makefile copies it into
++`AngelAuraAmethyst.app/Frameworks` like the other renderers. To move the floor, change
++`GL4METAL_MIN_IOS` there and `wmgl_min_ios` in `Natives/ctxbridges/mgl_bridge.m` together.
++
++The renderer's log is on by default (`GL4METAL_DEBUG 1`), which is useful for a first run and noisy
++afterwards.
++
++## 7. Credits
++
++Amethyst exists because a lot of people wrote it: **@crystall1nedev** (project manager, iOS port),
++**@khanhduytran0**, **@artdeell**, **@Mathius-Boulay**, **@zhuowei** (Boardwalk), **@jkcoxson**,
++**@Diatrus**, and the AngelAuraMC community. This fork is **Taylen27**'s; the GL4Metal renderer is
++**congchu**'s (`congcq/gl4metal`, forked here as `MetalFFL`), and the bridge that wires it into the
++launcher follows the one in `congcq/HynisJE`.
++
++## 8. Licences
++
++Amethyst is GPLv3. The renderer is **LGPL-2.1** — shipping `libgl4metal.dylib` in the app bundle
++brings LGPL's relinking obligation with it; keep that in mind before distributing a build.
++
++Third-party components, all as upstream shipped them:
++
++- [Caciocavallo](https://github.com/PojavLauncherTeam/caciocavallo) — GPLv2
++- [Boardwalk](https://github.com/zhuowei/Boardwalk) — Apache 2.0
++- [gl4es](https://github.com/ptitSeb/gl4es) — MIT
++- [Mesa](https://gitlab.freedesktop.org/mesa/mesa) — MIT
++- [MetalANGLE](https://github.com/khanhduytran0/metalangle) — BSD 2.0
++- [MoltenVK](https://github.com/KhronosGroup/MoltenVK) — Apache 2.0
++- [openal-soft](https://github.com/kcat/openal-soft) — LGPLv2
++- [Azul Zulu JDK](https://www.azul.com/downloads/?package=jdk) — GPLv2 + Classpath
++- [LWJGL3](https://github.com/PojavLauncherTeam/lwjgl3) — BSD 3
++- [shaderc](https://github.com/khanhduytran0/shaderc) — Apache 2.0
++- [fishhook](https://github.com/facebook/fishhook) — BSD 3
++- [UnzipKit](https://github.com/abbeycode/UnzipKit) — BSD 2
++- [DBNumberedSlider](https://github.com/immago/DBNumberedSlider) — Apache 2.0
++- [NRFileManager](https://github.com/mozilla-mobile/firefox-ios) — MPL 2.0
+ - [AltKit](https://github.com/rileytestut/AltKit)
+-- [UnzipKit](https://github.com/abbeycode/UnzipKit): [BSD-2 License](https://github.com/abbeycode/UnzipKit/blob/master/LICENSE).
+-- [DyldDeNeuralyzer](https://github.com/xpn/DyldDeNeuralyzer): bypasses Library Validation for loading external runtime
+-- Thanks to [MCHeads](https://mc-heads.net) for providing Minecraft avatars.
++- [gl4metal](https://github.com/congcq/gl4metal) — **LGPL-2.1**
++- [glslang](https://github.com/congcq/glslang), [SPIRV-Cross](https://github.com/congcq/SPIRV-Cross) — Apache 2.0 / Khronos
++- Minecraft avatars by [MCHeads](https://mc-heads.net)
+-- 
+2.39.5
+

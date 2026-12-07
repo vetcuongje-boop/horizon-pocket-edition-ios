@@ -57,6 +57,7 @@ To play, use [the launcher](../launcher/README.md); the project site is [playhor
 - [Microsoft account sign-in](microsoft-account.md): signing players in with their Microsoft account in the launcher, joining online-mode servers, the owner gate, and the OAuth device-code flow.
 - [Windows allocators](windows-allocators.md): mimalloc defaults, the optional `windows-segment-heap` Cargo feature for Win32 heap APIs, and how to validate the executable manifest.
 - [Windows ARM64](windows-arm64.md): building and running native Windows ARM64 executables for `aarch64-pc-windows-msvc`, cross-compilation, and release packaging.
+- [GL4Metal in Amethyst](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/tree/main/contrib/amethyst-gl4metal): patch and overlay that adds congchu's `gl4metal` renderer (OpenGL 3.3 Core on Metal) to the Taylen27 Amethyst-iOS fork, gated on iOS 26. Notes, not part of the build.
 
 ## Parity
 
