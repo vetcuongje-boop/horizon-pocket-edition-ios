@@ -187,15 +187,21 @@ pub(super) fn on_place_block(game: &mut Game<'_>, pos: [i32; 3], state: BlockSta
     if !cfg.enabled || !game.native_on(super::vcraft::ID) {
         return;
     }
-    let facts = game.res.facts();
-    let f = facts.get(state);
-    if facts.is_air(state) || f.fluid != Fluid::None {
+    let (skip, is_model) = {
+        let facts = game.res.facts();
+        let f = facts.get(state);
+        (
+            facts.is_air(state) || f.fluid != Fluid::None,
+            matches!(f.render_shape, RenderShape::Model),
+        )
+    };
+    if skip {
         return;
     }
     if cfg.sounds {
         super::vcraft_audio::play_material_place(game, pos, state, cfg.sound_gain());
     }
-    if !cfg.place_anim || !matches!(f.render_shape, RenderShape::Model) {
+    if !cfg.place_anim || !is_model {
         return;
     }
     let Some(player) = game.player.as_ref() else {
@@ -366,7 +372,8 @@ pub(super) fn on_player_attack(game: &mut Game<'_>, id: i32, distance: f64) {
         .map_or("", |s| s.item.as_ref())
         .rsplit(':')
         .next()
-        .unwrap_or("");
+        .unwrap_or("")
+        .to_owned();
     let is_blade = held_item.ends_with("_sword")
         || held_item.ends_with("_axe")
         || held_item == "trident"
@@ -429,9 +436,7 @@ pub(super) fn on_player_attack(game: &mut Game<'_>, id: i32, distance: f64) {
             } else {
                 [255, 252, 235, 255]
             };
-            add_spark(
-                &mut s,
-                Spark3d {
+            let spark = Spark3d {
                     pos: hit_pos,
                     vel: dir * spd,
                     gravity: 16.0,
@@ -442,8 +447,8 @@ pub(super) fn on_player_attack(game: &mut Game<'_>, id: i32, distance: f64) {
                     age: 0.0,
                     life: rand_range(&mut s.seed, 0.22, 0.42),
                     bounce: true,
-                },
-            );
+                };
+            add_spark(&mut s, spark);
         }
         add_light(
             &mut s,
@@ -522,9 +527,7 @@ pub(super) fn spawn_kill_burst(game: &mut Game<'_>, at: [f64; 3]) {
             } else {
                 [255, 215, 95, 245]
             };
-            add_spark(
-                &mut s,
-                Spark3d {
+            let spark = Spark3d {
                     pos: DVec3::from_array(at),
                     vel: dir * spd,
                     gravity: 18.5,
@@ -535,8 +538,8 @@ pub(super) fn spawn_kill_burst(game: &mut Game<'_>, at: [f64; 3]) {
                     age: 0.0,
                     life: rand_range(&mut s.seed, 0.45, 0.95),
                     bounce: true,
-                },
-            );
+                };
+            add_spark(&mut s, spark);
         }
     });
     let ty = if crimson {
@@ -573,9 +576,7 @@ pub(super) fn on_level_sound(game: &mut Game<'_>, name: &str, at: [f64; 3], volu
             WORLD.with(|w| {
                 let mut s = w.borrow_mut();
                 s.shake_trauma = (s.shake_trauma + 0.38).min(1.0);
-                add_ring(
-                    &mut s,
-                    RingFx {
+                let ring = RingFx {
                         pos: DVec3::new(at[0], at[1] + 0.9, at[2]),
                         normal_up: true,
                         yaw: 0.0,
@@ -586,8 +587,8 @@ pub(super) fn on_level_sound(game: &mut Game<'_>, name: &str, at: [f64; 3], volu
                         color: [255, 212, 92, 235],
                         age: 0.0,
                         life: 0.32,
-                    },
-                );
+                    };
+            add_ring(&mut s, ring);
                 for _ in 0..24 {
                     let dir = DVec3::new(
                         f64::from(rand_range(&mut s.seed, -1.0, 1.0)),
@@ -596,9 +597,7 @@ pub(super) fn on_level_sound(game: &mut Game<'_>, name: &str, at: [f64; 3], volu
                     )
                     .normalize_or_zero();
                     let spd = f64::from(rand_range(&mut s.seed, 4.0, 9.5));
-                    add_spark(
-                        &mut s,
-                        Spark3d {
+                    let spark = Spark3d {
                             pos: DVec3::new(at[0], at[1] + 0.9, at[2]),
                             vel: dir * spd,
                             gravity: 17.0,
@@ -609,8 +608,8 @@ pub(super) fn on_level_sound(game: &mut Game<'_>, name: &str, at: [f64; 3], volu
                             age: 0.0,
                             life: rand_range(&mut s.seed, 0.30, 0.58),
                             bounce: true,
-                        },
-                    );
+                        };
+            add_spark(&mut s, spark);
                 }
                 add_light(
                     &mut s,
@@ -670,9 +669,7 @@ pub(super) fn on_level_sound(game: &mut Game<'_>, name: &str, at: [f64; 3], volu
         }
         WORLD.with(|w| {
             let mut s = w.borrow_mut();
-            add_ring(
-                &mut s,
-                RingFx {
+            let ring = RingFx {
                     pos: DVec3::new(at[0], at[1] + 0.95, at[2]),
                     normal_up: true,
                     yaw: 0.0,
@@ -683,8 +680,8 @@ pub(super) fn on_level_sound(game: &mut Game<'_>, name: &str, at: [f64; 3], volu
                     color: [165, 228, 255, 200],
                     age: 0.0,
                     life: 0.48,
-                },
-            );
+                };
+            add_ring(&mut s, ring);
         });
         return;
     }
@@ -704,9 +701,7 @@ pub(super) fn on_level_sound(game: &mut Game<'_>, name: &str, at: [f64; 3], volu
                     f64::from(rand_range(&mut s.seed, -1.0, 1.0)),
                 )
                 .normalize_or_zero();
-                add_spark(
-                    &mut s,
-                    Spark3d {
+                let spark = Spark3d {
                         pos: DVec3::from_array(at),
                         vel: dir * f64::from(rand_range(&mut s.seed, 2.0, 5.2)),
                         gravity: 14.0,
@@ -717,8 +712,8 @@ pub(super) fn on_level_sound(game: &mut Game<'_>, name: &str, at: [f64; 3], volu
                         age: 0.0,
                         life: 0.34,
                         bounce: true,
-                    },
-                );
+                    };
+            add_spark(&mut s, spark);
             }
             add_light(
                 &mut s,
@@ -789,9 +784,7 @@ pub(super) fn on_level_sound(game: &mut Game<'_>, name: &str, at: [f64; 3], volu
         };
         WORLD.with(|w| {
             let mut s = w.borrow_mut();
-            add_ring(
-                &mut s,
-                RingFx {
+            let ring = RingFx {
                     pos: DVec3::new(at[0], at[1] + 0.12, at[2]),
                     normal_up: true,
                     yaw: 0.0,
@@ -802,8 +795,8 @@ pub(super) fn on_level_sound(game: &mut Game<'_>, name: &str, at: [f64; 3], volu
                     color: ring_color,
                     age: 0.0,
                     life: 0.42,
-                },
-            );
+                };
+            add_ring(&mut s, ring);
         });
         let ptype = if lava {
             ParticleType::Lava
@@ -855,9 +848,7 @@ pub(super) fn trigger_explosion_fx(game: &mut Game<'_>, at: [f64; 3], power: f32
         let mut s = w.borrow_mut();
         s.shake_trauma = (s.shake_trauma + trauma).min(1.0);
         let radius = (2.6 * power).clamp(2.2, 6.8);
-        add_ring(
-            &mut s,
-            RingFx {
+        let ring = RingFx {
                 pos: DVec3::new(at[0], at[1] + 0.15, at[2]),
                 normal_up: true,
                 yaw: 0.0,
@@ -868,11 +859,9 @@ pub(super) fn trigger_explosion_fx(game: &mut Game<'_>, at: [f64; 3], power: f32
                 color: primary,
                 age: 0.0,
                 life: 0.46,
-            },
-        );
-        add_ring(
-            &mut s,
-            RingFx {
+            };
+            add_ring(&mut s, ring);
+        let ring = RingFx {
                 pos: DVec3::new(at[0], at[1] + 0.5, at[2]),
                 normal_up: false,
                 yaw: 35.0,
@@ -883,8 +872,8 @@ pub(super) fn trigger_explosion_fx(game: &mut Game<'_>, at: [f64; 3], power: f32
                 color: secondary,
                 age: 0.0,
                 life: 0.38,
-            },
-        );
+            };
+            add_ring(&mut s, ring);
         for _ in 0..28 {
             let dir = DVec3::new(
                 f64::from(rand_range(&mut s.seed, -1.0, 1.0)),
@@ -898,9 +887,7 @@ pub(super) fn trigger_explosion_fx(game: &mut Game<'_>, at: [f64; 3], power: f32
             } else {
                 secondary
             };
-            add_spark(
-                &mut s,
-                Spark3d {
+            let spark = Spark3d {
                     pos: DVec3::from_array(at),
                     vel: dir * spd,
                     gravity: if submerged { 4.0 } else { 15.0 },
@@ -911,8 +898,8 @@ pub(super) fn trigger_explosion_fx(game: &mut Game<'_>, at: [f64; 3], power: f32
                     age: 0.0,
                     life: rand_range(&mut s.seed, 0.38, 0.85),
                     bounce: true,
-                },
-            );
+                };
+            add_spark(&mut s, spark);
         }
         add_light(
             &mut s,
@@ -976,6 +963,11 @@ pub(super) fn tick(game: &mut Game<'_>) {
         }
     }
 
+    let (rain, thunder) = game.native_weather();
+    let gain = cfg.sound_gain();
+    let mut bubble_pops_to_play: Vec<([f64; 3], bool, u64)> = Vec::new();
+    let mut ambient_particles: Vec<(ParticleType, [f64; 3], [f64; 3])> = Vec::new();
+
     // 2. Projectile flight streaks (`FlatProjectileSettings::streak`)
     if cfg.projectile_tumble {
         for p in game.creatures.projectiles.iter() {
@@ -994,23 +986,16 @@ pub(super) fn tick(game: &mut Game<'_>) {
                 ProjectileKind::ExperienceBottle => Some(ParticleType::Glow),
                 ProjectileKind::Potion(_, _) => Some(ParticleType::Witch),
                 ProjectileKind::Snowball => Some(ParticleType::Snowflake),
-                ProjectileKind::Arrow(_) | ProjectileKind::Trident => Some(ParticleType::Crit),
+                ProjectileKind::Arrow { .. } | ProjectileKind::Trident => Some(ParticleType::Crit),
                 _ => None,
             };
             if let Some(ty) = ty
                 && (p.age + p.id).is_multiple_of(2)
             {
-                game.particles
-                    .add(&ParticleOptions::simple(ty), at, [0.0, 0.0, 0.0]);
+                ambient_particles.push((ty, at, [0.0, 0.0, 0.0]));
             }
         }
     }
-
-    // 3. `BubblePops` + `Visuality` (`WaterCircle` rain ripples, `Sparkle`, `Soul`, `Slime`, `Charge`)
-    let (rain, thunder) = game.native_weather();
-    let gain = cfg.sound_gain();
-    let mut bubble_pops_to_play: Vec<([f64; 3], bool, u64)> = Vec::new();
-    let mut ambient_particles: Vec<(ParticleType, [f64; 3], [f64; 3])> = Vec::new();
 
     WORLD.with(|w| {
         let mut s = w.borrow_mut();
@@ -1040,9 +1025,7 @@ pub(super) fn tick(game: &mut Game<'_>) {
                     let px = f64::from(bx) + f64::from(rand_range(&mut s.seed, 0.18, 0.82));
                     let py = f64::from(by) + 0.92;
                     let pz = f64::from(bz) + f64::from(rand_range(&mut s.seed, 0.18, 0.82));
-                    add_ring(
-                        &mut s,
-                        RingFx {
+                    let ring = RingFx {
                             pos: DVec3::new(px, py, pz),
                             normal_up: true,
                             yaw: 0.0,
@@ -1053,8 +1036,8 @@ pub(super) fn tick(game: &mut Game<'_>) {
                             color: [185, 235, 255, 195],
                             age: 0.0,
                             life: 0.42,
-                        },
-                    );
+                        };
+            add_ring(&mut s, ring);
                     ambient_particles.push((ParticleType::BubblePop, [px, py + 0.03, pz], [0.0, 0.04, 0.0]));
                     let d2 = (px - player_pos[0]).powi(2)
                         + (py - player_pos[1]).powi(2)
@@ -1070,9 +1053,7 @@ pub(super) fn tick(game: &mut Game<'_>) {
                         let px = f64::from(bx) + f64::from(rand_range(&mut s.seed, 0.15, 0.85));
                         let py = f64::from(by) + 0.91;
                         let pz = f64::from(bz) + f64::from(rand_range(&mut s.seed, 0.15, 0.85));
-                        add_ring(
-                            &mut s,
-                            RingFx {
+                        let ring = RingFx {
                                 pos: DVec3::new(px, py, pz),
                                 normal_up: true,
                                 yaw: 0.0,
@@ -1083,8 +1064,8 @@ pub(super) fn tick(game: &mut Game<'_>) {
                                 color: [195, 228, 255, 170],
                                 age: 0.0,
                                 life: 0.48,
-                            },
-                        );
+                            };
+            add_ring(&mut s, ring);
                     }
                 }
                 continue;
@@ -1218,6 +1199,7 @@ fn push_quad(
         color,
         light: 0x00F0_00F0,
         normal: [0, 0, 0, 0],
+        glint_uv: [0.0, 0.0],
     };
     out.extend_from_slice(&[
         v(corners[0]),

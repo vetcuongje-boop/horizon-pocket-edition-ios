@@ -275,12 +275,15 @@ pub(super) fn settings_click(game: &mut Game<'_>, button: usize) {
 }
 
 pub(super) fn register_commands(_game: &mut Game<'_>, commands: &mut Vec<mod_api::Command>) {
-    let mut root = mod_api::Command::new("vcraft");
-    root.push(mod_api::Command::new("fxtest"));
-    root.push(mod_api::Command::new("explosion"));
-    root.push(mod_api::Command::new("hitflash"));
-    root.push(mod_api::Command::new("blood"));
-    commands.push(root);
+    for usage in [
+        "vcraft",
+        "vcraft fxtest",
+        "vcraft explosion",
+        "vcraft hitflash",
+        "vcraft blood",
+    ] {
+        commands.push(mod_api::Command::new(usage));
+    }
 }
 
 pub(super) fn run_command(game: &mut Game<'_>, command: &str, ran: &mut bool) {

@@ -241,15 +241,17 @@ pub(super) fn on_health_hud(game: &Game<'_>, inputs: &HealthInputs, wi: i32, hi:
                     } else {
                         palette[1]
                     };
+                    let size = 1.8 + rand01(&mut s.seed) * 1.4;
+                    let life = 0.38 + rand01(&mut s.seed) * 0.24;
                     s.heart_sparks.push(HeartSpark {
                         x: hx,
                         y: hy,
                         vx: ang.cos() * spd,
                         vy: ang.sin() * spd - 36.0,
-                        size: 1.8 + rand01(&mut s.seed) * 1.4,
+                        size,
                         color: c,
                         age: 0.0,
-                        life: 0.38 + rand01(&mut s.seed) * 0.24,
+                        life,
                     });
                 }
             }
@@ -308,7 +310,7 @@ pub(super) fn on_player_pickup(game: &mut Game<'_>, item: Option<&ItemStack>, xp
         let add_count = stack.count.max(1);
         let label = game.pack.names.display_item(&stack.item).to_string();
         let matching_slot = (0..HOTBAR_SLOTS).find(|&slot| {
-            game.hotbar
+            game.inventory
                 .get(slot)
                 .and_then(|s| s.as_ref())
                 .is_some_and(|s| s.item == stack.item)
