@@ -1,0 +1,128 @@
+name: Amethyst GL4Metal IPA
+
+# Builds an .ipa of vetcuongje-boop/Amethyst-iOS-VIP with the GL4Metal renderer, on GitHub's macOS
+# runner, and uploads it as an artifact. Manual only: it never runs on push.
+#
+# Why it lives here: the Amethyst fork's own workflow runs on Taylen27's self-hosted runner and is
+# gated on `github.actor == 'Taylen27'`, so it cannot produce a build from this account. This repo
+# already has working macOS runners, so the build happens here against the fork's source.
+#
+# The renderer library is fetched from congcq/HynisJE@dev (minos 14.0, runs on iOS 16+); see
+# contrib/amethyst-gl4metal/README.md. Not Mojang's files: the game is downloaded by the app at
+# first launch, as always.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Amethyst branch/tag/commit to build"
+        type: string
+        default: master
+      with_renderer:
+        description: "Apply the GL4Metal patch"
+        type: boolean
+        default: true
+      slimmed_only:
+        description: "Skip the IPA that bundles the JREs (smaller; the app then needs a runtime)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: amethyst-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 240
+    steps:
+      - name: Checkout this repo (for the patch)
+        uses: actions/checkout@v4
+
+      - name: Checkout Amethyst
+        run: |
+          git clone --depth 1 --branch "${{ inputs.ref }}" \
+            https://github.com/vetcuongje-boop/Amethyst-iOS-VIP.git "$RUNNER_TEMP/amethyst"
+          cd "$RUNNER_TEMP/amethyst"
+          git log --oneline -1
+
+      - name: Apply the GL4Metal patch
+        if: ${{ inputs.with_renderer }}
+        run: |
+          cd "$RUNNER_TEMP/amethyst"
+          git config user.name "actions"
+          git config user.email "actions@github.com"
+          git am "$GITHUB_WORKSPACE/contrib/amethyst-gl4metal/patches/0001-gl4metal-renderer.patch"
+
+      - name: Fetch the renderer
+        if: ${{ inputs.with_renderer }}
+        run: |
+          cd "$RUNNER_TEMP"
+          git clone -q --depth 1 --branch dev https://github.com/congcq/HynisJE.git hynisje
+          install -m 755 hynisje/Natives/resources/Frameworks/libgl4metal.dylib \
+            "$RUNNER_TEMP/amethyst/Natives/resources/Frameworks/libgl4metal.dylib"
+          python3 "$GITHUB_WORKSPACE/contrib/amethyst-gl4metal/overlay/Natives/cmake/check_min_ios.py" \
+            "$RUNNER_TEMP/amethyst/Natives/resources/Frameworks/libgl4metal.dylib" 16.0
+
+      - name: Submodules
+        run: |
+          cd "$RUNNER_TEMP/amethyst"
+          # MobileGlues and the rest are part of the app; --recursive because they carry their own.
+          git submodule update --init --recursive
+
+      - name: Tools
+        run: |
+          brew install ldid make temurin@8
+          echo "cmake:  $(cmake --version | head -1)"
+          echo "gmake:  $(gmake --version | head -1)"
+          echo "sdk:    $(xcrun --sdk iphoneos --show-sdk-path)"
+          echo "xcode:  $(xcodebuild -version | tr '\n' ' ')"
+
+      - name: Build
+        timeout-minutes: 200
+        run: |
+          cd "$RUNNER_TEMP/amethyst"
+          export PATH="/opt/homebrew/opt/make/libexec/gnubin:/opt/homebrew/bin:$PATH"
+          export SDKPATH="$(xcrun --sdk iphoneos --show-sdk-path)"
+          export BOOTJDK="$(/usr/libexec/java_home -v 1.8)"
+          echo "SDKPATH=$SDKPATH"
+          echo "BOOTJDK=$BOOTJDK"
+          jobs="$(sysctl -n hw.ncpu)"
+          export SLIMMED=1
+          if [ "${{ inputs.slimmed_only }}" = "true" ]; then
+            export SLIMMED_ONLY=1
+            gmake -j"$jobs" dsym package PLATFORM=2 TROLLSTORE_JIT_ENT=1 || {
+              echo "::error::slimmed TrollStore build failed"; exit 1; }
+          else
+            gmake -j"$jobs" dsym package PLATFORM=2 || { echo "::error::ipa build failed"; exit 1; }
+            gmake -j"$jobs" dsym package PLATFORM=2 TROLLSTORE_JIT_ENT=1 || {
+              echo "::error::trollstore build failed"; exit 1; }
+          fi
+          ls -lh artifacts/ || true
+
+      - name: Collect
+        run: |
+          cd "$RUNNER_TEMP/amethyst"
+          mkdir -p "$RUNNER_TEMP/out"
+          find artifacts -maxdepth 1 \( -name '*.ipa' -o -name '*.tipa' \) -exec cp {} "$RUNNER_TEMP/out/" \;
+          ls -lh "$RUNNER_TEMP/out"
+          test -n "$(ls -A "$RUNNER_TEMP/out")" || { echo "::error::no ipa was produced"; exit 1; }
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: Amethyst-GL4Metal-ipa
+          path: |
+            ${{ runner.temp }}/out/*.ipa
+            ${{ runner.temp }}/out/*.tipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload dSYM
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Amethyst-GL4Metal-dSYM
+          path: ${{ runner.temp }}/amethyst/artifacts/*.dSYM
+          if-no-files-found: ignore
+          retention-days: 7
