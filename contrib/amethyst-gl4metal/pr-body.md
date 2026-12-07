@@ -33,7 +33,7 @@ is the complete classic Metal path; `wmgl_prepare_environment()` also sets
 `GL4METAL_DISABLE_METAL4=1` below 26.
 
 The dylib is **not committed** (6.4 MB, and it is HynisJE's build rather than ours):
-`contrib/amethyst-gl4metal/fetch-gl4metal.sh` fetches it into
+`./Natives/fetch-gl4metal.sh`, which the patch adds, fetches it into
 `Natives/resources/Frameworks/`, beside the other four renderers. `check_min_ios.py` reads the
 Mach-O's `LC_BUILD_VERSION` at CMake configure time and fails if it deploys above the target — a
 too-new minimum is otherwise invisible, because the build succeeds and the library never loads.

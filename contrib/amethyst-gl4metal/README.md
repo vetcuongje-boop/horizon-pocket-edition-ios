@@ -82,13 +82,13 @@ git checkout master
 # 1. the patch: code, the new files, the repo's new README, and a CI workflow
 git am /path/to/contrib/amethyst-gl4metal/patches/0001-gl4metal-renderer.patch
 
-# 2. the renderer binary (6.4 MB, not committed)
-/path/to/contrib/amethyst-gl4metal/fetch-gl4metal.sh
+# 2. the renderer binary (6.4 MB, not committed) -- the script ships in the patch
+./Natives/fetch-gl4metal.sh
 #    writes Natives/resources/Frameworks/libgl4metal.dylib and verifies its minimum OS
 
-# 3. build
+# 3. build (gmake: GNU make, which the Makefile's conditionals assume)
 export SDKPATH="$(xcrun --sdk iphoneos --show-sdk-path)"
-make native
+gmake dsym package PLATFORM=2
 ```
 
 **For an IPA without a Mac**, the patch adds `.github/workflows/build-ipa.yml`. The fork's own
@@ -102,10 +102,12 @@ make native
 
 Trigger it from **Actions → Build IPA → Run workflow**, or push to `feat/gl4metal-renderer`. Expect
 40–70 minutes; the slimmed IPA is ~50 MB (no JREs bundled), the full one ~200 MB. It has not been
-run yet — see the note at the end.
+run yet — see the note at the end. One thing to know first: a fork has Actions off until you turn it
+on, under the **Actions** tab ("I understand my workflows, go ahead and enable them"). Nothing in
+the repository can do that for you.
 
 **Verified:** `git am` applies cleanly on a pristine `vetcuongje-boop/Amethyst-iOS-VIP@master`
-(commit `63ce88f`), 13 files; every file in the patch is byte-identical to `overlay/`;
+(commit `63ce88f`), 14 files; every file in the patch is byte-identical to `overlay/`;
 `fetch-gl4metal.sh` downloads the dylib and `check_min_ios.py` reports `14.0.0 <= 16.0`;
 `check_min_ios.py` correctly *rejects* HynisJE `main`'s dylib (26.0) for a 16.0 floor.
 **Not verified:** the app build and a device run — this sandbox is Linux x86_64 with no
