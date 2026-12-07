@@ -1,0 +1,287 @@
+[mod]
+id = "vcraft"
+version = "2.0.6"
+priority = 105
+
+[compatibility]
+horizon_revision = "95e01bd23b7b6390cfb97f0662d1dedc16dc7fd1"
+
+[[module]]
+id = "audio"
+file = "crates/horizon-client/src/game.rs"
+name = "vcraft_audio"
+source = "audio.rs"
+
+[[module]]
+id = "world"
+file = "crates/horizon-client/src/game.rs"
+name = "vcraft_world"
+source = "world_fx.rs"
+
+[[module]]
+id = "hud"
+file = "crates/horizon-client/src/game.rs"
+name = "vcraft_hud"
+source = "hud_fx.rs"
+
+[[module]]
+id = "glue"
+file = "crates/horizon-client/src/game.rs"
+name = "vcraft"
+source = "glue.rs"
+
+[[injection]]
+id = "list"
+kind = "HEAD"
+target = "horizon_client::game::native_compat::Game<'_>::native_mods"
+helper = "list.rs"
+bindings = [
+  { name = "mods", ty = "&mut Vec<horizon_client::starling_mod_api::NativeMod>", value = "&mut *mods" },
+]
+
+[[injection]]
+id = "settings"
+kind = "HEAD"
+target = "horizon_client::game::native_compat::Game<'_>::native_settings"
+helper = "settings.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "mod_id", ty = "&str", value = "mod_id" },
+  { name = "buttons", ty = "&mut Vec<String>", value = "&mut *buttons" },
+]
+
+[[injection]]
+id = "click"
+kind = "HEAD"
+target = "horizon_client::game::native_compat::Game<'_>::native_settings_click"
+helper = "click.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "mod_id", ty = "&str", value = "mod_id" },
+  { name = "button", ty = "usize", value = "button" },
+]
+
+[[injection]]
+id = "tick"
+kind = "HEAD"
+target = "horizon_client::game::native_compat::Game<'_>::native_tick"
+helper = "tick.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+]
+
+[[injection]]
+id = "frame"
+kind = "HEAD"
+target = "horizon_client::game::native_compat::Game<'_>::native_frame"
+helper = "frame.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+]
+
+[[injection]]
+id = "reset"
+kind = "HEAD"
+target = "horizon_client::game::native_compat::Game<'_>::native_reset"
+helper = "reset.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+]
+
+[[injection]]
+id = "place_block"
+kind = "HEAD"
+target = "horizon_client::game::native_compat::Game<'_>::native_place_block"
+helper = "place_block.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "pos", ty = "[i32; 3]", value = "pos" },
+  { name = "state", ty = "horizon_world::registry::BlockStateId", value = "state" },
+]
+
+[[injection]]
+id = "register_commands"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_register_client_commands"
+helper = "register_commands.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "commands", ty = "&mut Vec<mod_api::Command>", value = "&mut *commands" },
+]
+
+[[injection]]
+id = "command"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_command"
+helper = "command.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "command", ty = "&str", value = "command" },
+  { name = "ran", ty = "&mut bool", value = "&mut *ran" },
+]
+
+[[injection]]
+id = "camera_shake"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_camera_shake"
+helper = "camera_shake.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "partial", ty = "f32", value = "partial" },
+  { name = "shake", ty = "&mut mod_api::Shake", value = "&mut *shake" },
+]
+
+[[injection]]
+id = "visuals"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_visuals"
+helper = "visuals.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "lights", ty = "&mut Vec<mod_api::ColoredLight>", value = "&mut *lights" },
+]
+
+[[injection]]
+id = "gui_layer_post"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_gui_layer_post"
+helper = "gui_layer_post.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "layer", ty = "&str", value = "layer" },
+  { name = "draw", ty = "&mut horizon_client::hud::HudBatch", value = "&mut *draw" },
+]
+
+[[injection]]
+id = "health_hud"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_health_hud"
+helper = "health_hud.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "inputs", ty = "&mod_api::client::hud_layout::HealthInputs", value = "inputs" },
+  { name = "wi", ty = "i32", value = "wi" },
+  { name = "hi", ty = "i32", value = "hi" },
+]
+
+[[injection]]
+id = "screen_render_post"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_screen_render_post"
+helper = "screen_render_post.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "draw", ty = "&mut horizon_client::hud::HudBatch", value = "&mut *draw" },
+]
+
+[[injection]]
+id = "mouse_button"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_mouse_button_pre"
+helper = "mouse_button.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "button", ty = "i32", value = "button" },
+  { name = "pressed", ty = "bool", value = "pressed" },
+]
+
+[[injection]]
+id = "cart_geometry"
+kind = "HEAD"
+target = "horizon_client::game::minecarts::Game<'_>::cart_geometry"
+helper = "cart_geometry.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "camera", ty = "glam::DVec3", value = "camera" },
+  { name = "out", ty = "&mut Vec<horizon_client::mesher::Vertex>", value = "&mut *out" },
+]
+
+[[injection]]
+id = "thrown_item"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client::game::thrown_item_draw::Game<'_>::thrown_item_geometry"
+helper = "thrown_item.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "a", ty = "&horizon_client::projectiles::Projectile", value = "a" },
+  { name = "alpha", ty = "f64", value = "alpha" },
+  { name = "at", ty = "[f64; 3]", value = "at" },
+  { name = "c", ty = "glam::Vec3", value = "c" },
+  { name = "packed", ty = "u32", value = "packed" },
+  { name = "out", ty = "&mut Vec<horizon_client::mesher::Vertex>", value = "&mut *out" },
+]
+
+[[injection]]
+id = "pvp_frame"
+kind = "RETURN"
+target = "horizon_client::game::pvp::Game<'_>::pvp_render_frame"
+helper = "pvp_frame.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "frame", ty = "horizon_client::pvp::Frame", value = "$value" },
+]
+
+[[injection]]
+id = "pvp_fire"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client::game::pvp::Game<'_>::pvp_fire_lower"
+helper = "pvp_fire.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+]
+
+[[injection]]
+id = "pvp_attacked"
+kind = "HEAD"
+target = "horizon_client::game::pvp::Game<'_>::pvp_attacked"
+helper = "pvp_attacked.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "id", ty = "i32", value = "id" },
+  { name = "distance", ty = "f64", value = "distance" },
+]
+
+[[injection]]
+id = "pvp_hurt"
+kind = "HEAD"
+target = "horizon_client::game::pvp::Game<'_>::pvp_hurt"
+helper = "pvp_hurt.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "id", ty = "i32", value = "id" },
+  { name = "own", ty = "bool", value = "own" },
+  { name = "by_me", ty = "Option<bool>", value = "by_me" },
+]
+
+[[injection]]
+id = "level_sound"
+kind = "HEAD"
+target = "horizon_client::game::level_sounds::Game<'_>::play_client_level_sound"
+helper = "level_sound.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "sound", ty = "&LevelSound<'_>", value = "&sound" },
+]
+
+[[injection]]
+id = "local_sound"
+kind = "HEAD"
+target = "horizon_client::game::level_sounds::Game<'_>::play_client_local_sound"
+helper = "local_sound.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "sound", ty = "&LevelSound<'_>", value = "&sound" },
+]
+
+[[injection]]
+id = "pickup"
+kind = "HEAD"
+target = "horizon_client::game::pickups::Game<'_>::add_pickup_toward"
+helper = "pickup.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "taken", ty = "&Taken", value = "&taken" },
+  { name = "collector", ty = "Collector", value = "collector" },
+]

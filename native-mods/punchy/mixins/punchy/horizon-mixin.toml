@@ -1,0 +1,188 @@
+[mod]
+id = "punchy"
+version = "3.1.0"
+priority = 110
+
+[compatibility]
+horizon_revision = "95e01bd23b7b6390cfb97f0662d1dedc16dc7fd1"
+
+[[crate]]
+id = "engine"
+path = "engine"
+
+[[module]]
+id = "sound"
+file = "crates/horizon-client/src/game.rs"
+name = "punchy_sound"
+source = "sound.rs"
+
+[[module]]
+id = "runtime"
+file = "crates/horizon-client/src/game.rs"
+name = "punchy"
+source = "runtime.rs"
+
+[[module]]
+id = "geometry"
+file = "crates/horizon-client/src/game.rs"
+name = "punchy_geometry"
+source = "geometry.rs"
+
+[[injection]]
+id = "list"
+kind = "HEAD"
+target = "horizon_client::game::native_compat::Game<'_>::native_mods"
+helper = "list.rs"
+bindings = [
+  { name = "mods", ty = "&mut Vec<horizon_client::starling_mod_api::NativeMod>", value = "&mut *mods" },
+]
+
+[[injection]]
+id = "settings"
+kind = "HEAD"
+target = "horizon_client::game::native_compat::Game<'_>::native_settings"
+helper = "settings.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "mod_id", ty = "&str", value = "mod_id" },
+  { name = "buttons", ty = "&mut Vec<String>", value = "&mut *buttons" },
+]
+
+[[injection]]
+id = "click"
+kind = "HEAD"
+target = "horizon_client::game::native_compat::Game<'_>::native_settings_click"
+helper = "click.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "mod_id", ty = "&str", value = "mod_id" },
+  { name = "button", ty = "usize", value = "button" },
+]
+
+[[injection]]
+id = "tick"
+kind = "HEAD"
+target = "horizon_client::game::native_compat::Game<'_>::native_tick"
+helper = "tick.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+]
+
+[[injection]]
+id = "key"
+kind = "HEAD"
+target = "horizon_client::game::native_compat::Game<'_>::native_key"
+helper = "key.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "key", ty = "&str", value = "key" },
+  { name = "pressed", ty = "bool", value = "pressed" },
+]
+
+[[injection]]
+id = "register_commands"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_register_client_commands"
+helper = "register_commands.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "commands", ty = "&mut Vec<mod_api::Command>", value = "&mut *commands" },
+]
+
+[[injection]]
+id = "command"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_command"
+helper = "command.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "command", ty = "&str", value = "command" },
+  { name = "ran", ty = "&mut bool", value = "&mut *ran" },
+]
+
+[[injection]]
+id = "camera_shake"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_camera_shake"
+helper = "camera_shake.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "partial", ty = "f32", value = "partial" },
+  { name = "shake", ty = "&mut mod_api::Shake", value = "&mut *shake" },
+]
+
+[[injection]]
+id = "gui_layer_post"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_gui_layer_post"
+helper = "gui_layer_post.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "layer", ty = "&str", value = "layer" },
+  { name = "draw", ty = "&mut horizon_client::hud::HudBatch", value = "&mut *draw" },
+]
+
+[[injection]]
+id = "hud_touch"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client::game::orbital_support::Game<'_>::orbital_hud_touch"
+helper = "hud_touch.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "size", ty = "[f32; 2]", value = "size" },
+  { name = "point", ty = "[f32; 2]", value = "point" },
+]
+
+[[injection]]
+id = "hand_geometry"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client::game::frame_geometry::Game<'_>::hand_geometry"
+helper = "render.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "alpha", ty = "f64", value = "alpha" },
+]
+
+[[injection]]
+id = "use_item_attempt"
+kind = "HEAD"
+target = "horizon_client::game::remote::use_item::Game<'_>::remote_use_item"
+helper = "used_attempt.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "hand", ty = "horizon_client::first_person::Hand", value = "hand" },
+]
+
+[[injection]]
+id = "successful_use_item_on"
+kind = "RETURN"
+target = "horizon_client::game::remote::Game<'_>::remote_use_block"
+helper = "used.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "hand", ty = "horizon_client::first_person::Hand", value = "hand" },
+  { name = "value", ty = "bool", value = "$value" },
+]
+
+[[injection]]
+id = "successful_use_entity"
+kind = "RETURN"
+target = "horizon_client::game::remote::interaction_prediction::Game<'_>::remote_use_entity"
+helper = "used.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "hand", ty = "horizon_client::first_person::Hand", value = "hand" },
+  { name = "value", ty = "bool", value = "$value" },
+]
+
+[[injection]]
+id = "mining_attempt"
+kind = "HEAD"
+target = "horizon_client::game::remote::Game<'_>::remote_mining"
+helper = "mining.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "start", ty = "bool", value = "start" },
+]

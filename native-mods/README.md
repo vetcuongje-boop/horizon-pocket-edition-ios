@@ -44,6 +44,9 @@ edition is built from exactly these sources.
 | `death_coords` | Death Coordinates 1.0.0 | On dying, where it happened is kept for that world, told in the chat and shown in a corner (any of four) with the distance and compass direction, hidden again once the player is back there; in the spirit of Death Coordinates and Death Finder | MIT |
 | `durability_notifier` | Durability Notifier 1.0.0 | The held tools and the armour are watched: wearing down past a share (5 to 25%) and again when about to break, a line in the action bar and a sound say so; in the spirit of Durability Notifier and Durability Ping | MIT |
 | `day_clock` | Day Clock 1.0.0 | The world's day number and time of day (as a clock reads it; only the day outside the Overworld) in a corner, 24- or 12-hour, with the real time if wanted; in the spirit of Day Counter and Better Clock | MIT |
+| `orbital` | Orbital Laser 0.5.20 | Clean-room Rust port of Orbital Laser: 15 orbital strikes, the Uplink radial wheel, custom strike audio and iOS touch HUD controls | MIT |
+| `punchy` | Punchy 3.1.0 | First-person GeckoLib/Blockbench animations (223 clips), synthesized 44.1 kHz weapon/inspect/gift/cake sound cues, camera motion and iOS touch Inspect button | MIT |
+| `vcraft` | VCraft Reborn 2.0.6 | Clean-room Rust port of VCraft Reborn: 3D block-place bounce, tumbling thrown items, HitFlash, SweepSlash & shield sparks, BubblePops, ExplosionVisuals, Visuality, HotbarGlide & PickupFeed | MIT |
 
 Each has a page in **Options > Mods** (on/off and its settings) and can be turned off there. The
 keys of Freecam and Freelook are listed on their pages and can be bound to a touch button.

@@ -1550,7 +1550,9 @@ impl Game<'_> {
     /// Touch tap on Orbital's loaded-laser plate over the hotbar while holding `orbital:designator`
     /// opens the Uplink laser wheel directly on phones/tablets without needing a physical keyboard.
     #[allow(dead_code)]
-    pub(crate) fn orbital_hud_touch(&mut self, [w, h]: [f32; 2], [x, y]: [f32; 2]) -> bool {
+    pub(crate) fn orbital_hud_touch(&mut self, size: [f32; 2], point: [f32; 2]) -> bool {
+        let [w, h] = size;
+        let [x, y] = point;
         if self.screen != super::Screen::Playing
             || self.title.is_some()
             || self.pause

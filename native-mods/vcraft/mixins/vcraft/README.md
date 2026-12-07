@@ -1,0 +1,7 @@
+# VCraft Reborn 2.0.6 (Horizon Pocket Edition iOS)
+
+Clean-room Rust port of **VCraft Reborn 2.0.6+26.3** for Horizon Pocket Edition (`Starling 0.9.0`):
+
+- **3D World Motion & Combat FX (`world_fx.rs`)**: `PlaceAnimator` 3D spring-overshoot block placement, `ProjectileTumble` 3D velocity-aligned spin & flight streaks for snowballs/eggs/ender pearls/potions/XP bottles, `HitFlash` (`VCraft Crisp` / `Pure White` / `Neon`), `SweepSlash` 3D crescent ribbons, `HitSparks` streaks, `ShieldDisableSparkTracker` golden spark bursts, `ExplosionVisuals` (`Classic` / `Neon` / `Anime` / `Pixel`) with camera shake & dynamic colored light, `BloodKill` bursts, and `Visuality` water ripples, sparkles, soul wisps, slime drips & storm static.
+- **44.1 kHz Spatial Sound Engine (`audio.rs`)**: Minnaert-chirp `BubblePops` surface pops, pressurized underwater chest/barrel bubble cascades, metallic shield-shatter & hit-spark transients, `MaterialTable` tactile block-place acoustics, explosion sub-bass punch, and subtle UI spring/glide/pickup chimes via `Audio::play_samples_ex`.
+- **Smooth 60–120fps HUD & UI (`hud_fx.rs`)**: `HotbarGlide` exponential sliding frame with slot bounce, `PickupFeed` animated item & XP cards with 3D icons and hotbar slot glow (`PickupEffectRenderer`), `DamageVignette` + low-HP heartbeat, `HeartDamagePop` & `HeartSparks` (Normal/Poisoned/Withered/Frozen/Absorption palettes), `LowFire` + ember HUD overlay, `ScreenPopups` spring open, `WidgetPress` click ripples, `/vcraft` command, and Vietnamese/English settings.

@@ -2160,10 +2160,23 @@ impl Audio {
     /// listener: the setup's fishing, before the game's own sounds exist. Their channels go once
     /// they have played.
     pub fn play_samples(&mut self, samples: Arc<Vec<f32>>, rate: u32, gain: f32) {
+        self.play_samples_ex(samples, rate, gain, 1.0, None);
+    }
+    /// Synthesized mono `samples` at `rate` Hz played once at `gain` and `pitch`, either at the
+    /// listener (`spatial = None`) or at a 3D world position (`Some((at, range))`).
+    pub fn play_samples_ex(
+        &mut self,
+        samples: Arc<Vec<f32>>,
+        rate: u32,
+        gain: f32,
+        pitch: f32,
+        spatial: Option<([f64; 3], f32)>,
+    ) {
         /// Made sounds' channels, far above the engine's own.
         const MADE: ChannelId = 1 << 48;
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(MADE);
-        if !self.backend.live {
+        self.sync_volumes();
+        if !self.backend.live || gain <= 0.0005 {
             return;
         }
         let Ok(mut m) = self.backend.mixer.lock() else {
@@ -2172,20 +2185,29 @@ impl Audio {
         m.channels
             .retain(|&id, c| id < MADE || c.state != State::Stopped);
         let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let (relative, at, linear, world) = match spatial {
+            Some(([x, y, z], range)) => (
+                false,
+                [x as f32, y as f32, z as f32],
+                Some(range.max(1.0)),
+                self.backend.world,
+            ),
+            None => (true, [0.0; 3], None, 0),
+        };
         m.channels.insert(
             id,
             Channel {
                 samples: Some((samples, rate, 1)),
                 position: 0.0,
                 state: State::Playing,
-                gain: gain * self.master,
-                pitch: 1.0,
-                linear: None,
+                gain: (gain * self.master).clamp(0.0, 2.0),
+                pitch: pitch.clamp(0.35, 2.5),
+                linear,
                 looping: false,
-                at: [0.0; 3],
-                relative: true,
-                owner: 0,
-                world: 0,
+                at,
+                relative,
+                owner: self.backend.owner,
+                world,
                 started: None,
                 unmuffled: false,
             },

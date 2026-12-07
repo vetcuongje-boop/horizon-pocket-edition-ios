@@ -186,6 +186,8 @@ const NOTES: &[Notes] = &[
             "Random mob models: a pack's numbered models are picked per mob.",
             "New mods: Death Coordinates, Durability Notifier and Day Clock.",
             "Orbital Laser: 15 orbital strikes, the Uplink wheel and touch controls.",
+            "Punchy 3.1: 223 first-person animations, weapon Foley and touch Inspect.",
+            "VCraft Reborn: bouncy blocks, combat sparks, bubble pops and smooth HUD.",
         ],
         fixed: &[
             "Turning a broken resource pack on or off no longer closes the game.",
