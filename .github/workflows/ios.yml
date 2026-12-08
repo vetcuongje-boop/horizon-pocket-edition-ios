@@ -494,7 +494,7 @@ jobs:
   # in the same job and now does not; the run still fails on what it finds.
   lint:
     needs: stage
-    if: ${{ !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && !inputs.mods && !inputs.catalog_mods }}
+    if: ${{ !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && !inputs.mods && !inputs.catalog_mods && inputs.runner != 'compile-check' }}
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 120
     env:
