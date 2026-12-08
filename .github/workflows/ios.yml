@@ -203,7 +203,10 @@ jobs:
   # runner=compile-check (the dispatch API reads inputs from the default branch, so the
   # mode rides an input that is already there); the .ipa still needs those runners.
   compile:
-    if: ${{ inputs.runner == 'compile-check' }}
+    # A Linux compile check is useful even when there is no staged native-mod source. The
+    # `always()` is intentional: GitHub otherwise skips this job when its optional `stage`
+    # dependency was skipped for a plain build.
+    if: ${{ always() && inputs.runner == 'compile-check' && (needs.stage.result == 'success' || needs.stage.result == 'skipped') }}
     needs: stage
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -211,32 +214,38 @@ jobs:
       contents: read
       actions: read
     steps:
+      - uses: actions/checkout@v4
+        if: ${{ !inputs.mods }}
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
+        if: ${{ inputs.mods }}
         with:
           name: staged-source
           path: ${{ runner.temp }}/staged
       - name: Unpack the staged source
+        if: ${{ inputs.mods }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/src"
           tar -xzf "$RUNNER_TEMP/staged/staged-source.tar.gz" -C "$RUNNER_TEMP/src"
       - name: Install Rust
-        working-directory: ${{ runner.temp }}/src
+        working-directory: ${{ inputs.mods && format('{0}/src', runner.temp) || github.workspace }}
         run: bash tools/ci/rustup_install.sh --profile minimal
       - name: The libraries the crates link against on Linux
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: ${{ runner.temp }}/src
+          workspaces: ${{ inputs.mods && format('{0}/src', runner.temp) || github.workspace }}
           shared-key: compile-check
           save-if: true
       - name: Check the staged source
-        working-directory: ${{ runner.temp }}/src
+        working-directory: ${{ inputs.mods && format('{0}/src', runner.temp) || github.workspace }}
         run: |
           set -o pipefail
           cargo check --locked -p horizon-client -p horizon-client-render 2>&1 | tee check.log
       - name: The options UI's tests
-        working-directory: ${{ runner.temp }}/src
+        working-directory: ${{ inputs.mods && format('{0}/src', runner.temp) || github.workspace }}
         # Three of these fail on the base commit too (tests-report runs them there to say so):
         # horizon_option_pages_follow_the_language, horizon_pages_slider_and_wheel_parity and
         # extras_from_horizon_settings_edit_shared_settings_and_return — skipped, not theirs.
@@ -248,7 +257,7 @@ jobs:
             --skip extras_from_horizon_settings_edit_shared_settings_and_return 2>&1 | tee test.log
       - name: What failed, as annotations (the run's logs have been unreachable)
         if: failure()
-        working-directory: ${{ runner.temp }}/src
+        working-directory: ${{ inputs.mods && format('{0}/src', runner.temp) || github.workspace }}
         run: |
           grep -E '^(error|  --> )' check.log test.log 2>/dev/null | head -80 | sed 's/^/::error:: /' || true
           tail -120 test.log check.log 2>/dev/null | sed 's/^/::error:: /' || true
@@ -256,7 +265,7 @@ jobs:
         if: failure()
         with:
           name: compile-logs
-          path: ${{ runner.temp }}/src/*.log
+          path: ${{ inputs.mods && format('{0}/src', runner.temp) || github.workspace }}/*.log
           retention-days: 3
           if-no-files-found: ignore
 
