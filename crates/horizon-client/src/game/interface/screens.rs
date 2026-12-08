@@ -419,6 +419,9 @@ impl Game<'_> {
                 _ if self.options.split_guest && key == "menu.disconnect" => {
                     Text::translate("horizon.split.leave", &[])
                 }
+                // The Mods shortcut is deliberately an icon-only three-line menu button, as in
+                // Modrinth; keep its accessible/narrated name below rather than printing "Mods".
+                (MODS_ROW_ID, _) => Text::empty(),
                 _ => Text::translate(key, &[]),
             };
             let action = match id {
@@ -429,6 +432,14 @@ impl Game<'_> {
             };
             if let Some(action) = action {
                 ui::action_button(batch, atlas, action, x, y, bw, 20.0, &label, active, hover);
+            } else if id == MODS_ROW_ID {
+                ui::button_as(batch, atlas, x, y, bw, 20.0, &label, active, hover, |rect| {
+                    widgets::Narratable::button("Mods menu", rect, active)
+                });
+                let color = if active { u32::MAX } else { rgba(128, 128, 128, 255) };
+                for dy in [-3.0, 0.0, 3.0] {
+                    batch.fill(atlas, x + bw * 0.5 - 7.0, y + 10.0 + dy, 14.0, 1.5, color);
+                }
             } else {
                 ui::button(batch, atlas, x, y, bw, 20.0, &label, active, hover);
             }

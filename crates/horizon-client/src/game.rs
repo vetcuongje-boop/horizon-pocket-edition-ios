@@ -5133,8 +5133,16 @@ impl Game<'_> {
             self.native_render_gui_pre(&mut gui_canceled);
         }
         // RenderGuiEvent.Pre: a mod's cancel hides the HUD as F1 does.
-        // Horizon PE: while the Rec button has everything hidden for a recording
-        // (`mobile.ui.recording_hidden`), the HUD goes with the touch buttons: a clean view.
+        // Horizon PE: hide the whole touch overlay and HUD automatically while the iOS system
+        // screen recorder is active. This is opt-out in the Touch settings JSON; no on-screen
+        // toggle is needed during recording. Keep the existing manual hide gesture on Android.
+        #[cfg(target_os = "ios")]
+        if self.settings.touch.hide_controls_when_recording
+            && let Some(captured) = horizon_gamecontroller::screen_is_captured()
+        {
+            self.mobile.ui.recording_hidden = captured;
+            self.mobile.controls.recording_hidden = captured;
+        }
         // The touch controls exist on Android and iOS only; elsewhere nothing records.
         #[cfg(any(target_os = "android", target_os = "ios"))]
         let recording = !self.mobile.ui.recording_hidden;

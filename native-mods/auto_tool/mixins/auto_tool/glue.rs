@@ -32,7 +32,9 @@ pub(super) struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { enabled: true, notify: true }
+        // The mod is available but opt-in: simply installing/enabling it must not change the
+        // player's hotbar while mining.
+        Self { enabled: false, notify: true }
     }
 }
 

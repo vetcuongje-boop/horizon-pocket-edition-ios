@@ -1013,17 +1013,43 @@ impl Game<'_> {
             has_screen: self.title.is_some() || self.screen != super::Screen::Playing,
             has_overlay: false,
         };
+        // One source of the reported 30 FPS drop was `FramerateLimitTracker` treating a still
+        // player as AFK after one minute. An Unlimited cap must not acquire a hidden cap just
+        // because the player is standing still; the display's own refresh rate remains the
+        // physical presentation ceiling.
+        #[cfg(target_os = "ios")]
+        let context = FrameContext {
+            inactivity: if self.settings.max_fps >= 260 {
+                InactivityFpsLimit::Minimized
+            } else {
+                context.inactivity
+            },
+            ..context
+        };
         let limit = framerate_limit(self.settings.max_fps as i32, context);
         let limit = self
             .settings
             .horizon
             .battery_limit(limit, self.title.is_none(), self.focused);
-        // A phone that runs hot draws fewer frames until it cools (`thermal_relief`): applied
-        // here, as Battery Mode's, so the option itself stays what the player chose.
+        // Thermal relief is useful on phones, but must not silently turn an explicitly unlimited
+        // iOS setting into a 30 FPS cap. iOS still applies its own thermal throttling.
+        #[cfg(target_os = "ios")]
+        let limit = if self.settings.max_fps >= 260 {
+            limit
+        } else {
+            self.thermal.fps(limit)
+        };
+        #[cfg(not(target_os = "ios"))]
         let limit = self.thermal.fps(limit);
-        // Starling: a phone's menu over the world draws at most 60 frames a second
-        // (`menu_frame_cap`). No `cfg` here: dynamic_fps_for_rust hooks this function, and
-        // horizon-mixins refuses a target body with one.
+        // Starling: a phone's menu over the world draws at most 60 frames a second. Honor an
+        // explicit Unlimited selection on iOS instead of reintroducing a hidden 60 cap.
+        #[cfg(target_os = "ios")]
+        let limit = if self.settings.max_fps >= 260 {
+            limit
+        } else {
+            menu_frame_cap(limit, context.has_screen)
+        };
+        #[cfg(not(target_os = "ios"))]
         let limit = menu_frame_cap(limit, context.has_screen);
         // A native mod may only lower it (`native_framerate_limit`).
         let mut hooked = limit;

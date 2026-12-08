@@ -408,6 +408,20 @@ mod uikit {
         })
     }
 
+    /// Whether iOS is currently capturing this app's screen (Control Center recording,
+    /// AirPlay/mirroring, or a capture session). Read on the main thread alongside the display
+    /// link; `None` off iOS or when UIKit is unavailable.
+    pub fn screen_is_captured() -> Option<bool> {
+        MainThreadMarker::new()?;
+        // SAFETY: UIScreen's documented `isCaptured` property read on the main thread.
+        unsafe {
+            let screen: Option<Retained<AnyObject>> = msg_send![class!(UIScreen), mainScreen];
+            let screen = screen?;
+            let captured: bool = msg_send![&*screen, isCaptured];
+            Some(captured)
+        }
+    }
+
     /// The display link's rate as it runs, frames a second: the time from its last refresh to
     /// its next. `None` before it has run once, without one, or off the main thread.
     pub fn display_frame_rate() -> Option<f64> {
@@ -982,6 +996,15 @@ pub fn prefer_frame_rate(rate: f32) -> bool {
         let _ = rate;
         false
     }
+}
+
+/// Whether iOS is currently capturing this app's screen. `None` off iOS or when UIKit cannot
+/// answer on the current thread.
+pub fn screen_is_captured() -> Option<bool> {
+    #[cfg(target_os = "ios")]
+    return uikit::screen_is_captured();
+    #[cfg(not(target_os = "ios"))]
+    None
 }
 
 /// The rate iOS shows the game at now, frames a second: `None` before it is known, off the

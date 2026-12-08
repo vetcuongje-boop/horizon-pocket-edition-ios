@@ -232,6 +232,7 @@ pub enum InGameMenuAction {
     ToggleVibrate,
     ToggleUiVibrate,
     ToggleAutoJump,
+    ToggleHideControlsWhenRecording,
     SetTouchSensitivity(f32),
     StepTouchSensitivity(i32),
     SetVirtualMouseSpeed(f32),
@@ -1177,9 +1178,13 @@ impl TouchUi {
             if (39.0..72.0).contains(&p[0]) {
                 return Some(Action::More);
             }
-            // Horizon PE: the Rec button, drawn beside "..." while the row is collapsed
-            // (the expanded row's F3 has that slot then, checked under `expanded`).
-            if !self.expanded && !self.goy_mode && (75.0..108.0).contains(&p[0]) {
+            // Android retains the manual hide gesture. On iOS, automatic capture detection
+            // replaces the Rec button, so its collapsed-row slot stays empty (F3 uses it open).
+            if !cfg!(target_os = "ios")
+                && !self.expanded
+                && !self.goy_mode
+                && (75.0..108.0).contains(&p[0])
+            {
                 return Some(Action::RecordingHide);
             }
             if self.expanded && (75.0..108.0).contains(&p[0]) {
@@ -1263,18 +1268,18 @@ impl TouchUi {
                     3.0 + self.utility_offset_y,
                     33.0,
                 );
-                // Horizon PE: the Rec button beside "...": a tap hides every touch button
-                // and the HUD for a recording (`recording_hidden`), a tap in the top-left
-                // corner brings them back. The same slot as the expanded row's F3, which
-                // only shows when this one is gone.
-                button(
-                    b,
-                    a,
-                    "Rec",
-                    if self.hub_visible { 75. } else { 39. },
-                    3.0 + self.utility_offset_y,
-                    33.0,
-                );
+                // Android keeps the manual hide shortcut. iOS detects system capture and hides
+                // the overlay automatically; no permanent Rec button belongs beside the hub.
+                if !cfg!(target_os = "ios") {
+                    button(
+                        b,
+                        a,
+                        "Rec",
+                        if self.hub_visible { 75. } else { 39. },
+                        3.0 + self.utility_offset_y,
+                        33.0,
+                    );
+                }
             }
             return;
         }
@@ -3043,7 +3048,10 @@ impl TouchUi {
                 if inside([cx, body_y + 18.0 + step * 2.0, cw, row_h]) {
                     return Some(InGameMenuAction::PresetVisibilityAll);
                 }
-                let ky = body_y + 198.0;
+                if inside([cx, body_y + 18.0 + step * 3.0, cw, row_h]) {
+                    return Some(InGameMenuAction::ToggleHideControlsWhenRecording);
+                }
+                let ky = body_y + 252.0;
                 let kw = (cw - 25.0) / 6.0;
                 let quick = [
                     KeyCode::F1,
@@ -3063,13 +3071,13 @@ impl TouchUi {
                     self.floating_menu = false;
                     return Some(InGameMenuAction::OpenKeyboard);
                 }
-                let send_y = body_y + 244.0;
+                let send_y = body_y + 298.0;
                 if inside([cx, send_y, cw, 40.0]) {
                     self.custom_input_picker =
                         crate::android_controls::PickerStep::AskInputType { event_slot: 0 };
                     return Some(InGameMenuAction::Close);
                 }
-                let sys_y = body_y + 292.0;
+                let sys_y = body_y + 346.0;
                 let half = (cw - 10.0) * 0.5;
                 if inside([cx, sys_y, half, 38.0]) {
                     self.floating_menu = false;
@@ -3335,7 +3343,7 @@ impl TouchUi {
             2 => 470.0,
             // Horizon PE: with the hotbar size slider's card and the magnifier's row among the rows.
             3 => 512.0,
-            _ => 340.0,
+            _ => 400.0,
         };
         let max_scroll = (content_height - body_h).max(0.0);
         self.hub_max_scroll.set(max_scroll);
@@ -4281,15 +4289,23 @@ impl TouchUi {
                     None,
                     None,
                 );
+                draw_toggle_row(
+                    &mut ui,
+                    body_y + 18.0 + step * 3.0,
+                    "Hide UI while screen recording",
+                    "Automatically hide touch buttons and HUD during iOS screen capture",
+                    Some(settings.hide_controls_when_recording),
+                    None,
+                );
                 ui.text(
                     Face::SemiBold,
                     10.0,
                     cx,
-                    body_y + 182.0,
+                    body_y + 236.0,
                     muted_c,
                     "QUICK DESKTOP KEYS & CUSTOM INPUT",
                 );
-                let ky = body_y + 198.0;
+                let ky = body_y + 252.0;
                 let kw = (cw - 25.0) / 6.0;
                 for (i, lbl) in ["F1", "F3", "F5", "Inv", "Chat", "Keys"]
                     .into_iter()
@@ -4306,7 +4322,7 @@ impl TouchUi {
                         lbl,
                     );
                 }
-                let send_y = body_y + 244.0;
+                let send_y = body_y + 298.0;
                 ui.rounded(cx, send_y, cw, 40.0, 10.0, card_sel);
                 ui.border(cx, send_y, cw, 40.0, 10.0, accent);
                 ui.icon(Icon::Gamepad, cx + 12.0, send_y + 11.0, 18.0, accent_hi);
@@ -4335,7 +4351,7 @@ impl TouchUi {
                     "›",
                 );
 
-                let sys_y = body_y + 292.0;
+                let sys_y = body_y + 346.0;
                 let half = (cw - 10.0) * 0.5;
                 ui.rounded(
                     cx,

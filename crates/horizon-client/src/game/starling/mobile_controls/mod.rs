@@ -2146,6 +2146,11 @@ impl Game<'_> {
                     let _ = self.mobile.controls.settings.save();
                     self.settings.save(&Self::options_path());
                 }
+                InGameMenuAction::ToggleHideControlsWhenRecording => {
+                    self.mobile.controls.settings.hide_controls_when_recording ^= true;
+                    self.settings.touch = self.mobile.controls.settings.clone();
+                    self.mobile.controls.settings.save()?;
+                }
                 InGameMenuAction::ToggleKeyboardButton => {
                     self.mobile.controls.settings.keyboard_button ^= true;
                     self.mobile.controls.settings.save()?;

@@ -5,6 +5,10 @@
 //! of surface height, so a button stays square on wide phones and tablets.
 use serde::{Deserialize, Serialize};
 
+/// The selected launcher-compatible default layout, embedded so a fresh game folder can seed its
+/// `Control Patch/default.json` inbox without a separate launcher or network download.
+const DEFAULT_CONTROL_PATCH_JSON: &str = include_str!("../../../../Control Patch/default.json");
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Mode {
@@ -606,6 +610,10 @@ pub struct Settings {
     pub ui_vibrate: bool,
     #[serde(default = "default_feedback_enabled")]
     pub show_control_hub: bool,
+    /// iOS: hide the game HUD and every touch control while the system is screen-recording.
+    /// This is independent of the manual recording-hide gesture and can be disabled per device.
+    #[serde(default = "default_feedback_enabled")]
+    pub hide_controls_when_recording: bool,
     /// The controls and the chat keep out of the camera cutout's strip (#166).
     #[serde(default = "default_true")]
     pub avoid_cutout: bool,
@@ -650,7 +658,8 @@ pub struct Settings {
 /// The factory defaults' revision. 1: toggle sprint and inventory walk controls on.
 /// 3 (Horizon PE test builds only): Sneak's button was made a switch of its own, which fought
 /// the game's own toggle. 4: that is taken back. 5: control drawer (launcher compatibility).
-pub const DEFAULTS_REV: u32 = 5;
+/// 6: the bundled Control Patch is the protected GoyControl Default layout.
+pub const DEFAULTS_REV: u32 = 6;
 
 /// Which screen edge a control drawer slides in from.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -863,6 +872,7 @@ impl Default for Settings {
             vibrate: true,
             ui_vibrate: false,
             show_control_hub: true,
+            hide_controls_when_recording: true,
             avoid_cutout: true,
             button_visibility: [0; 21],
             horizontal_margin: 0.0,
@@ -890,8 +900,22 @@ impl Settings {
         Self::default()
     }
 
-    /// Protected factory Default layout for GoyControl.
+    /// Protected factory Default layout for GoyControl. The bundled Control Patch is the
+    /// authoritative default; the legacy factory remains a safe fallback if that JSON ever fails
+    /// to parse during development.
     pub fn default_goycontrol() -> Self {
+        let mut settings = serde_json::from_str::<Self>(DEFAULT_CONTROL_PATCH_JSON)
+            .unwrap_or_else(|_| Self::legacy_default_goycontrol());
+        settings.control_style = ControlStyle::GoyControl;
+        settings.preset_id = "default".into();
+        settings.active_profile = "default".into();
+        settings.active_goy_preset = "default".into();
+        settings.defaults_rev = DEFAULTS_REV;
+        settings.sanitize();
+        settings
+    }
+
+    fn legacy_default_goycontrol() -> Self {
         let mut s = Self {
             control_style: ControlStyle::GoyControl,
             mode: Mode::Crosshair,
@@ -942,10 +966,40 @@ impl Settings {
         Self::load_from(std::path::Path::new("horizon-touch.json"))
     }
     pub fn load_from(path: &std::path::Path) -> Self {
-        let mut s: Self = std::fs::read(path)
+        // Horizon PE's Control Patch inbox. `default.json` is a user-replaceable control profile;
+        // seed it once, and use it as the first-run profile only. Existing touch settings always
+        // win, so adding a patch can never unexpectedly move a player's controls.
+        let patch_default = if path.file_name().and_then(|name| name.to_str())
+            == Some("horizon-touch.json")
+        {
+            let parent = path
+                .parent()
+                .filter(|parent| !parent.as_os_str().is_empty())
+                .unwrap_or_else(|| std::path::Path::new("."));
+            Some(parent.join("Control Patch").join("default.json"))
+        } else {
+            None
+        };
+        if let Some(patch) = &patch_default {
+            if let Some(parent) = patch.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            if !patch.exists()
+                && let Err(error) = std::fs::write(patch, DEFAULT_CONTROL_PATCH_JSON)
+            {
+                log::warn!("Control Patch default is not seeded at {}: {error}", patch.display());
+            }
+        }
+        let current: Option<Self> = std::fs::read(path)
             .ok()
-            .and_then(|b| serde_json::from_slice(&b).ok())
-            .unwrap_or_default();
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok());
+        let mut s: Self = current.unwrap_or_else(|| {
+            patch_default
+                .as_ref()
+                .and_then(|patch| std::fs::read(patch).ok())
+                .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+                .unwrap_or_default()
+        });
         // Settings saved before toggle sprint and inventory walk controls were on by default get
         // them on once; turned off afterwards, they stay off.
         if s.defaults_rev < 1 {
@@ -1248,9 +1302,34 @@ impl Settings {
             || std::fs::read(&default_path)
                 .ok()
                 .and_then(|b| serde_json::from_slice::<Self>(&b).ok())
-                .is_none_or(|s| s.control_style != style || s.preset_id != "default");
+                .is_none_or(|s| {
+                    s.control_style != style
+                        || s.preset_id != "default"
+                        || s.defaults_rev < DEFAULTS_REV
+                });
         if needs_default {
-            let def = Self::default_for_style(style);
+            // A user-supplied/imported Control Patch named `default` seeds the protected profile
+            // only when that profile does not yet exist. Never replace a player's established
+            // controls, and never import sibling JSONs implicitly.
+            let patched = game_home
+                .join("Control Patch/default.json")
+                .is_file()
+                .then(|| {
+                    std::fs::read(game_home.join("Control Patch/default.json"))
+                        .ok()
+                        .and_then(|bytes| serde_json::from_slice::<Self>(&bytes).ok())
+                })
+                .flatten()
+                .filter(|settings| settings.control_style == style)
+                .map(|mut settings| {
+                    settings.preset_id = "default".into();
+                    settings.active_profile = "default".into();
+                    settings.control_style = style;
+                    settings.defaults_rev = DEFAULTS_REV;
+                    settings.sanitize();
+                    settings
+                });
+            let def = patched.unwrap_or_else(|| Self::default_for_style(style));
             let _ = def.save_to(&default_path);
         }
         // Migrate legacy user profiles from `controlmap/` into the matching system directory once.
@@ -1564,6 +1643,7 @@ impl Settings {
         let prev_vibrate = self.vibrate;
         let prev_ui_vibrate = self.ui_vibrate;
         let prev_hub = self.show_control_hub;
+        let prev_hide_recording = self.hide_controls_when_recording;
         let prev_auto_jump = self.auto_jump;
         let mut loaded = Self::load_preset(game_home, style, id);
         let clean = loaded.preset_id.clone();
@@ -1587,6 +1667,7 @@ impl Settings {
         loaded.vibrate = prev_vibrate;
         loaded.ui_vibrate = prev_ui_vibrate;
         loaded.show_control_hub = prev_hub;
+        loaded.hide_controls_when_recording = prev_hide_recording;
         loaded.auto_jump = prev_auto_jump;
         // Horizon PE: and what the player set for the phone, not for a layout (pocket.rs).
         loaded.keep_own(self.own());
@@ -1626,6 +1707,7 @@ impl Settings {
         let prev_vibrate = self.vibrate;
         let prev_ui_vibrate = self.ui_vibrate;
         let prev_hub = self.show_control_hub;
+        let prev_hide_recording = self.hide_controls_when_recording;
         let prev_auto_jump = self.auto_jump;
         let mut loaded = Self::load_preset(game_home, target, &target_preset_id);
         loaded.control_style = target;
@@ -1641,6 +1723,7 @@ impl Settings {
         loaded.vibrate = prev_vibrate;
         loaded.ui_vibrate = prev_ui_vibrate;
         loaded.show_control_hub = prev_hub;
+        loaded.hide_controls_when_recording = prev_hide_recording;
         loaded.auto_jump = prev_auto_jump;
         // Horizon PE: and what the player set for the phone, not for a layout (pocket.rs).
         loaded.keep_own(self.own());
@@ -2113,6 +2196,7 @@ impl Settings {
             let prev_vibrate = self.vibrate;
             let prev_ui_vibrate = self.ui_vibrate;
             let prev_hub = self.show_control_hub;
+            let prev_hide_recording = self.hide_controls_when_recording;
             let prev_auto_jump = self.auto_jump;
             // Horizon PE: and what the player set for the phone, not for a layout (pocket.rs).
             let own = self.own();
@@ -2130,6 +2214,7 @@ impl Settings {
             self.vibrate = prev_vibrate;
             self.ui_vibrate = prev_ui_vibrate;
             self.show_control_hub = prev_hub;
+            self.hide_controls_when_recording = prev_hide_recording;
             self.auto_jump = prev_auto_jump;
             match style {
                 ControlStyle::Mcpe => self.active_mcpe_preset = "default".into(),
@@ -2171,6 +2256,7 @@ impl Settings {
         loaded.vibrate = active.vibrate;
         loaded.ui_vibrate = active.ui_vibrate;
         loaded.show_control_hub = active.show_control_hub;
+        loaded.hide_controls_when_recording = active.hide_controls_when_recording;
         loaded.auto_jump = active.auto_jump;
         loaded.keep_own(own);
         match loaded.control_style {
@@ -2300,7 +2386,12 @@ mod tests {
     fn legacy_feedback_and_hub_preferences_migrate_and_roundtrip() {
         let mut legacy = serde_json::to_value(Settings::default()).unwrap();
         let fields = legacy.as_object_mut().unwrap();
-        for name in ["ui_vibrate", "show_control_hub", "classic_control_hub"] {
+        for name in [
+            "ui_vibrate",
+            "show_control_hub",
+            "hide_controls_when_recording",
+            "classic_control_hub",
+        ] {
             fields.remove(name);
         }
         fields.insert("floating_menu_pos".into(), serde_json::json!([0.44, 0.05]));
@@ -2310,14 +2401,17 @@ mod tests {
         assert!(!settings.ui_vibrate);
         assert!(!settings.vibrate);
         assert!(settings.show_control_hub);
+        assert!(settings.hide_controls_when_recording);
         assert_eq!(settings.floating_menu_pos, [0.44, 0.05]);
         settings.ui_vibrate = true;
         settings.show_control_hub = false;
+        settings.hide_controls_when_recording = false;
         let restored: Settings =
             serde_json::from_value(serde_json::to_value(&settings).unwrap()).unwrap();
         assert!(restored.ui_vibrate);
         assert!(!restored.vibrate);
         assert!(!restored.show_control_hub);
+        assert!(!restored.hide_controls_when_recording);
     }
 
     #[test]
@@ -2501,6 +2595,57 @@ mod tests {
         assert!(listed.contains(&"my-custom-pvp".to_owned()));
         let loaded = Settings::load_profile(&tmp, "my-custom-pvp");
         assert_eq!(loaded.active_profile, "my-custom-pvp");
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn control_patch_seeds_default_once_and_only_overrides_first_run() {
+        let tmp = std::env::temp_dir().join(format!(
+            "horizon-control-patch-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let path = tmp.join("horizon-touch.json");
+        let patch = tmp.join("Control Patch/default.json");
+        let mut imported = Settings::default();
+        imported.mode = Mode::Tap;
+        imported.hide_controls_when_recording = false;
+        imported.save_to(&patch).unwrap();
+
+        let loaded_patch = Settings::load_from(&path);
+        assert_eq!(loaded_patch.mode, Mode::Tap);
+        assert!(!loaded_patch.hide_controls_when_recording);
+        let mut player_choice = Settings::default();
+        player_choice.mode = Mode::Dpad;
+        player_choice.save_to(&path).unwrap();
+        assert_eq!(Settings::load_from(&path).mode, Mode::Dpad);
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn bundled_control_patch_is_the_goycontrol_default_profile() {
+        let tmp = std::env::temp_dir().join(format!(
+            "horizon-control-patch-default-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let patch = tmp.join("Control Patch/default.json");
+        std::fs::create_dir_all(patch.parent().unwrap()).unwrap();
+        std::fs::write(&patch, DEFAULT_CONTROL_PATCH_JSON).unwrap();
+
+        let bundled = Settings::default_goycontrol();
+        let loaded = Settings::load_preset(&tmp, ControlStyle::GoyControl, "default");
+        assert_eq!(loaded.control_style, ControlStyle::GoyControl);
+        assert_eq!(loaded.preset_id, "default");
+        assert_eq!(loaded.custom_buttons, bundled.custom_buttons);
+        assert_eq!(loaded.layouts[0], bundled.layouts[0]);
+        assert_eq!(
+            Settings::list_presets(&tmp, ControlStyle::GoyControl)
+                .iter()
+                .map(|profile| profile.id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["default"]
+        );
         let _ = std::fs::remove_dir_all(&tmp);
     }
 
