@@ -579,7 +579,13 @@ impl Game<'_> {
 
     fn ai_control_settings_json_from_ui(&self) -> String {
         let ai = &self.ui.options.ai;
-        let max_steps = ai.max_steps.value.trim().parse::<u32>().unwrap_or(16).clamp(1, 64);
+        let max_steps = ai
+            .max_steps
+            .value
+            .trim()
+            .parse::<u32>()
+            .unwrap_or(16)
+            .clamp(1, 64);
         let timeout_seconds = ai
             .timeout_seconds
             .value

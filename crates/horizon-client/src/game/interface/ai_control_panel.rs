@@ -25,7 +25,9 @@ impl Game<'_> {
     }
 
     pub(super) fn ai_panel_typing(&self) -> bool {
-        self.ai_panel.open && !self.ai_panel.collapsed && (self.ai_panel.focus_goal || self.ai_panel.focus_json)
+        self.ai_panel.open
+            && !self.ai_panel.collapsed
+            && (self.ai_panel.focus_goal || self.ai_panel.focus_json)
     }
 
     pub(super) fn ai_panel_type_text(&mut self, text: &str) {
@@ -116,7 +118,9 @@ impl Game<'_> {
     fn sync_ai_panel_runtime(&mut self) {
         #[cfg(target_os = "ios")]
         {
-            let Some(hook) = crate::ios::ai_control() else { return; };
+            let Some(hook) = crate::ios::ai_control() else {
+                return;
+            };
             let status = (hook.status_json)();
             let log = (hook.log_text)();
             self.ai_panel.log = log;
@@ -169,64 +173,166 @@ impl Game<'_> {
         batch.fill(&self.gui.atlas, px, py, pw, panel_h, rgba(0, 0, 0, 170));
 
         // Title row
-        batch.text(&self.gui.atlas, "AI Control", px + PAD, py + 6.0, 0xFFFFFFFF, true);
+        batch.text(
+            &self.gui.atlas,
+            "AI Control",
+            px + PAD,
+            py + 6.0,
+            0xFFFFFFFF,
+            true,
+        );
         // Collapse/expand button
         let cbx = px + pw - 54.0;
         let cby = py + 4.0;
         batch.fill(&self.gui.atlas, cbx, cby, 22.0, 18.0, rgba(60, 60, 60, 220));
-        batch.text(&self.gui.atlas, if self.ai_panel.collapsed { "+" } else { "-" }, cbx + 7.0, cby + 5.0, 0xFFFFFFFF, true);
+        batch.text(
+            &self.gui.atlas,
+            if self.ai_panel.collapsed { "+" } else { "-" },
+            cbx + 7.0,
+            cby + 5.0,
+            0xFFFFFFFF,
+            true,
+        );
         // Close
         let xbx = px + pw - 28.0;
         batch.fill(&self.gui.atlas, xbx, cby, 22.0, 18.0, rgba(90, 40, 40, 220));
         batch.text(&self.gui.atlas, "X", xbx + 7.0, cby + 5.0, 0xFFFFFFFF, true);
 
         if self.ai_panel.collapsed {
-            let status = if self.ai_panel.status.is_empty() { "Idle" } else { &self.ai_panel.status };
-            batch.text(&self.gui.atlas, &truncate(status, 36), px + PAD, py + 26.0, 0xFFB0B0B0, true);
+            let status = if self.ai_panel.status.is_empty() {
+                "Idle"
+            } else {
+                &self.ai_panel.status
+            };
+            batch.text(
+                &self.gui.atlas,
+                &truncate(status, 36),
+                px + PAD,
+                py + 26.0,
+                0xFFB0B0B0,
+                true,
+            );
             return;
         }
 
         // Status
-        let status = if self.ai_panel.status.is_empty() { "Idle" } else { &self.ai_panel.status };
-        batch.text(&self.gui.atlas, &truncate(status, 38), px + PAD, py + 24.0, 0xFFB0FFB0, true);
+        let status = if self.ai_panel.status.is_empty() {
+            "Idle"
+        } else {
+            &self.ai_panel.status
+        };
+        batch.text(
+            &self.gui.atlas,
+            &truncate(status, 38),
+            px + PAD,
+            py + 24.0,
+            0xFFB0FFB0,
+            true,
+        );
 
         // Goal input label + box
         let gy = py + 40.0;
         batch.text(&self.gui.atlas, "Goal:", px + PAD, gy, 0xFFA0A0A0, true);
         let gx = px + PAD + 34.0;
         let gw = pw - PAD * 2.0 - 34.0;
-        let goal_bg = if self.ai_panel.focus_goal { rgba(60, 60, 90, 230) } else { rgba(35, 35, 35, 230) };
+        let goal_bg = if self.ai_panel.focus_goal {
+            rgba(60, 60, 90, 230)
+        } else {
+            rgba(35, 35, 35, 230)
+        };
         batch.fill(&self.gui.atlas, gx, gy - 2.0, gw, 16.0, goal_bg);
         let goal_text = if self.ai_panel.goal.is_empty() && !self.ai_panel.focus_goal {
             "Tell the AI what to do..."
         } else {
             &self.ai_panel.goal
         };
-        let goal_color = if self.ai_panel.goal.is_empty() && !self.ai_panel.focus_goal { 0xFF888888 } else { 0xFFFFFFFF };
-        batch.text(&self.gui.atlas, &truncate(goal_text, 28), gx + 3.0, gy + 2.0, goal_color, true);
+        let goal_color = if self.ai_panel.goal.is_empty() && !self.ai_panel.focus_goal {
+            0xFF888888
+        } else {
+            0xFFFFFFFF
+        };
+        batch.text(
+            &self.gui.atlas,
+            &truncate(goal_text, 28),
+            gx + 3.0,
+            gy + 2.0,
+            goal_color,
+            true,
+        );
 
         // JSON input
         let jy = gy + 20.0;
         batch.text(&self.gui.atlas, "JSON:", px + PAD, jy, 0xFFA0A0A0, true);
         let jx = px + PAD + 34.0;
         let jw = pw - PAD * 2.0 - 34.0;
-        let json_bg = if self.ai_panel.focus_json { rgba(60, 60, 90, 230) } else { rgba(35, 35, 35, 230) };
+        let json_bg = if self.ai_panel.focus_json {
+            rgba(60, 60, 90, 230)
+        } else {
+            rgba(35, 35, 35, 230)
+        };
         batch.fill(&self.gui.atlas, jx, jy - 2.0, jw, 16.0, json_bg);
         let json_text = if self.ai_panel.json.is_empty() && !self.ai_panel.focus_json {
             "{\"commands\":[...],\"done\":false}"
         } else {
             &self.ai_panel.json
         };
-        let json_color = if self.ai_panel.json.is_empty() && !self.ai_panel.focus_json { 0xFF888888 } else { 0xFFFFFFFF };
-        batch.text(&self.gui.atlas, &truncate(json_text, 28), jx + 3.0, jy + 2.0, json_color, true);
+        let json_color = if self.ai_panel.json.is_empty() && !self.ai_panel.focus_json {
+            0xFF888888
+        } else {
+            0xFFFFFFFF
+        };
+        batch.text(
+            &self.gui.atlas,
+            &truncate(json_text, 28),
+            jx + 3.0,
+            jy + 2.0,
+            json_color,
+            true,
+        );
 
         // Buttons: Start / STOP / Run JSON / Settings
         let by2 = jy + 22.0;
         let bw2 = 58.0;
-        draw_panel_button(batch, &self.gui.atlas, px + PAD, by2, bw2, BTN_H, "Start", rgba(50, 100, 50, 230));
-        draw_panel_button(batch, &self.gui.atlas, px + PAD + 62.0, by2, bw2, BTN_H, "STOP", rgba(160, 40, 40, 240));
-        draw_panel_button(batch, &self.gui.atlas, px + PAD + 124.0, by2, 70.0, BTN_H, "Run JSON", rgba(70, 70, 110, 230));
-        draw_panel_button(batch, &self.gui.atlas, px + PAD + 198.0, by2, 64.0, BTN_H, "Settings", rgba(70, 70, 70, 230));
+        draw_panel_button(
+            batch,
+            &self.gui.atlas,
+            px + PAD,
+            by2,
+            bw2,
+            BTN_H,
+            "Start",
+            rgba(50, 100, 50, 230),
+        );
+        draw_panel_button(
+            batch,
+            &self.gui.atlas,
+            px + PAD + 62.0,
+            by2,
+            bw2,
+            BTN_H,
+            "STOP",
+            rgba(160, 40, 40, 240),
+        );
+        draw_panel_button(
+            batch,
+            &self.gui.atlas,
+            px + PAD + 124.0,
+            by2,
+            70.0,
+            BTN_H,
+            "Run JSON",
+            rgba(70, 70, 110, 230),
+        );
+        draw_panel_button(
+            batch,
+            &self.gui.atlas,
+            px + PAD + 198.0,
+            by2,
+            64.0,
+            BTN_H,
+            "Settings",
+            rgba(70, 70, 70, 230),
+        );
 
         // Log
         let ly = by2 + 30.0;
@@ -235,7 +341,14 @@ impl Game<'_> {
         let max_lines = ((panel_h - (log_y - py) - 6.0) / 10.0).floor().max(1.0) as usize;
         let lines: Vec<&str> = self.ai_panel.log.lines().rev().take(max_lines).collect();
         for (i, line) in lines.into_iter().rev().enumerate() {
-            batch.text(&self.gui.atlas, &truncate(line, 40), px + PAD, log_y + (i as f32) * 10.0, 0xFFCCCCCC, true);
+            batch.text(
+                &self.gui.atlas,
+                &truncate(line, 40),
+                px + PAD,
+                log_y + (i as f32) * 10.0,
+                0xFFCCCCCC,
+                true,
+            );
         }
     }
 
@@ -244,7 +357,10 @@ impl Game<'_> {
         if !self.ai_panel_enabled() {
             return false;
         }
-        let batch = HudBatch::new([batch_w as u32, batch_h as u32], self.settings.gui_scale_inputs());
+        let batch = HudBatch::new(
+            [batch_w as u32, batch_h as u32],
+            self.settings.gui_scale_inputs(),
+        );
         let (bx, by, bw, bh) = Self::ai_panel_button_rect(&batch);
         if contains(x, y, bx, by, bw, bh) {
             self.ai_panel.open = !self.ai_panel.open;
@@ -334,7 +450,9 @@ impl Game<'_> {
     fn ai_panel_start_goal(&mut self) {
         #[cfg(target_os = "ios")]
         {
-            let Some(hook) = crate::ios::ai_control() else { return; };
+            let Some(hook) = crate::ios::ai_control() else {
+                return;
+            };
             let goal = self.ai_panel.goal.trim().to_owned();
             if goal.is_empty() {
                 self.ai_panel.status = "Goal is empty.".to_owned();
@@ -350,7 +468,9 @@ impl Game<'_> {
     fn ai_panel_stop(&mut self) {
         #[cfg(target_os = "ios")]
         {
-            let Some(hook) = crate::ios::ai_control() else { return; };
+            let Some(hook) = crate::ios::ai_control() else {
+                return;
+            };
             (hook.stop)();
             self.ai_panel.status = "Stopping...".to_owned();
         }
@@ -359,7 +479,9 @@ impl Game<'_> {
     fn ai_panel_run_json(&mut self) {
         #[cfg(target_os = "ios")]
         {
-            let Some(hook) = crate::ios::ai_control() else { return; };
+            let Some(hook) = crate::ios::ai_control() else {
+                return;
+            };
             let json = self.ai_panel.json.trim().to_owned();
             if json.is_empty() {
                 self.ai_panel.status = "JSON is empty.".to_owned();
