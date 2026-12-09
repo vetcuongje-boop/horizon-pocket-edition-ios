@@ -43,6 +43,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libasound2-dev libudev-dev libvulkan1 mesa-vulkan-drivers \
+            libx11-dev libxcursor-dev libxi-dev libxrandr-dev \
+            libxkbcommon-dev libwayland-dev \
             pkg-config
 
       - name: Cache cargo
@@ -155,6 +157,48 @@ jobs:
         run: |
           set +e
           cargo test -p horizon-client-render --lib options_ui -- --nocapture 2>&1 | tee /tmp/step-output.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ $status -ne 0 ]; then
+            b64=$(tail -c 32000 /tmp/step-output.txt | base64 | tr -d '\n')
+            len=${#b64}
+            n=0
+            while [ "$n" -lt $(( (len + 3999) / 4000 )) ]; do
+              chunk=${b64:$((n*4000)):4000}
+              if [ "$n" -eq 0 ]; then kind="error"; else kind="notice"; fi
+              echo "::${kind} title=step-log-$n::$chunk"
+              n=$((n+1))
+            done
+            exit $status
+          fi
+
+      - name: Host check (horizon-client, Linux)
+        if: ${{ !cancelled() }}
+        run: |
+          set +e
+          cargo check -p horizon-client 2>&1 | tee /tmp/step-output.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ $status -ne 0 ]; then
+            b64=$(tail -c 32000 /tmp/step-output.txt | base64 | tr -d '\n')
+            len=${#b64}
+            n=0
+            while [ "$n" -lt $(( (len + 3999) / 4000 )) ]; do
+              chunk=${b64:$((n*4000)):4000}
+              if [ "$n" -eq 0 ]; then kind="error"; else kind="notice"; fi
+              echo "::${kind} title=step-log-$n::$chunk"
+              n=$((n+1))
+            done
+            exit $status
+          fi
+
+      - name: iOS target check (horizon-ios-game, aarch64-apple-ios on Linux)
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          rustup target add aarch64-apple-ios
+          set +e
+          cargo check --target aarch64-apple-ios -p horizon-ios-game 2>&1 | tee /tmp/step-output.txt
           status=${PIPESTATUS[0]}
           set -e
           if [ $status -ne 0 ]; then
