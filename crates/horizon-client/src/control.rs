@@ -194,6 +194,52 @@ pub struct Request {
     pub reply: mpsc::Sender<String>,
 }
 
+/// The iOS app has no CLI process or socket consumer. Its UI/agent worker submits the same
+/// horizon-ctl line to this sender; the game drains it on the normal between-frame control path.
+static IN_PROCESS_SENDER: std::sync::OnceLock<std::sync::Mutex<Option<mpsc::Sender<Request>>>> =
+    std::sync::OnceLock::new();
+
+/// Register the live game's command queue for native in-process callers (iOS only).
+pub fn register_in_process(sender: mpsc::Sender<Request>) {
+    *IN_PROCESS_SENDER.get_or_init(|| std::sync::Mutex::new(None)).lock().unwrap() = Some(sender);
+}
+
+/// Remove the iOS bridge when the game closes or the player's No AI switch is enabled.
+pub fn clear_in_process() {
+    if let Some(sender) = IN_PROCESS_SENDER.get() {
+        *sender.lock().unwrap() = None;
+    }
+}
+
+/// Submit one command through the game's existing game-thread dispatcher and await its JSON reply.
+/// The waiting caller must be a worker thread, never the render/event thread.
+pub fn dispatch_in_process(line: String, timeout: std::time::Duration) -> Result<String, String> {
+    let sender = IN_PROCESS_SENDER.get_or_init(|| std::sync::Mutex::new(None)).lock().unwrap()
+        .clone().ok_or_else(|| "The game command dispatcher is not ready".to_owned())?;
+    let (reply, result) = mpsc::channel();
+    sender.send(Request { line, reply }).map_err(|_| "The game command dispatcher has stopped".to_owned())?;
+    result.recv_timeout(timeout).map_err(|error| match error {
+        mpsc::RecvTimeoutError::Timeout => "Game command timed out".to_owned(),
+        mpsc::RecvTimeoutError::Disconnected => "The game command dispatcher has stopped".to_owned(),
+    })
+}
+
+#[cfg(test)]
+mod in_process_dispatch_tests {
+    use super::*;
+
+    #[test]
+    fn in_process_submission_uses_the_game_request_queue() {
+        let (sender, receiver) = mpsc::channel();
+        register_in_process(sender);
+        let worker = std::thread::spawn(|| dispatch_in_process("state".into(), std::time::Duration::from_secs(1)));
+        let request = receiver.recv_timeout(std::time::Duration::from_secs(1)).unwrap();
+        assert_eq!(request.line, "state");
+        request.reply.send(r#"{"ok":true}"#.into()).unwrap();
+        assert_eq!(worker.join().unwrap().unwrap(), r#"{"ok":true}"#);
+    }
+}
+
 pub struct Server {
     path: PathBuf,
     requests: mpsc::Receiver<Request>,

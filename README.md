@@ -261,6 +261,13 @@ Voice chat and your microphone are both off until you turn them on.
 GitHub builds the app; no Mac is needed. Run the [`ios`](.github/workflows/ios.yml) workflow with
 **Make and keep the unsigned .ipa**.
 
+### AI control (developer preview)
+
+The in-process command bridge and validated JSON agent core are under development. The current
+core uses the existing `horizon-ctl` command names (`break`, not `mine`) and stores iOS API keys
+through Keychain accessors; the player-facing settings/chat panel and screenshot adapter are not
+yet wired into the app. See [the implementation notes and JSON schema](docs/ios-ai-control.md).
+
 | Branch | Edition |
 | --- | --- |
 | [`main`](https://github.com/shopifygav222/horizon-pocket-edition-ios/tree/main) | Horizon PE |
@@ -268,6 +275,7 @@ GitHub builds the app; no Mac is needed. Run the [`ios`](.github/workflows/ios.y
 | [`shared-worlds-mods`](https://github.com/shopifygav222/horizon-pocket-edition-ios/tree/shared-worlds-mods) | Shared Worlds + Mods |
 
 - [docs/ios.md](docs/ios.md): how the iOS app works.
+- [docs/ios-ai-control.md](docs/ios-ai-control.md): iOS agent-control core, Keychain boundary and horizon-ctl-compatible JSON command schema (developer preview; UI wiring is not yet shipped).
 - [IOS-SYNC.md](IOS-SYNC.md): every change made to Starling, and how to take in a new Starling
   release.
 - [packaging/mod-builds-worker](packaging/mod-builds-worker/README.md): the mod build service,

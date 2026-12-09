@@ -66,6 +66,10 @@ impl Game<'_> {
             .control
             .as_ref()
             .is_some_and(|c| !c.path().as_os_str().is_empty());
+        if self.settings.extras.no_ai {
+            #[cfg(target_os = "ios")]
+            control::clear_in_process();
+        }
         if self.settings.extras.no_ai || (changed && !wanted) {
             if open {
                 log::info!("Horizon: control socket closed");
@@ -73,6 +77,11 @@ impl Game<'_> {
             }
         } else if changed && wanted && self.control.is_none() {
             self.open_agent_socket();
+        }
+        #[cfg(target_os = "ios")]
+        if !self.settings.extras.no_ai {
+            let server = self.control.get_or_insert_with(control::Server::local);
+            control::register_in_process(server.sender());
         }
     }
 

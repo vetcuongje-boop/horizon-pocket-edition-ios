@@ -568,6 +568,17 @@ pub(super) fn start_game<'a>(
     // After the mods: their templates are among the ids it lists.
     game.preload_registries();
     game.start_agent_control()?;
+    // Starling has no horizon-ctl process. Keep the very same command receiver and game-thread
+    // execution path, but expose its sender to the iOS agent without opening a socket.
+    #[cfg(target_os = "ios")]
+    {
+        if game.settings.extras.no_ai {
+            horizon_client::control::clear_in_process();
+        } else {
+            let control = game.control.get_or_insert_with(horizon_client::control::Server::local);
+            horizon_client::control::register_in_process(control.sender());
+        }
+    }
     if let Some(scenario) = game.options.benchmark.clone() {
         let control = game
             .control

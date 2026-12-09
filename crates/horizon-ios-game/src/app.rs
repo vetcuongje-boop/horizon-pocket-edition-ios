@@ -336,6 +336,7 @@ impl App {
     /// What the app does once a callback panicked: the game is gone, so it is let go, the player
     /// is told, and the app closes (its next start opens a new process, as a restart does).
     fn crash(&mut self, payload: Box<dyn std::any::Any + Send>) {
+        crate::ai_control::stop_and_release();
         let message = if let Some(text) = payload.downcast_ref::<&str>() {
             (*text).to_owned()
         } else if let Some(text) = payload.downcast_ref::<String>() {
@@ -424,10 +425,14 @@ impl App {
     }
 
     fn suspended_inner(&mut self, event_loop: &ActiveEventLoop) {
+        // iOS may freeze this process immediately after suspension. Cancel the worker and release
+        // controls before handing the event to the renderer; the request runs off the UI thread.
+        crate::ai_control::stop_and_release();
         self.with_game(event_loop, |game| game.suspended(event_loop));
     }
 
     fn exiting_inner(&mut self, event_loop: &ActiveEventLoop) {
+        crate::ai_control::stop_and_release();
         if let Some(mut game) = self.game.take() {
             on_game_stack(|| game.exiting(event_loop));
         }

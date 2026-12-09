@@ -2331,6 +2331,8 @@ dependencies = [
  "log",
  "serde_json",
  "stacker",
+ "ureq",
+ "url",
  "winit",
 ]
 
