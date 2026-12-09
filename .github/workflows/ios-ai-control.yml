@@ -192,7 +192,7 @@ jobs:
             exit $status
           fi
 
-      - name: iOS target check (horizon-ios-game, aarch64-apple-ios on Linux)
+      - name: iOS target check (horizon-ios-game, aarch64-apple-ios on Linux; does NOT replace iOS build)
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -211,6 +211,15 @@ jobs:
               echo "::${kind} title=step-log-$n::$chunk"
               n=$((n+1))
             done
+            # Do not hack around missing Apple SDK/linker toolchains. If this is only
+            # an environment limitation (missing xcrun/SDKROOT/Apple C toolchain on Linux),
+            # report it clearly but do not treat it as a source compile success.
+            if grep -Eq "xcrun|SDKROOT|failed to find tool|apple|iphoneos" /tmp/step-output.txt \
+               && ! grep -Eq "error\\[E[0-9]+\\]|could not compile .horizon-ios-game." /tmp/step-output.txt; then
+              echo "::warning title=ios-target-check-inconclusive::aarch64-apple-ios check failed on Linux due to missing Apple SDK/toolchain (e.g. xcrun/SDKROOT). This is NOT an iOS build and NOT proof horizon-ios-game compiles for iOS."
+              echo "INCONCLUSIVE: missing Apple SDK/linker/C toolchain on Linux; not a source-compile proof."
+              exit 1
+            fi
             exit $status
           fi
 

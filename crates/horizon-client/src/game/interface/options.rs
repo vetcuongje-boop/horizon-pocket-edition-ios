@@ -506,7 +506,7 @@ impl Game<'_> {
         self.handle_option_events(events)
     }
     #[cfg(target_os = "ios")]
-    fn sync_ai_control_page(&mut self) {
+    pub(super) fn sync_ai_control_state(ai: &mut horizon_client::options_ui::AiControlUiState) {
         let Some(hook) = crate::ios::ai_control() else {
             return;
         };
@@ -514,7 +514,6 @@ impl Game<'_> {
         let log = (hook.log_text)();
         let has_key = (hook.has_api_key)();
         let masked = (hook.api_key_masked)();
-        let ai = &mut self.ui.options.ai;
         if !ai.loaded {
             if let Ok(v) = serde_json::from_str::<serde_json::Value>(&(hook.settings_json)()) {
                 if let Some(s) = v.get("endpoint").and_then(|x| x.as_str()) {
@@ -574,11 +573,20 @@ impl Game<'_> {
         ai.log_text = log;
     }
 
+    #[cfg(target_os = "ios")]
+    fn sync_ai_control_page(&mut self) {
+        Self::sync_ai_control_state(&mut self.ui.options.ai);
+    }
+
     #[cfg(not(target_os = "ios"))]
     fn sync_ai_control_page(&mut self) {}
 
-    fn ai_control_settings_json_from_ui(&self) -> String {
-        let ai = &self.ui.options.ai;
+    #[cfg(not(target_os = "ios"))]
+    pub(super) fn sync_ai_control_state(_ai: &mut horizon_client::options_ui::AiControlUiState) {}
+
+    pub(super) fn ai_control_settings_json_from_state(
+        ai: &horizon_client::options_ui::AiControlUiState,
+    ) -> String {
         let max_steps = ai
             .max_steps
             .value
@@ -667,7 +675,7 @@ impl Game<'_> {
                 Event::AiSaveSettings => {
                     #[cfg(target_os = "ios")]
                     if let Some(hook) = crate::ios::ai_control() {
-                        let json = self.ai_control_settings_json_from_ui();
+                        let json = Self::ai_control_settings_json_from_state(&self.ui.options.ai);
                         match (hook.save_settings_json)(json) {
                             Ok(()) => {
                                 self.ui.options.ai.test_result = "Settings saved.".to_owned();
@@ -687,7 +695,7 @@ impl Game<'_> {
                 Event::AiTestConnection => {
                     #[cfg(target_os = "ios")]
                     if let Some(hook) = crate::ios::ai_control() {
-                        let json = self.ai_control_settings_json_from_ui();
+                        let json = Self::ai_control_settings_json_from_state(&self.ui.options.ai);
                         let _ = (hook.save_settings_json)(json);
                         let result = (hook.test_connection)();
                         if let Ok(v) = serde_json::from_str::<serde_json::Value>(&result) {
