@@ -1811,7 +1811,8 @@ mod ios_runtime {
                 // If the model gave no commands, nudge once then stop.
                 let mut s = lock_state_arc(&state_arc);
                 final_status = "Model returned no commands.".to_owned();
-                final_error = Some("model response did not contain a valid command JSON/tool call".into());
+                final_error =
+                    Some("model response did not contain a valid command JSON/tool call".into());
                 push_log(&mut s, final_error.clone().unwrap());
                 break;
             };
@@ -2214,7 +2215,12 @@ mod tests {
             system_prompt: "sys".into(),
             ..AiControlSettings::default()
         };
-        let req = build_anthropic_request(&settings, &[ChatMessage::User { content: "hi".into() }]);
+        let req = build_anthropic_request(
+            &settings,
+            &[ChatMessage::User {
+                content: "hi".into(),
+            }],
+        );
         assert_eq!(req["model"], "claude-test");
         assert_eq!(req["messages"][0]["role"], "user");
         assert_eq!(req["tools"][0]["name"], "horizon_commands");
@@ -2290,7 +2296,10 @@ mod tests {
         assert_eq!(MAX_HISTORY_MESSAGES, 24);
         let plan = AiPlan {
             commands: (0..3)
-                .map(|_| AiCommand { command: "state".into(), args: json!({}) })
+                .map(|_| AiCommand {
+                    command: "state".into(),
+                    args: json!({}),
+                })
                 .collect(),
             done: false,
             note: None,
