@@ -4,13 +4,14 @@
 //! The pure parsing/validation/helpers are host-testable; the Keychain, HTTP
 //! worker and app-lifecycle glue are iOS-only.
 
-use serde::{Deserialize, Serialize};
-use serde_json::{self, json, Value};
 use std::collections::VecDeque;
 use std::fmt::Write as _;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+
+use serde::{Deserialize, Serialize};
+use serde_json::{self, json, Value};
 
 pub const SETTINGS_FILE: &str = "ai-control.json";
 pub const KEYCHAIN_SERVICE: &str = "dev.playhorizon.horizon-pe.ai-control";
@@ -1099,10 +1100,11 @@ pub fn parse_anthropic_response(body: &Value) -> Result<ModelReply, String> {
 
 #[cfg(target_os = "ios")]
 mod ios_runtime {
-    use super::*;
     use std::fs;
     use std::path::PathBuf;
     use std::sync::OnceLock;
+
+    use super::*;
 
     const MAX_STORED_LOG_LINES: usize = MAX_LOG_LINES;
     const MAX_STORED_LOG_BYTES: usize = MAX_LOG_BYTES;
