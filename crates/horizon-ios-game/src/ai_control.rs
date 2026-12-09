@@ -192,13 +192,13 @@ impl AiControlSettings {
             if k.chars().count() > MAX_HEADER_CHARS || v.chars().count() > MAX_HEADER_CHARS {
                 return Err(ValidationError::TooLong("header", MAX_HEADER_CHARS));
             }
-            if k.contains(':') || k.contains('\\n') || k.contains('\\r') {
+            if k.contains(':') || k.contains('\n') || k.contains('\r') {
                 return Err(ValidationError::Invalid(
                     "header name".into(),
                     "contains ':' or newline".into(),
                 ));
             }
-            if v.contains('\\n') || v.contains('\\r') {
+            if v.contains('\n') || v.contains('\r') {
                 return Err(ValidationError::Invalid(
                     "header value".into(),
                     "contains newline".into(),
