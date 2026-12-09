@@ -154,6 +154,12 @@ pub struct SettingsWarning {
 impl AiControlSettings {
     pub fn normalized(mut self) -> Self {
         self.endpoint = self.endpoint.trim().to_owned();
+        if let Some((scheme, rest)) = self.endpoint.split_once("://") {
+            let rest = rest.trim_end_matches('/');
+            self.endpoint = format!("{scheme}://{rest}");
+        } else {
+            self.endpoint = self.endpoint.trim_end_matches('/').to_owned();
+        }
         self.model = self.model.trim().to_owned();
         self.system_prompt = self.system_prompt.trim().to_owned();
         if self.system_prompt.is_empty() {
