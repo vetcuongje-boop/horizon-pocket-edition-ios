@@ -60,12 +60,13 @@ jobs:
           if [ $fmt_status -ne 0 ]; then
             echo "$fmt_out"
             echo "$fmt_out" > /tmp/cargo-fmt-error.txt
-            b64=$(printf '%s' "$fmt_out" | base64 | tr -d '\n')
-            n=0
-            printf '%s' "$b64" | fold -w 4000 | while IFS= read -r chunk; do
-              echo "::error title=cargo-fmt-error-$n::$chunk"
-              n=$((n+1))
-            done
+            printf '%s' "$fmt_out" | python3 -c '
+import sys, base64
+b64 = base64.b64encode(sys.stdin.buffer.read()).decode()
+for n in range(0, (len(b64)+3999)//4000):
+    chunk = b64[n*4000:(n+1)*4000]
+    print(f"::error title=cargo-fmt-error-{n}::{chunk}")
+'
             exit $fmt_status
           fi
           git diff > /tmp/cargo-fmt.diff || true
@@ -74,17 +75,16 @@ jobs:
             git diff --stat
             git diff --name-only | while IFS= read -r f; do
               echo "::error file=$f::cargo fmt would reformat this file"
-              # Emit diff in small base64 chunks as annotations (readable via API).
-              n=0
-              git diff -- "$f" | base64 | tr -d '\n' | fold -w 4000 | while IFS= read -r chunk; do
-                if [ "$n" -lt 10 ]; then
-                  kind="notice"
-                else
-                  kind="warning"
-                fi
-                echo "::${kind} file=$f,title=fmt-diff-b64-$n::$chunk"
-                n=$((n+1))
-              done
+              FMT_FILE="$f" python3 -c '
+import subprocess, base64, os
+f = os.environ["FMT_FILE"]
+diff = subprocess.check_output(["git", "diff", "-U0", "--", f])
+b64 = base64.b64encode(diff).decode()
+for n in range(0, (len(b64)+3999)//4000):
+    chunk = b64[n*4000:(n+1)*4000]
+    kind = "notice" if n < 10 else "warning"
+    print(f"::{kind} file={f},title=fmt-diff-b64-{n}::{chunk}")
+'
             done
             exit 1
           fi
