@@ -22,7 +22,8 @@ env:
 jobs:
   verify:
     if: github.event_name != 'pull_request' || github.head_ref == 'arena/3081ac15-horizon-pocket-edition-ios'
-    runs-on: macos-26
+    # The repository's iOS workflow uses these hosted macOS generations; 15 has capacity when 26 is queued.
+    runs-on: macos-15
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +44,9 @@ jobs:
         run: |
           set -o pipefail
           cargo fmt --all -- --check 2>&1 | tee "$RUNNER_TEMP/ai-control-logs/fmt.log"
+          find crates/horizon-client/src/game -name '*.rs' -print0 \\
+            | xargs -0 rustfmt --check --edition 2024 --config skip_children=true 2>&1 \\
+            | tee -a "$RUNNER_TEMP/ai-control-logs/fmt.log"
       - name: Clippy (crates changed by AI control)
         run: |
           set -o pipefail

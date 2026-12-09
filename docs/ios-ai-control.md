@@ -18,11 +18,11 @@ only: players cannot configure or start a task from the current app UI. The Rust
 no SwiftUI target; the existing game uses a Rust-rendered screen system, which still needs the
 actual settings and floating panel implementation.
 
-When connected to a UI, persist only `Settings` fields in the app-private settings file. Keep the
-API key separate: on iOS use `save_api_key` / `load_api_key`, which call the existing Security
-framework Keychain wrapper. Do not log the key or include it in settings JSON. `validate_endpoint`
-returns `true` for allowed cleartext loopback/LAN URLs so the UI can show a warning; public HTTP
-and non-HTTP schemes are rejected.
+Persist only `Settings` fields with `save_settings` / `load_settings` in the app-private directory.
+The API key is not part of that serializable type: on iOS use `save_api_key` / `load_api_key`, which
+call the existing Security framework Keychain wrapper. Do not log the key or include it in settings
+JSON. `validate_settings` returns a warning signal for allowed cleartext loopback/LAN URLs; public
+HTTP and non-HTTP schemes are rejected.
 
 ## JSON command schema
 

@@ -2329,6 +2329,7 @@ dependencies = [
  "horizon-threads",
  "libc",
  "log",
+ "serde",
  "serde_json",
  "stacker",
  "ureq",

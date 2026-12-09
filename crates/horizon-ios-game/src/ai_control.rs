@@ -1,5 +1,6 @@
 //! Testable core for the iOS in-app agent. The eventual game UI owns presentation; this module
 //! owns wire format, command validation and provider requests so no secret enters logs.
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::time::Duration;
 
@@ -7,10 +8,11 @@ pub const DEFAULT_SYSTEM_PROMPT: &str = "You control Horizon, a Minecraft-like g
 const MAX_JSON_BYTES: usize = 32 * 1024;
 const MAX_COMMANDS: usize = 8;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ApiFormat { OpenAi, Anthropic, Custom }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Settings {
     pub endpoint: String,
     pub model: String,
@@ -27,6 +29,28 @@ impl Default for Settings {
             system_prompt: DEFAULT_SYSTEM_PROMPT.into(), max_steps: 12, timeout_secs: 45,
             custom_headers: Vec::new() }
     }
+}
+
+/// Persist non-secret agent settings as JSON in the app-private settings directory. The API key
+/// is deliberately not a Settings field and can only be stored through Keychain accessors.
+pub fn save_settings(path: &std::path::Path, settings: &Settings) -> Result<(), String> {
+    let parent = path.parent().ok_or("Settings path has no parent directory")?;
+    std::fs::create_dir_all(parent).map_err(|_| "Could not create the private settings directory".to_owned())?;
+    let bytes = serde_json::to_vec_pretty(settings).map_err(|_| "Could not encode AI settings".to_owned())?;
+    let temporary = path.with_extension("json.tmp");
+    std::fs::write(&temporary, bytes).map_err(|_| "Could not write AI settings".to_owned())?;
+    std::fs::rename(&temporary, path).map_err(|_| "Could not replace AI settings".to_owned())
+}
+
+/// Load saved settings, falling back to defaults when none exist. Reject oversized/corrupt files.
+pub fn load_settings(path: &std::path::Path) -> Result<Settings, String> {
+    let bytes = match std::fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Settings::default()),
+        Err(_) => return Err("Could not read AI settings".into()),
+    };
+    if bytes.len() > 64 * 1024 { return Err("AI settings file exceeds 64 KiB".into()); }
+    serde_json::from_slice(&bytes).map_err(|_| "AI settings file contains invalid JSON".into())
 }
 
 /// Validates URL syntax and rejects cleartext except loopback/private LAN endpoints. `Ok(true)`
@@ -556,6 +580,15 @@ mod tests {
         assert!(parse_commands(&json!({"commands":[{"command":"mine","args":{}}]})).is_err());
         assert!(parse_commands(&json!({"commands":[{"command":"look","args":{"yaw":0}}]})).is_err());
         assert!(parse_commands(&json!({"commands":[{"command":"move","args":{"direction":"forward","seconds":999}}]})).is_err());
+    }
+    #[test] fn settings_round_trip_without_secret_field() {
+        let path = std::env::temp_dir().join(format!("horizon-ai-settings-{}-{}.json", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let settings = Settings { endpoint: "https://api.example/v1".into(), model: "model-a".into(), format: ApiFormat::Anthropic, timeout_secs: 28, ..Settings::default() };
+        save_settings(&path, &settings).unwrap();
+        assert_eq!(load_settings(&path).unwrap(), settings);
+        let bytes = std::fs::read(&path).unwrap();
+        assert!(!String::from_utf8_lossy(&bytes).to_lowercase().contains("api_key"));
+        std::fs::remove_file(&path).unwrap();
     }
     #[test] fn history_stays_small() {
         let mut h = Vec::new();
