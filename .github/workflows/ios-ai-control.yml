@@ -53,8 +53,21 @@ jobs:
 
       - name: Format check (cargo fmt)
         run: |
-          set -euo pipefail
-          cargo fmt --all
+          set +e
+          fmt_out=$(cargo fmt --all 2>&1)
+          fmt_status=$?
+          set -e
+          if [ $fmt_status -ne 0 ]; then
+            echo "$fmt_out"
+            echo "$fmt_out" > /tmp/cargo-fmt-error.txt
+            b64=$(printf '%s' "$fmt_out" | base64 | tr -d '\n')
+            n=0
+            printf '%s' "$b64" | fold -w 4000 | while IFS= read -r chunk; do
+              echo "::error title=cargo-fmt-error-$n::$chunk"
+              n=$((n+1))
+            done
+            exit $fmt_status
+          fi
           git diff > /tmp/cargo-fmt.diff || true
           if [ -s /tmp/cargo-fmt.diff ]; then
             echo "cargo fmt produced diff:"
