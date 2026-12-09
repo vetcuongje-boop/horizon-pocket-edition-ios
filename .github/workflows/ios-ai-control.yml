@@ -61,11 +61,15 @@ jobs:
             git diff --stat
             git diff --name-only | while IFS= read -r f; do
               echo "::error file=$f::cargo fmt would reformat this file"
-              # Emit diff in small base64 chunks as notices (annotations readable via API).
-              total=$(git diff -- "$f" | base64 | wc -c)
+              # Emit diff in small base64 chunks as annotations (readable via API).
               n=0
-              git diff -- "$f" | base64 | tr -d '\n' | fold -w 2000 | while IFS= read -r chunk; do
-                echo "::notice file=$f,title=fmt-diff-b64-$n::$chunk"
+              git diff -- "$f" | base64 | tr -d '\n' | fold -w 4000 | while IFS= read -r chunk; do
+                if [ "$n" -lt 10 ]; then
+                  kind="notice"
+                else
+                  kind="warning"
+                fi
+                echo "::${kind} file=$f,title=fmt-diff-b64-$n::$chunk"
                 n=$((n+1))
               done
             done

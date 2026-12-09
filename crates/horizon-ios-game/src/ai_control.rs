@@ -232,7 +232,10 @@ impl AiControlSettings {
 
 pub fn is_sensitive_header(name: &str) -> bool {
     let n = name.trim().to_ascii_lowercase();
-    matches!(n.as_str(), "authorization" | "proxy-authorization" | "x-api-key" | "api-key")
+    matches!(
+        n.as_str(),
+        "authorization" | "proxy-authorization" | "x-api-key" | "api-key"
+    )
 }
 
 pub fn validate_endpoint(endpoint: &str) -> Result<(), ValidationError> {
@@ -263,7 +266,10 @@ pub fn validate_endpoint(endpoint: &str) -> Result<(), ValidationError> {
         return Err(ValidationError::Invalid("endpoint", "missing host".into()));
     }
     if host.chars().any(|c| c.is_whitespace() || c == '#') {
-        return Err(ValidationError::Invalid("endpoint", "contains whitespace".into()));
+        return Err(ValidationError::Invalid(
+            "endpoint",
+            "contains whitespace".into(),
+        ));
     }
     Ok(())
 }
@@ -323,12 +329,13 @@ pub fn parse_plan_value(value: &Value) -> Result<AiPlan, String> {
     // Full plan object.
     if let Some(commands) = value.get("commands") {
         let done = value.get("done").and_then(Value::as_bool).unwrap_or(false);
-        let note = value
-            .get("note")
-            .and_then(Value::as_str)
-            .map(str::to_owned);
+        let note = value.get("note").and_then(Value::as_str).map(str::to_owned);
         let commands = parse_command_list(commands)?;
-        return Ok(AiPlan { commands, done, note });
+        return Ok(AiPlan {
+            commands,
+            done,
+            note,
+        });
     }
     // Single command object.
     if value.get("command").is_some() {
@@ -348,7 +355,10 @@ pub fn parse_plan_value(value: &Value) -> Result<AiPlan, String> {
             note: None,
         });
     }
-    Err("JSON must be a command object, a command array, or {\"commands\":[...],\"done\":bool}".into())
+    Err(
+        "JSON must be a command object, a command array, or {\"commands\":[...],\"done\":bool}"
+            .into(),
+    )
 }
 
 fn parse_command_list(value: &Value) -> Result<Vec<AiCommand>, String> {
@@ -529,12 +539,14 @@ pub fn validate_command(cmd: &AiCommand) -> Result<(), String> {
             Ok(())
         }
         "move" => {
-            let dir = arg_str(args, &["direction", "dir"]).ok_or("move.args.direction is required")?;
+            let dir =
+                arg_str(args, &["direction", "dir"]).ok_or("move.args.direction is required")?;
             match dir {
                 "forward" | "back" | "left" | "right" => {}
                 _ => return Err("move.args.direction must be forward|back|left|right".into()),
             }
-            let seconds = arg_f64(args, &["seconds", "duration", "time"]).ok_or("move.args.seconds is required")?;
+            let seconds = arg_f64(args, &["seconds", "duration", "time"])
+                .ok_or("move.args.seconds is required")?;
             if !seconds.is_finite() || seconds < 0.0 || seconds > 60.0 {
                 return Err("move.args.seconds must be between 0 and 60".into());
             }
@@ -582,7 +594,8 @@ pub fn validate_command(cmd: &AiCommand) -> Result<(), String> {
             Ok(())
         }
         "chat" => {
-            let text = arg_str(args, &["text", "message", "msg"]).ok_or("chat.args.text is required")?;
+            let text =
+                arg_str(args, &["text", "message", "msg"]).ok_or("chat.args.text is required")?;
             if text.is_empty() {
                 return Err("chat.args.text is empty".into());
             }
@@ -651,7 +664,9 @@ fn arg_i64(args: &Value, keys: &[&str]) -> Option<i64> {
 }
 
 fn arg_bool(args: &Value, keys: &[&str]) -> bool {
-    let Some(obj) = args.as_object() else { return false; };
+    let Some(obj) = args.as_object() else {
+        return false;
+    };
     for k in keys {
         if let Some(v) = obj.get(*k) {
             if let Some(b) = v.as_bool() {
@@ -815,9 +830,15 @@ pub fn anthropic_tools() -> Value {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "role", rename_all = "lowercase")]
 pub enum ChatMessage {
-    System { content: String },
-    User { content: String },
-    Assistant { content: String },
+    System {
+        content: String,
+    },
+    User {
+        content: String,
+    },
+    Assistant {
+        content: String,
+    },
     #[serde(rename = "assistant")]
     AssistantToolCalls {
         content: String,
@@ -845,10 +866,7 @@ pub struct ModelReply {
     pub raw_assistant_content: Value,
 }
 
-pub fn build_openai_request(
-    settings: &AiControlSettings,
-    messages: &[ChatMessage],
-) -> Value {
+pub fn build_openai_request(settings: &AiControlSettings, messages: &[ChatMessage]) -> Value {
     let mut out_messages: Vec<Value> = Vec::new();
     let mut system = settings.system_prompt.clone();
     if system.trim().is_empty() {
@@ -866,7 +884,10 @@ pub fn build_openai_request(
             ChatMessage::Assistant { content } => {
                 out_messages.push(json!({"role":"assistant","content":content}));
             }
-            ChatMessage::AssistantToolCalls { content, tool_calls } => {
+            ChatMessage::AssistantToolCalls {
+                content,
+                tool_calls,
+            } => {
                 let calls: Vec<Value> = tool_calls
                     .iter()
                     .map(|c| {
@@ -883,7 +904,10 @@ pub fn build_openai_request(
                     "tool_calls": calls
                 }));
             }
-            ChatMessage::Tool { tool_call_id, content } => {
+            ChatMessage::Tool {
+                tool_call_id,
+                content,
+            } => {
                 out_messages.push(json!({
                     "role":"tool",
                     "tool_call_id": tool_call_id,
@@ -901,10 +925,7 @@ pub fn build_openai_request(
     })
 }
 
-pub fn build_anthropic_request(
-    settings: &AiControlSettings,
-    messages: &[ChatMessage],
-) -> Value {
+pub fn build_anthropic_request(settings: &AiControlSettings, messages: &[ChatMessage]) -> Value {
     let mut out_messages: Vec<Value> = Vec::new();
     let mut system_parts: Vec<String> = Vec::new();
     let system = if settings.system_prompt.trim().is_empty() {
@@ -921,9 +942,13 @@ pub fn build_anthropic_request(
                 out_messages.push(json!({"role":"user","content":content}));
             }
             ChatMessage::Assistant { content } => {
-                out_messages.push(json!({"role":"assistant","content":[{"type":"text","text":content}]}));
+                out_messages
+                    .push(json!({"role":"assistant","content":[{"type":"text","text":content}]}));
             }
-            ChatMessage::AssistantToolCalls { content, tool_calls } => {
+            ChatMessage::AssistantToolCalls {
+                content,
+                tool_calls,
+            } => {
                 let mut blocks: Vec<Value> = Vec::new();
                 if !content.trim().is_empty() {
                     blocks.push(json!({"type":"text","text":content}));
@@ -943,7 +968,10 @@ pub fn build_anthropic_request(
                 }
                 out_messages.push(json!({"role":"assistant","content":blocks}));
             }
-            ChatMessage::Tool { tool_call_id, content } => {
+            ChatMessage::Tool {
+                tool_call_id,
+                content,
+            } => {
                 out_messages.push(json!({
                     "role":"user",
                     "content":[
@@ -1018,13 +1046,22 @@ pub fn parse_openai_response(body: &Value) -> Result<ModelReply, String> {
                 .map(str::to_owned)
                 .unwrap_or_else(|| format!("call_{i}"));
             if !name.is_empty() {
-                tool_calls.push(OpenAiToolCall { id, name, arguments });
+                tool_calls.push(OpenAiToolCall {
+                    id,
+                    name,
+                    arguments,
+                });
             }
         }
     }
     let raw_assistant_content = message.clone();
     let plan = plan_from_openai(&text, &tool_calls);
-    Ok(ModelReply { plan, text, tool_calls, raw_assistant_content })
+    Ok(ModelReply {
+        plan,
+        text,
+        tool_calls,
+        raw_assistant_content,
+    })
 }
 
 fn plan_from_openai(text: &str, tool_calls: &[OpenAiToolCall]) -> Option<AiPlan> {
@@ -1078,12 +1115,24 @@ pub fn parse_anthropic_response(body: &Value) -> Result<ModelReply, String> {
                 }
             }
             Some("tool_use") => {
-                let name = block.get("name").and_then(Value::as_str).unwrap_or("").to_owned();
-                let id = block.get("id").and_then(Value::as_str).unwrap_or("tool_use").to_owned();
+                let name = block
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned();
+                let id = block
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("tool_use")
+                    .to_owned();
                 let input = block.get("input").cloned().unwrap_or_else(|| json!({}));
                 let arguments = serde_json::to_string(&input).unwrap_or_else(|_| "{}".into());
                 if !name.is_empty() {
-                    tool_calls.push(OpenAiToolCall { id, name, arguments });
+                    tool_calls.push(OpenAiToolCall {
+                    id,
+                    name,
+                    arguments,
+                });
                 }
             }
             _ => {}
@@ -1142,7 +1191,11 @@ mod ios_runtime {
             state.settings = load_settings_from_disk().unwrap_or_default().normalized();
             let has_key = keychain_get().map(|v| !v.is_empty()).unwrap_or(false);
             state.has_api_key = has_key;
-            state.api_key_masked = if has_key { "saved".to_owned() } else { String::new() };
+            state.api_key_masked = if has_key {
+                "saved".to_owned()
+            } else {
+                String::new()
+            };
             state.status = "Idle".to_owned();
             Manager {
                 state: Mutex::new(state),
@@ -1179,11 +1232,10 @@ mod ios_runtime {
     fn save_settings_to_disk(settings: &AiControlSettings) -> Result<(), String> {
         let path = settings_path();
         if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| format!("create {}: {e}", parent.display()))?;
+            fs::create_dir_all(parent).map_err(|e| format!("create {}: {e}", parent.display()))?;
         }
-        let json = serde_json::to_vec_pretty(settings)
-            .map_err(|e| format!("serialize settings: {e}"))?;
+        let json =
+            serde_json::to_vec_pretty(settings).map_err(|e| format!("serialize settings: {e}"))?;
         let tmp = path.with_extension("json.tmp");
         fs::write(&tmp, json).map_err(|e| format!("write {}: {e}", tmp.display()))?;
         fs::rename(&tmp, &path).map_err(|e| format!("rename {}: {e}", path.display()))?;
@@ -1192,7 +1244,9 @@ mod ios_runtime {
 
     fn keychain_get() -> Result<String, String> {
         match horizon_gamecontroller::keychain_get(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT) {
-            Ok(Some(bytes)) => String::from_utf8(bytes).map_err(|_| "stored API key is not UTF-8".into()),
+            Ok(Some(bytes)) => {
+                String::from_utf8(bytes).map_err(|_| "stored API key is not UTF-8".into())
+            }
             Ok(None) => Ok(String::new()),
             Err(code) => Err(format!("Keychain read failed (OSStatus {code})")),
         }
@@ -1356,7 +1410,9 @@ mod ios_runtime {
             .read_to_end(&mut buf)
             .map_err(|e| format!("failed to read provider response: {e}"))?;
         if buf.len() > MAX_RESPONSE_BYTES {
-            return Err(format!("provider response is too large (>{MAX_RESPONSE_BYTES} bytes)"));
+            return Err(format!(
+                "provider response is too large (>{MAX_RESPONSE_BYTES} bytes)"
+            ));
         }
         String::from_utf8(buf).map_err(|_| "provider response was not UTF-8".into())
     }
@@ -1368,13 +1424,16 @@ mod ios_runtime {
     ) -> Result<ModelReply, String> {
         settings.validate()?;
         let url = settings.endpoint_for_request();
-        let timeout = Duration::from_secs(u64::from(settings.timeout_seconds.clamp(5, MAX_TIMEOUT_SECS)));
+        let timeout = Duration::from_secs(u64::from(
+            settings.timeout_seconds.clamp(5, MAX_TIMEOUT_SECS),
+        ));
         let agent = build_http_agent(timeout);
         let (body, is_anthropic) = match settings.api_format {
             ApiFormat::OpenAiCompatible => (build_openai_request(settings, messages), false),
             ApiFormat::AnthropicMessages => (build_anthropic_request(settings, messages), true),
         };
-        let body_text = serde_json::to_string(&body).map_err(|e| format!("serialize request: {e}"))?;
+        let body_text =
+            serde_json::to_string(&body).map_err(|e| format!("serialize request: {e}"))?;
         let mut req = ureq::post(&url).set("content-type", "application/json");
         if is_anthropic {
             req = req.set("x-api-key", api_key);
@@ -1418,17 +1477,24 @@ mod ios_runtime {
     pub fn test_connection() -> String {
         let (settings, has_key, running) = {
             let state = lock_state();
-            (state.settings.clone().normalized(), state.has_api_key, state.running)
+            (
+                state.settings.clone().normalized(),
+                state.has_api_key,
+                state.running,
+            )
         };
         if running {
-            return json!({"ok": false, "error": "AI control is running. Stop it before testing."}).to_string();
+            return json!({"ok": false, "error": "AI control is running. Stop it before testing."})
+                .to_string();
         }
         if !has_key {
             return json!({"ok": false, "error": "No API key saved in Keychain."}).to_string();
         }
         let key = match keychain_get() {
             Ok(k) if !k.is_empty() => k,
-            Ok(_) => return json!({"ok": false, "error": "No API key saved in Keychain."}).to_string(),
+            Ok(_) => {
+                return json!({"ok": false, "error": "No API key saved in Keychain."}).to_string();
+            }
             Err(e) => return json!({"ok": false, "error": e}).to_string(),
         };
         if let Err(e) = settings.validate() {
