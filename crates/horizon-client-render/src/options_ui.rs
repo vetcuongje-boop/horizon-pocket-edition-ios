@@ -2628,7 +2628,7 @@ impl AiControlUiState {
         extra_headers.max_length = 1000;
         let mut api_key = ui::EditBox::new(0.0, 0.0, 310.0, 20.0);
         api_key.max_length = 500;
-        Self {
+        let mut s = Self {
             endpoint,
             model,
             system_prompt,
@@ -2644,7 +2644,9 @@ impl AiControlUiState {
             status_line: String::new(),
             log_text: String::new(),
             loaded: false,
-        }
+        };
+        s.blur_all();
+        s
     }
 
     pub fn field_mut(&mut self, id: AiFieldId) -> &mut ui::EditBox {
@@ -10198,6 +10200,13 @@ mod tests {
             let at = ui.extras.point_at(s, size, ExtraRow::Item(item));
             ui.click(s, &atlas, at.0, at.1, size, [960, 960], false, false)
         };
+        // Sort defaults to on; toggle it off then on to exercise the control.
+        assert!(s.extras.sort);
+        assert_eq!(
+            press(&mut ui, &mut s, crate::extras::Item::Sort),
+            vec![Event::ButtonClick, Event::Changed]
+        );
+        assert!(!s.extras.sort);
         assert_eq!(
             press(&mut ui, &mut s, crate::extras::Item::Sort),
             vec![Event::ButtonClick, Event::Changed]
@@ -12031,6 +12040,7 @@ mod tests {
 
         // 1. Extras page: with the wheel extra on, the wheel on the Sort switch cycles it
         s.extras.wheel_cycles_settings = true;
+        s.extras.sort = false;
         ui.show(Page::Extras);
         let size = (480.0, 600.0);
         let cursor = ui

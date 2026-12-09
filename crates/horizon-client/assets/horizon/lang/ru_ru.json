@@ -1282,5 +1282,8 @@
   "horizon.ai.panel.title": "AI Control",
   "horizon.ai.not_configured": "AI Control is not configured. Open Horizon Settings > AI Control.",
   "horizon.ai.no_key": "No API key saved in Keychain.",
-  "horizon.ai.note.manual": "Manual JSON uses the {\"commands\":[...],\"done\":false} schema."
+  "horizon.ai.note.manual": "Manual JSON uses the {\"commands\":[...],\"done\":false} schema.",
+  "Zoom (hold)": "Zoom (hold)",
+  "Waypoints: Menu": "Waypoints: Menu",
+  "Waypoints: Add Here": "Waypoints: Add Here"
 }
