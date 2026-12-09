@@ -115,18 +115,60 @@ jobs:
 
       - name: Test (horizon-ios-game host stubs/logic)
         run: |
-          set -euo pipefail
-          cargo test -p horizon-ios-game -- --nocapture
+          set +e
+          cargo test -p horizon-ios-game -- --nocapture 2>&1 | tee /tmp/step-output.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ $status -ne 0 ]; then
+            b64=$(tail -c 32000 /tmp/step-output.txt | base64 | tr -d '\n')
+            len=${#b64}
+            n=0
+            while [ "$n" -lt $(( (len + 3999) / 4000 )) ]; do
+              chunk=${b64:$((n*4000)):4000}
+              if [ "$n" -eq 0 ]; then kind="error"; else kind="notice"; fi
+              echo "::${kind} title=step-log-$n::$chunk"
+              n=$((n+1))
+            done
+            exit $status
+          fi
 
       - name: Check (horizon-client-render lib, Linux host)
         run: |
-          set -euo pipefail
-          cargo check -p horizon-client-render --lib
+          set +e
+          cargo check -p horizon-client-render --lib 2>&1 | tee /tmp/step-output.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ $status -ne 0 ]; then
+            b64=$(tail -c 32000 /tmp/step-output.txt | base64 | tr -d '\n')
+            len=${#b64}
+            n=0
+            while [ "$n" -lt $(( (len + 3999) / 4000 )) ]; do
+              chunk=${b64:$((n*4000)):4000}
+              if [ "$n" -eq 0 ]; then kind="error"; else kind="notice"; fi
+              echo "::${kind} title=step-log-$n::$chunk"
+              n=$((n+1))
+            done
+            exit $status
+          fi
 
       - name: Test (horizon-client-render options_ui)
         run: |
-          set -euo pipefail
-          cargo test -p horizon-client-render --lib options_ui -- --nocapture
+          set +e
+          cargo test -p horizon-client-render --lib options_ui -- --nocapture 2>&1 | tee /tmp/step-output.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ $status -ne 0 ]; then
+            b64=$(tail -c 32000 /tmp/step-output.txt | base64 | tr -d '\n')
+            len=${#b64}
+            n=0
+            while [ "$n" -lt $(( (len + 3999) / 4000 )) ]; do
+              chunk=${b64:$((n*4000)):4000}
+              if [ "$n" -eq 0 ]; then kind="error"; else kind="notice"; fi
+              echo "::${kind} title=step-log-$n::$chunk"
+              n=$((n+1))
+            done
+            exit $status
+          fi
 
       - name: Upload fmt diffs
         if: failure()
