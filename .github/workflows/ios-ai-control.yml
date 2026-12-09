@@ -100,6 +100,15 @@ jobs:
             git diff --stat
             git diff --name-only | while IFS= read -r f; do
               echo "::error file=$f::rustfmt (game source tree) would reformat this file"
+              b64=$(git diff -U0 -- "$f" | base64 | tr -d '\n')
+              len=${#b64}
+              n=0
+              while [ "$n" -lt $(( (len + 3999) / 4000 )) ]; do
+                chunk=${b64:$((n*4000)):4000}
+                if [ "$n" -lt 10 ]; then kind="notice"; else kind="warning"; fi
+                echo "::${kind} file=$f,title=fmt-diff-b64-$n::$chunk"
+                n=$((n+1))
+              done
             done
             exit 1
           fi
