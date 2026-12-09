@@ -61,6 +61,15 @@ jobs:
             git diff --stat
             git diff --name-only | while IFS= read -r f; do
               echo "::error file=$f::cargo fmt would reformat this file"
+              b64=$(git diff -- "$f" | base64 | tr -d '\n')
+              # Split into chunks to stay within annotation limits.
+              i=0
+              while [ $i -lt ${#b64} ]; do
+                chunk=${b64:$i:60000}
+                n=$((i/60000))
+                echo "::notice file=$f,title=fmt-diff-b64-$n::$chunk"
+                i=$((i+60000))
+              done
             done
             exit 1
           fi
