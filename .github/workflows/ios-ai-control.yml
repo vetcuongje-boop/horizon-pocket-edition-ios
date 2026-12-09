@@ -1,0 +1,99 @@
+name: iOS AI control
+
+on:
+  push:
+    branches:
+      - arena/f988282a-horizon-pocket-edition-ios
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ai-control-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  check:
+    runs-on: macos-15
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust (fmt/clippy + iOS targets)
+        run: |
+          set -euo pipefail
+          bash tools/ci/rustup_install.sh \
+            --profile minimal \
+            --component rustfmt \
+            --component clippy \
+            --target aarch64-apple-ios \
+            --target aarch64-apple-ios-sim
+          rustc --version
+          cargo --version
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ios-ai-control-${{ runner.os }}
+          cache-on-failure: true
+
+      - name: Format check (cargo fmt)
+        run: cargo fmt --all -- --check
+
+      - name: Format check (game source tree)
+        run: |
+          set -euo pipefail
+          find crates/horizon-client/src/game -name '*.rs' -print0 \
+            | xargs -0 rustfmt --edition 2024 --config skip_children=true --check
+
+      - name: Clippy (horizon-client, host)
+        run: |
+          set -euo pipefail
+          cargo clippy -p horizon-client --lib -- -D warnings
+
+      - name: Clippy (horizon-ios-game, iOS target)
+        run: |
+          set -euo pipefail
+          cargo clippy --target aarch64-apple-ios -p horizon-ios-game --bins -- -D warnings
+
+      - name: Test (horizon-client)
+        run: |
+          set -euo pipefail
+          cargo test -p horizon-client --lib -- --nocapture
+
+      - name: Test (horizon-ios-game)
+        run: |
+          set -euo pipefail
+          cargo test -p horizon-ios-game -- --nocapture
+
+      - name: Build (iOS device)
+        run: |
+          set -euo pipefail
+          cargo build --target aarch64-apple-ios -p horizon-ios-game
+
+      - name: Build (iOS simulator)
+        run: |
+          set -euo pipefail
+          cargo build --target aarch64-apple-ios-sim -p horizon-ios-game
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ai-control-logs
+          path: |
+            target/**/stderr
+            target/**/output
+          if-no-files-found: ignore
+          retention-days: 7
