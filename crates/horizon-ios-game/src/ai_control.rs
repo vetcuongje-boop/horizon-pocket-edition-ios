@@ -1129,10 +1129,10 @@ pub fn parse_anthropic_response(body: &Value) -> Result<ModelReply, String> {
                 let arguments = serde_json::to_string(&input).unwrap_or_else(|_| "{}".into());
                 if !name.is_empty() {
                     tool_calls.push(OpenAiToolCall {
-                    id,
-                    name,
-                    arguments,
-                });
+                        id,
+                        name,
+                        arguments,
+                    });
                 }
             }
             _ => {}
@@ -1504,7 +1504,14 @@ mod ios_runtime {
             let mut state = lock_state();
             state.status = "Testing connection...".to_owned();
             state.last_error = None;
-            push_log(&mut state, format!("Testing {} ({})...", settings.endpoint, settings.api_format.label()));
+            push_log(
+                &mut state,
+                format!(
+                    "Testing {} ({})...",
+                    settings.endpoint,
+                    settings.api_format.label()
+                ),
+            );
         }
         let state_arc = Arc::clone(&manager().state);
         std::thread::Builder::new()
@@ -1550,11 +1557,19 @@ mod ios_runtime {
 
     fn execute_line(line: &str) -> Result<Value, String> {
         let raw = horizon_client::control::bridge_command(line.to_owned(), BRIDGE_TIMEOUT)?;
-        serde_json::from_str::<Value>(&raw)
-            .map_err(|e| format!("command returned invalid JSON: {e}; raw: {}", raw.chars().take(200).collect::<String>()))
+        serde_json::from_str::<Value>(&raw).map_err(|e| {
+            format!(
+                "command returned invalid JSON: {e}; raw: {}",
+                raw.chars().take(200).collect::<String>()
+            )
+        })
     }
 
-    fn execute_plan(plan: &AiPlan, cancel: &AtomicBool, state: &Arc<Mutex<RuntimeState>>) -> (usize, bool) {
+    fn execute_plan(
+        plan: &AiPlan,
+        cancel: &AtomicBool,
+        state: &Arc<Mutex<RuntimeState>>,
+    ) -> (usize, bool) {
         let mut ok_count = 0usize;
         let mut had_error = false;
         for (i, cmd) in plan.commands.iter().enumerate() {
@@ -1636,7 +1651,9 @@ mod ios_runtime {
             return Err("Goal is empty.".into());
         }
         if goal.chars().count() > MAX_GOAL_CHARS {
-            return Err(format!("Goal is too long (max {MAX_GOAL_CHARS} characters)."));
+            return Err(format!(
+                "Goal is too long (max {MAX_GOAL_CHARS} characters)."
+            ));
         }
         let (settings, key) = {
             let state = lock_state();
@@ -1691,7 +1708,10 @@ mod ios_runtime {
             state.last_error = None;
             state.step = 0;
             state.cancel = Some(cancel.clone());
-            push_log(&mut state, format!("Manual JSON: {} command(s).", plan.commands.len()));
+            push_log(
+                &mut state,
+                format!("Manual JSON: {} command(s).", plan.commands.len()),
+            );
         }
         let state_arc = Arc::clone(&manager().state);
         std::thread::Builder::new()
@@ -1726,7 +1746,10 @@ mod ios_runtime {
     ) {
         let started = Instant::now();
         let max_steps = settings.max_steps.clamp(1, MAX_STEPS_LIMIT);
-        let overall_timeout = Duration::from_secs(u64::from(settings.timeout_seconds.clamp(5, MAX_TIMEOUT_SECS)) * u64::from(max_steps).max(60));
+        let overall_timeout = Duration::from_secs(
+            u64::from(settings.timeout_seconds.clamp(5, MAX_TIMEOUT_SECS))
+                * u64::from(max_steps).max(60),
+        );
 
         // Initial context: one state snapshot (best effort).
         let initial_state = match execute_line("state") {
@@ -1738,8 +1761,13 @@ mod ios_runtime {
         let mut user_prompt = String::new();
         let _ = writeln!(user_prompt, "Goal: {goal}");
         let _ = writeln!(user_prompt, "Current game state JSON: {initial_state}");
-        let _ = writeln!(user_prompt, "Return the next command batch. Use the horizon_commands tool or JSON schema.");
-        messages.push(ChatMessage::User { content: user_prompt });
+        let _ = writeln!(
+            user_prompt,
+            "Return the next command batch. Use the horizon_commands tool or JSON schema."
+        );
+        messages.push(ChatMessage::User {
+            content: user_prompt,
+        });
 
         let mut final_status = "Finished.".to_owned();
         let mut final_error: Option<String> = None;
@@ -1775,7 +1803,10 @@ mod ios_runtime {
                 let text = reply.text.trim();
                 if !text.is_empty() {
                     let mut s = lock_state_arc(&state_arc);
-                    push_log(&mut s, format!("Model: {}", text.chars().take(500).collect::<String>()));
+                    push_log(
+                        &mut s,
+                        format!("Model: {}", text.chars().take(500).collect::<String>()),
+                    );
                 }
                 // If the model gave no commands, nudge once then stop.
                 let mut s = lock_state_arc(&state_arc);
@@ -1791,7 +1822,13 @@ mod ios_runtime {
             }
             if !reply.text.trim().is_empty() && reply.tool_calls.is_empty() {
                 let mut s = lock_state_arc(&state_arc);
-                push_log(&mut s, format!("Model: {}", reply.text.trim().chars().take(300).collect::<String>()));
+                push_log(
+                    &mut s,
+                    format!(
+                        "Model: {}",
+                        reply.text.trim().chars().take(300).collect::<String>()
+                    ),
+                );
             }
 
             // Build assistant history entry.
@@ -1802,8 +1839,10 @@ mod ios_runtime {
                 });
             } else {
                 let text = if reply.text.trim().is_empty() {
-                    serde_json::to_string(&json!({"commands": plan.commands, "done": plan.done, "note": plan.note}))
-                        .unwrap_or_else(|_| "{\"commands\":[],\"done\":false}".into())
+                    serde_json::to_string(
+                        &json!({"commands": plan.commands, "done": plan.done, "note": plan.note}),
+                    )
+                    .unwrap_or_else(|_| "{\"commands\":[],\"done\":false}".into())
                 } else {
                     reply.text.clone()
                 };
@@ -1838,7 +1877,10 @@ mod ios_runtime {
                 match execute_line(&line) {
                     Ok(value) => {
                         let ok = value.get("ok").and_then(Value::as_bool).unwrap_or(false);
-                        let err = value.get("error").and_then(Value::as_str).map(str::to_owned);
+                        let err = value
+                            .get("error")
+                            .and_then(Value::as_str)
+                            .map(str::to_owned);
                         let short = summarize_value(&value, 500);
                         let mut s = lock_state_arc(&state_arc);
                         if ok {
@@ -1875,7 +1917,9 @@ mod ios_runtime {
                 // If somehow no tool calls got pushed (shouldn't happen), fall back.
             } else {
                 messages.push(ChatMessage::User {
-                    content: format!("{result_text}\nContinue toward the goal. If done, return done=true."),
+                    content: format!(
+                        "{result_text}\nContinue toward the goal. If done, return done=true."
+                    ),
                 });
             }
 
@@ -1909,7 +1953,10 @@ mod ios_runtime {
         }
 
         // Best-effort release so keys don't stay stuck.
-        let _ = horizon_client::control::bridge_command("release".to_owned(), Duration::from_millis(750));
+        let _ = horizon_client::control::bridge_command(
+            "release".to_owned(),
+            Duration::from_millis(750),
+        );
 
         let mut s = lock_state_arc(&state_arc);
         s.running = false;
@@ -1944,7 +1991,10 @@ mod ios_runtime {
         if let Some(c) = cancel {
             c.store(true, Ordering::Relaxed);
         }
-        let _ = horizon_client::control::bridge_command("release".to_owned(), Duration::from_millis(500));
+        let _ = horizon_client::control::bridge_command(
+            "release".to_owned(),
+            Duration::from_millis(500),
+        );
     }
 
     fn clear_bridge_best_effort() {
@@ -2050,8 +2100,15 @@ mod tests {
 
     #[test]
     fn validates_move_and_look_args() {
-        assert!(parse_plan_json(r#"{"command":"move","args":{"direction":"forward","seconds":1.5,"sprint":true}}"#).is_ok());
-        assert!(parse_plan_json(r#"{"command":"move","args":{"direction":"up","seconds":1}}"#).is_err());
+        assert!(
+            parse_plan_json(
+                r#"{"command":"move","args":{"direction":"forward","seconds":1.5,"sprint":true}}"#
+            )
+            .is_ok()
+        );
+        assert!(
+            parse_plan_json(r#"{"command":"move","args":{"direction":"up","seconds":1}}"#).is_err()
+        );
         assert!(parse_plan_json(r#"{"command":"look","args":{"yaw":10,"pitch":-20}}"#).is_ok());
         assert!(parse_plan_json(r#"{"command":"look","args":{"yaw":10,"pitch":-120}}"#).is_err());
     }
@@ -2059,7 +2116,12 @@ mod tests {
     #[test]
     fn validates_break_place_use_chat() {
         assert!(parse_plan_json(r#"{"command":"break","args":{"x":1,"y":2,"z":3}}"#).is_ok());
-        assert!(parse_plan_json(r#"{"command":"place","args":{"x":1,"y":2,"z":3,"item":"stone","sneak":true}}"#).is_ok());
+        assert!(
+            parse_plan_json(
+                r#"{"command":"place","args":{"x":1,"y":2,"z":3,"item":"stone","sneak":true}}"#
+            )
+            .is_ok()
+        );
         assert!(parse_plan_json(r#"{"command":"use-item","args":{"hold":0.5}}"#).is_ok());
         assert!(parse_plan_json(r#"{"command":"chat","args":{"text":"hello"}}"#).is_ok());
         assert!(parse_plan_json(r#"{"command":"chat","args":{"text":""}}"#).is_err());
@@ -2095,7 +2157,11 @@ mod tests {
         .unwrap();
         assert_eq!(line, "chat hello world");
 
-        let line = command_to_line(&AiCommand { command: "state".into(), args: json!({}) }).unwrap();
+        let line = command_to_line(&AiCommand {
+            command: "state".into(),
+            args: json!({}),
+        })
+        .unwrap();
         assert_eq!(line, "state");
     }
 
@@ -2127,7 +2193,10 @@ mod tests {
             "https://api.openai.com/v1/chat/completions"
         );
         assert_eq!(
-            endpoint_for_request("https://api.openai.com/v1/chat/completions", ApiFormat::OpenAiCompatible),
+            endpoint_for_request(
+                "https://api.openai.com/v1/chat/completions",
+                ApiFormat::OpenAiCompatible
+            ),
             "https://api.openai.com/v1/chat/completions"
         );
         assert_eq!(
