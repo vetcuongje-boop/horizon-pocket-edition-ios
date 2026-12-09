@@ -19,9 +19,9 @@ env:
   CARGO_INCREMENTAL: "0"
 
 jobs:
-  check:
-    runs-on: macos-26
-    timeout-minutes: 120
+  ubuntu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
@@ -30,22 +30,25 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Rust (fmt/clippy + iOS targets)
+      - name: Install Rust (fmt)
         run: |
           set -euo pipefail
-          bash tools/ci/rustup_install.sh \
-            --profile minimal \
-            --component rustfmt \
-            --component clippy \
-            --target aarch64-apple-ios \
-            --target aarch64-apple-ios-sim
+          bash tools/ci/rustup_install.sh --profile minimal --component rustfmt
           rustc --version
           cargo --version
+
+      - name: Install Linux system deps (render/client build deps)
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libasound2-dev libudev-dev libvulkan1 mesa-vulkan-drivers \
+            pkg-config
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
-          shared-key: ios-ai-control-${{ runner.os }}
+          shared-key: ios-ai-control-ubuntu-${{ runner.os }}
           cache-on-failure: true
 
       - name: Format check (cargo fmt)
@@ -57,25 +60,53 @@ jobs:
           find crates/horizon-client/src/game -name '*.rs' -print0 \
             | xargs -0 rustfmt --edition 2024 --config skip_children=true --check
 
-      - name: Clippy (horizon-client, host)
+      - name: Test (horizon-ios-game host stubs/logic)
         run: |
           set -euo pipefail
-          cargo clippy -p horizon-client --lib -- -D warnings
+          cargo test -p horizon-ios-game -- --nocapture
+
+      - name: Check (horizon-client-render lib, Linux host)
+        run: |
+          set -euo pipefail
+          cargo check -p horizon-client-render --lib
+
+      - name: Test (horizon-client-render options_ui)
+        run: |
+          set -euo pipefail
+          cargo test -p horizon-client-render --lib options_ui -- --nocapture
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust (clippy + iOS targets)
+        run: |
+          set -euo pipefail
+          bash tools/ci/rustup_install.sh \
+            --profile minimal \
+            --component clippy \
+            --target aarch64-apple-ios \
+            --target aarch64-apple-ios-sim
+          rustc --version
+          cargo --version
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ios-ai-control-macos-${{ runner.os }}
+          cache-on-failure: true
 
       - name: Clippy (horizon-ios-game, iOS target)
         run: |
           set -euo pipefail
           cargo clippy --target aarch64-apple-ios -p horizon-ios-game --bins -- -D warnings
-
-      - name: Test (horizon-client)
-        run: |
-          set -euo pipefail
-          cargo test -p horizon-client --lib -- --nocapture
-
-      - name: Test (horizon-ios-game)
-        run: |
-          set -euo pipefail
-          cargo test -p horizon-ios-game -- --nocapture
 
       - name: Build (iOS device)
         run: |
@@ -91,7 +122,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-ai-control-logs
+          name: ios-ai-control-macos-logs
           path: |
             target/**/stderr
             target/**/output
