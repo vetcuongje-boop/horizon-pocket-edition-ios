@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
-use serde_json::{self, json, Value};
+use serde_json::{self, Value, json};
 
 pub const SETTINGS_FILE: &str = "ai-control.json";
 pub const KEYCHAIN_SERVICE: &str = "dev.playhorizon.horizon-pe.ai-control";
@@ -69,9 +69,8 @@ impl ApiFormat {
 
     pub fn parse(value: &str) -> Option<Self> {
         match value.trim().to_ascii_lowercase().as_str() {
-            "openai" | "openai-compatible" | "open_ai" | "openai_compatible" | "chat-completions" => {
-                Some(Self::OpenAiCompatible)
-            }
+            "openai" | "openai-compatible" | "open_ai" | "openai_compatible"
+            | "chat-completions" => Some(Self::OpenAiCompatible),
             "anthropic" | "anthropic-messages" | "anthropic_messages" | "messages" => {
                 Some(Self::AnthropicMessages)
             }
@@ -162,9 +161,8 @@ impl AiControlSettings {
         }
         self.max_steps = self.max_steps.clamp(1, MAX_STEPS_LIMIT);
         self.timeout_seconds = self.timeout_seconds.clamp(5, MAX_TIMEOUT_SECS);
-        self.extra_headers.retain(|(k, v)| {
-            !k.trim().is_empty() && !v.trim().is_empty()
-        });
+        self.extra_headers
+            .retain(|(k, v)| !k.trim().is_empty() && !v.trim().is_empty());
         for (k, v) in &mut self.extra_headers {
             *k = k.trim().to_owned();
             *v = v.trim().to_owned();
@@ -194,16 +192,23 @@ impl AiControlSettings {
             if k.chars().count() > MAX_HEADER_CHARS || v.chars().count() > MAX_HEADER_CHARS {
                 return Err(ValidationError::TooLong("header", MAX_HEADER_CHARS));
             }
-            if k.contains(':') || k.contains('\n') || k.contains('\r') {
-                return Err(ValidationError::Invalid("header name".into(), "contains ':' or newline".into()));
+            if k.contains(':') || k.contains('\\n') || k.contains('\\r') {
+                return Err(ValidationError::Invalid(
+                    "header name".into(),
+                    "contains ':' or newline".into(),
+                ));
             }
-            if v.contains('\n') || v.contains('\r') {
-                return Err(ValidationError::Invalid("header value".into(), "contains newline".into()));
+            if v.contains('\\n') || v.contains('\\r') {
+                return Err(ValidationError::Invalid(
+                    "header value".into(),
+                    "contains newline".into(),
+                ));
             }
             if is_sensitive_header(k) {
                 return Err(ValidationError::Invalid(
                     "header name".into(),
-                    "API key / Authorization must be set via the API key field, not custom headers".into(),
+                    "API key / Authorization must be set via the API key field, not custom headers"
+                        .into(),
                 ));
             }
         }

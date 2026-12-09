@@ -4896,7 +4896,13 @@ impl OptionsUi {
                         tr("horizon.ai.key.none").plain()
                     }),
                     Row::Buttons(
-                        button(0.0, 0.0, 150.0, tr("horizon.ai.key.apply"), Act::AiApplyApiKey),
+                        button(
+                            0.0,
+                            0.0,
+                            150.0,
+                            tr("horizon.ai.key.apply"),
+                            Act::AiApplyApiKey,
+                        ),
                         Some(button(
                             0.0,
                             0.0,
@@ -4920,13 +4926,7 @@ impl OptionsUi {
                     Row::AiField(AiFieldId::SystemPrompt),
                     Row::AiField(AiFieldId::ExtraHeaders),
                     Row::Buttons(
-                        button(
-                            0.0,
-                            0.0,
-                            310.0,
-                            screenshot_label,
-                            Act::AiToggleScreenshot,
-                        ),
+                        button(0.0, 0.0, 310.0, screenshot_label, Act::AiToggleScreenshot),
                         None,
                     ),
                     Row::Buttons(
