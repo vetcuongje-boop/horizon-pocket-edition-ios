@@ -22,6 +22,11 @@ jobs:
   ubuntu:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      # Match the project's iOS minimum for consistency with iOS-target checks.
+      # Canonical value: packaging/ios/project.yml (IPHONEOS_DEPLOYMENT_TARGET: 15.0),
+      # also set in .github/workflows/ios.yml.
+      IPHONEOS_DEPLOYMENT_TARGET: "15.0"
     defaults:
       run:
         shell: bash
@@ -237,7 +242,11 @@ jobs:
 
   ios:
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 45
+    env:
+      # The app's own minimum (packaging/ios/project.yml: IPHONEOS_DEPLOYMENT_TARGET 15.0);
+      # also set in .github/workflows/ios.yml. rustc/cc read it.
+      IPHONEOS_DEPLOYMENT_TARGET: "15.0"
     defaults:
       run:
         shell: bash
@@ -264,6 +273,7 @@ jobs:
           cache-on-failure: true
 
       - name: Build (iOS device)
+        timeout-minutes: 25
         run: |
           set +e
           cargo build --target aarch64-apple-ios -p horizon-ios-game 2>&1 | tee /tmp/step-output.txt
@@ -283,6 +293,7 @@ jobs:
           fi
 
       - name: Build (iOS simulator)
+        timeout-minutes: 20
         run: |
           set +e
           cargo build --target aarch64-apple-ios-sim -p horizon-ios-game 2>&1 | tee /tmp/step-output.txt
@@ -302,7 +313,8 @@ jobs:
           fi
 
       - name: Clippy (horizon-ios-game, iOS target; non-blocking)
-        if: ${{ !cancelled() }}
+        if: success()
+        timeout-minutes: 15
         continue-on-error: true
         run: |
           set +e
