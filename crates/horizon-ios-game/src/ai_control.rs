@@ -833,7 +833,7 @@ pub fn anthropic_tools() -> Value {
     ])
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 #[serde(tag = "role", rename_all = "lowercase")]
 pub enum ChatMessage {
     System {
@@ -1186,7 +1186,7 @@ mod ios_runtime {
     }
 
     struct Manager {
-        state: Mutex<RuntimeState>,
+        state: Arc<Mutex<RuntimeState>>,
     }
 
     static MANAGER: OnceLock<Manager> = OnceLock::new();
@@ -1204,7 +1204,7 @@ mod ios_runtime {
             };
             state.status = "Idle".to_owned();
             Manager {
-                state: Mutex::new(state),
+                state: Arc::new(Mutex::new(state)),
             }
         })
     }
@@ -1428,7 +1428,7 @@ mod ios_runtime {
         messages: &[ChatMessage],
         api_key: &str,
     ) -> Result<ModelReply, String> {
-        settings.validate()?;
+        settings.validate().map_err(|e| e.to_string())?;
         let url = settings.endpoint_for_request();
         let timeout = Duration::from_secs(u64::from(
             settings.timeout_seconds.clamp(5, MAX_TIMEOUT_SECS),
@@ -1665,7 +1665,7 @@ mod ios_runtime {
             let state = lock_state();
             (state.settings.clone().normalized(), state.has_api_key)
         };
-        settings.validate()?;
+        settings.validate().map_err(|e| e.to_string())?;
         if !key {
             return Err("No API key saved in Keychain.".into());
         }

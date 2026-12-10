@@ -101,19 +101,6 @@ impl Game<'_> {
         (x, y, PANEL_W, PANEL_H.min((batch.height - 44.0).max(120.0)))
     }
 
-    pub(super) fn ai_panel_hit_test(&self, x: f32, y: f32) -> bool {
-        if !self.ai_panel_enabled() {
-            return false;
-        }
-        // We don't know batch size here; use a conservative check.
-        // The button is at top-right. Panel is also top-right.
-        // Accept a broad top-right hit zone when open.
-        if self.ai_panel.open {
-            // approximate panel area
-            return x >= 0.0 && y >= 0.0; // will be refined by click handling
-        }
-        false
-    }
 
     fn sync_ai_panel_runtime(&mut self) {
         #[cfg(target_os = "ios")]
