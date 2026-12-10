@@ -1051,7 +1051,7 @@ impl Loading {
                 Event::AiSaveSettings => {
                     #[cfg(target_os = "ios")]
                     if let Some(hook) = crate::ios::ai_control() {
-                        let json = Self::ai_control_settings_json_from_state(&self.menu.options.ai);
+                        let json = Game::ai_control_settings_json_from_state(&self.menu.options.ai);
                         match (hook.save_settings_json)(json) {
                             Ok(()) => {
                                 self.menu.options.ai.test_result = "Settings saved.".to_owned();
@@ -1060,7 +1060,7 @@ impl Loading {
                                 self.menu.options.ai.test_result = format!("Save failed: {e}");
                             }
                         }
-                        Self::sync_ai_control_state(&mut self.menu.options.ai);
+                        Game::sync_ai_control_state(&mut self.menu.options.ai);
                     }
                     #[cfg(not(target_os = "ios"))]
                     {
@@ -1071,7 +1071,7 @@ impl Loading {
                 Event::AiTestConnection => {
                     #[cfg(target_os = "ios")]
                     if let Some(hook) = crate::ios::ai_control() {
-                        let json = Self::ai_control_settings_json_from_state(&self.menu.options.ai);
+                        let json = Game::ai_control_settings_json_from_state(&self.menu.options.ai);
                         let _ = (hook.save_settings_json)(json);
                         let result = (hook.test_connection)();
                         if let Ok(v) = serde_json::from_str::<serde_json::Value>(&result) {
@@ -1089,7 +1089,7 @@ impl Loading {
                         } else {
                             self.menu.options.ai.test_result = result;
                         }
-                        Self::sync_ai_control_state(&mut self.menu.options.ai);
+                        Game::sync_ai_control_state(&mut self.menu.options.ai);
                     }
                     #[cfg(not(target_os = "ios"))]
                     {
@@ -1111,7 +1111,7 @@ impl Loading {
                                 self.menu.options.ai.test_result = format!("Key save failed: {e}");
                             }
                         }
-                        Self::sync_ai_control_state(&mut self.menu.options.ai);
+                        Game::sync_ai_control_state(&mut self.menu.options.ai);
                     }
                     #[cfg(not(target_os = "ios"))]
                     {
@@ -1132,7 +1132,7 @@ impl Loading {
                                 self.menu.options.ai.test_result = format!("Reveal failed: {e}");
                             }
                         }
-                        Self::sync_ai_control_state(&mut self.menu.options.ai);
+                        Game::sync_ai_control_state(&mut self.menu.options.ai);
                     }
                     #[cfg(not(target_os = "ios"))]
                     {
@@ -1152,7 +1152,7 @@ impl Loading {
                                 self.menu.options.ai.test_result = format!("Clear failed: {e}");
                             }
                         }
-                        Self::sync_ai_control_state(&mut self.menu.options.ai);
+                        Game::sync_ai_control_state(&mut self.menu.options.ai);
                     }
                     #[cfg(not(target_os = "ios"))]
                     {
