@@ -101,7 +101,6 @@ impl Game<'_> {
         (x, y, PANEL_W, PANEL_H.min((batch.height - 44.0).max(120.0)))
     }
 
-
     fn sync_ai_panel_runtime(&mut self) {
         #[cfg(target_os = "ios")]
         {
