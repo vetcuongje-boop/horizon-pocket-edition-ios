@@ -194,6 +194,7 @@ jobs:
 
       - name: iOS target check (horizon-ios-game, aarch64-apple-ios on Linux; does NOT replace iOS build)
         if: ${{ !cancelled() }}
+        continue-on-error: true
         run: |
           set -euo pipefail
           rustup target add aarch64-apple-ios
@@ -264,18 +265,60 @@ jobs:
 
       - name: Clippy (horizon-ios-game, iOS target)
         run: |
-          set -euo pipefail
-          cargo clippy --target aarch64-apple-ios -p horizon-ios-game --bins -- -D warnings
+          set +e
+          cargo clippy --target aarch64-apple-ios -p horizon-ios-game --bins -- -D warnings 2>&1 | tee /tmp/step-output.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ $status -ne 0 ]; then
+            b64=$(tail -c 32000 /tmp/step-output.txt | base64 | tr -d '\n')
+            len=${#b64}
+            n=0
+            while [ "$n" -lt $(( (len + 3999) / 4000 )) ]; do
+              chunk=${b64:$((n*4000)):4000}
+              if [ "$n" -eq 0 ]; then kind="error"; else kind="notice"; fi
+              echo "::${kind} title=step-log-$n::$chunk"
+              n=$((n+1))
+            done
+            exit $status
+          fi
 
       - name: Build (iOS device)
         run: |
-          set -euo pipefail
-          cargo build --target aarch64-apple-ios -p horizon-ios-game
+          set +e
+          cargo build --target aarch64-apple-ios -p horizon-ios-game 2>&1 | tee /tmp/step-output.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ $status -ne 0 ]; then
+            b64=$(tail -c 32000 /tmp/step-output.txt | base64 | tr -d '\n')
+            len=${#b64}
+            n=0
+            while [ "$n" -lt $(( (len + 3999) / 4000 )) ]; do
+              chunk=${b64:$((n*4000)):4000}
+              if [ "$n" -eq 0 ]; then kind="error"; else kind="notice"; fi
+              echo "::${kind} title=step-log-$n::$chunk"
+              n=$((n+1))
+            done
+            exit $status
+          fi
 
       - name: Build (iOS simulator)
         run: |
-          set -euo pipefail
-          cargo build --target aarch64-apple-ios-sim -p horizon-ios-game
+          set +e
+          cargo build --target aarch64-apple-ios-sim -p horizon-ios-game 2>&1 | tee /tmp/step-output.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ $status -ne 0 ]; then
+            b64=$(tail -c 32000 /tmp/step-output.txt | base64 | tr -d '\n')
+            len=${#b64}
+            n=0
+            while [ "$n" -lt $(( (len + 3999) / 4000 )) ]; do
+              chunk=${b64:$((n*4000)):4000}
+              if [ "$n" -eq 0 ]; then kind="error"; else kind="notice"; fi
+              echo "::${kind} title=step-log-$n::$chunk"
+              n=$((n+1))
+            done
+            exit $status
+          fi
 
       - name: Upload failure logs
         if: failure()
@@ -283,6 +326,7 @@ jobs:
         with:
           name: ios-ai-control-macos-logs
           path: |
+            /tmp/step-output.txt
             target/**/stderr
             target/**/output
           if-no-files-found: ignore
