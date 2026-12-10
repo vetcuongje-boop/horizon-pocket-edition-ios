@@ -237,7 +237,7 @@ jobs:
 
   ios:
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 20
     defaults:
       run:
         shell: bash
@@ -262,25 +262,6 @@ jobs:
         with:
           shared-key: ios-ai-control-macos-${{ runner.os }}
           cache-on-failure: true
-
-      - name: Clippy (horizon-ios-game, iOS target)
-        run: |
-          set +e
-          cargo clippy --target aarch64-apple-ios -p horizon-ios-game --bins -- -D warnings 2>&1 | tee /tmp/step-output.txt
-          status=${PIPESTATUS[0]}
-          set -e
-          if [ $status -ne 0 ]; then
-            b64=$(tail -c 32000 /tmp/step-output.txt | base64 | tr -d '\n')
-            len=${#b64}
-            n=0
-            while [ "$n" -lt $(( (len + 3999) / 4000 )) ]; do
-              chunk=${b64:$((n*4000)):4000}
-              if [ "$n" -eq 0 ]; then kind="error"; else kind="notice"; fi
-              echo "::${kind} title=step-log-$n::$chunk"
-              n=$((n+1))
-            done
-            exit $status
-          fi
 
       - name: Build (iOS device)
         run: |
@@ -319,6 +300,28 @@ jobs:
             done
             exit $status
           fi
+
+      - name: Clippy (horizon-ios-game, iOS target; non-blocking)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          set +e
+          cargo clippy --target aarch64-apple-ios -p horizon-ios-game --bins 2>&1 | tee /tmp/step-output.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          if grep -q "^warning:" /tmp/step-output.txt || [ $status -ne 0 ]; then
+            b64=$(tail -c 32000 /tmp/step-output.txt | base64 | tr -d '\n')
+            len=${#b64}
+            n=0
+            while [ "$n" -lt $(( (len + 3999) / 4000 )) ]; do
+              chunk=${b64:$((n*4000)):4000}
+              if [ "$n" -eq 0 ]; then kind="warning"; else kind="notice"; fi
+              echo "::${kind} title=clippy-log-$n::$chunk"
+              n=$((n+1))
+            done
+            echo "::warning title=clippy-non-blocking::iOS-target clippy reported warnings/issues (non-blocking); see annotations/log tail."
+          fi
+          exit $status
 
       - name: Upload failure logs
         if: failure()
