@@ -1440,7 +1440,7 @@ mod ios_runtime {
         };
         let body_text =
             serde_json::to_string(&body).map_err(|e| format!("serialize request: {e}"))?;
-        let mut req = ureq::post(&url).set("content-type", "application/json");
+        let mut req = agent.post(&url).set("content-type", "application/json");
         if is_anthropic {
             req = req.set("x-api-key", api_key);
             req = req.set("anthropic-version", "2023-06-01");
@@ -1732,11 +1732,13 @@ mod ios_runtime {
                     state.status = "Stopped.".to_owned();
                     push_log(&mut state, "Manual command run stopped.".to_owned());
                 } else if had_error {
-                    state.status = format!("Finished with errors ({ok_count} ok).");
-                    push_log(&mut state, state.status.clone());
+                    let msg = format!("Finished with errors ({ok_count} ok).");
+                    state.status = msg.clone();
+                    push_log(&mut state, msg);
                 } else {
-                    state.status = format!("Finished ({ok_count} ok).");
-                    push_log(&mut state, state.status.clone());
+                    let msg = format!("Finished ({ok_count} ok).");
+                    state.status = msg.clone();
+                    push_log(&mut state, msg);
                 }
             })
             .map_err(|e| format!("failed to start AI worker: {e}"))?;
