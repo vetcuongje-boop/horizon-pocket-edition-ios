@@ -1,0 +1,44 @@
+name: rerun-unacquired
+run-name: rerun-unacquired · ${{ inputs.run || github.event.workflow_run.id }}
+# GitHub's macOS pools (macos-26, macos-15) are short in busy hours: a job queued for one is given up on after
+# ~15 minutes with "The job was not acquired by Runner of type hosted even after multiple attempts" — no runner,
+# no step run, and the run is red although no code was built, let alone broken. This workflow looks at the run
+# that just finished and re-runs its failed jobs only when every one of them was never acquired, so nothing that
+# actually ran its steps is ever re-run. tools/ci/rerun_unacquired.py reads jobs and their annotations (never a
+# log) and stops at 3 attempts of a run, so a real outage cannot spend the morning re-queueing.
+#
+# `workflow_run` reads this file from the default branch: it starts working once it is on main. The runs it
+# watches are the ones that want a macOS machine — the .ipa (ios.yml, its matrix check, the player's punchy-ipa)
+# and the app's own mod builds (mod-build.yml). Dispatched with `run`, it judges that run by hand.
+on:
+  workflow_run:
+    workflows: [ios, punchy-ipa, ios-mods-check, mod-build]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run:
+        description: The run to judge (a red one whose jobs never got a macOS runner)
+        required: true
+        type: string
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  # One judge per run: two attempts of one run are judged one after another, and different runs never wait.
+  group: rerun-unacquired-${{ inputs.run || github.event.workflow_run.id }}
+  cancel-in-progress: false
+jobs:
+  judge:
+    # A green run has nothing to re-run; the tool decides the rest from the jobs themselves.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Re-run the jobs GitHub never gave a runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run || github.event.workflow_run.id }}
+        run: python3 tools/ci/rerun_unacquired.py "$RUN_ID"

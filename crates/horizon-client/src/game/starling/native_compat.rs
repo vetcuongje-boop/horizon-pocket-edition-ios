@@ -460,13 +460,32 @@ impl Game<'_> {
         let Some(row) = self.settings.mods.installed.get(i) else {
             return false;
         };
-        let button = row
-            .native
-            .as_ref()
-            .and_then(|page| page.settings.get(j))
-            .and_then(|setting| setting.key.strip_prefix(OLD_BUTTON))
-            .and_then(|n| n.parse().ok());
-        let Some(button) = button else {
+        let Some(setting) = row.native.as_ref().and_then(|page| page.settings.get(j)) else {
+            return false;
+        };
+        let Some(button) = setting.key.strip_prefix(OLD_BUTTON) else {
+            return false;
+        };
+        // Horizon PE: a number on the page is a slider (old_button): the drag writes the number
+        // under the mod's own key, where it reads its settings from. No click, and no asking the
+        // buttons again, which would only step the number.
+        if let NativeSettingValue::Range {
+            value, step, ..
+        } = setting.value
+            && let Some((key, ..)) = button.split_once(OLD_HINT)
+        {
+            let id = row.id.clone();
+            let key = key.to_owned();
+            // Horizon PE: written as finely as the mod steps (`0.85`, `1.2`), never as
+            // `1.2000000000000002`; a drag asks on every pixel, so the file is written only
+            // when that number changed.
+            let written = written_number(value, step);
+            if self.native_setting(&id, &key).as_deref() != Some(written.as_str()) {
+                self.native_set_setting(&id, &key, &written);
+            }
+            return true;
+        }
+        let Ok(button) = button.parse() else {
             return false;
         };
         let id = row.id.clone();
@@ -543,21 +562,73 @@ impl Game<'_> {
     }
 }
 
+/// Horizon PE: the separator a mod writes into a button's label to say the label is a number it
+/// keeps under a key of its own — `key␟min␟max␟step␟Arm length: 1.500`. The page draws it as
+/// `Arm length` and slides it from min to max in steps of step (`Punchy`, whose arm, item and
+/// camera numbers are sliders now rather than buttons that step one way and wrap round).
+const OLD_HINT: char = '\u{1f}';
+
+/// A hinted button (`OLD_HINT`): the mod's key and range, and the label to draw.
+fn old_hint(label: &str) -> Option<(String, f64, f64, f64, String)> {
+    let mut parts = label.splitn(5, OLD_HINT);
+    let key = parts.next()?;
+    let min = parts.next()?.parse().ok()?;
+    let max = parts.next()?.parse().ok()?;
+    let step = parts.next()?.parse().ok()?;
+    let rest = parts.next()?;
+    if key.is_empty() || !(min < max) || !(step > 0.0) {
+        return None;
+    }
+    Some((key.to_owned(), min, max, step, rest.to_owned()))
+}
+
+/// Horizon PE: a slider's number written as its step needs it: `1.2` for a step of 0.25, `0.85`
+/// for 0.05, `0.809` for 0.01 — and no long `1.2000000000000002` from the arithmetic.
+fn written_number(value: f64, step: f64) -> String {
+    if step >= 1.0 {
+        format!("{value:.0}")
+    } else if step >= 0.1 {
+        format!("{value:.1}")
+    } else if step >= 0.01 {
+        format!("{value:.2}")
+    } else {
+        format!("{value:.3}")
+    }
+}
+
 /// An old mod's button `j`, labelled `label`, as a setting of Horizon's page.
 fn old_button(j: usize, label: String) -> NativeSetting {
+    // A mod's key travels with the button, so a slider writes where the mod reads.
+    let hint = old_hint(&label);
+    let label = hint.as_ref().map_or(label.clone(), |h| h.4.clone());
     let (name, value) = match label.rsplit_once(": ") {
         Some((name, value)) => (name.to_owned(), value.to_owned()),
         None => (label, String::new()),
     };
+    // A number the mod hinted at is a slider; anything else is a click, as before.
     let value = match switch_value(&value) {
         Some(on) => NativeSettingValue::Toggle(on),
-        None => NativeSettingValue::Choice {
-            options: vec![value],
-            index: 0,
+        None => match (&hint, value.parse::<f64>()) {
+            (Some((_, min, max, step, _)), Ok(number)) if number.is_finite() => {
+                NativeSettingValue::Range {
+                    min: *min,
+                    max: *max,
+                    step: *step,
+                    value: number.clamp(*min, *max),
+                }
+            }
+            _ => NativeSettingValue::Choice {
+                options: vec![value],
+                index: 0,
+            },
         },
     };
+    let key = match &hint {
+        Some((key, ..)) => format!("{OLD_BUTTON}{j}{OLD_HINT}{key}"),
+        None => format!("{OLD_BUTTON}{j}"),
+    };
     NativeSetting {
-        key: format!("{OLD_BUTTON}{j}"),
+        key,
         label: name,
         tooltip: None,
         value,
@@ -1090,5 +1161,48 @@ impl super::Dim {
             Self::End => 2,
             Self::Extra(_) => 3,
         }
+    }
+}
+
+#[cfg(test)]
+mod slider_tests {
+    use super::*;
+
+    /// Horizon PE: a mod's number (`Punchy`'s arm and camera numbers) is a slider, and its key
+    /// travels with it, so a drag writes where the mod reads; anything else stays a click.
+    #[test]
+    fn a_hinted_number_is_a_slider_and_keeps_the_mods_key() {
+        let setting = old_button(
+            5,
+            "arm_scale\u{1f}0.5\u{1f}1.2\u{1f}0.05\u{1f}Arm size: 0.809".to_owned(),
+        );
+        assert_eq!(setting.label, "Arm size");
+        assert_eq!(
+            setting.value,
+            NativeSettingValue::Range {
+                min: 0.5,
+                max: 1.2,
+                step: 0.05,
+                value: 0.809,
+            }
+        );
+        assert!(setting.key.contains("arm_scale"), "{}", setting.key);
+        // A hinted label whose value is not a number is no slider.
+        let button = old_button(
+            3,
+            "speed\u{1f}0.5\u{1f}5.5\u{1f}0.5\u{1f}Animation speed: ON".to_owned(),
+        );
+        assert_eq!(button.label, "Animation speed");
+        assert_eq!(button.value, NativeSettingValue::Toggle(true));
+        // A plain label, as the old hooks had them, is a click still.
+        let plain = old_button(2, "Reload animations".to_owned());
+        assert_eq!(
+            plain.value,
+            NativeSettingValue::Choice {
+                options: vec![String::new()],
+                index: 0,
+            }
+        );
+        assert_eq!(plain.key, "starling.old-button.2");
     }
 }

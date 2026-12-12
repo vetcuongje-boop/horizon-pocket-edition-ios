@@ -38,8 +38,9 @@ fn every_older_mod_file_the_ios_catalog_lists_may_be_downloaded() {
         let index: serde_json::Value = serde_json::from_str(&text).unwrap();
         let projects = index["projects"].as_array().unwrap();
         // 63 with physics, Punchy PE and Actions & Stuff PE; 60 after they were dropped
-        // from the list (their files stay in older-bundles/).
-        assert_eq!(projects.len(), 60);
+        // from the list (their files stay in older-bundles/), 59 after jei: its author's
+        // repository is gone, so the Catalog could only offer a download that 404s.
+        assert_eq!(projects.len(), 59);
         for p in projects {
             let f = &p["versions"][0]["file"];
             let (url, name) = (f["url"].as_str().unwrap(), f["name"].as_str().unwrap());

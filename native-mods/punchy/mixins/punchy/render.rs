@@ -5,7 +5,6 @@ fn render_punchy(
     crate::game::punchy::begin(game, alpha);
     if crate::game::punchy::ready(game) {
         let (mut out, runs) = crate::game::punchy_geometry::render(game, alpha);
-        crate::game::punchy::arms(game, alpha, &mut out);
         for vertex in &mut out {
             vertex.layer &= !horizon_client::gfx::OIT_ENTITY;
         }

@@ -201,7 +201,9 @@ jobs:
   # The staged source type-checked on Linux: the mods' glue only exists after the stage
   # applies it, and GitHub's macOS arm64 runners have been short. Dispatched with
   # runner=compile-check (the dispatch API reads inputs from the default branch, so the
-  # mode rides an input that is already there); the .ipa still needs those runners.
+  # mode rides an input that is already there); the .ipa still needs those runners, and a
+  # job they were never given is re-run by rerun-unacquired.yml (docs/ios.md, "When the
+  # build is red and the code is not").
   compile:
     if: ${{ inputs.runner == 'compile-check' }}
     needs: stage

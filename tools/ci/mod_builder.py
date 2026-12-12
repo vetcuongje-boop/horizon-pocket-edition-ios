@@ -86,7 +86,7 @@ SETTINGS = (
 # SHA-256 of the file with LF line ends. When ios.yml changes, read mod-builder.yml against it,
 # then record the new hash here: the self-test fails until then.
 MIRRORED = {
-    ".github/workflows/ios.yml": "1487bd28962e3a3bc3c12711a972e8e2d524ffda73b23d0a774b3b7ce2a60cba",
+    ".github/workflows/ios.yml": "00f2ed5d167c7274334d380ad2cb8ab9136d7027b2679c26326a46994bec31b3",
 }
 
 

@@ -121,8 +121,24 @@ fn mod_setting_label(setting: &crate::mod_list::NativeSetting) -> Text {
         V::Choice { options, index } => options
             .get(*index)
             .map_or_else(|| Text::literal(""), |o| tr(o)),
-        V::Range { value, .. } => {
-            let shown = format!("{value:.2}");
+        V::Range { value, step, .. } => {
+            // Horizon PE: as many decimals as the step needs, so `1.500` shows `1.5` on an arm
+            // slider that steps by 0.25 and `0.809` stays `0.809` on one that steps by 0.05.
+            let decimals = if *step >= 1.0 {
+                0
+            } else if *step >= 0.1 {
+                1
+            } else if *step >= 0.01 {
+                2
+            } else {
+                3
+            };
+            let shown = match decimals {
+                0 => format!("{value:.0}"),
+                1 => format!("{value:.1}"),
+                2 => format!("{value:.2}"),
+                _ => format!("{value:.3}"),
+            };
             Text::literal(shown.trim_end_matches('0').trim_end_matches('.'))
         }
         V::Color(rgb) => Text::literal(format!("#{rgb:06X}")).with_color(*rgb),
@@ -2717,6 +2733,10 @@ pub struct OptionsUi {
     pub stack: Vec<Page>,
     scroll: f32,
     pub(crate) dragging: Option<Opt>,
+    /// Horizon PE: the page whose mod slider is being dragged right now. While one is, the
+    /// menu draws see-through so the hands being tuned (`Punchy`'s arm sliders) show behind
+    /// it. Only a page of a mod draws it: an ordinary option keeps the opaque menu.
+    pub(crate) native_slider_hold: Option<Page>,
     /// Shift is held during the click (it resets a shader pack option to its default).
     pub shift: bool,
     /// The window's modifier keys (GLFW bits) when a key or button is bound: a mod's key keeps them.
@@ -2948,6 +2968,7 @@ impl Default for OptionsUi {
             stack: vec![Page::Main],
             scroll: 0.0,
             dragging: None,
+            native_slider_hold: None,
             shift: false,
             modifiers: 0,
             slider_value: None,
@@ -4255,13 +4276,9 @@ impl OptionsUi {
     }
     /// Open a page whose Done/Escape returns directly to the calling screen.
     pub fn open_at(&mut self, in_world: bool, page: Page) {
-        // Starling: the Mods buttons open its Mods page (the switches and Compile: a phone has no
-        // launcher to choose the mods); upstream's Mods screen is that page's Details.
-        let page = if page == Page::Mods {
-            Page::NativeGame
-        } else {
-            page
-        };
+        // Horizon PE: a phone has no launcher to choose the mods, so the Mods page turns them on
+        // and off itself; Starling's switch list (`Page::NativeGame`) is no longer what the
+        // buttons open.
         self.discard_draw();
         self.stack.clear();
         self.data_pack_dir = None;
@@ -5936,6 +5953,20 @@ impl OptionsUi {
                     self.push(Page::NativeMod(i));
                     events.push(Event::NativeSettings(i));
                 }
+                // Horizon PE: a phone has no launcher, so the Mods screen turns a mod on or off
+                // itself (the flat Starling list did that before, and the game saves it).
+                Do::Toggle(i) => {
+                    s.mods.toggle(i);
+                    events.push(Event::Changed);
+                    events.push(Event::ModToggled(i));
+                    // Horizon PE: the list was made once with the mods' states, so it is made
+                    // again (the selection and the search start over) to show them as they are.
+                    self.mods_screen = None;
+                }
+                Do::BuildPage => {
+                    // The Build page is made fresh from the installed mods on every draw.
+                    self.push(Page::NativeGame);
+                }
                 Do::Link(url) => events.push(Event::OpenLink(url)),
                 Do::Copy(text) => events.push(Event::CopyText(text)),
             }
@@ -6442,6 +6473,10 @@ impl OptionsUi {
                     let v = ui::slider_value(wd.x, wd.w, x);
                     self.slider_value = Some((*opt, v, Instant::now()));
                     drag_slider(*opt, s, v, &mut events);
+                    // Horizon PE: a mod's slider dims the menu to the hands it tunes.
+                    if matches!(opt, Opt::ModSetting(..)) {
+                        self.native_slider_hold = Some(self.page());
+                    }
                 }
                 WKind::LanguageRow { code, .. } => {
                     self.can_change_value = false;
@@ -6475,6 +6510,8 @@ impl OptionsUi {
         if let Some(p) = &mut self.mods_screen {
             p.release();
         }
+        // Horizon PE: the menu stops being see-through when the drag that dimmed it ends.
+        self.native_slider_hold = None;
         // AbstractSliderButton suppresses the press sound and plays once on
         // release, even if the pointer has left the widget or its value stayed.
         let slider = self.dragging.take().is_some();
@@ -8624,10 +8661,11 @@ mod tests {
             vec![Event::ButtonClick, Event::OpenModFolder]
         );
         // Config does nothing until a native mod with settings is picked from the list
-        // (Horizon, Minecraft, then Native).
-        assert!(click(&mut ui, &mut s, 397.0, 192.0).is_empty());
+        // (Horizon, Minecraft, then Native). Horizon PE: the panel has four buttons now
+        // (Homepage, Issues, Config/Build, Turn off/Turn on).
+        assert!(click(&mut ui, &mut s, 344.0, 192.0).is_empty());
         assert!(click(&mut ui, &mut s, 61.0, 104.0).is_empty());
-        let events = click(&mut ui, &mut s, 397.0, 192.0);
+        let events = click(&mut ui, &mut s, 344.0, 192.0);
         // Its labels were made with the list, maybe in another language.
         assert_eq!(events, vec![Event::ButtonClick, Event::NativeSettings(0)]);
         assert_eq!(ui.page(), Page::NativeMod(0));
@@ -9233,9 +9271,11 @@ mod tests {
         let mut s = Settings::default();
         let mut ui = OptionsUi::default();
         let size = (480.0, 240.0);
-        // The title's and the pause menu's Mods open it (a phone has no launcher).
+        // The title's and the pause menu's Mods open upstream's Mods screen now (Horizon PE):
+        // it switches the mods itself, and its Build button opens Starling's page.
         ui.open_at(false, Page::Mods);
-        assert_eq!(ui.page(), Page::NativeGame);
+        assert_eq!(ui.page(), Page::Mods);
+        ui.show(Page::NativeGame);
         let empty = ui.layout(&s, size.0, size.1).0;
         assert!(empty.iter().any(|w| {
             matches!(&w.kind, WKind::Text { text, .. } if text.plain() == "horizon.mods.empty")

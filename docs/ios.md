@@ -81,8 +81,9 @@ both refuse a mod that is not among them (`packaging/ios/catalog-buildable.json`
 is listed only if its package is content alone (`packaging/ios/catalog-content.json`, from the
 `catalog-content-check` workflow): one that carries WebAssembly can't run in an iPhone app. So:
 the catalog's mods are written for Horizon's newest version, and this port is on Starling 0.9.0's.
-The Shared Worlds + Mods edition's fifteen built-in mods are in the older format and are part of
-that edition's source (`native-mods/`): every build of it has them.
+The Shared Worlds + Mods edition's 26 built-in mods are in the older format and are part of
+that edition's source (`native-mods/`): every build of it has them. Punchy PE, Actions & Stuff PE
+and Lively Hands are optional Catalog entries and are not built into the default app.
 
 **What the build does.** It checks the request first (`tools/mod_build_key.py`: every mod is a
 catalog mod's `id@version`), downloads each mod's package from the catalog's own GitHub releases
@@ -186,3 +187,30 @@ Install the IPA beside any other build, then, in order:
 12. **Endurance:** play 15 minutes in one world, send the app to the background and bring it back.
 
 If anything fails, send the diagnostic ZIP (step 10) or `Horizon PE/logs` from the Files app.
+
+## When the build is red and the code is not
+
+A red `ios` run usually means GitHub never handed the job a Mac, not that the game broke. GitHub keeps a
+small pool of macOS machines, and in busy hours (roughly 10:00–22:00 UTC) a job queued for one waits about
+15 minutes, then ends **cancelled** with no runner, no step run, and GitHub's own annotation on the job:
+
+> The job was not acquired by Runner of type hosted even after multiple attempts
+
+with the notice "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue
+times." The Linux `stage` job passes (it builds every older-format native mod), so the run looks like a code
+failure while nothing was compiled at all. How to tell the two apart without reading a log:
+`gh run view <run> --json jobs` — a job whose `runner_name` is empty, whose `steps` are empty, and that carries
+that annotation never started.
+
+- **Retried for you:** `rerun-unacquired.yml` judges every completed `ios`, `punchy-ipa`, `ios-mods-check` and
+  `mod-build` run, and re-runs the failed jobs only when every one of them was never acquired, up to three
+  attempts of a run (`tools/ci/rerun_unacquired.py`). A job that ran its steps and failed, a timeout and a
+  cancellation by a person are never re-run, so a retry cannot hide a real break.
+- **Do not re-dispatch the same build while one is waiting:** `ios.yml`'s concurrency replaces an older run of
+  the same build with the newer one, so the 15 minutes the first one spent in the queue are thrown away and the
+  new run starts its wait from zero. Re-run the failed jobs instead (`gh run rerun <run> --failed`).
+- **The runner label:** `macos-26` is the default (`runner` input); `macos-15` is a different arm64 image and
+  worth a try when one pool is short. `macos-13` was retired on 2025-12-04 and a job asking for it can never be
+  acquired, and macOS 14 is retired too: neither is a fallback.
+- **When the pool is free:** the runs that went through on 2026-12-10 all finished between 06:24 and 08:32 UTC.
+  Nothing in this repository can make a machine appear; the retry waits for one.
