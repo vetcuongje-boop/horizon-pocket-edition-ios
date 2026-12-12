@@ -570,3 +570,10 @@ bindings = [
   { name = "key", ty = "KeyCode", value = "key" },
   { name = "text", ty = "Option<&str>", value = "text" },
 ]
+
+# Horizon PE: the mod's text in Vietnamese while the game's language is (vi.rs).
+[[module]]
+id = "vi"
+file = "crates/horizon-client/src/game.rs"
+name = "hz_vi_horizon_physics"
+source = "vi.rs"

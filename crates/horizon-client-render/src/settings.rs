@@ -868,6 +868,10 @@ pub enum Opt {
     TouchHotbarSize,
     /// Horizon PE: `touch.hotbar_magnifier`.
     TouchHotbarMagnifier,
+    /// Horizon PE: `touch.virtual_mouse_pointer_scale`, the pointer's size.
+    CursorScale,
+    /// Horizon PE: `touch.cursor_angle`, the pointer turned, in degrees.
+    CursorAngle,
     /// Horizon PE: `touch.place_one_way`.
     TouchPlaceOneWay,
     /// Horizon PE: `touch.hitbox_scale`.

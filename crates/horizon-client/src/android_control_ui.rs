@@ -551,6 +551,19 @@ fn mouse_grip_touch_rect(w: f32, h: f32, pos: Option<[f32; 2]>) -> [f32; 4] {
 /// vector geometry, crisp dark outline, pure white body, subtle contact shadow,
 /// and exact tip hotspot at `(cursor.0, cursor.1)` clamped cleanly to the screen bounds.
 pub fn draw_pointer(batch: &mut HudBatch, atlas: &HudAtlas, cursor: (f32, f32), scale: f32) {
+    // Horizon PE: no turn for a caller that has no settings to hand.
+    draw_pointer_turned(batch, atlas, cursor, scale, 0.0);
+}
+
+/// Horizon PE: the virtual mouse's pointer, as `draw_pointer`, turned by `angle` degrees
+/// clockwise around its tip (Options > Controls > Cursor). 0 is the pointer as it always was.
+pub fn draw_pointer_turned(
+    batch: &mut HudBatch,
+    atlas: &HudAtlas,
+    cursor: (f32, f32),
+    scale: f32,
+    angle: f32,
+) {
     let scale = if scale.is_finite() {
         scale.clamp(0.5, 2.0)
     } else {
@@ -562,8 +575,18 @@ pub fn draw_pointer(batch: &mut HudBatch, atlas: &HudAtlas, cursor: (f32, f32), 
     let s = h / 16.0;
     let x = cursor.0.clamp(0.0, (sw - 3.0 * scale).max(0.0));
     let y = cursor.1.clamp(0.0, (sh - 3.0 * scale).max(0.0));
+    // Horizon PE: the pointer is turned by the player's cursor angle (Options > Controls >
+    // Cursor), around its tip, which stays where the mouse is. The angle is kept on the same
+    // settings the scale is, and is 0 unless set.
+    let angle = if angle.is_finite() { angle } else { 0.0 };
+    let (sin, cos) = angle.to_radians().sin_cos();
     let pt = |dx: f32, dy: f32| -> [f32; 2] {
-        [(x + dx * s).clamp(0.0, sw), (y + dy * s).clamp(0.0, sh)]
+        // Turned around the tip (0, 0): a unit vector first, then scaled into the batch.
+        let (rx, ry) = (dx * cos - dy * sin, dx * sin + dy * cos);
+        [
+            (x + rx * s).clamp(0.0, sw),
+            (y + ry * s).clamp(0.0, sh),
+        ]
     };
 
     let shadow: u32 = rgba(0, 0, 0, 64);

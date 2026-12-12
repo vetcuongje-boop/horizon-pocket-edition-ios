@@ -34,6 +34,7 @@ pub fn set_current_hud_opacity_scale(scale: f32) {
     LAST_HUD_OPACITY_BITS.store(clamped.to_bits(), Ordering::Relaxed);
 }
 
+pub mod cursor_picture;
 pub mod custom;
 pub mod editor;
 pub use custom::CustomButton;

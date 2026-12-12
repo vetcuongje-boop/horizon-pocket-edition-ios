@@ -301,6 +301,8 @@ impl Opt {
             Opt::TouchBigHotbar => "Bigger hotbar",
             Opt::TouchHotbarSize => "Hotbar size",
             Opt::TouchHotbarMagnifier => "Hotbar magnifier",
+            Opt::CursorScale => "Pointer size",
+            Opt::CursorAngle => "Pointer angle",
             Opt::TouchPlaceOneWay => "Hold Use builds one way",
             Opt::TouchHitboxScale => "Hitbox size",
             // Short: with its "ON" or "OFF" it must fit a button of a pair (the first name,
@@ -500,6 +502,9 @@ impl Opt {
             Opt::TouchHoldAttackRate => Kind::Slider(
                 crate::android_controls::pocket::hold_rate_fraction(s.touch.hold_attack_rate),
             ),
+            // Horizon PE: the virtual pointer's size (0.5 to 2.0) and its turn (-180 to 180).
+            Opt::CursorScale => unit(s.touch.virtual_mouse_pointer_scale, 0.5, 2.0),
+            Opt::CursorAngle => unit(s.touch.cursor_angle, -180.0, 180.0),
 
             Opt::ModSetting(i, j) => {
                 Kind::Slider(mod_setting(s, i, j).map_or(0.0, |m| m.value.fraction()))
@@ -747,6 +752,8 @@ impl Opt {
             Opt::TouchMouseSensitivity => {
                 Some(format!("{:.0}%", s.touch.virtual_mouse_sensitivity * 100.0))
             }
+            Opt::CursorScale => Some(format!("{:.0}%", s.touch.virtual_mouse_pointer_scale * 100.0)),
+            Opt::CursorAngle => Some(format!("{:.0}\u{b0}", s.touch.cursor_angle)),
             Opt::TouchHoldAttack => Some(if s.touch.hold_attack { "ON" } else { "OFF" }.into()),
             Opt::TouchBigHotbar => Some(if s.touch.big_hotbar { "ON" } else { "OFF" }.into()),
             Opt::TouchHotbarSize => Some(format!("{:.1} mm slots", s.touch.hotbar_mm)),
@@ -1276,6 +1283,9 @@ impl Opt {
             Opt::TouchSensitivityHorizontal => s.touch.sensitivity_horizontal = 0.1 + v * 2.9,
             Opt::TouchSensitivityVertical => s.touch.sensitivity_vertical = 0.1 + v * 2.9,
             Opt::TouchMouseSensitivity => s.touch.virtual_mouse_sensitivity = 0.25 + v * 2.75,
+            Opt::CursorScale => s.touch.virtual_mouse_pointer_scale = 0.5 + v * 1.5,
+            // A whole number of degrees: 361 steps either way is finer than a finger can pick.
+            Opt::CursorAngle => s.touch.cursor_angle = (-180.0 + v * 360.0).round(),
             Opt::TouchButtonScale => s.touch.button_scale = 0.5 + v * 1.5,
             Opt::TouchHotbarSize => {
                 let [least, most] = crate::android_controls::pocket::SLOT_MM_RANGE;
@@ -5067,6 +5077,8 @@ impl OptionsUi {
                     Opt::TouchBigHotbar,
                     Opt::TouchHotbarSize,
                     Opt::TouchHotbarMagnifier,
+                    Opt::CursorScale,
+                    Opt::CursorAngle,
                     Opt::TouchSensitivity,
                     Opt::TouchSensitivityHorizontal,
                     Opt::TouchSensitivityVertical,

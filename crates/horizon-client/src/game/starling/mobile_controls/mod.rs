@@ -757,11 +757,12 @@ impl Game<'_> {
             return;
         }
         let [x, y] = self.interface_origin();
-        horizon_client::android_control_ui::draw_pointer(
+        horizon_client::android_control_ui::draw_pointer_turned(
             b,
             &self.gui.atlas,
             (self.cursor.0 + x, self.cursor.1 + y),
             self.mobile.controls.settings.virtual_mouse_pointer_scale,
+            self.mobile.controls.settings.cursor_angle,
         );
     }
 
@@ -833,11 +834,12 @@ impl Game<'_> {
         self.mobile.ui.draw_keyboard(b, &self.gui.atlas);
         if self.mobile.ui.virtual_mouse {
             let [x, y] = self.interface_origin();
-            ui::draw_pointer(
+            ui::draw_pointer_turned(
                 b,
                 &self.gui.atlas,
                 (self.cursor.0 + x, self.cursor.1 + y),
                 tc.settings.virtual_mouse_pointer_scale,
+                tc.settings.cursor_angle,
             );
         }
     }

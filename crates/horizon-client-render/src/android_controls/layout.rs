@@ -556,6 +556,14 @@ pub struct Settings {
     /// Rendered size of the virtual mouse pointer, where 1.0 is the default height.
     #[serde(default = "default_pointer_scale")]
     pub virtual_mouse_pointer_scale: f32,
+    /// Horizon PE: the pointer turned by this many degrees, clockwise, around its tip
+    /// (android_control_ui's `draw_pointer`). 0 keeps it as it was.
+    #[serde(default)]
+    pub cursor_angle: f32,
+    /// Horizon PE: the player's own pointer picture (a `.png` picked in Options > Controls >
+    /// Cursor), as (path, width, height) of the loaded image. Empty keeps the drawn pointer.
+    #[serde(default)]
+    pub cursor_image: Option<cursor_picture::Picture>,
     pub crosshair_gestures: bool,
     pub attack_button_look: bool,
     /// Horizon PE: a held Attack button keeps hitting what the crosshair is on, each time the
@@ -842,6 +850,8 @@ impl Default for Settings {
             resolution_scale_percent: default_res_scale(),
             virtual_mouse_sensitivity: 1.4,
             virtual_mouse_pointer_scale: default_pointer_scale(),
+            cursor_angle: 0.0,
+            cursor_image: None,
             crosshair_gestures: false,
             attack_button_look: true,
             hold_attack: true,
@@ -1069,6 +1079,13 @@ impl Settings {
             self.virtual_mouse_pointer_scale.clamp(0.5, 2.0)
         } else {
             default_pointer_scale()
+        };
+        // Horizon PE: any angle is a turn; kept within one circle, so the setting file cannot
+        // grow a number without end.
+        self.cursor_angle = if self.cursor_angle.is_finite() {
+            self.cursor_angle % 360.0
+        } else {
+            0.0
         };
         self.gyro_sensitivity = if self.gyro_sensitivity.is_finite() {
             self.gyro_sensitivity.clamp(0.1, 3.0)

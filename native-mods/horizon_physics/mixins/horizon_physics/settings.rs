@@ -7,5 +7,8 @@ fn horizon_physics_settings(mod_id: &str, buttons: &mut Vec<String>) {
     if !hp::loaded() {
         hp::load(crate::game::Game::native_config_dir().ok());
     }
+    let vi_from = buttons.len();
     buttons.extend(hp::setting_labels());
+    // Horizon PE: in Vietnamese while the game is (hz_vi_horizon_physics).
+    crate::game::hz_vi_horizon_physics::buttons(&mut buttons[vi_from..]);
 }
