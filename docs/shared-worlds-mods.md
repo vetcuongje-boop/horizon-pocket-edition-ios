@@ -1,7 +1,7 @@
 # Horizon PE: Shared Worlds + Mods
 
 > **This page is about one edition.** Download it from the [README](../README.md#download). It is
-> Horizon PE: Shared Worlds ([shared worlds and voice chat](shared-worlds.md)) with29 native
+> Horizon PE: Shared Worlds ([shared worlds and voice chat](shared-worlds.md)) with 29 native
 > mods compiled in, buttons for them, and defaults chosen for a phone. Punchy PE, Actions & Stuff PE
 > and Lively Hands are optional Catalog entries, not built into the default app.
 
@@ -13,7 +13,7 @@
 
 ## The mods, their authors and licences
 
-All 26 built-in mods are in the app from the first start. **Options > Mods** lists them: turn one off
+All 29 built-in mods are in the app from the first start. **Options > Mods** lists them: turn one off
 there, or open it to change its settings and keys. The three optional animation mods are listed in
 the Catalog section below. Their sources, as built, are in the edition's branch:
 [`native-mods/`](https://github.com/shopifygav222/horizon-pocket-edition-ios/tree/shared-worlds-mods/native-mods).
@@ -157,7 +157,7 @@ stays against the hotbar or its corner.
 ## In a shared world
 
 Friends on this edition and friends on Horizon PE: Shared Worlds play in the same shared world.
-None of the 26 built-in mods adds a block or an item of its own, so nothing is missing for anyone.
+None of the 29 built-in mods adds a block or an item of its own, so nothing is missing for anyone.
 
 | Works for you wherever you are | Works only while the **host** has it |
 | --- | --- |
@@ -185,5 +185,5 @@ and keep the unsigned .ipa**, and put this in **Native mods to build in**:
 appleskin armor_status biomecompass connected_textures coords_hud dynamiclights enchantmenthints jade rightharvest shulker_peek smartf3 status_effect_hud treefall waymap zoomify block_debris sound_physics freecam freelook vein_miner footsteps death_coords durability_notifier day_clock liteminer orbital fast_trading spotify_hud baritone
 ```
 
-A mod id that is a folder of `native-mods/` is built from that folder (these 26, as changed
+A mod id that is a folder of `native-mods/` is built from that folder (these 29, as changed
 here); any other is fetched from Horizon's registry. Add ids to the list for more mods.
