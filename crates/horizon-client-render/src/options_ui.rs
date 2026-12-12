@@ -8631,7 +8631,7 @@ mod tests {
                 w.kind,
                 WKind::Button {
                     active: true,
-                    act: Act::Push(Page::NativeGame),
+                    act: Act::Push(Page::Mods),
                     ..
                 }
             )
@@ -11319,7 +11319,7 @@ mod tests {
         let main = pushes(&mut ui);
         assert_eq!(
             &main[main.len() - 3..],
-            [Page::Horizon, Page::NativeGame, Page::Credits]
+            [Page::Horizon, Page::Mods, Page::Credits]
         );
         // Video Settings... is the graphics screen, as Sodium's.
         assert!(main.contains(&Page::Graphics) && !main.contains(&Page::Video));
