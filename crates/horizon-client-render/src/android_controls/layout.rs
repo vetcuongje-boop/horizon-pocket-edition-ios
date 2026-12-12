@@ -563,7 +563,7 @@ pub struct Settings {
     /// Horizon PE: the player's own pointer picture (a `.png` picked in Options > Controls >
     /// Cursor), as (path, width, height) of the loaded image. Empty keeps the drawn pointer.
     #[serde(default)]
-    pub cursor_image: Option<cursor_picture::Picture>,
+    pub cursor_image: Option<super::cursor_picture::Picture>,
     pub crosshair_gestures: bool,
     pub attack_button_look: bool,
     /// Horizon PE: a held Attack button keeps hitting what the crosshair is on, each time the
