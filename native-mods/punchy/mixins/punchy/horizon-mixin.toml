@@ -92,3 +92,27 @@ kind = "HEAD"
 target = "horizon_client::game::remote::Game<'_>::remote_mining"
 helper = "mining.rs"
 bindings = [{ name="game", ty="&crate::game::Game<'_>", value="&*self" },{ name="start", ty="bool", value="start" }]
+
+# Horizon PE: the third-person camera framing, kept from the later port. The hands are the
+# game's own (or the geometry's), so nothing is double-drawn and the view cannot shake.
+[[injection]]
+id = "third_person_camera_distance"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::Game<'_>::native_camera_distance"
+helper = "camera_distance.rs"
+bindings = [
+  { name="game", ty="&crate::game::Game<'_>", value="&*self" },
+  { name="partial", ty="f32", value="partial" },
+  { name="distance", ty="&mut f32", value="&mut *distance" },
+]
+
+[[injection]]
+id = "third_person_camera_pose"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::Game<'_>::native_camera_pose"
+helper = "camera_pose.rs"
+bindings = [
+  { name="game", ty="&crate::game::Game<'_>", value="&*self" },
+  { name="yaw", ty="&mut f32", value="&mut *yaw" },
+  { name="pitch", ty="&mut f32", value="&mut *pitch" },
+]

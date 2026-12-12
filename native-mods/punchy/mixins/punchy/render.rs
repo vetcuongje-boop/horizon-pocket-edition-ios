@@ -1,16 +1,13 @@
+// Horizon PE: this mixin is cancellable (it replaces the game's `hand_geometry`), but it must
+// not be: Punchy's hand geometry drew the held item without the arm behind it (a sword showed
+// floating, no hand), and its own `arms()` drew a second, oversized pair of hands over the
+// game's. The game's hands are kept, untouched, and this mod is the third-person camera
+// framing and its settings only. `punchy::begin` still runs: it feeds the camera's action
+// framing its clip state and writes nothing to the hands.
 fn render_punchy(
     game: &mut crate::game::Game<'_>,
     alpha: f64,
 ) -> std::ops::ControlFlow<(Vec<Vertex>, Vec<(u32, i32)>)> {
     crate::game::punchy::begin(game, alpha);
-    if crate::game::punchy::ready(game) {
-        let (mut out, runs) = crate::game::punchy_geometry::render(game, alpha);
-        crate::game::punchy::arms(game, alpha, &mut out);
-        for vertex in &mut out {
-            vertex.layer &= !horizon_client::gfx::OIT_ENTITY;
-        }
-        std::ops::ControlFlow::Break((out, runs))
-    } else {
-        std::ops::ControlFlow::Continue(())
-    }
+    std::ops::ControlFlow::Continue(())
 }

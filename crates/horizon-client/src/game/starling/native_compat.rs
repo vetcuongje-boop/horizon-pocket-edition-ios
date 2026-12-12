@@ -460,13 +460,32 @@ impl Game<'_> {
         let Some(row) = self.settings.mods.installed.get(i) else {
             return false;
         };
-        let button = row
-            .native
-            .as_ref()
-            .and_then(|page| page.settings.get(j))
-            .and_then(|setting| setting.key.strip_prefix(OLD_BUTTON))
-            .and_then(|n| n.parse().ok());
-        let Some(button) = button else {
+        let Some(setting) = row.native.as_ref().and_then(|page| page.settings.get(j)) else {
+            return false;
+        };
+        let Some(button) = setting.key.strip_prefix(OLD_BUTTON) else {
+            return false;
+        };
+        // Horizon PE: a number on the page is a slider (old_button): the drag writes the number
+        // under the mod's own key, where it reads its settings from. No click, and no asking the
+        // buttons again, which would only step the number.
+        if let NativeSettingValue::Range {
+            value, step, ..
+        } = setting.value
+            && let Some((key, ..)) = button.split_once(OLD_HINT)
+        {
+            let id = row.id.clone();
+            let key = key.to_owned();
+            // Horizon PE: written as finely as the mod steps (`0.85`, `1.2`), never as
+            // `1.2000000000000002`; a drag asks on every pixel, so the file is written only
+            // when that number changed.
+            let written = written_number(value, step);
+            if self.native_setting(&id, &key).as_deref() != Some(written.as_str()) {
+                self.native_set_setting(&id, &key, &written);
+            }
+            return true;
+        }
+        let Ok(button) = button.parse() else {
             return false;
         };
         let id = row.id.clone();
@@ -543,21 +562,99 @@ impl Game<'_> {
     }
 }
 
+/// Horizon PE: the separator a mod writes into a button's label to say the label is a number it
+/// keeps under a key of its own — `key␟min␟max␟step␟Arm length: 1.500`. The page draws it as
+/// `Arm length` and slides it from min to max in steps of step (`Punchy`, whose arm, item and
+/// camera numbers are sliders now rather than buttons that step one way and wrap round).
+const OLD_HINT: char = '\u{1f}';
+
+/// A hinted button (`OLD_HINT`): the mod's key and range, and the label to draw.
+fn old_hint(label: &str) -> Option<(String, f64, f64, f64, String)> {
+    let mut parts = label.splitn(5, OLD_HINT);
+    let key = parts.next()?;
+    let min = parts.next()?.parse().ok()?;
+    let max = parts.next()?.parse().ok()?;
+    let step = parts.next()?.parse().ok()?;
+    let rest = parts.next()?;
+    if key.is_empty() || !(min < max) || !(step > 0.0) {
+        return None;
+    }
+    Some((key.to_owned(), min, max, step, rest.to_owned()))
+}
+
+/// Horizon PE: the number a hinted label starts with, and nothing after its unit: `1.50` from
+/// `1.50×`, `5` from `5°`, `-1.2` from `-1.2`. The longest prefix that parses, so `1.5x` is
+/// `1.5` and not `1`.
+fn number_start(value: &str) -> Option<f64> {
+    let value = value.trim();
+    // A byte offset, not a count: a unit is a multi-byte character (`×` is two, `°` is two),
+    // and slicing at a character count would land inside one and panic.
+    let end = value
+        .char_indices()
+        .find(|(i, c)| {
+            !(c.is_ascii_digit() || *c == '.' || (*c == '-' && *i == 0) || (*c == '+' && *i == 0))
+        })
+        .map_or(value.len(), |(i, _)| i);
+    let mut end = end;
+    while end > 0 {
+        if let Ok(number) = value[..end].parse::<f64>()
+            && number.is_finite()
+        {
+            return Some(number);
+        }
+        end -= 1;
+    }
+    None
+}
+
+/// Horizon PE: a slider's number written as its step needs it: `1.2` for a step of 0.25, `0.85`
+/// for 0.05, `0.809` for 0.01 — and no long `1.2000000000000002` from the arithmetic.
+fn written_number(value: f64, step: f64) -> String {
+    if step >= 1.0 {
+        format!("{value:.0}")
+    } else if step >= 0.1 {
+        format!("{value:.1}")
+    } else if step >= 0.01 {
+        format!("{value:.2}")
+    } else {
+        format!("{value:.3}")
+    }
+}
+
 /// An old mod's button `j`, labelled `label`, as a setting of Horizon's page.
 fn old_button(j: usize, label: String) -> NativeSetting {
+    // A mod's key travels with the button, so a slider writes where the mod reads.
+    let hint = old_hint(&label);
+    let label = hint.as_ref().map_or(label.clone(), |h| h.4.clone());
     let (name, value) = match label.rsplit_once(": ") {
         Some((name, value)) => (name.to_owned(), value.to_owned()),
         None => (label, String::new()),
     };
+    // Horizon PE: a hinted label is a slider, always. Its value carries the mod's unit
+    // (`150`, `1.50×`, `5°`), and parsing the whole string as a number failed for every
+    // unit-bearing one: the row then came out as a one-choice button, which ignores a drag
+    // and does nothing on a click, so the camera numbers could not be moved at all.
     let value = match switch_value(&value) {
         Some(on) => NativeSettingValue::Toggle(on),
-        None => NativeSettingValue::Choice {
-            options: vec![value],
-            index: 0,
+        None => match &hint {
+            Some((_, min, max, step, _)) => NativeSettingValue::Range {
+                min: *min,
+                max: *max,
+                step: *step,
+                value: number_start(&value).unwrap_or(*min).clamp(*min, *max),
+            },
+            None => NativeSettingValue::Choice {
+                options: vec![value],
+                index: 0,
+            },
         },
     };
+    let key = match &hint {
+        Some((key, ..)) => format!("{OLD_BUTTON}{j}{OLD_HINT}{key}"),
+        None => format!("{OLD_BUTTON}{j}"),
+    };
     NativeSetting {
-        key: format!("{OLD_BUTTON}{j}"),
+        key,
         label: name,
         tooltip: None,
         value,
@@ -569,8 +666,13 @@ fn old_button(j: usize, label: String) -> NativeSetting {
 /// in Vietnamese) or in a mod's own (Vietnamese `Bật`/`Tắt`, Russian `Вкл`/`Выкл`), in any case.
 /// Before, only `ON`/`OFF` made a switch: anything else was a choice of one value.
 fn switch_value(value: &str) -> Option<bool> {
-    const ON: [&str; 4] = ["on", "bật", "вкл", "вкл."];
-    const OFF: [&str; 4] = ["off", "tắt", "выкл", "выкл."];
+    // Horizon PE: every way the languages this app ships write it, not only the one that is
+    // current. A mod asks the game for `options.on` (`Bật` in Vietnamese) and writes that into
+    // its label; the page may then be drawn in English, where only the current language's word
+    // matched before, so the label came out as a one-choice button showing `Bật` in an English
+    // menu. `on`/`off` and the translations are all accepted, in any case.
+    const ON: [&str; 6] = ["on", "bật", "bat", "вкл", "вкл.", "включено"];
+    const OFF: [&str; 6] = ["off", "tắt", "tat", "выкл", "выкл.", "отключено"];
     let value = value.trim().to_lowercase();
     if value.is_empty() {
         return None;
@@ -1090,5 +1192,95 @@ impl super::Dim {
             Self::End => 2,
             Self::Extra(_) => 3,
         }
+    }
+}
+
+#[cfg(test)]
+mod slider_tests {
+    use super::*;
+
+    /// Horizon PE: a mod's number (`Punchy`'s arm and camera numbers) is a slider, and its key
+    /// travels with it, so a drag writes where the mod reads; anything else stays a click.
+    #[test]
+    fn a_hinted_number_is_a_slider_and_keeps_the_mods_key() {
+        let setting = old_button(
+            5,
+            "arm_scale\u{1f}0.5\u{1f}1.2\u{1f}0.05\u{1f}Arm size: 0.809".to_owned(),
+        );
+        assert_eq!(setting.label, "Arm size");
+        assert_eq!(
+            setting.value,
+            NativeSettingValue::Range {
+                min: 0.5,
+                max: 1.2,
+                step: 0.05,
+                value: 0.809,
+            }
+        );
+        assert!(setting.key.contains("arm_scale"), "{}", setting.key);
+        // A hinted label whose value is not a number is no slider.
+        let button = old_button(
+            3,
+            "speed\u{1f}0.5\u{1f}5.5\u{1f}0.5\u{1f}Animation speed: ON".to_owned(),
+        );
+        assert_eq!(button.label, "Animation speed");
+        assert_eq!(button.value, NativeSettingValue::Toggle(true));
+        // A plain label, as the old hooks had them, is a click still.
+        let plain = old_button(2, "Reload animations".to_owned());
+        assert_eq!(
+            plain.value,
+            NativeSettingValue::Choice {
+                options: vec![String::new()],
+                index: 0,
+            }
+        );
+        assert_eq!(plain.key, "starling.old-button.2");
+    }
+
+    /// Horizon PE: a hinted number carrying a unit is still a slider. `150` (percent), `1.50×`
+    /// and `5°` came out as one-choice buttons before: a drag was ignored and a click did
+    /// nothing, so the third-person camera controls could not be moved at all.
+    #[test]
+    fn a_hinted_number_with_a_unit_is_a_slider() {
+        for (label, expected) in [
+            (
+                "item_scale\u{1f}0.5\u{1f}1.5\u{1f}0.1\u{1f}Held item size: 1.00×",
+                1.0,
+            ),
+            (
+                "camera_distance\u{1f}0.5\u{1f}2.5\u{1f}0.25\u{1f}Third-person camera distance: 1.50×",
+                1.5,
+            ),
+            (
+                "camera_yaw\u{1f}-45\u{1f}45\u{1f}5\u{1f}Camera framing yaw: -20°",
+                -20.0,
+            ),
+            (
+                "camera_pitch\u{1f}-35\u{1f}35\u{1f}5\u{1f}Camera framing pitch: 5°",
+                5.0,
+            ),
+            ("arm_x\u{1f}-0.3\u{1f}0.3\u{1f}0.02\u{1f}Arm X: 0.06", 0.06),
+        ] {
+            let setting = old_button(0, label.to_owned());
+            match setting.value {
+                NativeSettingValue::Range { value, .. } => {
+                    assert!((value - expected).abs() < 1e-6, "{label}: {value} != {expected}")
+                }
+                other => panic!("{label} was not a slider: {other:?}"),
+            }
+        }
+    }
+
+    /// The number a hinted label starts with: its unit is not part of it, and a multi-byte
+    /// unit must not be sliced through.
+    #[test]
+    fn a_numbers_unit_is_not_its_number() {
+        assert_eq!(number_start("1.50×"), Some(1.5));
+        assert_eq!(number_start("5°"), Some(5.0));
+        assert_eq!(number_start("-1.2"), Some(-1.2));
+        assert_eq!(number_start(" 0.85"), Some(0.85));
+        assert_eq!(number_start("100"), Some(100.0));
+        assert_eq!(number_start("Punchy"), None);
+        assert_eq!(number_start("×"), None);
     }
 }

@@ -20,7 +20,7 @@ use std::time::Duration;
 
 pub(super) const ID: &str = "punchy_pe";
 const NAME: &str = "Punchy PE";
-const VERSION: &str = "1.0.0";
+const VERSION: &str = "1.0.1";
 
 // ---- settings -----------------------------------------------------------------------
 
@@ -202,9 +202,40 @@ struct Spring {
 
 impl Spring {
     fn step(&mut self, target: f32, stiffness: f32, damping: f32, dt: f32) {
-        let a = (target - self.x) * stiffness - self.v * damping;
-        self.v += a * dt;
-        self.x += self.v * dt;
+        // A single explicit-Euler step can explode when a mobile frame stalls for 80–100 ms,
+        // especially for the placing spring. Substep at 120 Hz and ignore negative/invalid time.
+        let dt = if dt.is_finite() { dt.clamp(0.0, 0.1) } else { 0.0 };
+        let steps = (dt / (1.0 / 120.0)).ceil().clamp(1.0, 12.0) as usize;
+        let h = dt / steps as f32;
+        for _ in 0..steps {
+            let a = (target - self.x) * stiffness - self.v * damping;
+            self.v += a * h;
+            self.x += self.v * h;
+        }
+    }
+}
+
+#[cfg(test)]
+mod spring_tests {
+    use super::Spring;
+
+    #[test]
+    fn placing_spring_stays_bounded_after_a_low_fps_frame() {
+        let mut spring = Spring::default();
+        spring.step(1.0, 200.0, 18.0, 0.1);
+        assert!(spring.x.is_finite() && spring.v.is_finite());
+        assert!((0.0..1.5).contains(&spring.x));
+        spring.step(0.0, 200.0, 18.0, 0.1);
+        assert!(spring.x.is_finite() && spring.v.is_finite());
+    }
+
+    #[test]
+    fn invalid_or_negative_elapsed_time_does_not_corrupt_the_spring() {
+        let mut spring = Spring { x: 0.25, v: -0.5 };
+        spring.step(1.0, 200.0, 18.0, f32::NAN);
+        spring.step(1.0, 200.0, 18.0, -1.0);
+        assert_eq!(spring.x, 0.25);
+        assert_eq!(spring.v, -0.5);
     }
 }
 

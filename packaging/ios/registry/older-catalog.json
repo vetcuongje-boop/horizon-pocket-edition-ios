@@ -35,6 +35,39 @@
    "description_vi": "Đặt khối khi giữ nút Dùng theo tầm nhìn của bạn thay vì theo đồng hồ. Bản gốc của game đặt một khối mỗi bốn tick: di chuyển nhanh thì bị sót chỗ, đứng yên thì khối chồng dồn về phía bạn. Với mod này:\n\n- **Chỗ mới, khối mới**: ngay khi tầm nhìn tới một mặt khối mới, khối được đặt vào đó, nhanh mấy cũng không sót: xây cầu, tường, sàn, quét theo hàng.\n- **Không thừa khối**: nhìn yên vào khối vừa đặt thì không đặt thêm.\n- **Xây lùi** (về phía bạn) hoặc vừa nhảy vừa xây cột: mỗi bước một khối.\n- **Chạm một lần vẫn là một khối.** Cửa, rương và dụng cụ dùng như thường.\n\n## Trên điện thoại\n\nCầm khối, giữ nút Dùng rồi kéo tầm nhìn đi: mỗi chỗ mới được đặt khối. Tùy chọn > Mod > Accurate Block Placement Reborn có công tắc bật/tắt, xây lùi và chạy trên server khác.\n\n## Nên biết\n\nMặc định mod chỉ chạy trong thế giới của bạn (chơi đơn, thế giới LAN hoặc thế giới chung do bạn làm chủ); trên server của người khác khối được đặt theo tốc độ gốc của game, trừ khi bạn bật \"Cả trên server người khác\", nên không bị anticheat bắt. Cách hoạt động theo Accurate Block Placement: Reborn (Clayborn, Flourick, schwar và KadTheHunter, MIT), viết mới cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
   },
   {
+   "id": "actions_stuff_pe",
+   "kind": "native-mod",
+   "name": "Actions & Stuff PE",
+   "summary": "Hands that climb, swim, crawl, glide, flail, flinch, shiver and ride",
+   "description": "The first-person actions of the Actions & Stuff add-on (Bedrock), written anew for this edition.\n\n- **Climbing**: on a ladder, vines or scaffolding the hands reach up one after the other.\n- **Swimming and crawling**: breaststrokes in water, the arms pulling forward when crawling through a one-block gap, a slow bob when treading water.\n- **Elytra**: the arms are pulled back and lean into the turn.\n- **Falling and landing**: the arms flail on a long fall; landing dips the hands on a spring and shakes them by the height.\n- **Hurt**: the hands flinch, away from the side the hit came from.\n- **Cold, fire, low health**: a shiver in powder snow, a flinch while burning, a tremble when your health is low.\n- **Riding**: the hands hold the reins and bob with the gait, or row in a boat.\n\n## On a phone\n\nNothing to press: it plays as you move. Options > Mods > Actions & Stuff PE has a switch for each part and a Strength (Subtle, Normal, Strong).\n\n## Good to know\n\nOnly the first-person hands move, so it works in single player, on LAN and on any server. It goes with Punchy PE (weapon and tool clips) and Lively Hands. Actions & Stuff (Oreville Studios) is a paid Marketplace pack, so none of its files are used: this is a clean re-creation of its motions, MIT.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.1",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "actions_stuff_pe-1.0.1.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/actions_stuff_pe-1.0.1.hnmod",
+      "size": 10068,
+      "sha256": "eb4d0b78f7b66f11e98be04e15226eabc2859f194fc0d21e9b643baa61fe9c59"
+     }
+    }
+   ],
+   "name_vi": "Actions & Stuff PE (Hành động kiểu Actions & Stuff)",
+   "summary_vi": "Tay leo, bơi, bò, bay cánh, chới với khi rơi, giật mình khi bị đánh, run khi lạnh và cưỡi ngựa",
+   "description_vi": "Các hoạt ảnh hành động ở góc nhìn thứ nhất của add-on Actions & Stuff (Bedrock), viết mới cho bản này.\n\n- **Leo**: trên thang, dây leo hay giàn giáo, hai tay lần lượt với lên.\n- **Bơi và bò**: sải tay khi bơi, kéo tay tới trước khi bò qua khe một khối, nhấp nhô chậm khi đạp nước.\n- **Cánh (Elytra)**: tay kéo ra sau và nghiêng theo hướng rẽ.\n- **Rơi và tiếp đất**: rơi cao thì tay chới với; tiếp đất thì tay nhún xuống và rung theo độ cao.\n- **Bị đánh**: tay giật lại, tránh về phía ngược với hướng đòn.\n- **Lạnh, cháy, sắp chết**: run khi ở trong tuyết bột, rụt tay khi bị cháy, run rẩy khi máu thấp.\n- **Cưỡi**: tay cầm cương và nhấp nhô theo nhịp chạy, hoặc chèo khi đi thuyền.\n\n## Trên điện thoại\n\nKhông cần bấm gì: di chuyển là thấy. Tùy chọn > Mod > Actions & Stuff PE có công tắc cho từng phần và Mức độ (Nhẹ, Vừa, Mạnh).\n\n## Nên biết\n\nChỉ có tay ở góc nhìn thứ nhất chuyển động, nên chạy được cả chơi đơn, LAN và mọi server. Dùng chung tốt với Punchy PE (động tác vũ khí, dụng cụ) và Lively Hands. Actions & Stuff (Oreville Studios) là gói trả phí trên Marketplace, nên không dùng tệp nào của nó: đây là bản làm lại từ đầu theo các chuyển động của nó, giấy phép MIT."
+  },
+  {
    "id": "appleskin",
    "kind": "native-mod",
    "name": "AppleSkin",
@@ -1110,13 +1143,13 @@
    "id": "light_overlay",
    "kind": "native-mod",
    "name": "Light Overlay",
-   "summary": "1:1 Light Overlay & MiniHUD (F7) for Horizon: visualizes mob-spawnable blocks with 3D Yellow (night spawn) and Red (always/cave spawn) crosses (X) or 3D light level numbers (0-15).",
+   "summary": "The block under the crosshair and its mob-spawn light level",
    "description": "Shows where monsters can spawn, as the Java mods Light Overlay and MiniHUD do:\n\n- **Red**: monsters can spawn there at any time (caves, under a roof).\n- **Yellow**: at night or in a storm.\n- Crosses on the blocks, light levels as numbers (0 to 15), or both.\n\n## On a phone\n\nIts key (F7) turns it on and off, and can go on a touch button of your own: add one in the layout\neditor (H > Controls) and give it the key. Options > Mods > Light Overlay sets how far around you it\nlooks (8 to 20 blocks) and which light counts as dark.",
    "authors": [
-    "CayMac97"
+    "Horizon PE"
    ],
    "license": "MIT",
-   "source": "https://github.com/CayMac97/light-overlay",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
    "tags": [
     "native",
     "rust"
@@ -1124,13 +1157,13 @@
    "versions": [
     {
      "version": "1.0.0",
-     "api": "native-1/ba6344a59cb9e755b730dcf02285fc0d33b97d3c/3f99a5c60dfa311cc365524c44ae2fd799bfa1de",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
      "game": "26.3",
      "file": {
       "name": "light_overlay-1.0.0.hnmod",
-      "url": "https://github.com/CayMac97/light-overlay/releases/download/v1.0.0/light_overlay-1.0.0.hnmod",
-      "size": 8691,
-      "sha256": "b4aeb56b13d9c73df267a1dc7b1f588f4db39bfd55f7beaef97a014fffb5b076"
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/light_overlay-1.0.0.hnmod",
+      "size": 5173,
+      "sha256": "6b309d8fc6f417eac59301ad691c7b35261b805c70237bd1fff6de23d3c4a420"
      }
     }
    ],
@@ -1184,18 +1217,19 @@
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
    "tags": [
     "native",
-    "rust"
+    "rust",
+    "hnmod"
    ],
    "versions": [
     {
-     "version": "1.0.0",
+     "version": "1.0.1",
      "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
      "game": "26.3",
      "file": {
-      "name": "lively_hands-1.0.0.hnmod",
-      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/lively_hands-1.0.0.hnmod",
-      "size": 7783,
-      "sha256": "8f8205be9a4426662df6d3de73cbbe5ee9ca45028424c89449fc2838eb719e02"
+      "name": "lively_hands-1.0.1.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/lively_hands-1.0.1.hnmod",
+      "size": 8120,
+      "sha256": "d9258941211a307d06e726fff8d224c7bdd2e2196eb9e4918ca3d63edd54d95c"
      }
     }
    ],
@@ -1297,6 +1331,39 @@
    ],
    "summary_vi": "Xem các mod đã cài và mở nhanh cài đặt của từng mod",
    "description_vi": "Mod Menu như trên Java: danh sách mọi mod bạn có, kèm tìm kiếm và bộ lọc, và cài đặt của từng mod chỉ cách một lần chạm.\n\n- Nút **Mods** trên màn hình chính, trong hàng biểu tượng sau nút Trợ năng.\n- Phiên bản, loại (native hay nội dung), mô tả và lỗi của từng mod, với nút **Bật/Tắt** và **Cài đặt**.\n- **Mở thư mục Mod** và **Xong** ở dưới cùng.\n\n## Trên điện thoại\n\nChạm nút ba gạch trên màn hình chính. Tùy chọn > Mod vẫn chạy như cũ; đây là một lối khác tới cùng các cài đặt đó.\n\n## Nên biết\n\nCần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
+  },
+  {
+   "id": "punchy_pe",
+   "kind": "native-mod",
+   "name": "Punchy PE",
+   "summary": "Sword combos, mining clips by tool, chewing, lantern swing and idle inspect",
+   "description": "First-person animations in the spirit of Punchy!, written anew for this edition.\n\n- **Sword combo**: a sword, an axe, a mace or a trident swings three different hits in a row (a slash from the right, a slash back and an overhead chop); a hit while falling plays its own critical clip.\n- **Mining clips**: a start, a loop and an end by tool: a pickaxe swings forward, an axe chops from the side, a shovel digs, a hoe scrapes and a bare hand punches.\n- **Eating and drinking** chew; **placing** a block reaches out; **switching items** dips the hands and brings the new one up.\n- **Lanterns and torches** swing as you turn and walk.\n- **Inspect**: stand still with a tool or a weapon and the hand turns it over to look at it.\n\n## On a phone\n\nNothing to press: it plays as you play. Options > Mods > Punchy PE has a switch for each part and a Strength (Subtle, Normal, Strong).\n\n## Good to know\n\nOnly the first-person hands move: the camera, the world and what you hit stay the same, so it works in single player, on LAN and on any server. It goes with Lively Hands (sway and bob) and Actions & Stuff PE (climbing, swimming, ...). Punchy! (Punchy Guys Studios) is All Rights Reserved, so none of its code or animation files are used: this is a clean re-creation of what it does, MIT.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.1",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "punchy_pe-1.0.1.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/punchy_pe-1.0.1.hnmod",
+      "size": 10868,
+      "sha256": "36233f378ee4aa62beb78bcc7296f93acc87bbe4fd1c24b4ce42fa3fb073a97e"
+     }
+    }
+   ],
+   "name_vi": "Punchy PE (Hoạt ảnh tay kiểu Punchy!)",
+   "summary_vi": "Combo kiếm, động tác đào theo dụng cụ, nhai khi ăn, lồng đèn đung đưa và ngắm đồ khi đứng yên",
+   "description_vi": "Hoạt ảnh góc nhìn thứ nhất kiểu Punchy!, viết mới cho bản này.\n\n- **Combo kiếm**: kiếm, rìu, chùy hoặc đinh ba chém ba nhát khác nhau liên tiếp (chém từ phải, chém ngược lại, bổ từ trên xuống); đánh khi đang rơi có động tác chí mạng riêng.\n- **Động tác đào**: có bắt đầu, lặp và kết thúc theo dụng cụ: cuốc chim bổ tới trước, rìu chặt ngang, xẻng xúc, cuốc đất cào, tay không thì đấm.\n- **Ăn và uống** có động tác nhai; **đặt khối** thì với tay ra; **đổi đồ** thì tay hạ xuống rồi đưa đồ mới lên.\n- **Lồng đèn và đuốc** đung đưa khi bạn quay và bước đi.\n- **Ngắm đồ**: đứng yên cầm dụng cụ hay vũ khí một lúc, tay sẽ xoay nó lên ngắm.\n\n## Trên điện thoại\n\nKhông cần bấm gì: chơi là thấy. Tùy chọn > Mod > Punchy PE có công tắc cho từng phần và Mức độ (Nhẹ, Vừa, Mạnh).\n\n## Nên biết\n\nChỉ có tay ở góc nhìn thứ nhất chuyển động: camera, thế giới và mục tiêu bạn đánh không đổi, nên chạy được cả chơi đơn, LAN và mọi server. Dùng chung tốt với Lively Hands (đung đưa) và Actions & Stuff PE (leo, bơi...). Punchy! (Punchy Guys Studios) giữ bản quyền (ARR), nên không dùng mã hay tệp hoạt ảnh nào của nó: đây là bản làm lại từ đầu theo những gì nó làm, giấy phép MIT."
   },
   {
    "id": "rarity_borders",

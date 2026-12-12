@@ -262,27 +262,24 @@ pub(super) fn tick(game: &mut Game<'_>) {
 }
 
 pub(super) fn key(game: &mut Game<'_>, key: &str, pressed: bool) {
-    if !pressed || !game.native_playing() {
+    if !pressed || !game.native_playing() || !enabled(game) {
         return;
     }
-    // F12 opens the mod's settings page even while Punchy is off, so its
-    // switch is reachable from the keys alone.
-    if key == game.native_mod_key(ID, "settings", "key.keyboard.f12") {
-        game.open_native_mod_settings(ID);
-        return;
-    }
-    if !enabled(game) {
-        return;
-    }
-    if key == game.native_mod_key(ID, "inspect", "key.keyboard.f4") {
+    if key == game.native_mod_key(ID, "inspect", "key.keyboard.f6") {
         STATE.with(|s| s.borrow_mut().inspect = true);
     }
-    if key == game.native_mod_key(ID, "reload", "key.keyboard.f8") {
+    if key == game.native_mod_key(ID, "reload", "key.keyboard.f7") {
         STATE.with(|s| *s.borrow_mut() = State::default());
     }
 }
 /// Every hand is drawn as one holding a sword, tuned from Options > Mods > Punchy: key, label,
 /// default, step a click adds, lowest and highest (past the highest it starts over at the lowest).
+// Horizon PE: whether Punchy's authored arm pose is applied to the game's hands. Off: the
+// game draws its own hands and items, and an authored pose at a hand-picked arm size drew the
+// arm at the wrong scale (a sword filling half the screen, then no arm at all). The pose code
+// stays compiled and reachable from PunchyStudio, so turning this on restores it.
+const AUTHORED_POSES: bool = false;
+
 const ARM_SETTINGS: [(&str, &str, f32, f32, f32, f32); 5] = [
     ("arm_length", "Arm length", 1.5, 0.25, 1.0, 3.0),
     ("arm_scale", "Arm size", 0.809, 0.05, 0.5, 1.2),
@@ -305,15 +302,34 @@ pub(super) fn settings(game: &Game<'_>, buttons: &mut Vec<String>) {
     buttons.push("Reload animations".into());
     buttons.push(format!(
         "Hand poses: {}",
-        if game.native_setting(ID, "hand_poses").as_deref() == Some("horizon") {
-            "Horizon"
-        } else {
-            "Punchy"
-        }
+        if punchy_hands(game) { "Punchy" } else { "Horizon" }
     ));
-    for (key, label, default, ..) in ARM_SETTINGS {
-        buttons.push(format!("{label}: {:.3}", arm_number(game, key, default)));
+    // Horizon PE: a hinted label is a slider on the page (`native_compat::old_button`): the
+    // key, its range and step, then how the value prints. The drag writes the mod's own key.
+    let slider = |buttons: &mut Vec<String>,
+                  (key, label, default, step, min, max): (&str, &str, f32, f32, f32, f32),
+                  decimals: usize| {
+        let value = arm_number(game, key, default);
+        let shown = match decimals {
+            0 => format!("{:.0}", f64::from(value)),
+            1 => format!("{:.1}", f64::from(value)),
+            _ => format!("{:.2}", f64::from(value)),
+        };
+        buttons.push(format!(
+            "{key}\u{1f}{min}\u{1f}{max}\u{1f}{step}\u{1f}{label}: {shown}"
+        ));
+    };
+    for setting in ARM_SETTINGS {
+        slider(buttons, setting, 3);
     }
+    slider(buttons, CAMERA_DISTANCE, 2);
+    slider(buttons, CAMERA_YAW, 0);
+    slider(buttons, CAMERA_PITCH, 0);
+    let (key, label) = ACTION_FRAMING;
+    buttons.push(format!(
+        "{label}: {}",
+        if setting_flag(game, key, true) { "ON" } else { "OFF" }
+    ));
     STATE.with(|s| {
         let mut s = s.borrow_mut();
         load(&mut s);
@@ -339,12 +355,10 @@ pub(super) fn click(game: &Game<'_>, button: usize) {
         3 => game.native_set_setting(
             ID,
             "hand_poses",
-            if game.native_setting(ID, "hand_poses").as_deref() == Some("horizon") {
-                "punchy"
-            } else {
-                "horizon"
-            },
+            if punchy_hands(game) { "horizon" } else { "punchy" },
         ),
+        // Horizon PE: the camera numbers are sliders on the page, so these only ever run
+        // for a page built before them; the arm numbers keep their old clicks.
         4..=8 => {
             let (key, _, default, step, min, max) = ARM_SETTINGS[button - 4];
             let value = arm_number(game, key, default) + step;
@@ -484,7 +498,12 @@ pub(super) fn begin(game: &mut Game<'_>, alpha: f64) {
             [false, false]
         };
         let mut authored = [None, None];
-        if s.enabled && game.native_setting(ID, "hand_poses").as_deref() != Some("horizon") {
+        // Horizon PE: never authored. `hand_geometry` is the game's again (render.rs does not
+        // cancel it), and an authored pose here transforms the game's own arm matrix: with a
+        // hand-picked `arm_length`/`arm_scale` it drew the arm at the wrong scale, and the
+        // held item without its arm at all. The pose layer stays compiled (PunchyStudio still
+        // reaches it) but is not applied to what the game draws.
+        if AUTHORED_POSES && s.enabled && game.native_setting(ID, "hand_poses").as_deref() == Some("punchy") {
             if let (Some(source), Some(tuning)) = (&s.source, &s.tuning) {
                 if let Ok(skeleton) = punchy_engine::skeleton::Skeleton::new(&source.bones)
                 {
@@ -937,4 +956,235 @@ pub(super) fn mining_attempt(game: &Game<'_>) {
     if game.native_window() && enabled(game) && !game.spectator() {
         STATE.with(|s| s.borrow_mut().mining_attempt = true);
     }
+}
+
+// ---------------------------------------------------------------------------
+// Horizon PE: the third-person camera framing, kept from the later port. The
+// hands are the game's own (`hand_poses` defaults to "horizon" below): only the
+// camera moves, so nothing in the view can shake.
+// ---------------------------------------------------------------------------
+
+// Punchy! Moves' camera placement begins with a player-tunable third-person distance.
+// The game's collision rays still clip this requested distance against the world.
+pub(super) const CAMERA_DISTANCE: (&str, &str, f32, f32, f32, f32) =
+    ("camera_distance", "Third-person camera distance", 1.0, 0.25, 0.5, 2.5);
+pub(super) const CAMERA_YAW: (&str, &str, f32, f32, f32, f32) =
+    ("camera_yaw", "Camera framing yaw", 0.0, 5.0, -45.0, 45.0);
+pub(super) const CAMERA_PITCH: (&str, &str, f32, f32, f32, f32) =
+    ("camera_pitch", "Camera framing pitch", 0.0, 5.0, -35.0, 35.0);
+pub(super) const ACTION_FRAMING: (&str, &str) = ("action_framing", "Action-follow framing");
+
+thread_local! {
+    static CAMERA_FRAME: RefCell<(f32, Option<std::time::Instant>)> =
+        const { RefCell::new((1.0, None)) };
+    static CAMERA_ANGLES: RefCell<([f32; 2], Option<std::time::Instant>)> =
+        const { RefCell::new(([0.0, 0.0], None)) };
+}
+
+/// Horizon PE: whether the player asked for Punchy's own hands (`hand_poses: punchy`).
+/// Off unless asked: the game draws the hands, and only the camera framing is Punchy's.
+fn punchy_hands(game: &Game<'_>) -> bool {
+    game.native_setting(ID, "hand_poses").as_deref() == Some("punchy")
+}
+
+fn setting_flag(game: &Game<'_>, key: &str, default: bool) -> bool {
+    game.native_setting(ID, key)
+        .map(|value| value == "true")
+        .unwrap_or(default)
+}
+
+fn action_framing(game: &Game<'_>) -> bool {
+    let (key, _) = ACTION_FRAMING;
+    setting_flag(game, key, true)
+}
+
+pub(super) fn camera_distance(game: &Game<'_>, _partial: f32, distance: &mut f32) {
+    if !enabled(game) || game.camera_type.first_person() {
+        return;
+    }
+    let (key, _, default, _, min, max) = CAMERA_DISTANCE;
+    let multiplier = arm_number(game, key, default).clamp(min, max);
+    let action_zoom = STATE.with(|state| {
+        let state = state.borrow();
+        let target = framing_target(game, &state);
+        CAMERA_FRAME.with(|camera| {
+            let now = std::time::Instant::now();
+            let mut camera = camera.borrow_mut();
+            let dt = camera
+                .1
+                .replace(now)
+                .map_or(1.0 / 60.0, |last| now.duration_since(last).as_secs_f32())
+                .clamp(0.0, 0.1);
+            camera.0 = smooth_towards(camera.0, target, dt, 8.0);
+            camera.0
+        })
+    });
+    *distance = scaled_camera_distance(*distance, multiplier * action_zoom);
+}
+
+pub(super) fn camera_pose(game: &Game<'_>, yaw: &mut f32, pitch: &mut f32) {
+    if !enabled(game) || game.camera_type.first_person() {
+        return;
+    }
+    let (key, _, default, _, min, max) = CAMERA_YAW;
+    let manual_yaw = arm_number(game, key, default).clamp(min, max);
+    let auto_frame = action_framing(game);
+    let strafe = if auto_frame {
+        game.player
+            .as_ref()
+            .map_or(0.0, |player| player.applied_input[0])
+    } else {
+        0.0
+    };
+    let (action_yaw, action_active) = STATE.with(|state| {
+        let state = state.borrow();
+        (
+            if auto_frame { active_action_yaw(&state) } else { 0.0 },
+            auto_frame && is_framing_action(state.active.as_ref()),
+        )
+    });
+    let mirror = if game.camera_type.is_mirrored() { -1.0 } else { 1.0 };
+    let yaw_offset =
+        framing_yaw_offset(manual_yaw, strafe * mirror, action_yaw * mirror);
+    let (key, _, default, _, min, max) = CAMERA_PITCH;
+    let manual_pitch = arm_number(game, key, default).clamp(min, max);
+    let player = game.player.as_ref();
+    let pitch_offset = framing_pitch_offset(
+        manual_pitch,
+        auto_frame && action_active,
+        player.is_some_and(|p| p.fall_flying || p.flying),
+        player.is_some_and(|p| p.swimming),
+        player.is_some_and(|p| p.jumping || (!p.ground.on_ground && p.velocity.y > 0.05)),
+        player.is_some_and(|p| !p.ground.on_ground && p.fall_distance > 0.2),
+    )
+    .clamp(min, max);
+    let now = std::time::Instant::now();
+    let (yaw_offset, pitch_offset) = CAMERA_ANGLES.with(|angles| {
+        let mut angles = angles.borrow_mut();
+        let dt = angles
+            .1
+            .replace(now)
+            .map_or(1.0 / 60.0, |last| now.duration_since(last).as_secs_f32())
+            .clamp(0.0, 0.1);
+        angles.0[0] = smooth_towards(angles.0[0], yaw_offset, dt, 10.0);
+        angles.0[1] = smooth_towards(angles.0[1], pitch_offset, dt, 10.0);
+        (angles.0[0], angles.0[1])
+    });
+    (*yaw, *pitch) = offset_camera_angles(*yaw, *pitch, yaw_offset, pitch_offset);
+}
+
+fn offset_camera_angles(yaw: f32, pitch: f32, yaw_offset: f32, pitch_offset: f32) -> (f32, f32) {
+    (yaw + yaw_offset, (pitch + pitch_offset).clamp(-89.0, 89.0))
+}
+
+fn framing_pitch_offset(
+    manual: f32,
+    action: bool,
+    flying: bool,
+    swimming: bool,
+    rising: bool,
+    falling: bool,
+) -> f32 {
+    let movement = if action {
+        -2.0
+    } else if flying {
+        2.5
+    } else if swimming {
+        1.5
+    } else if rising {
+        0.75
+    } else if falling {
+        -1.5
+    } else {
+        0.0
+    };
+    manual + movement
+}
+
+fn framing_yaw_offset(manual: f32, strafe: f32, action: f32) -> f32 {
+    let movement = if strafe.is_finite() {
+        strafe.clamp(-1.0, 1.0) * 3.5
+    } else {
+        0.0
+    };
+    let active_hand = if action.is_finite() {
+        action.clamp(-5.0, 5.0)
+    } else {
+        0.0
+    };
+    manual + movement + active_hand
+}
+
+fn active_action_yaw(state: &State) -> f32 {
+    let Some(playback) = state
+        .active
+        .as_ref()
+        .filter(|playback| is_framing_action(Some(playback)))
+    else {
+        return 0.0;
+    };
+    action_hand_yaw(playback.hand, state.main_left)
+}
+
+fn action_hand_yaw(hand: action::Hand, main_left: bool) -> f32 {
+    let left = if hand == action::Hand::Main {
+        main_left
+    } else {
+        !main_left
+    };
+    if left { 2.0 } else { -2.0 }
+}
+
+fn smooth_towards(current: f32, target: f32, dt: f32, rate: f32) -> f32 {
+    if !current.is_finite() || !target.is_finite() || !dt.is_finite() || !rate.is_finite() {
+        return current;
+    }
+    let blend = 1.0 - (-rate.max(0.0) * dt.clamp(0.0, 0.1)).exp();
+    current + (target - current) * blend
+}
+
+fn framing_target(game: &Game<'_>, state: &State) -> f32 {
+    if !action_framing(game) {
+        return 1.0;
+    }
+    if is_framing_action(state.active.as_ref()) {
+        return 0.84;
+    }
+    let Some(player) = game.player.as_ref() else {
+        return 1.0;
+    };
+    if player.fall_flying || player.flying {
+        1.12
+    } else if player.swimming {
+        0.92
+    } else if player.sprinting {
+        0.90
+    } else if player.jumping || (!player.ground.on_ground && player.velocity.y > 0.05) {
+        0.94
+    } else if !player.ground.on_ground && player.fall_distance > 0.2 {
+        1.04
+    } else {
+        1.0
+    }
+}
+
+fn is_framing_action(playback: Option<&Playback>) -> bool {
+    playback.is_some_and(|p| is_framing_action_name(&p.clip.name))
+}
+
+fn is_framing_action_name(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    [
+        "attack", "swing", "mining", "mine", "eat", "drink", "use", "throw", "bucket",
+        "critical", "inspect", "equip",
+    ]
+    .iter()
+    .any(|part| name.contains(part))
+}
+
+fn scaled_camera_distance(base: f32, multiplier: f32) -> f32 {
+    if !base.is_finite() || !multiplier.is_finite() {
+        return base;
+    }
+    (base * multiplier).clamp(0.0, 1024.0)
 }

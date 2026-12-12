@@ -81,8 +81,9 @@ both refuse a mod that is not among them (`packaging/ios/catalog-buildable.json`
 is listed only if its package is content alone (`packaging/ios/catalog-content.json`, from the
 `catalog-content-check` workflow): one that carries WebAssembly can't run in an iPhone app. So:
 the catalog's mods are written for Horizon's newest version, and this port is on Starling 0.9.0's.
-The Shared Worlds + Mods edition's fifteen built-in mods are in the older format and are part of
-that edition's source (`native-mods/`): every build of it has them.
+The Shared Worlds + Mods edition's 26 built-in mods are in the older format and are part of
+that edition's source (`native-mods/`): every build of it has them. Punchy PE, Actions & Stuff PE
+and Lively Hands are optional Catalog entries and are not built into the default app.
 
 **What the build does.** It checks the request first (`tools/mod_build_key.py`: every mod is a
 catalog mod's `id@version`), downloads each mod's package from the catalog's own GitHub releases
