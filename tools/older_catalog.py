@@ -94,6 +94,8 @@ IN_REPO = {
                  'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
     'lively_hands': ('Lively Hands', 'First-person hands that sway, bob and punch', ['Horizon PE'], 'MIT',
                      'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'light_overlay': ('Light Overlay', 'The block under the crosshair and its mob-spawn light level',
+                      ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
     'physics': ('Physics', 'Blocks shatter into pieces, items roll, structures collapse', ['Horizon PE'], 'MIT',
                 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
     'sound_physics': ('Sound Physics', 'Occlusion, muffling, reverb and echoes on the game sounds',

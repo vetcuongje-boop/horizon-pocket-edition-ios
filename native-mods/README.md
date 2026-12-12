@@ -1,13 +1,13 @@
 # The native mods in this folder
 
 `wrench` is Starling's own example. `sound_physics`, `block_debris`, `physics`, `orbital`,
-`freecam`, `freelook`, `vein_miner`, `footsteps`, `lively_hands`, `death_coords`,
-`durability_notifier`, `day_clock`, `light_overlay` and `auto_tool` are this fork's own
+`freecam`, `freelook`, `vein_miner`, `footsteps`, `death_coords`, `durability_notifier`,
+`day_clock`, `light_overlay` and `auto_tool` are this fork's own
 (below). `liteminer` is
 bartekchomik26-dotcom's LiteMiner 1.0.0 for Horizon
 (https://github.com/bartekchomik26-dotcom/Liteminer-rust, a port of iamkaf's Liteminer), ported to
 this fork (below). `block_counter`, `low_health_alert`, `fps_hud`, `accurate_block_placement`,
-`bridgingmod_pe`, `punchy_pe` and `actions_stuff_pe` are this fork's mods of the
+`bridgingmod_pe`, `punchy_pe`, `actions_stuff_pe` and `lively_hands` are this fork's mods of the
 Catalog's HNMod channel (below): not in every build, a player installs them and presses Build.
 The other fifteen are the mods Horizon PE: Shared Worlds + Mods
 is built with (`docs/shared-worlds-mods.md`): each folder is its author's bundle for Minecraft 26.3
@@ -46,7 +46,7 @@ edition is built from exactly these sources.
 | `freelook` | Freelook 1.0.0 | Hold Left Alt (or toggle) to look around the player while they keep their direction; the view eases back when let go | MIT |
 | `vein_miner` | Vein Miner 1.0.0 | Sneak and break an ore: the touching blocks of it (deepslate too) are broken as the player breaks them, through the game's own player break (tool wear, drops, experience), when the held tool is right for them; a block limit, always-on, any-block veins and tool protection can be set | MIT |
 | `footsteps` | Footsteps 1.0.0 | Layers over the player's own steps, in the spirit of Presence Footsteps: a heel and a toe, armour that clinks by its material, plants that rustle, wading and wet feet, a thud on landing | MIT |
-| `lively_hands` | Lively Hands 1.0.0 | The first-person hands sway and bob with the steps, lean in when sprinting, sink when sneaking, float on a jump, dip on landing, trail a quick turn, punch with each swing and breathe when still (spring physics on the hands' view space, `HandSway::to_world`). In the spirit of Punchy! and living-hands | MIT |
+| `lively_hands` | Lively Hands 1.0.1 | HNMod Catalog only, not built in. The first-person hands sway and bob with the steps, lean in when sprinting, sink when sneaking, float on a jump, dip on landing, trail a quick turn, punch with each swing and breathe when still (spring physics on the hands' view space, `HandSway::to_world`); stable substeps keep the spring bounded after slow mobile frames. In the spirit of Punchy! and living-hands | MIT |
 | `death_coords` | Death Coordinates 1.0.0 | On dying, where it happened is kept for that world, told in the chat and shown in a corner (any of four) with the distance and compass direction, hidden again once the player is back there; in the spirit of Death Coordinates and Death Finder | MIT |
 | `durability_notifier` | Durability Notifier 1.0.0 | The held tools and the armour are watched: wearing down past a share (5 to 25%) and again when about to break, a line in the action bar and a sound say so; in the spirit of Durability Notifier and Durability Ping | MIT |
 | `day_clock` | Day Clock 1.0.0 | The world's day number and time of day (as a clock reads it; only the day outside the Overworld) in a corner, 24- or 12-hour, with the real time if wanted; in the spirit of Day Counter and Better Clock | MIT |
@@ -57,8 +57,12 @@ edition is built from exactly these sources.
 | `auto_tool` | Auto Tool 1.0.0 | As the attack goes down on a block, the hotbar switches to the stack that breaks it fastest among those that may harvest it, judged by the game's own tool rules (`mining_speed`, `correct_for_drops`); the action bar names what was picked, the Auto Tool key (G by default) pauses it. In the spirit of the Auto Tool helper mods; written anew, no code taken | MIT |
 | `accurate_block_placement` | Accurate Block Placement Reborn 1.0.0 | HNMod channel. A held Use with a block places at once on every new spot the view comes to and adds nothing while the view stays (before `remote_handle_input`, the held Use's timer); building backwards a block a step; only in the player's own worlds unless asked. After Accurate Block Placement: Reborn (Clayborn, Flourick, schwar, KadTheHunter; MIT); written anew | MIT |
 | `bridgingmod_pe` | Bridging Mod 1.0.0 | HNMod channel. Bedrock-style reach-around bridging: with the crosshair out past a block's edge, Use places against that block's side in the gap looked into (`remote_use` HEAD, the hit given to the game's own use), with a see-through outline; on the client, so on any server. After squeeglii's Bridging Mod (MIT); written anew. Replaces the registry's server-side `bridgingmod` 0.2.2, which waited for an air click this edition never sends with a block in hand | MIT |
-| `punchy_pe` | Punchy PE 1.0.0 | HNMod channel. First-person clips after Punchy!: a three-hit sword combo and a critical clip, mining start/loop/end by tool, chewing, a placing reach, an item-switch dip, swinging lanterns and torches and an idle inspect (the pose put on `HandSway::to_world`'s return, as Lively Hands does); each part has a switch and there is a Strength | MIT |
-| `actions_stuff_pe` | Actions & Stuff PE 1.0.0 | HNMod channel. First-person actions after the Actions & Stuff add-on: climbing, swimming, crawling, treading water, elytra lean, falling flail and landing brace, a hurt flinch from the hit's side, shivering, burning, low-health tremble, reins and rowing; each part has a switch and there is a Strength | MIT |
+| `punchy_pe` | Punchy PE 1.0.1 | HNMod channel. First-person clips after Punchy!: a three-hit sword combo and a critical clip, mining start/loop/end by tool, chewing, a placing reach, an item-switch dip, swinging lanterns and torches and an idle inspect (the pose put on `HandSway::to_world`'s return, as Lively Hands does); each part has a switch and there is a Strength, with spring integration stable after slow mobile frames | MIT |
+| `actions_stuff_pe` | Actions & Stuff PE 1.0.1 | HNMod channel. First-person actions after the Actions & Stuff add-on: climbing, swimming, crawling, treading water, elytra lean, falling flail and landing brace, a hurt flinch from the hit's side, shivering, burning, low-health tremble, reins and rowing; each part has a switch and there is a Strength | MIT |
+
+### Animation compatibility
+
+Punchy PE, Actions & Stuff PE and Lively Hands add view-space transforms to Horizon's existing hand/item draw; they do not change the camera, hit tests or world physics. Their spring simulations now clamp invalid frame deltas and substep up to 120 Hz, so a shader or physics frame that stalls will not launch the hand pose. The normal renderer still submits the items, so shader packs remain on the regular rendering path; individual third-party shader combinations have not all been certified. When two animation mods affect the same action, use **Options > Mods** to turn off the overlapping section or reduce its Strength. Resource packs stay as resource-pack data and are not compiled as Rust mods.
 
 ## Other authors' older-format mods, fixed here
 

@@ -159,6 +159,10 @@ pub enum ItemKind {
     Spear,
     Eat,
     Drink,
+    /// Use animations with dedicated bucket and throwable clip entries.
+    Bucket,
+    Throwable,
+    FishingRod,
 }
 
 impl ItemKind {
@@ -187,8 +191,18 @@ impl ItemKind {
         if id.ends_with("_spear") {
             return Self::Spear;
         }
+        if id == "bucket" || id.ends_with("_bucket") {
+            return Self::Bucket;
+        }
+        if id == "fishing_rod" {
+            return Self::FishingRod;
+        }
         match id {
             "mace" => Self::Mace,
+            "snowball" | "egg" | "ender_pearl" | "splash_potion" | "lingering_potion"
+            | "experience_bottle" | "wind_charge" | "fire_charge" | "firework_rocket" => {
+                Self::Throwable
+            }
             "bow" => Self::Bow,
             "crossbow" => Self::Crossbow,
             "shield" => Self::Shield,
@@ -219,6 +233,32 @@ pub struct ClipMeta {
 /// Resolve preferred-pack/custom names/handed suffixes outside the state machine.
 pub trait ClipCatalog {
     fn resolve(&self, name: &str, hand: Hand) -> Option<ClipMeta>;
+}
+
+fn resolve_item_use<C: ClipCatalog>(
+    clips: &C,
+    hand: Hand,
+    kind: ItemKind,
+    preferred: &str,
+) -> Option<ClipMeta> {
+    let aliases: &[&str] = match kind {
+        ItemKind::Bucket => &[
+            "bucket_use", "bucket_fill", "bucket_pour", "use_item", "useitem",
+            "interaction", "interact", "mining_use_foward", "mining_use_digging",
+        ],
+        ItemKind::Throwable => &[
+            "throwing_in_right", "use_item", "useitem", "interaction", "interact",
+            "mining_use_foward", "mining_use_digging",
+        ],
+        ItemKind::FishingRod => &[
+            "pull_fishing_rod", "throwing_in_right", "throw_item", "use_item", "useitem",
+            "interaction", "interact", "mining_use_foward", "mining_use_digging",
+        ],
+        _ => &[],
+    };
+    std::iter::once(preferred)
+        .chain(aliases.iter().copied())
+        .find_map(|name| clips.resolve(name, hand))
 }
 
 #[derive(Clone, Debug, Default)]
@@ -349,6 +389,8 @@ pub enum ActionKind {
     Spear,
     Eat,
     Drink,
+    Bucket,
+    Throw,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -443,6 +485,7 @@ pub struct ActionMachine {
     pending_attack: Option<Hand>,
     pending_inspect: bool,
     last_use: Option<UseState>,
+    last_one_shot_use: Option<(Hand, ItemKind)>,
     last_use_down: bool,
     last_shield_hand: Option<Hand>,
     last_crossbow_charged: [bool; 2],
@@ -510,6 +553,19 @@ impl ActionMachine {
             !input.hands[u.hand.index()].blacklisted
                 && (u.kind == ItemKind::Shield || input.use_down)
         });
+        // Bucket, throwable, and fishing-rod clips are one-shot; keep a held use from restarting
+        // the animation after it finishes, until release, replacement, or new item.
+        if !input.use_down
+            || input.equip.is_some()
+            || using.is_some_and(|u| {
+                !matches!(
+                    u.kind,
+                    ItemKind::Bucket | ItemKind::Throwable | ItemKind::FishingRod
+                ) || self.last_one_shot_use != Some((u.hand, u.kind))
+            })
+        {
+            self.last_one_shot_use = None;
+        }
         let can_act = !input.equip_in_progress || input.may_abort_equip;
         if can_act {
             if let Some(u) = using {
@@ -520,24 +576,49 @@ impl ActionMachine {
             if let Some(hand) = input.use_trigger
                 && !input.hands[hand.index()].blacklisted
                 && using.is_none()
-                && let Some(clip) = first(
-                    clips,
-                    &[
-                        "use_item",
-                        "useitem",
-                        "interaction",
-                        "interact",
-                        "mining_use_foward",
-                        "mining_use_digging",
-                    ],
-                    hand,
-                )
             {
-                offer(
-                    &mut pending,
-                    Source::SustainedUse,
-                    play(ActionKind::Interact, clip, hand),
-                );
+                let (name, kind, aliases): (&str, ActionKind, &[&str]) =
+                    match input.hands[hand.index()].kind {
+                        ItemKind::Throwable => (
+                            "throw_item",
+                            ActionKind::Throw,
+                            &["throwing_in_right"],
+                        ),
+                        ItemKind::FishingRod => (
+                            "throw_fishing_rod",
+                            ActionKind::Throw,
+                            &["pull_fishing_rod", "throwing_in_right", "throw_item"],
+                        ),
+                        ItemKind::Bucket => (
+                            "use_bucket",
+                            ActionKind::Bucket,
+                            &["bucket_use", "bucket_fill", "bucket_pour"],
+                        ),
+                        _ => (
+                            "use_item",
+                            ActionKind::Interact,
+                            &[
+                                "useitem",
+                                "interaction",
+                                "interact",
+                                "mining_use_foward",
+                                "mining_use_digging",
+                            ],
+                        ),
+                    };
+                let clip = resolve_item_use(clips, hand, input.hands[hand.index()].kind, name)
+                    .or_else(|| {
+                        std::iter::once(name)
+                            .chain(aliases.iter().copied())
+                            .find_map(|name| clips.resolve(name, hand))
+                    });
+                if let Some(clip) = clip {
+                    offer(
+                        &mut pending,
+                        Source::SustainedUse,
+                        play(kind, clip, hand),
+                    );
+                }
             }
             // Shield visuals persist when right click remains down and the
             // player stops reporting active use for one or more ticks.
@@ -616,6 +697,21 @@ impl ActionMachine {
             return None;
         }
         if let Operation::Play(p) = &mut operation {
+            match p.kind {
+                ActionKind::Bucket => {
+                    self.last_one_shot_use = Some((p.hand, ItemKind::Bucket));
+                }
+                ActionKind::Throw => {
+                    let kind = using.map_or(input.hands[p.hand.index()].kind, |u| u.kind);
+                    if matches!(
+                        kind,
+                        ItemKind::Throwable | ItemKind::FishingRod
+                    ) {
+                        self.last_one_shot_use = Some((p.hand, kind));
+                    }
+                }
+                _ => {}
+            }
             // Bow draw, crossbow charge/shot and spear set their own real-time
             // rates at the call site. Other actions use the clip-name policy.
             if !matches!(
@@ -738,6 +834,13 @@ impl ActionMachine {
         clips: &C,
         pending: &mut Coordinator<Operation>,
     ) {
+        if matches!(
+            u.kind,
+            ItemKind::Bucket | ItemKind::Throwable | ItemKind::FishingRod
+        ) && self.last_one_shot_use == Some((u.hand, u.kind))
+        {
+            return;
+        }
         let (name, kind, source) = match u.kind {
             ItemKind::Bow => ("use_bow", ActionKind::Bow, Source::TwoHandedUse),
             ItemKind::Crossbow => {
@@ -779,14 +882,25 @@ impl ActionMachine {
             }
             ItemKind::Eat => ("use_eat", ActionKind::Eat, Source::SustainedUse),
             ItemKind::Drink => ("use_drink", ActionKind::Drink, Source::SustainedUse),
+            ItemKind::Bucket => ("use_bucket", ActionKind::Bucket, Source::SustainedUse),
+            ItemKind::Throwable => ("throw_item", ActionKind::Throw, Source::SustainedUse),
+            ItemKind::FishingRod => (
+                "throw_fishing_rod",
+                ActionKind::Throw,
+                Source::SustainedUse,
+            ),
             _ => ("use_item", ActionKind::Interact, Source::SustainedUse),
         };
-        if let Some(clip) = clips.resolve(name, u.hand)
+        if let Some(clip) = resolve_item_use(clips, u.hand, u.kind, name)
             && needs_play(input, &clip, u.hand)
         {
             let mut p = play(kind, clip, u.hand);
             p.looping = match kind {
-                ActionKind::Spear | ActionKind::Eat | ActionKind::Drink => false,
+                ActionKind::Spear
+                | ActionKind::Eat
+                | ActionKind::Drink
+                | ActionKind::Bucket
+                | ActionKind::Throw => false,
                 ActionKind::Crossbow => {
                     if u.charge_duration_ticks > 0 {
                         p.clip.length < u.charge_duration_ticks as f32 / 20.0
@@ -1046,6 +1160,152 @@ mod tests {
             Operation::Play(p) => p,
             _ => panic!("expected play"),
         }
+    }
+
+    #[test]
+    fn buckets_throwables_and_fishing_rods_resolve_to_distinct_use_kinds() {
+        assert_eq!(ItemKind::from_id("minecraft:water_bucket"), ItemKind::Bucket);
+        assert_eq!(ItemKind::from_id("powder_snow_bucket"), ItemKind::Bucket);
+        assert_eq!(ItemKind::from_id("minecraft:snowball"), ItemKind::Throwable);
+        assert_eq!(ItemKind::from_id("minecraft:ender_pearl"), ItemKind::Throwable);
+        assert_eq!(ItemKind::from_id("minecraft:fishing_rod"), ItemKind::FishingRod);
+        assert_eq!(ItemKind::from_id("minecraft:diamond_sword"), ItemKind::Sword);
+    }
+
+    #[test]
+    fn bucket_and_throwable_use_their_own_clip_entries() {
+        let mut machine = ActionMachine::default();
+        let input = Input {
+            use_down: true,
+            using: Some(UseState { kind: ItemKind::Bucket, ..Default::default() }),
+            ..Default::default()
+        };
+        let play = selected(machine.tick(&input, &Catalog(&["use_bucket"])).unwrap());
+        assert_eq!(play.kind, ActionKind::Bucket);
+        assert_eq!(play.clip.name, "use_bucket");
+        assert!(!play.looping);
+
+        let mut machine = ActionMachine::default();
+        let input = Input {
+            use_down: true,
+            using: Some(UseState { kind: ItemKind::Throwable, ..Default::default() }),
+            ..Default::default()
+        };
+        let play = selected(machine.tick(&input, &Catalog(&["throw_item"])).unwrap());
+        assert_eq!(play.kind, ActionKind::Throw);
+        assert_eq!(play.clip.name, "throw_item");
+        assert!(!play.looping);
+    }
+
+    #[test]
+    fn held_bucket_throwable_and_rod_use_does_not_restart_one_shot_clips() {
+        for (item, action_kind) in [
+            (ItemKind::Bucket, ActionKind::Bucket),
+            (ItemKind::Throwable, ActionKind::Throw),
+            (ItemKind::FishingRod, ActionKind::Throw),
+        ] {
+            let mut machine = ActionMachine::default();
+            let mut input = Input {
+                use_down: true,
+                using: Some(UseState { kind: item, ..Default::default() }),
+                ..Default::default()
+            };
+            let clip_names: &'static [&'static str] = match item {
+                ItemKind::Bucket => &["use_bucket"],
+                ItemKind::Throwable => &["throw_item"],
+                ItemKind::FishingRod => &["throw_fishing_rod"],
+                _ => unreachable!(),
+            };
+            let clips = Catalog(clip_names);
+            let first = selected(machine.tick(&input, &clips).unwrap());
+            assert_eq!(first.kind, action_kind);
+            assert!(!first.looping);
+
+            input.playback_active = false;
+            input.playback_clip = None;
+            assert!(machine.tick(&input, &clips).is_none());
+
+            input.use_down = false;
+            input.using = None;
+            let _ = machine.tick(&input, &clips);
+            input.use_down = true;
+            input.using = Some(UseState { kind: item, ..Default::default() });
+            let next = selected(machine.tick(&input, &clips).unwrap());
+            assert_eq!(next.kind, action_kind);
+        }
+    }
+
+    #[test]
+    fn bucket_and_throwable_aliases_and_generic_fallbacks_resolve() {
+        let mut machine = ActionMachine::default();
+        let input = Input {
+            use_down: true,
+            using: Some(UseState { kind: ItemKind::Bucket, ..Default::default() }),
+            ..Default::default()
+        };
+        let play = selected(machine.tick(&input, &Catalog(&["bucket_fill"])).unwrap());
+        assert_eq!(play.clip.name, "bucket_fill");
+        assert_eq!(play.kind, ActionKind::Bucket);
+
+        let mut machine = ActionMachine::default();
+        let input = Input {
+            use_down: true,
+            using: Some(UseState { kind: ItemKind::Throwable, ..Default::default() }),
+            ..Default::default()
+        };
+        let play = selected(machine.tick(&input, &Catalog(&["throwing_in_right"])).unwrap());
+        assert_eq!(play.clip.name, "throwing_in_right");
+        assert_eq!(play.kind, ActionKind::Throw);
+
+        let mut machine = ActionMachine::default();
+        let input = Input {
+            use_down: true,
+            using: Some(UseState { kind: ItemKind::FishingRod, ..Default::default() }),
+            ..Default::default()
+        };
+        let play = selected(
+            machine
+                .tick(&input, &Catalog(&["throw_fishing_rod", "throw_item"]))
+                .unwrap(),
+        );
+        assert_eq!(play.clip.name, "throw_fishing_rod");
+        assert_eq!(play.kind, ActionKind::Throw);
+
+        let mut machine = ActionMachine::default();
+        let input = Input {
+            use_down: true,
+            using: Some(UseState { kind: ItemKind::Bucket, ..Default::default() }),
+            ..Default::default()
+        };
+        let play = selected(machine.tick(&input, &Catalog(&["use_item"])).unwrap());
+        assert_eq!(play.clip.name, "use_item");
+        assert_eq!(play.kind, ActionKind::Bucket);
+    }
+
+    #[test]
+    fn instant_bucket_and_throwable_events_select_specific_clips() {
+        let mut machine = ActionMachine::default();
+        let mut input = Input {
+            use_trigger: Some(Hand::Main),
+            ..Default::default()
+        };
+        input.hands[0].kind = ItemKind::Bucket;
+        let play = selected(machine.tick(&input, &Catalog(&["use_bucket"])).unwrap());
+        assert_eq!(play.kind, ActionKind::Bucket);
+
+        let mut machine = ActionMachine::default();
+        input.hands[0].kind = ItemKind::Throwable;
+        let play = selected(machine.tick(&input, &Catalog(&["throw_item"])).unwrap());
+        assert_eq!(play.kind, ActionKind::Throw);
+
+        let mut machine = ActionMachine::default();
+        input.hands[0].kind = ItemKind::FishingRod;
+        let play = selected(
+            machine
+                .tick(&input, &Catalog(&["throw_fishing_rod", "throw_item"]))
+                .unwrap(),
+        );
+        assert_eq!(play.clip.name, "throw_fishing_rod");
     }
 
     #[test]

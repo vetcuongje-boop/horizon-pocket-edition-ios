@@ -1,35 +1,38 @@
-//! Thermal relief: what a phone gives up while it runs hot.
+//! Thermal relief: what a phone gives up while it runs hot. **Off (Horizon PE).**
 //!
-//! A phone plays well for a few minutes and then throttles: the chip the GPU and the render
-//! thread share is held back by the heat they made themselves, the same scene starts missing
-//! vsync, and the game stutters. Waiting does not fix it, because drawing more frames is what
-//! keeps it hot — the one slow-down whose cure is to draw fewer. The platform already says how
-//! hot it is ([`crate::system_stats::Probes::thermal_status`]: Android's `AThermalStatus`, iOS's
-//! `NSProcessInfo.thermalState`), and nothing but the Stats overlay listened to it.
+//! This module used to cap a hot phone at [`RELIEF_FPS`] (30) and drop the clouds. On this port
+//! that read as "Unlimited still locks 30 fps": the cap arrives exactly when a session has warmed
+//! up, which is the moment a player is watching the counter. 1.1.6 had no such mechanism and never
+//! showed the symptom, so the relief is disabled here: [`ThermalRelief::observe`] never turns it
+//! on, and [`ThermalRelief::fps`] / [`ThermalRelief::clouds`] pass the player's own values through
+//! unchanged.
 //!
-//! So while the device reports pressure that lasts, the frame rate is capped at
-//! [`RELIEF_FPS`] — half the frames a 60 Hz phone draws and a quarter of a 120 Hz one's, so
-//! every frame still lands on a vsync — and the clouds go. Half the work a second lets the chip
-//! cool, and a steady 30 fps reads better than 45 or 55 with missed frames. Everything comes
-//! back once it is cool again.
+//! The type, its `Change` values and the call sites stay, so `Game::framerate_limit` and the
+//! frame's `clouds` read the same as before and nothing else has to move. Set [`RELIEF_ENABLED`]
+//! back to `true` to restore the behaviour described below.
+//!
+//! Original behaviour: a phone plays well for a few minutes and then throttles: the chip the GPU
+//! and the render thread share is held back by the heat they made themselves, the same scene
+//! starts missing vsync, and the game stutters. Waiting does not fix it, because drawing more
+//! frames is what keeps it hot — the one slow-down whose cure is to draw fewer. The platform
+//! already says how hot it is ([`crate::system_stats::Probes::thermal_status`]: Android's
+//! `AThermalStatus`, iOS's `NSProcessInfo.thermalState`), and nothing but the Stats overlay
+//! listened to it.
+//!
+//! So while the device reports pressure that lasts, the frame rate is capped at [`RELIEF_FPS`]
+//! and the clouds go. Everything came back once it was cool again.
 //!
 //! Nothing here changes the player's settings: the cap is applied where the frame rate is
 //! decided (`Game::framerate_limit`, as Battery Mode's) and the clouds where the frame reads
 //! them, so `options.txt` and `horizon-graphics.txt` keep what the player chose, and the
 //! graphics screen goes on showing it.
-//!
-//! Only what a frame can give up without remeshing or reloading chunks is relieved: the clouds,
-//! which cost geometry and fill of their own, and the frame rate. Render distance, resolution
-//! and the biome blend are not touched — the first two restart the streamer or the frame's
-//! targets and the third meshes every section again, so each would cost a hitch bigger than the
-//! relief.
-//!
-//! The platform is asked once a second ([`SAMPLE_EVERY`]), a state must hold for a while before
-//! it acts ([`RELIEF_AFTER`], [`RESTORE_AFTER`]), and each relief after the first waits longer
-//! ([`BACKOFF`]), so a phone that throttles again and again is not switched back and forth
-//! every couple of minutes.
 
 use std::time::{Duration, Instant};
+
+/// Whether the relief runs at all. **`false` on Horizon PE**: a hot phone keeps drawing what the
+/// player asked for, as 1.1.6 did before this module existed (see the module docs). Set it back to
+/// `true` to restore the cap and the dropped clouds.
+pub const RELIEF_ENABLED: bool = false;
 
 /// The thermal status from which a device is relieved: Android's `moderate`, iOS's `serious`
 /// (which iOS reports as 3, `ios.rs` `thermal_status`).
@@ -124,6 +127,13 @@ impl ThermalRelief {
         now: Instant,
         thermal: impl FnOnce() -> Option<i32>,
     ) -> Option<Change> {
+        // Off on this port: the cap landed right when a session had warmed up, which read as
+        // "Unlimited still locks 30 fps". The platform is not even asked, so nothing can turn it
+        // on and the chat stays quiet. See the module docs.
+        if !RELIEF_ENABLED {
+            let _ = (now, thermal);
+            return None;
+        }
         if self
             .sampled
             .is_some_and(|at| now.duration_since(at) < SAMPLE_EVERY)
@@ -180,7 +190,7 @@ impl ThermalRelief {
     /// The frame cap `limit` with the relief applied: a cap is only ever lowered here, never
     /// raised, so a player who asked for fewer frames keeps them.
     pub fn fps(&self, limit: i32) -> i32 {
-        if self.active {
+        if RELIEF_ENABLED && self.active {
             limit.min(RELIEF_FPS)
         } else {
             limit
@@ -189,7 +199,11 @@ impl ThermalRelief {
 
     /// The Clouds option `setting` as the frame draws it: off while relieved.
     pub fn clouds<'a>(&self, setting: &'a str) -> &'a str {
-        if self.active { CLOUDS_OFF } else { setting }
+        if RELIEF_ENABLED && self.active {
+            CLOUDS_OFF
+        } else {
+            setting
+        }
     }
 }
 
@@ -197,157 +211,53 @@ impl ThermalRelief {
 mod tests {
     use super::*;
 
-    /// A clock the tests move by hand, and how many times the platform was asked.
-    struct Run {
-        relief: ThermalRelief,
-        now: Instant,
-        asked: usize,
-    }
-
-    impl Run {
-        fn new() -> Self {
-            Self {
-                relief: ThermalRelief::new(),
-                now: Instant::now(),
-                asked: 0,
-            }
-        }
-
-        /// A second further, with `status` as the platform's answer: the change this sample
-        /// brought.
-        fn second(&mut self, status: Option<i32>) -> Option<Change> {
-            self.now += Duration::from_secs(1);
-            let asked = &mut self.asked;
-            self.relief.observe(self.now, || {
-                *asked += 1;
-                status
-            })
-        }
-
-        /// `seconds` samples of one status: every change they brought.
-        fn seconds(&mut self, seconds: u32, status: Option<i32>) -> Vec<Change> {
-            (0..seconds).filter_map(|_| self.second(status)).collect()
-        }
-
-        /// How many seconds of `status` pass before the relief changes, and what it changed to.
-        /// A change that never comes is a failed test.
-        fn until_change(&mut self, status: Option<i32>, limit: u32) -> (u32, Change) {
-            for second in 1..=limit {
-                if let Some(change) = self.second(status) {
-                    return (second, change);
-                }
-            }
-            panic!("no change in {limit} s of {status:?}");
-        }
-    }
-
     #[test]
-    fn moderate_pressure_relieves_after_about_half_a_minute() {
-        let mut run = Run::new();
-        // The window starts with the first sample, so the verdict comes a sample after it.
-        let (seconds, change) = run.until_change(Some(2), 300);
-        assert_eq!(change, Change::Relief);
-        assert!((29..=32).contains(&seconds), "{seconds} s");
-        assert_eq!(run.relief.fps(60), 30);
-        assert_eq!(run.relief.clouds("fast"), CLOUDS_OFF);
+    fn the_relief_is_off_on_this_port() {
+        assert!(!RELIEF_ENABLED, "1.1.6 behaviour: a hot phone keeps its frame rate");
     }
 
+    /// The bug this fixes: a session warms up, the counter sits at 30 although the slider says
+    /// Unlimited. A phone that reports pressure for ten minutes must never lower the cap.
     #[test]
-    fn critical_pressure_is_relieved_in_ten_seconds() {
-        let mut run = Run::new();
-        let (seconds, change) = run.until_change(Some(4), 300);
-        assert_eq!(change, Change::Relief);
-        assert!((9..=12).contains(&seconds), "{seconds} s");
-    }
-
-    #[test]
-    fn a_cool_device_gets_everything_back_three_minutes_later() {
-        let mut run = Run::new();
-        run.until_change(Some(4), 300);
-        // Still hot: no relief of the relief.
-        assert!(run.seconds(300, Some(3)).is_empty());
-        assert_eq!(run.relief.fps(60), 30);
-        // A minute of cool is not enough.
-        assert!(run.seconds(60, Some(1)).is_empty());
-        let (seconds, change) = run.until_change(Some(1), 400);
-        assert_eq!(change, Change::Restored);
-        assert!((119..=122).contains(&seconds), "{seconds} s more");
-        assert_eq!(run.relief.fps(60), 60);
-        assert_eq!(run.relief.clouds("true"), "true");
-    }
-
-    #[test]
-    fn a_hot_spell_that_comes_and_goes_does_nothing() {
-        let mut run = Run::new();
-        // Twenty seconds hot, twenty cool, over and over: never half a minute at once.
-        for _ in 0..10 {
-            assert!(run.seconds(20, Some(2)).is_empty());
-            assert!(run.seconds(20, Some(0)).is_empty());
-        }
-        assert!(!run.relief.active());
-        assert_eq!(run.relief.fps(60), 60);
-    }
-
-    #[test]
-    fn a_platform_that_says_nothing_is_never_relieved_but_does_not_hold_a_relief() {
-        let mut run = Run::new();
-        assert!(run.seconds(3600, None).is_empty());
-        assert!(!run.relief.active());
-        // A device that stops reporting ends the relief rather than staying capped for good.
-        run.until_change(Some(3), 300);
-        let (_, change) = run.until_change(None, 400);
-        assert_eq!(change, Change::Restored);
-        assert_eq!(run.relief.fps(60), 60);
-    }
-
-    #[test]
-    fn each_relief_waits_longer_than_the_one_before() {
-        let mut run = Run::new();
-        let (first, _) = run.until_change(Some(2), 300);
-        run.until_change(Some(0), 400);
-        let (second, change) = run.until_change(Some(2), 400);
-        assert_eq!(change, Change::Relief);
-        assert!(
-            second >= first + 55,
-            "the second took {second} s against the first's {first} s"
-        );
-        run.until_change(Some(0), 600);
-        let (third, _) = run.until_change(Some(2), 600);
-        assert!(third >= second + 55, "the third took {third} s");
-        // Critical pressure is relieved in seconds whenever it comes, backoff or not.
-        run.until_change(Some(0), 900);
-        let (critical, _) = run.until_change(Some(4), 300);
-        assert!((9..=12).contains(&critical), "{critical} s");
-    }
-
-    #[test]
-    fn the_platform_is_asked_once_a_second() {
-        let mut run = Run::new();
-        assert!(run.second(Some(0)).is_none());
-        assert_eq!(run.asked, 1);
-        // Ten more calls within the same second of the clock: none reaches the platform.
-        let now = run.now;
-        let mut asked = 0;
-        for _ in 0..10 {
-            run.relief.observe(now, || {
-                asked += 1;
-                Some(0)
-            });
-        }
-        assert_eq!(asked, 0);
-        // A second later it is asked again, and once a second from there.
-        run.seconds(3, Some(0));
-        assert_eq!(run.asked, 4);
-    }
-
-    #[test]
-    fn the_cap_only_ever_lowers() {
+    fn a_hot_phone_keeps_the_players_frame_rate() {
         let mut relief = ThermalRelief::new();
-        assert_eq!(relief.fps(60), 60);
-        assert_eq!(relief.fps(260), 260, "unlimited stays unlimited");
-        relief.active = true;
-        assert_eq!(relief.fps(60), 30);
-        assert_eq!(relief.fps(260), 30);
-        assert_eq!(relief.fps(10), 10, "a cap below the relief's stays");
+        let start = Instant::now();
+        // iOS `serious`, then `critical`: the two states that used to relieve.
+        for second in 0..600u64 {
+            let status = if second < 300 { 3 } else { 4 };
+            let change = relief.observe(start + Duration::from_secs(second), || Some(status));
+            assert_eq!(change, None, "no change at {second} s");
+            assert_eq!(relief.fps(260), 260, "Unlimited stays Unlimited at {second} s");
+            assert_eq!(relief.fps(60), 60, "a chosen 60 stays 60 at {second} s");
+            assert_eq!(relief.clouds("fast"), "fast", "clouds untouched at {second} s");
+        }
+        assert!(!relief.active(), "the relief never turned on");
+    }
+
+    /// A platform that never answers is no pressure either, and nothing is capped.
+    #[test]
+    fn an_unknown_thermal_state_caps_nothing() {
+        let mut relief = ThermalRelief::new();
+        let start = Instant::now();
+        for second in 0..120u64 {
+            assert_eq!(
+                relief.observe(start + Duration::from_secs(second), || None),
+                None
+            );
+            assert_eq!(relief.fps(260), 260);
+        }
+    }
+
+    /// The state machine is kept for the day [`RELIEF_ENABLED`] is turned back on: a cooled phone
+    /// is never left capped, and an inactive relief never touches a value.
+    #[test]
+    fn an_inactive_relief_passes_every_value_through() {
+        let relief = ThermalRelief::new();
+        for limit in [30, 60, 120, 260] {
+            assert_eq!(relief.fps(limit), limit);
+        }
+        for clouds in ["off", "fast", "fancy"] {
+            assert_eq!(relief.clouds(clouds), clouds);
+        }
     }
 }

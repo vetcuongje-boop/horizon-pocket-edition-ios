@@ -146,6 +146,10 @@ pub(super) fn render(
         if let Some(id) = maps::map_id(&stack) {
             use horizon_client::first_person::{MapHold, map_arm_poses, one_handed_map_pose};
             let hold = MapHold::of(hand, off_hand_empty);
+            // Scale the held map independently; its supporting arms keep their normal size.
+            let map_scale = glam::Mat4::from_scale(glam::Vec3::splat(
+                crate::game::punchy::held_item_scale(game),
+            ));
             // renderOneHandedMap and renderTwoHandedMap: the arms under
             // the map, unless the player is invisible.
             if !game.own_invisible() {
@@ -157,7 +161,7 @@ pub(super) fn render(
             runs.push((out.len() as u32, item_id));
             match hold {
                 MapHold::TwoHanded => game.two_handed_map_geometry(
-                    to_world,
+                    to_world * map_scale,
                     attack,
                     inverse_height,
                     id,
@@ -165,7 +169,7 @@ pub(super) fn render(
                     &mut out,
                 ),
                 MapHold::OneHanded => game.held_map(
-                    to_world * one_handed_map_pose(left, inverse_height, attack),
+                    to_world * one_handed_map_pose(left, inverse_height, attack) * map_scale,
                     id,
                     packed,
                     &mut out,
@@ -289,6 +293,11 @@ pub(super) fn render(
         {
             m = to_world * legacy;
         }
+        // Keep the arm pose and vanilla display transform intact; scale only the held model at
+        // its own origin. This also covers custom item models and both hands.
+        m *= glam::Mat4::from_scale(glam::Vec3::splat(
+            crate::game::punchy::held_item_scale(game),
+        ));
         runs.push((out.len() as u32, item_id));
         let light = game.world.light(
             eye[0].floor() as i32,

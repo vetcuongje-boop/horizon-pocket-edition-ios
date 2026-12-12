@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "id": "spotify_hud",
+  "version": "1.0.0",
+  "game": "26.3",
+  "horizon": "20186e404479c70791d8376f3d5187d9bb2e6f01",
+  "mixins": "e8cd0aa38cffef49cb2e088ef716baa107148c02",
+  "hooks": 111
+}

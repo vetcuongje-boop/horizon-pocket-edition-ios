@@ -126,9 +126,14 @@ impl OptionsUi {
             let layout = self.built_layout(s, w, h);
             let (_, top, bottom, _) = layout.parts();
             self.size = (w, h);
-            ui::menu_background(batch, atlas, 0.0, 0.0, w, h, in_world);
-            if bottom > top {
-                ui::list_background(batch, atlas, top, bottom, in_world);
+            // Horizon PE: while a mod's slider is dragged, its page is drawn without the menu
+            // behind it, so the hands it tunes (`Punchy`'s arm sliders) show round the widgets.
+            let dimmed = self.native_slider_hold == Some(page);
+            if !dimmed {
+                ui::menu_background(batch, atlas, 0.0, 0.0, w, h, in_world);
+                if bottom > top {
+                    ui::list_background(batch, atlas, top, bottom, in_world);
+                }
             }
             FrameDraw::Standard(layout)
         };
@@ -214,6 +219,13 @@ impl OptionsUi {
     }
     /// Paint deferred overlays and consume this frame's continuation.
     pub fn draw_overlays(&mut self, batch: &mut HudBatch, atlas: &HudAtlas, cursor: (f32, f32)) {
+        // Horizon PE: while a mod's slider is dragged the page is drawn over the live game
+        // (`draw_background` keeps the menu away then); a light band over the title says the
+        // menu will come back when the finger lifts, and keeps the text legible.
+        if self.native_slider_hold.is_some_and(|held| held == self.page()) {
+            let w = batch.width;
+            batch.fill(atlas, 0.0, 0.0, w, 30.0, 0x9900_0000);
+        }
         match self
             .frame_draw
             .take()

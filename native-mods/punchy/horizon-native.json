@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "punchy",
-  "version": "0.1.5",
+  "version": "0.1.9",
   "game": "26.3",
   "horizon": "81ae4a7d8f27d38e5cabbdcda0a06b2c4b000045",
   "mixins": "ddd9700b21997c95d95ac6ee5ecafe3830cf622a"

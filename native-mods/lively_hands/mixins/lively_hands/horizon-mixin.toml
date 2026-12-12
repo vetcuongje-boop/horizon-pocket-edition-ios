@@ -1,6 +1,6 @@
 [mod]
 id = "lively_hands"
-version = "1.0.0"
+version = "1.0.1"
 priority = 100
 
 # Built for this edition's Horizon: it poses the hands where their view space is

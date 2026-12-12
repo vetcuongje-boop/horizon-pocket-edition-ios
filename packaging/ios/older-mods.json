@@ -8,6 +8,12 @@
    "sha256": "native-mods",
    "version": "1.0.0"
   },
+  "actions_stuff_pe": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "1.0.1"
+  },
   "appleskin": {
    "route": "fast",
    "sha256": "native-mods",
@@ -193,9 +199,10 @@
    "version": "1.0.0"
   },
   "lively_hands": {
+   "channel": "hnmod",
    "route": "full",
    "sha256": "native-mods",
-   "version": "1.0.0"
+   "version": "1.0.1"
   },
   "lookat": {
    "route": "fast",
@@ -212,6 +219,12 @@
    "route": "full",
    "sha256": "5fef518e6ce7417944ab2621711be013cf7e25fdd6d3b25922876e78f090bfa3",
    "version": "0.3.5"
+  },
+  "punchy_pe": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "1.0.1"
   },
   "rarity_borders": {
    "route": "fast",

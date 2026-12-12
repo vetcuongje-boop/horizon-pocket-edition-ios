@@ -1,6 +1,6 @@
 [mod]
 id = "punchy"
-version = "0.1.5"
+version = "0.1.9"
 priority = 100
 
 [compatibility]
@@ -92,3 +92,27 @@ kind = "HEAD"
 target = "horizon_client::game::remote::Game<'_>::remote_mining"
 helper = "mining.rs"
 bindings = [{ name="game", ty="&crate::game::Game<'_>", value="&*self" },{ name="start", ty="bool", value="start" }]
+
+# Third-person distance scaling before Horizon's collision clip; values remain collision-safe.
+[[injection]]
+id = "third_person_camera_distance"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::Game<'_>::native_camera_distance"
+helper = "camera_distance.rs"
+bindings = [
+  { name="game", ty="&crate::game::Game<'_>", value="&*self" },
+  { name="partial", ty="f32", value="partial" },
+  { name="distance", ty="&mut f32", value="&mut *distance" },
+]
+
+# Smooth yaw/pitch offsets after vanilla placement; camera position is untouched so collision clipping stays intact.
+[[injection]]
+id = "third_person_camera_pose"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::Game<'_>::native_camera_pose"
+helper = "camera_pose.rs"
+bindings = [
+  { name="game", ty="&crate::game::Game<'_>", value="&*self" },
+  { name="yaw", ty="&mut f32", value="&mut *yaw" },
+  { name="pitch", ty="&mut f32", value="&mut *pitch" },
+]

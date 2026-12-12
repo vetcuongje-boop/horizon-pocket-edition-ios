@@ -1,6 +1,6 @@
 [mod]
 id = "actions_stuff_pe"
-version = "1.0.0"
+version = "1.0.1"
 priority = 90
 
 # Actions & Stuff PE (Horizon PE): the first-person actions of the Actions & Stuff add-on

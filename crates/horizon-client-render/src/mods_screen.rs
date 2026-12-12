@@ -55,6 +55,10 @@ pub enum Action {
     Link(String),
     /// A click to copy the mod id or version.
     Copy(String),
+    /// Horizon PE: turn the installed mod at this index of `ModList::installed` on or off.
+    Toggle(usize),
+    /// Horizon PE: the Build page (`Page::NativeGame`), where a phone builds its own app.
+    BuildPage,
 }
 
 /// One mod as the screen shows it.
@@ -76,6 +80,14 @@ struct Entry {
     index: Option<usize>,
     /// It has a settings page for Config to open.
     config: bool,
+    /// Horizon PE: whether it is on, for the button that turns it (`Turn off`/`Turn on`); a dev
+    /// mod and the built-in entries have no button.
+    on: bool,
+    /// Horizon PE: it may be turned on or off here (a mod of this game, not a dev one).
+    switchable: bool,
+    /// Horizon PE: a phone builds its own app (`native_builds_ios.rs`), so the page keeps the
+    /// Build page (`Page::NativeGame`) reachable while the switch list is no longer what opens.
+    buildable: bool,
     /// Why it is not running, or that it is not on; stays above the scroller.
     status: Option<Text>,
     /// Dependency-policy notices, independently scrollable below the status.
@@ -106,6 +118,8 @@ impl Entry {
             homepage: Some("https://playhorizon.dev".into()),
             issues: Some("https://github.com/horizon-rust/horizon/issues".into()),
             description: crate::lang::get("horizon.mods.screen.horizon.description"),
+            // Horizon PE: a phone builds its own app, and the Build page is here.
+            buildable: true,
             ..Self::default()
         }
     }
@@ -168,8 +182,8 @@ struct Geo {
     list: [i32; 4],
     /// The scrolling part of the info panel.
     panel: [i32; 4],
-    /// Homepage, Issues and Config.
-    buttons: [[i32; 4]; 3],
+    /// Horizon PE: Homepage, Issues, Config and the switch (`Turn off`/`Turn on`).
+    buttons: [[i32; 4]; 4],
     /// Open Mods Folder and Back.
     footer: [[i32; 4]; 2],
 }
@@ -309,6 +323,9 @@ impl ModsScreen {
                     .native
                     .as_ref()
                     .is_some_and(|page| !page.settings.is_empty()),
+                on: mods.is_on(index),
+                switchable: !installed.dev,
+                buildable: false,
                 status,
                 note,
             });
@@ -343,8 +360,9 @@ impl ModsScreen {
         let top = HEADER_H - FRAME_PAD;
         let panel_x = left + SIDEBAR_W - 3;
         let view = (content - BUTTONS_H).max(0);
-        let button_w = PANEL_W / 3 - 1;
-        let gap = (PANEL_W + 2 * FRAME_PAD - 3 * button_w) / 4;
+        // Horizon PE: four buttons instead of NeoForge's three (a switch beside Config).
+        let button_w = PANEL_W / 4 - 1;
+        let gap = ((PANEL_W + 2 * FRAME_PAD - 4 * button_w) / 5).max(1);
         let button_y = HEADER_H + view + (BUTTONS_H - CONTROL_H);
         let footer_w = ((self.width - 4) / 2).clamp(1, 150);
         let footer_x = (self.width - (2 * footer_w + 4)) / 2;
@@ -359,7 +377,7 @@ impl ModsScreen {
                 (content - CONTROL_H - 5).max(0),
             ],
             panel: [panel_x, HEADER_H, PANEL_W, view],
-            buttons: [0, 1, 2].map(|i| {
+            buttons: [0, 1, 2, 3].map(|i| {
                 [
                     panel_x - FRAME_PAD + gap + i * (button_w + gap),
                     button_y,
@@ -716,12 +734,20 @@ impl ModsScreen {
             }
             let link = |url: &Option<String>| url.clone().map_or(Action::None, Action::Link);
             let action = match i {
+                // Horizon PE: Homepage and Issues keep the corners; the middle two are what a
+                // phone needs (Settings, and the switch the flat list used to have).
                 0 => link(&e.homepage),
                 1 => link(&e.issues),
-                _ => match (e.config, e.index) {
+                2 => match (e.config, e.index) {
                     (true, Some(index)) => Action::Config(index),
+                    _ if e.buildable => Action::BuildPage,
                     _ => Action::None,
                 },
+                3 => match (e.switchable, e.index) {
+                    (true, Some(index)) => Action::Toggle(index),
+                    _ => Action::None,
+                },
+                _ => Action::None,
             };
             return (action.clone(), action != Action::None);
         }
@@ -979,16 +1005,35 @@ impl ModsScreen {
             );
         }
         let e = selected;
+        let middle = e.is_some_and(|e| (e.config && e.index.is_some()) || e.buildable);
+        let switch = e.is_some_and(|e| e.switchable && e.index.is_some());
+        // Horizon PE: the middle button says what it opens (a mod's settings, else the Build
+        // page), the last one turns the mod on or off.
+        let middle_label = if e.is_some_and(|e| e.buildable && !(e.config && e.index.is_some())) {
+            tr("horizon.mods.screen.build")
+        } else {
+            tr("horizon.mods.screen.config")
+        };
+        let switch_label = if e.is_some_and(|e| e.on) {
+            tr("horizon.mods.screen.turn_off")
+        } else {
+            tr("horizon.mods.screen.turn_on")
+        };
         let enabled = [
             e.is_some_and(|e| e.homepage.is_some()),
             e.is_some_and(|e| e.issues.is_some()),
-            e.is_some_and(|e| e.config && e.index.is_some()),
+            middle,
+            switch,
         ];
-        let labels = ["homepage", "issues", "config"];
-        for ((r, active), label) in g.buttons.into_iter().zip(enabled).zip(labels) {
+        let texts = [
+            tr("horizon.mods.screen.homepage"),
+            tr("horizon.mods.screen.issues"),
+            middle_label,
+            switch_label,
+        ];
+        for ((r, active), text) in g.buttons.into_iter().zip(enabled).zip(texts) {
             let hover = d::inside(mouse, r[0], r[1], r[2], r[3]);
             crate::widgets::widget_cursor(hover, active);
-            let text = tr(&format!("horizon.mods.screen.{label}"));
             d::button(
                 &mut out,
                 m,
@@ -1286,17 +1331,27 @@ mod tests {
             press(&mut screen, 0),
             (Action::Link("https://example.org/zoom".into()), true)
         );
-        // No issues link; Config opens the native mod's page, by its place in the installed list.
+        // No issues link; the third button is Config (there are settings) and opens the native
+        // mod's page by its place in the installed list.
         assert_eq!(press(&mut screen, 1), (Action::None, false));
         assert_eq!(press(&mut screen, 2), (Action::Config(0), true));
+        // Horizon PE: the last one switches the mod: it is on, so it offers to turn it off.
+        assert_eq!(press(&mut screen, 3), (Action::Toggle(0), true));
         click_row(&mut screen, "Plain");
+        // No settings: nothing in the middle (the Build page is Horizon's own entry), and the
+        // switch stays: a mod of this game turns on and off here.
         assert_eq!(press(&mut screen, 2), (Action::None, false));
-        // Minecraft's links are its own.
+        assert_eq!(press(&mut screen, 3), (Action::Toggle(1), true));
+        // Minecraft's links are its own, and it has no switch.
         click_row(&mut screen, "Minecraft");
         assert_eq!(
             press(&mut screen, 1),
             (Action::Link("https://bugs.mojang.com".into()), true)
         );
+        assert_eq!(press(&mut screen, 3), (Action::None, false));
+        // Horizon's own entry opens the Build page from its middle button.
+        click_row(&mut screen, "Horizon");
+        assert_eq!(press(&mut screen, 2), (Action::BuildPage, true));
     }
 
     #[test]
