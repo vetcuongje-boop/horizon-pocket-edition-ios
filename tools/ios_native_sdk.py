@@ -61,6 +61,14 @@ SIDES = {"both": "Both", "client": "Client", "server": "Server"}
 # The most a package may hold unpacked: a mod is source and a few pictures.
 MOST_BYTES = 64 << 20
 MARK = "# The catalog mods this build has (tools/ios_native_sdk.py):"
+# What plan() says of a package whose [native] tables change the game's source: its bundle half
+# (tools/hmod_native_bundle.py) is in native-mods/, native_stage.sh applies it, and `add` builds
+# the crate half here with the tables out of the way. The helpers the stage injects call that
+# crate, so horizon-client depends on it beside horizon-ios-game (whose entries dispatch it).
+SOURCE_CHANGES = "changes the game's own source"
+CLIENT = ROOT / "crates" / "horizon-client"
+CLIENT_MARK = "# The catalog mods this build's bundles call (tools/ios_native_sdk.py):"
+IOS_DEPS = '[target.\'cfg(target_os = "ios")\'.dependencies]\n'
 
 
 class Refused(Exception):
@@ -547,6 +555,36 @@ def content(index: Path, report: Path) -> None:
     print(f"{runs} of {len(rows)} content mods are content alone")
 
 
+def strip_native(files: dict[str, bytes]) -> dict[str, bytes]:
+    """The package with `[native]`'s tables out of its manifest, the pins it keeps: what a build
+    that applies those tables as a bundle compiles from. Text, not a rewrite, so the rest of the
+    manifest stays the package's own bytes."""
+    text = files["horizon-mod.toml"].decode("utf-8")
+    try:
+        native = tomllib.loads(text).get("native")
+    except Exception as why:
+        raise Refused(f"its horizon-mod.toml does not read: {why}")
+    if not isinstance(native, dict):
+        raise Refused("no [native] to take out")
+    tables = [k for k, v in native.items() if isinstance(v, (list, dict))]
+    if not tables:
+        raise Refused("its [native] changes nothing")
+    dropped = False
+    keeping = []
+    skip = False
+    for line in text.splitlines(keepends=True):
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            core = stripped.strip("[]").replace(" ", "")
+            skip = any(core == f"native.{t}" or core.startswith(f"native.{t}.") for t in tables)
+            dropped = dropped or skip
+        if not skip:
+            keeping.append(line)
+    if not dropped:
+        raise Refused(f"its [native] tables ({', '.join(tables)}) are not named as tables")
+    return {**files, "horizon-mod.toml": "".join(keeping).encode("utf-8")}
+
+
 def add(index: Path, out: Path, wanted: list[str]) -> None:
     asked = []
     for item in wanted:
@@ -564,7 +602,9 @@ def add(index: Path, out: Path, wanted: list[str]) -> None:
     if out.exists():
         shutil.rmtree(out)
     plans = []
+    bundled = []
     for mod_id, version in sorted(asked):
+        native_source = False
         try:
             raw_files = rebase_manifest_root(members(fetch(find(index, mod_id, version))))
             build_files = adapt_for_ios(raw_files)
@@ -572,7 +612,21 @@ def add(index: Path, out: Path, wanted: list[str]) -> None:
             if (p["id"], p["version"]) != (mod_id, version):
                 raise Refused(f"{mod_id} {version}: the package says it is {p['id']} {p['version']}")
         except Refused as why:
-            sys.exit(f"ios_native_sdk: {why}")
+            if SOURCE_CHANGES not in str(why):
+                sys.exit(f"ios_native_sdk: {why}")
+            # The bundle half of this one is in native-mods/ (tools/hmod_native_bundle.py) and the
+            # stage applies it; the crate half builds here with the tables out of its manifest.
+            try:
+                raw_files = strip_native(raw_files)
+                build_files = adapt_for_ios(raw_files)
+                p = plan(build_files)
+                if (p["id"], p["version"]) != (mod_id, version):
+                    raise Refused(
+                        f"{mod_id} {version}: the package says it is {p['id']} {p['version']}"
+                    )
+            except Refused as stripped_why:
+                sys.exit(f"ios_native_sdk: {stripped_why}")
+            native_source = True
         # The package as it came, for the app: the engine reads a built mod's manifest and content.
         for name, data in raw_files.items():
             target = out / "horizon-native-mods" / mod_id / name
@@ -580,6 +634,8 @@ def add(index: Path, out: Path, wanted: list[str]) -> None:
             target.write_bytes(data)
         unpack(folder, mod_id, build_files, p)
         plans.append(p)
+        if native_source:
+            bundled.append(p)
 
     workspace_member()
     manifest = GAME / "Cargo.toml"
@@ -589,6 +645,20 @@ def add(index: Path, out: Path, wanted: list[str]) -> None:
         sys.exit("ios_native_sdk: crates/horizon-ios-game/Cargo.toml is not the repository's own")
     lines = "".join(f'hmod-{p["id"]} = {{ path = "../../{MODS_DIR}/{p["id"]}" }}\n' for p in plans)
     manifest.write_text(text.replace(head, f"{head}{MARK}\n{lines}", 1), encoding="utf-8")
+    if bundled:
+        # Where the stage's injected helpers run (horizon-client), the crate they call: the same
+        # packages horizon-ios-game's entries dispatch, so the helpers and the hooks share one.
+        client = CLIENT / "Cargo.toml"
+        client_text = client.read_text(encoding="utf-8")
+        if client_text.count(IOS_DEPS) != 1 or CLIENT_MARK in client_text:
+            sys.exit("ios_native_sdk: crates/horizon-client/Cargo.toml is not the repository's own")
+        client_lines = "".join(
+            f'hmod-{p["id"]} = {{ path = "../../{MODS_DIR}/{p["id"]}" }}\n' for p in bundled
+        )
+        client.write_text(
+            client_text.replace(IOS_DEPS, f"{IOS_DEPS}{CLIENT_MARK}\n{client_lines}", 1),
+            encoding="utf-8",
+        )
     BUILT.write_text(built_mods(plans), encoding="utf-8")
     json.dump({"mods": [{"id": p["id"], "version": p["version"]} for p in plans]}, sys.stdout)
     print()

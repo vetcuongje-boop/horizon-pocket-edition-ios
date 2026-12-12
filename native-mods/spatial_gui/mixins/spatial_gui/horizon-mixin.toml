@@ -1,0 +1,35 @@
+[mod]
+id = "spatial_gui"
+version = "0.1.1"
+priority = 100
+
+[compatibility]
+horizon_revision = "11cd4438f756aa5ed1fb90802dfde0cf7a9e38be"
+
+[[injection]]
+id = "spatial_hud_head"
+target = "horizon_client::game::Game<'_>::hud"
+kind = "HEAD"
+helper = "src/mixins/hud_head.rs"
+bindings = [
+    { name = "game", ty = "&mut Game<'_>", value = "&mut *self" },
+    { name = "size", ty = "[u32; 2]", value = "size" },
+]
+
+[[injection]]
+id = "spatial_hud_transform"
+target = "horizon_client::game::titles::Game<'_>::draw_saving_indicator"
+kind = "HEAD"
+helper = "src/mixins/hud_transform.rs"
+bindings = [
+    { name = "batch", ty = "&mut HudBatch", value = "batch" },
+]
+
+[[injection]]
+id = "spatial_cursor_map"
+target = "horizon_client::game::inventory_input::Game<'_>::inventory_drag_move"
+kind = "HEAD"
+helper = "src/mixins/cursor_map.rs"
+bindings = [
+    { name = "game", ty = "&mut Game<'_>", value = "&mut *self" },
+]

@@ -7,17 +7,12 @@ fn list_punchy(mods: &mut Vec<crate::game::native_hooks::NativeMod>) {
             [
                 "inspect".into(),
                 "Inspect item".into(),
-                "key.keyboard.f4".into(),
+                "key.keyboard.f6".into(),
             ],
             [
                 "reload".into(),
                 "Reload animations".into(),
-                "key.keyboard.f8".into(),
-            ],
-            [
-                "settings".into(),
-                "Open Punchy settings".into(),
-                "key.keyboard.f12".into(),
+                "key.keyboard.f7".into(),
             ],
         ],
     });
