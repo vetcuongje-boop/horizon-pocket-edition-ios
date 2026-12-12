@@ -150,13 +150,13 @@ fn run_inner(b: &mut Baritone, game: &mut Game<'_>, line: &str) {
 pub fn linked(parts: Vec<(String, u32)>, click: ClickEvent, hover: Text) -> Text {
     let mut out = Text::literal("");
     for (label, color) in parts {
-        out = out.append(Text::styled(label, Style { click: Some(click.clone()), hover: Some(Box::new(hover.clone())), ..Style::color(color) }));
+        out = out.append(Text::styled(label, Style { click: Some(click.clone()), hover: Some(std::sync::Arc::new(hover.clone())), ..Style::color(color) }));
     }
     out
 }
 
 pub fn clickable(label: &str, color: u32, click: ClickEvent, hover: Text) -> Text {
-    Text::styled(label, Style { click: Some(click), hover: Some(Box::new(hover)), ..Style::color(color) })
+    Text::styled(label, Style { click: Some(click), hover: Some(std::sync::Arc::new(hover)), ..Style::color(color) })
 }
 
 /// A click that runs a Baritone command.

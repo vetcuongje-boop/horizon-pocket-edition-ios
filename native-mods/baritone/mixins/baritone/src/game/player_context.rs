@@ -431,8 +431,8 @@ impl PlayerContext for GameCtx<'_, '_> {
 
     fn would_place(&self, slot: usize, clicked: Pos, face: [i32; 3], hit: [f64; 3], rotation: Rotation) -> Option<Rc<BlockState>> {
         let (ctx, _) = self.place_context(slot, clicked, face, hit, rotation)?;
-        let (_, id) = self.game.borrow_mut().with_level(|b, level, ticks| b.placement_state(level, ticks, &ctx))?;
-        Some(self.rc_state(id))
+        let preview = self.game.borrow_mut().with_level(|b, level, ticks| b.placement_preview(level, ticks, &ctx))?;
+        Some(self.rc_state(preview.state))
     }
 
     fn approx_placeable(&self, size: usize) -> Vec<Rc<BlockState>> {

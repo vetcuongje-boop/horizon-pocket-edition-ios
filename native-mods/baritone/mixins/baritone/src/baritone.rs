@@ -264,8 +264,8 @@ impl Core {
         let message = body.plain();
         let mut toast = self.toast.borrow_mut();
         match toast.as_mut() {
-            Some(up) => up.reset(title, Some(message)),
-            None => *toast = Some(horizon_client::toasts::SystemToast::new(title, Some(message))),
+            Some(up) => up.reset(title.into(), Some(message.into())),
+            None => *toast = Some(horizon_client::toasts::SystemToast::new(title.into(), Some(message.into()))),
         }
     }
 

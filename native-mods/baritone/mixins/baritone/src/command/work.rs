@@ -332,8 +332,8 @@ fn piece(text: impl Into<String>, style: Style) -> Text {
 }
 
 /// The text a hover shows: the commands that a setting suggestion would run.
-fn hover(text: String) -> Option<Box<Text>> {
-    Some(Box::new(Text::literal(text)))
+fn hover(text: String) -> Option<std::sync::Arc<Text>> {
+    Some(std::sync::Arc::new(Text::literal(text)))
 }
 
 /// `ElytraCommand.suggest2b2tSeeds`: the advice, with the two seeds as links that set them.

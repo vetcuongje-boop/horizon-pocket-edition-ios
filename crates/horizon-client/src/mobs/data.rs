@@ -17,7 +17,7 @@ use std::{
     sync::atomic::{AtomicU8, Ordering},
 };
 
-const LAND: u16 = 1;
+pub const LAND: u16 = 1;
 const WATER: u16 = 2;
 const AIR: u16 = 4;
 /// Set in a state's override byte once a mod part answered `isPathfindable` for it.

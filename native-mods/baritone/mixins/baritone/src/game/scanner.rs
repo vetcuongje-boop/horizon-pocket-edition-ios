@@ -81,9 +81,18 @@ pub fn block_drops(game: &Game<'_>, block: &str) -> HashSet<String> {
     let id = horizon_world::registry::BlockStateId(state as _);
     let pickaxe = ItemStack { item: Arc::from("minecraft:netherite_pickaxe"), count: 1, damage: 0, extra: None };
     let mut random = LegacyRandom::new(1);
+    let roll = horizon_client_lib::items::BlockLootRoll {
+        location: None,
+        keep_empty: false,
+        held: Some(&pickaxe),
+        dynamic: &[],
+        explosion: None,
+        breaker: true,
+        levels: None,
+    };
     game.res
         .items()
-        .block_drops_by_player(game.pack.assets.registry, id, Some(&pickaxe), &[], &mut random)
+        .block_drops(game.pack.assets.registry, id, roll, &mut random, None)
         .into_iter()
         .map(|stack| stack.item.to_string())
         .collect()
