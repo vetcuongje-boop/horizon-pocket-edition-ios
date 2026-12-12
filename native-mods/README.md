@@ -64,6 +64,26 @@ edition is built from exactly these sources.
 
 Punchy PE, Actions & Stuff PE and Lively Hands add view-space transforms to Horizon's existing hand/item draw; they do not change the camera, hit tests or world physics. Their spring simulations now clamp invalid frame deltas and substep up to 120 Hz, so a shader or physics frame that stalls will not launch the hand pose. The normal renderer still submits the items, so shader packs remain on the regular rendering path; individual third-party shader combinations have not all been certified. When two animation mods affect the same action, use **Options > Mods** to turn off the overlapping section or reduce its Strength. Resource packs stay as resource-pack data and are not compiled as Rust mods.
 
+Body Motion (below) is a third-person animation mod of the same kind: with Punchy also built in, both pose the player's model, so turn the overlapping animations off in one of them (its own screen, or Punchy's page), as with the first-person ones above.
+
+## Ported from their authors' newer packages
+
+Four of the player's mods arrived as packages of the newer kinds (at the repository's root) and
+are kept here as older-format bundles, from their authors' own code, each with a page in
+**Options > Mods** in English and Vietnamese:
+
+| Folder | Mod, version | Author | Licence | Source | What the port changed |
+| --- | --- | --- | --- | --- | --- |
+| `fast_trading` | Fast Trading 1.0.0 | bendy1234 | MIT | https://github.com/bendy1234/FastTrading | The author's own `.hnmod` bundle, whole: its key hook on this fork's `native_input_key` (a key name and its action, not a winit event), its frame on the hook catalog's `frame`, its settings kept with the game's (the original kept them only until a restart) and set from its page, whose Override switch stands in for the Left Alt a phone has not. Its `/fasttrading` command is kept |
+| `gyro` | Do a Barrel Roll 1.9.0 | CGRLabs | MIT | https://github.com/CGRLabs/gyro | Its `.hmod`'s three hooks (a frame, the camera's spin, the turn's three pitch reads) on the same functions of this fork, its bank maths and defaults whole in `runtime.rs`; its registered settings (Invert Y, Bank strength, Max bank) as its kept settings on its page |
+| `spatial_gui` | Spatial GUI 0.1.1 | liqttt, after tastytrash | MIT | https://github.com/liqttt/horizon-spatial-gui | Its plane maths and vertex transform whole (`spatial_math`, `spatial_transform`); what its crate did through the mod API is done on this fork's own points: its settings on its page, its tick pose on the client tick, its camera swing on the camera pose the game draws from (single player only, as the author's), its HUD hook at the head of `hud_layers`, its cursor through `inventory_drag_move` (the cursor is the touch pointer on a phone, and a finger's drag arrives there as a mouse's does). Off by default; its F8 toggle key can be bound to a touch button |
+| `bodymotion` | Body Motion 0.3.2 | romaeboj | MIT | https://github.com/Dbdbdndbbsbs/BodyMotion | Its modules and twenty hooks whole as game modules and injections (its two bridges unneeded: this fork's `Game::stack_in` and `Game::map_texture` are open to the game's modules), its settings in the mod's kept settings under its own `bodymotion.*` keys instead of its own config files, its languages compiled in with Vietnamese added, and its icon hook left out (no file of a bundle rides along on a phone) |
+
+Effortless Building 0.2.1 (Requios, gbmungunshagai-png; LGPL-2.1) and Galaxy Physics 0.1.0
+(GalaxyProLine; Apache-2.0), the other two packages at the root, use only the mod API, so no
+bundle is kept here: a build compiles them in as catalog crates (`tools/ios_native_sdk.py`),
+and `punchy-ipa.yml` names them in its `catalog_mods`.
+
 ## Other authors' older-format mods, fixed here
 
 `horizon_physics` (tariksabanuz's Horizon Physics 0.20.7, https://github.com/tariksabanuz/PhysicsModHorizon,
@@ -105,7 +125,8 @@ marked "Horizon PE" in its source, so a build takes them from these folders:
 The Catalog's Mods shelf has a filter of its own, **HNMod** (beside All, Native, Older and
 Content), for the `.hnmod` mods made or ported for this edition: `liteminer` (also in every build),
 `block_counter`, `low_health_alert`, `fps_hud`, `accurate_block_placement`, `bridgingmod_pe`,
-`punchy_pe` and `actions_stuff_pe`. Each is an older-format entry
+`punchy_pe`, `actions_stuff_pe`, and four ported from their authors' newer packages (below).
+Each is an older-format entry
 (`packaging/ios/older-mods.json`, `"channel": "hnmod"`) whose bundle is kept in
 `packaging/ios/older-bundles/` and listed in `packaging/ios/registry/older-catalog.json` (tag
 `hnmod`, written by `tools/older_catalog.py`): Install it there, then Build at the top of the Mods

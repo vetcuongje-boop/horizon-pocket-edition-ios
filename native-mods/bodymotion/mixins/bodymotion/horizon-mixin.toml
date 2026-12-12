@@ -1,0 +1,318 @@
+[mod]
+id = "bodymotion"
+version = "0.3.2"
+priority = 100
+
+# Body Motion 0.3.2 (romaeboj) for this fork's Horizon (Horizon PE): the author's `.hmod` as
+# one of this edition's older-format bundles. Its modules are the author's own files as game
+# modules (its settings and translations kept whole, Vietnamese added), its twenty hooks are
+# the injections below on the same functions, and its settings live in the mod's kept settings
+# instead of its own config files. Its two bridges are not needed here: this fork's
+# `Game::stack_in` and `Game::map_texture` are already open to the game's modules. The icon
+# hook of the `.hmod` is left out: no file of a bundle rides along on a phone.
+[compatibility]
+horizon_revision = "2b77287de099c9316278ba7ac4d83590fdb7ef30"
+
+[[injection]]
+id = "list"
+hook = "mods"
+hook_version = 1
+kind = "HEAD"
+helper = "list.rs"
+bindings = [
+  { name = "mods", ty = "&mut Vec<crate::game::native_hooks::NativeMod>", value = "&mut *mods" },
+]
+
+[[module]]
+id = "runtime"
+file = "crates/horizon-client/src/game.rs"
+name = "bodymotion_runtime"
+source = "runtime.rs"
+
+[[module]]
+id = "glue"
+file = "crates/horizon-client/src/game.rs"
+name = "bodymotion_glue"
+source = "glue.rs"
+
+[[module]]
+id = "maps_bm"
+file = "crates/horizon-client/src/game.rs"
+name = "native_bm_maps"
+source = "maps_bm.rs"
+
+[[module]]
+id = "anim"
+file = "crates/horizon-client/src/game.rs"
+name = "native_bm_anim"
+source = "bm_anim.rs"
+visibility = "pub"
+
+[[module]]
+id = "pet"
+file = "crates/horizon-client/src/game.rs"
+name = "native_bm_pet"
+source = "pet.rs"
+visibility = "pub"
+
+[[module]]
+id = "lantern"
+file = "crates/horizon-client/src/game.rs"
+name = "native_bm_lantern"
+source = "lantern_glue.rs"
+visibility = "pub"
+
+[[module]]
+id = "render_bm"
+file = "crates/horizon-client/src/game.rs"
+name = "native_bm_render"
+source = "render_bm.rs"
+visibility = "pub"
+
+[[module]]
+id = "sprites"
+file = "crates/horizon-client/src/game.rs"
+name = "native_bm_sprites"
+source = "sprites.rs"
+
+[[module]]
+id = "gui"
+file = "crates/horizon-client/src/game.rs"
+name = "native_bm_gui"
+source = "gui.rs"
+
+[[module]]
+id = "screen"
+file = "crates/horizon-client/src/game.rs"
+name = "native_bm_screen"
+source = "screen.rs"
+
+[[injection]]
+id = "warm"
+kind = "HEAD"
+target = "horizon_client::game::Game<'_>::entity_geometry"
+helper = "warm_bm.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+]
+
+[[injection]]
+id = "hero-map"
+kind = "HEAD"
+target = "horizon_client::game::mob_blocks::Game<'_>::held_item_geometry"
+helper = "held_map_bm.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "mob", ty = "&horizon_client::mobs::Mob", value = "mob" },
+  { name = "camera", ty = "glam::DVec3", value = "camera" },
+  { name = "alpha", ty = "f64", value = "alpha" },
+  { name = "light", ty = "u32", value = "light" },
+  { name = "out", ty = "&mut Vec<crate::mesher::Vertex>", value = "out" },
+]
+
+[[injection]]
+id = "update-offhand"
+kind = "HEAD"
+target = "horizon_client::game::mob_blocks::Game<'_>::held_item_geometry"
+helper = "offhand_hiding_bm.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "mob", ty = "&horizon_client::mobs::Mob", value = "mob" },
+]
+
+[[injection]]
+id = "bed-items"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client::game::mob_blocks::Game<'_>::held_item_geometry"
+helper = "bed_items_bm.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "mob", ty = "&horizon_client::mobs::Mob", value = "mob" },
+]
+
+[[injection]]
+id = "hero-lantern"
+kind = "HEAD"
+target = "horizon_client::game::mob_blocks::Game<'_>::held_item_geometry"
+helper = "lantern_bm.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "mob", ty = "&horizon_client::mobs::Mob", value = "mob" },
+  { name = "camera", ty = "glam::DVec3", value = "camera" },
+  { name = "alpha", ty = "f64", value = "alpha" },
+  { name = "light", ty = "u32", value = "light" },
+  { name = "out", ty = "&mut Vec<crate::mesher::Vertex>", value = "out" },
+]
+
+[[injection]]
+id = "hide-lantern"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client::game::item_draw::Game<'_>::resolve_item_in_hand"
+helper = "lantern_hide_bm.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "stack", ty = "&crate::items::ItemStack", value = "stack" },
+  { name = "display", ty = "horizon_assets::item_model::DisplayContext", value = "display" },
+  { name = "owner", ty = "Option<&horizon_assets::item_model::OwnerState>", value = "owner" },
+]
+
+[[injection]]
+id = "hide-map"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client::game::item_draw::Game<'_>::resolve_item_in_hand"
+helper = "map_hide_bm.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "stack", ty = "&crate::items::ItemStack", value = "stack" },
+  { name = "display", ty = "horizon_assets::item_model::DisplayContext", value = "display" },
+  { name = "owner", ty = "Option<&horizon_assets::item_model::OwnerState>", value = "owner" },
+]
+
+[[injection]]
+id = "hide-offhand"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client::game::item_draw::Game<'_>::resolve_item_in_hand"
+helper = "hide_offhand_bm.rs"
+bindings = [
+  { name = "stack", ty = "&crate::items::ItemStack", value = "stack" },
+  { name = "display", ty = "horizon_assets::item_model::DisplayContext", value = "display" },
+  { name = "owner", ty = "Option<&horizon_assets::item_model::OwnerState>", value = "owner" },
+]
+
+[[injection]]
+id = "fp-offhand-crossbow-hands"
+kind = "RETURN"
+target = "horizon_client::game::hand::Game<'_>::hands_to_render"
+helper = "fp_hands_bm.rs"
+bindings = [
+  { name = "value", ty = "[bool; 2]", value = "$value" },
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+]
+
+[[injection]]
+id = "fp-offhand-crossbow-pose"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::render_hand::Game<'_>::native_render_hand"
+helper = "fp_crossbow_bm.rs"
+bindings = [
+  { name = "render", ty = "&mut mod_api::HandRender<'_>", value = "render" },
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+]
+
+[[injection]]
+id = "frame"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::render_frame_pre::Game<'_>::native_render_frame_pre"
+helper = "bm_frame.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+]
+
+[[injection]]
+id = "screen-render"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_screen_render_post"
+helper = "scr_render.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "batch", ty = "&mut horizon_client::hud::HudBatch", value = "draw" },
+  { name = "screen", ty = "&mod_api::ScreenView<'_>", value = "screen" },
+]
+
+[[injection]]
+id = "screen-press"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_screen_mouse_button_pressed_pre"
+helper = "scr_press.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "screen", ty = "&mod_api::ScreenView<'_>", value = "screen" },
+  { name = "button", ty = "i32", value = "button" },
+  { name = "modifiers", ty = "u32", value = "modifiers" },
+  { name = "canceled", ty = "&mut bool", value = "canceled" },
+]
+
+[[injection]]
+id = "screen-release"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_screen_mouse_button_released_pre"
+helper = "scr_release.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "screen", ty = "&mod_api::ScreenView<'_>", value = "screen" },
+  { name = "button", ty = "i32", value = "button" },
+  { name = "canceled", ty = "&mut bool", value = "canceled" },
+]
+
+[[injection]]
+id = "screen-drag"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_screen_mouse_dragged_pre"
+helper = "scr_drag.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "screen", ty = "&mod_api::ScreenView<'_>", value = "screen" },
+  { name = "canceled", ty = "&mut bool", value = "canceled" },
+]
+
+[[injection]]
+id = "screen-wheel"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_screen_mouse_scrolled_pre"
+helper = "scr_wheel.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "screen", ty = "&mod_api::ScreenView<'_>", value = "screen" },
+  { name = "scroll", ty = "[f64; 2]", value = "scroll" },
+  { name = "canceled", ty = "&mut bool", value = "canceled" },
+]
+
+[[injection]]
+id = "screen-key-pressed"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_screen_key_pressed_pre"
+helper = "scr_key_pressed.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "screen", ty = "&mod_api::ScreenView<'_>", value = "screen" },
+  { name = "key", ty = "&str", value = "key" },
+  { name = "modifiers", ty = "u32", value = "modifiers" },
+  { name = "canceled", ty = "&mut bool", value = "canceled" },
+]
+
+[[injection]]
+id = "screen-key-released"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_screen_key_released_pre"
+helper = "scr_key_released.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "screen", ty = "&mod_api::ScreenView<'_>", value = "screen" },
+  { name = "canceled", ty = "&mut bool", value = "canceled" },
+]
+
+[[injection]]
+id = "screen-char"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_screen_char_typed_pre"
+helper = "scr_char.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "screen", ty = "&mod_api::ScreenView<'_>", value = "screen" },
+  { name = "c", ty = "char", value = "c" },
+  { name = "canceled", ty = "&mut bool", value = "canceled" },
+]
+
+[[injection]]
+id = "screen-cover"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client::game::options::Game<'_>::draw_options"
+helper = "scr_cover.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+]

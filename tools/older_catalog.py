@@ -136,6 +136,18 @@ IN_REPO = {
     'actions_stuff_pe': ('Actions & Stuff PE',
                          'Hands that climb, swim, crawl, glide, flail, flinch, shiver and ride',
                          ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    # Horizon PE: four more of the player's mods, ported from their `.hmod`/`.hnmod` packages
+    # (in this repository's root) to this edition's older format, each kept from its author's
+    # own code: Fast Trading whole from its author's bundle, the other three from their `.hmod`
+    # sources as bundles of this folder's kind, their settings on their pages in Options > Mods.
+    'fast_trading': ('Fast Trading', 'A speed trade button on the merchant screen, repeated as fast as you set',
+                     ['bendy1234', 'Horizon PE'], 'MIT', 'https://github.com/bendy1234/FastTrading'),
+    'gyro': ('Do a Barrel Roll', 'While gliding, the world leans gently into your turns',
+             ['CGRLabs', 'Horizon PE'], 'MIT', 'https://github.com/CGRLabs/gyro'),
+    'spatial_gui': ('Spatial GUI', 'Inventory and container screens as a 3D plane in the world',
+                    ['liqttt', 'Horizon PE'], 'MIT', 'https://github.com/liqttt/horizon-spatial-gui'),
+    'bodymotion': ('Body Motion', 'Smoother, more expressive third-person animations',
+                   ['romaeboj', 'Horizon PE'], 'MIT', 'https://github.com/Dbdbdndbbsbs/BodyMotion'),
 }
 
 # Horizon PE: a mod the registry names by its repository, by the name its README gives it.

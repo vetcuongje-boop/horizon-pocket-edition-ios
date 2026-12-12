@@ -1,0 +1,138 @@
+[mod]
+id = "spatial_gui"
+version = "0.1.1"
+priority = 100
+
+# Spatial GUI 0.1.1 (liqttt, after tastytrash's Spatial-GUI, MIT) for this fork's Horizon
+# (Horizon PE): the author's `.hmod` as one of this edition's older-format bundles. Its plane
+# maths and vertex transform are kept whole (spatial_math, spatial_transform); what its own
+# crate did through the mod API is done here on this fork's own points: its settings are the
+# mod's kept settings on its page in Options > Mods, its tick pose and camera swing are on the
+# client tick and the camera pose the game draws from, and its three mixin hooks are below.
+# Only single player swings the camera's position, as the author's did.
+[compatibility]
+horizon_revision = "11cd4438f756aa5ed1fb90802dfde0cf7a9e38be"
+
+[[module]]
+id = "runtime"
+file = "crates/horizon-client/src/game.rs"
+name = "spatial_gui"
+source = "runtime.rs"
+
+[[module]]
+id = "math"
+file = "crates/horizon-client/src/game.rs"
+name = "spatial_math"
+source = "math.rs"
+visibility = "pub"
+
+[[module]]
+id = "transform"
+file = "crates/horizon-client/src/game.rs"
+name = "spatial_transform"
+source = "transform.rs"
+visibility = "pub"
+
+[[injection]]
+id = "list"
+hook = "mods"
+hook_version = 1
+kind = "HEAD"
+helper = "list.rs"
+bindings = [
+  { name = "mods", ty = "&mut Vec<crate::game::native_hooks::NativeMod>", value = "&mut *mods" },
+]
+
+[[injection]]
+id = "settings"
+hook = "settings"
+hook_version = 1
+kind = "HEAD"
+helper = "settings.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "mod_id", ty = "&str", value = "mod_id" },
+  { name = "buttons", ty = "&mut Vec<String>", value = "&mut *buttons" },
+]
+
+[[injection]]
+id = "settings_click"
+hook = "settings_click"
+hook_version = 1
+kind = "HEAD"
+helper = "settings_click.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "mod_id", ty = "&str", value = "mod_id" },
+  { name = "button", ty = "usize", value = "button" },
+]
+
+[[injection]]
+id = "key"
+hook = "key"
+hook_version = 1
+kind = "HEAD"
+helper = "key.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "key", ty = "&str", value = "key" },
+  { name = "pressed", ty = "bool", value = "pressed" },
+]
+
+# Once a client tick: the settings read again, and the eye pose kept.
+[[injection]]
+id = "tick"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::Game<'_>::native_client_tick_post"
+helper = "tick.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+]
+
+# The camera the world is drawn from, after vanilla placed it.
+[[injection]]
+id = "camera"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::Game<'_>::native_camera_pose"
+helper = "camera.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "partial", ty = "f32", value = "partial" },
+  { name = "position", ty = "&mut [f64; 3]", value = "&mut *position" },
+  { name = "yaw", ty = "&mut f32", value = "&mut *yaw" },
+  { name = "pitch", ty = "&mut f32", value = "&mut *pitch" },
+]
+
+# The author's `hud_into`: this fork draws its screens in `hud_layers`, whose
+# head is the same moment (the plane built, the cursor put through it).
+[[injection]]
+id = "spatial_hud_head"
+target = "horizon_client::game::Game<'_>::hud_layers"
+kind = "HEAD"
+helper = "hud_head.rs"
+bindings = [
+    { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+    { name = "size", ty = "[u32; 2]", value = "size" },
+]
+
+# The saving indicator is drawn right after the open screen: the screen's
+# vertices (from the batch's blur point) go onto the world plane there.
+[[injection]]
+id = "spatial_hud_transform"
+target = "horizon_client::game::titles::Game<'_>::draw_saving_indicator"
+kind = "HEAD"
+helper = "hud_transform.rs"
+bindings = [
+    { name = "batch", ty = "&mut horizon_client::hud::HudBatch", value = "batch" },
+]
+
+# A container drag moved the cursor: through the plane. On a phone the
+# cursor is the touch pointer, and a finger's drag arrives here as a mouse's.
+[[injection]]
+id = "spatial_cursor_map"
+target = "horizon_client::game::inventory_input::Game<'_>::inventory_drag_move"
+kind = "HEAD"
+helper = "cursor_map.rs"
+bindings = [
+    { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+]

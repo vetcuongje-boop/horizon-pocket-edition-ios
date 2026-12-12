@@ -289,6 +289,40 @@
    "description_vi": "Khối bị phá vỡ tung thành những mảnh nhỏ đặc của chính nó (đúng mô hình của khối, được chiếu sáng theo chỗ từng mảnh), bay, lộn nhào, rơi, nảy trên mặt đất rồi nằm yên trước khi mờ đi.\n\n- Mỗi khối vỡ thành mảnh của riêng nó: đá thành vụn xám, kính thành mảnh sắc, lá thành vụn xanh.\n- Các mảnh chỉ để nhìn: không có gì trong thế giới thay đổi, không rơi đồ hai lần.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Block Debris chỉnh số mảnh mỗi khối, kích thước và thời gian tồn tại; ít mảnh hơn thì nhẹ hơn cho điện thoại cũ.\n\n## Nên biết\n\nKhông nên dùng chung với Physics hoặc Horizon Physics, vốn cũng làm khối vỡ thành mảnh: khối sẽ vỡ hai lần.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
   },
   {
+   "id": "bodymotion",
+   "kind": "native-mod",
+   "name": "Body Motion",
+   "summary": "Smoother, more expressive third-person animations",
+   "description": "Smoother and more expressive third-person animations: eating and drinking, climbing, rowing, riding, crawling, maps held in the world, swinging lanterns, petting, burning, freezing and more, each with its own switch.\n\n- Its full settings screen opens over Options > Mods > Body Motion: 27 animations, sliders and the Hold Up Items and Lanterns lists.\n- While Punchy or Punchy PE is also built in, turn the overlapping animations off in one of them (Options > Mods).\n\n## On a phone\n\nNothing to press while playing: the animations just play. Its screen is worked with the touch pointer like any other.\n\n## Good to know\n\nPorted from romaeboj's Body Motion 0.3.2 (MIT) from its `.hmod` to this edition's older format; its settings are kept with the game's, and its screen speaks Vietnamese while the game does.",
+   "authors": [
+    "romaeboj",
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/Dbdbdndbbsbs/BodyMotion",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "0.3.2",
+     "api": "native-1/2b77287de099c9316278ba7ac4d83590fdb7ef30/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "game": "26.3",
+     "file": {
+      "name": "bodymotion-0.3.2.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/bodymotion-0.3.2.hnmod",
+      "size": 98889,
+      "sha256": "07673bfec12db5b5309942c079b90169aa81a5987f1b36fac63ed8ff6ba3d930"
+     }
+    }
+   ],
+   "name_vi": "Body Motion (Hoạt ảnh người)",
+   "summary_vi": "Hoạt ảnh góc nhìn thứ ba mượt và sống động hơn: ăn uống, leo, chèo, cưỡi, bản đồ, đèn lồng",
+   "description_vi": "Hoạt ảnh góc nhìn thứ ba mượt và sống động hơn: ăn uống, leo thang, chèo thuyền, cưỡi ngựa, bò, bản đồ cầm trong thế giới, đèn lồng đung đưa, vuốt thú, cháy, đóng băng và nhiều nữa, mỗi thứ một công tắc riêng.\n\n- Màn hình cài đặt đầy đủ của mod mở đè lên Tùy chọn > Mod > Body Motion: 27 hoạt ảnh, các thanh trượt và danh sách Giơ vật phẩm cùng Đèn lồng.\n- Nếu cả Punchy hoặc Punchy PE cùng được build, hãy tắt hoạt ảnh trùng nhau ở một trong hai mod (Tùy chọn > Mod).\n\n## Trên điện thoại\n\nKhông cần bấm gì khi chơi: hoạt ảnh tự chạy. Màn hình của mod dùng bằng con trỏ cảm ứng như mọi màn hình khác.\n\n## Nên biết\n\nPort từ Body Motion 0.3.2 của romaeboj (MIT) từ bản `.hmod` sang định dạng cũ của bản này; cài đặt được giữ cùng game, và màn hình của mod nói tiếng Việt khi game dùng tiếng Việt."
+  },
+  {
    "id": "bridgingmod_pe",
    "kind": "native-mod",
    "name": "Bridging Mod",
@@ -730,6 +764,40 @@
    "description_vi": "Rời khỏi cơ thể và bay camera tự do trong khi nhân vật đứng yên; bấm phím lần nữa để quay về.\n\n- Khi camera bay, nhân vật đứng yên và không tấn công, đào hay dùng vật phẩm.\n- **Chơi công bằng** (mặc định tắt): camera không xuyên qua khối, nên không nhìn được vào hang hay căn cứ xuyên tường.\n- **Cho phép trên máy chủ** (mặc định bật): tắt đi nếu luật máy chủ cấm freecam. Trong thế giới của bạn nó luôn chạy.\n\n## Trên điện thoại\n\nPhím của mod (F4) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Fair Freecam có phần cài đặt, trong đó có tốc độ từ 2 đến 80 khối mỗi giây."
   },
   {
+   "id": "fast_trading",
+   "kind": "native-mod",
+   "name": "Fast Trading",
+   "summary": "A speed trade button on the merchant screen, repeated as fast as you set",
+   "description": "A speed trade button on the merchant screen repeats the selected trade as fast as the settings allow: it autofills the payment slots and takes the result in turn, and stops on out-of-stock, no room, a price change (as set) or new offers (if asked).\n\n- The button sits at the merchant panel's right edge; its colour says the trade's state (green ready, yellow no room, red out of stock).\n- Settings live in Options > Mods > Fast Trading and on the `/fasttrading` command (`/ftrade`): the interval, the autofill, the trade block rules and the price stop.\n\n## On a phone\n\nTap the button with the touch pointer to start and it trades until it must stop. There is no Alt key to hold on a phone: the page's Override switch stands in for it.\n\n## Good to know\n\nA port of bendy1234's FastTrading (MIT), kept whole from its author's bundle for this edition.",
+   "authors": [
+    "bendy1234",
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/bendy1234/FastTrading",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/3fb4c3138e0c5d8fdd2fdb555cf31368e8897497/d9c83d7096b7ea5b83678da2efdfd6161f74997e",
+     "game": "26.3",
+     "file": {
+      "name": "fast_trading-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/fast_trading-1.0.0.hnmod",
+      "size": 15111,
+      "sha256": "c038c337c71b201dd1284ff9e229f8c64eac8417297366ce476eeba1c6d8e787"
+     }
+    }
+   ],
+   "name_vi": "Fast Trading (Giao dịch nhanh)",
+   "summary_vi": "Nút giao dịch nhanh trên màn hình thương nhân, lặp lại theo tốc độ bạn đặt",
+   "description_vi": "Một nút giao dịch nhanh trên màn hình thương nhân lặp lại lượt mua bán đã chọn nhanh theo cài đặt: tự điền ô thanh toán và lấy kết quả luân phiên, và dừng khi hết hàng, không còn chỗ, giá thay đổi (theo cài đặt) hoặc có hàng mới (nếu bạn chọn).\n\n- Nút nằm ở mép phải bàn giao dịch; màu của nó cho biết tình trạng (xanh sẵn sàng, vàng không còn chỗ, đỏ hết hàng).\n- Cài đặt ở Tùy chọn > Mod > Fast Trading và qua lệnh `/fasttrading` (`/ftrade`): khoảng lặp, cách tự điền, luật chặn giao dịch và điều kiện dừng khi đổi giá.\n\n## Trên điện thoại\n\nChạm nút bằng con trỏ cảm ứng để bắt đầu, mod sẽ giao dịch tới khi phải dừng. Điện thoại không có phím Alt để giữ: công tắc Bỏ qua chặn trong trang của mod thay cho phím đó.\n\n## Nên biết\n\nBản port của FastTrading của bendy1234 (MIT), giữ nguyên từ bundle của tác giả cho bản này."
+  },
+  {
    "id": "fence_perch",
    "kind": "native-mod",
    "name": "Fence Perch",
@@ -950,6 +1018,40 @@
    ],
    "summary_vi": "Bật tắt Fullbright và NoFog (phím, /fullbright, /nofog)",
    "description_vi": "Bật hoặc tắt độ sáng tối đa, và sương mù của thế giới: nhìn xa không bị mờ, cả dưới nước và dung nham nếu muốn. Thanh độ sáng của bạn không bao giờ bị đổi. Mod chỉ đổi thứ bạn nhìn thấy, nên chạy được cả trên máy chủ.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Fullbright & NoFog có một nút cho mỗi tính năng. Hoặc gõ `/fullbright` (hay `/fb`) và `/nofog` trong chat, và `/nofog fluids` cho nước, dung nham và tuyết bột."
+  },
+  {
+   "id": "gyro",
+   "kind": "native-mod",
+   "name": "Do a Barrel Roll",
+   "summary": "While gliding, the world leans gently into your turns",
+   "description": "While gliding, look where you want to go: the mouse (or a finger's turn) steers you like walking, and the world leans gently into your turns, levelling again when you land.\n\n- Invert Y flips the pitch axis everywhere it is read, the studio freecam included.\n- Bank strength and Max bank tune the lean on its page.\n\n## On a phone\n\nNothing to press: glide and turn. Set Invert Y and the lean in Options > Mods > Do a Barrel Roll.\n\n## Good to know\n\nCGRLabs' Do a Barrel Roll 1.9.0 (MIT), ported from its `.hmod` to this edition's older format with its bank maths and defaults kept whole.",
+   "authors": [
+    "CGRLabs",
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/CGRLabs/gyro",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.9.0",
+     "api": "native-1/0b14f8acfd97fa2c750e42795249dcc981178ca4/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "game": "26.3",
+     "file": {
+      "name": "gyro-1.9.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/gyro-1.9.0.hnmod",
+      "size": 8093,
+      "sha256": "002fdbf62a7ea2ec1f2b39003920589794e87fb1738cd874b24c04b074cf7bf2"
+     }
+    }
+   ],
+   "name_vi": "Do a Barrel Roll (Lượn nghiêng)",
+   "summary_vi": "Khi lượn, thế giới nghiêng theo hướng bạn rẽ; đảo trục Y nếu muốn",
+   "description_vi": "Khi lượn bằng elytra, nhìn về hướng bạn muốn đi: chuột (hoặc ngón tay xoay) lái bạn như khi đi bộ, và thế giới nghiêng nhẹ theo hướng rẽ, rồi thẳng lại khi bạn chạm đất.\n\n- Đảo trục Y lật trục nhìn lên/xuống ở mọi nơi nó được đọc, kể cả freecam của studio.\n- Lực nghiêng và Nghiêng tối đa chỉnh độ nghiêng ngay trong trang của mod.\n\n## Trên điện thoại\n\nKhông cần bấm gì: cứ lượn và rẽ. Đặt Đảo trục Y và độ nghiêng trong Tùy chọn > Mod > Do a Barrel Roll.\n\n## Nên biết\n\nDo a Barrel Roll 1.9.0 của CGRLabs (MIT), port từ bản `.hmod` sang định dạng cũ của bản này, giữ nguyên phép tính nghiêng và giá trị mặc định."
   },
   {
    "id": "held_item_info",
@@ -1613,6 +1715,40 @@
    "name_vi": "Sound Physics (Vật lý âm thanh)",
    "summary_vi": "Che khuất, làm đục, vang và tiếng vọng cho âm thanh trong game",
    "description_vi": "Âm thanh như ngoài đời thật, được đo theo các khối quanh bạn mỗi khung hình, theo tinh thần Sound Physics Remastered.\n\n- **Che khuất**: âm thanh sau khối nhỏ hơn và đục đi theo chất liệu của khối. Len hút âm, đá chặn âm, kính gần như không cản.\n- **Vang**: hang động và phòng đá vang vọng; dưới nước mọi thứ đều đục.\n- **Tiếng vọng**: tường xa, vách đá và sườn đồi dội âm thanh trở lại sau đúng thời gian đi và về.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Sound Physics bật tắt che khuất, vang và tiếng vọng xa, và chỉnh độ mạnh.\n\n## Nên biết\n\nMod đo bằng tia mỗi khung hình: trên điện thoại cũ, hãy tắt tiếng vọng xa nếu khung hình bị tụt.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+  },
+  {
+   "id": "spatial_gui",
+   "kind": "native-mod",
+   "name": "Spatial GUI",
+   "summary": "Inventory and container screens as a 3D plane in the world",
+   "description": "Inventory and container screens are drawn as a 3D plane in the world, and the camera swings smoothly to an over-the-shoulder view while one is open (in single player; on a server the camera stays at your eyes and only the plane is drawn).\n\n- The plane follows your settings: its distance, size, offsets and the camera's, the swing's time, a first-person view if you prefer, a drop shadow, and the backdrop kept or removed.\n- Off by default: turn it on in Options > Mods > Spatial GUI, or with its key (F8 by default, bindable to a touch button).\n\n## On a phone\n\nThe cursor is your touch pointer: tap and drag on the plane as on the flat screen, and drags over the inventory go through the plane too.\n\n## Good to know\n\nliqttt's Horizon port of tastytrash's Spatial-GUI (MIT), ported from its `.hmod` to this edition's older format with its plane maths kept whole.",
+   "authors": [
+    "liqttt",
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/liqttt/horizon-spatial-gui",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "0.1.1",
+     "api": "native-1/11cd4438f756aa5ed1fb90802dfde0cf7a9e38be/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "game": "26.3",
+     "file": {
+      "name": "spatial_gui-0.1.1.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/spatial_gui-0.1.1.hnmod",
+      "size": 25683,
+      "sha256": "4d74f443fbca044b82b2262e92f8fb1791af9c8122a6cb087712defa8e7faae5"
+     }
+    }
+   ],
+   "name_vi": "Spatial GUI (Giao diện 3D)",
+   "summary_vi": "Màn hình hành trang thành một mặt phẳng 3D trong thế giới, camera qua vai",
+   "description_vi": "Màn hình hành trang và các bàn chế tạo được vẽ thành một mặt phẳng 3D trong thế giới, và camera chuyển mượt sang góc qua vai khi một màn hình đang mở (trong chơi đơn; trên máy chủ camera ở yên tại mắt bạn và chỉ mặt phẳng được vẽ).\n\n- Mặt phẳng theo cài đặt của bạn: khoảng cách, kích thước, độ lệch của nó và của camera, thời gian chuyển cảnh, chế độ góc nhìn thứ nhất nếu bạn thích, bóng đổ, và nền mờ giữ lại hay bỏ đi.\n- Mặc định tắt: bật trong Tùy chọn > Mod > Spatial GUI, hoặc bằng phím của nó (mặc định F8, gán được cho một nút cảm ứng).\n\n## Trên điện thoại\n\nCon trỏ là ngón tay cảm ứng của bạn: chạm và kéo trên mặt phẳng như trên màn hình phẳng, và kéo trên hành trang cũng đi qua mặt phẳng.\n\n## Nên biết\n\nBản Horizon của liqttt từ Spatial-GUI của tastytrash (MIT), port từ bản `.hmod` sang định dạng cũ của bản này, giữ nguyên phép tính mặt phẳng."
   },
   {
    "id": "status_effect_hud",

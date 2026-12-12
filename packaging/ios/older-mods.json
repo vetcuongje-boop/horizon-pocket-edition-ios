@@ -50,6 +50,12 @@
    "sha256": "native-mods",
    "version": "1.0.1"
   },
+  "bodymotion": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "0.3.2"
+  },
   "bridgingmod_pe": {
    "channel": "hnmod",
    "route": "full",
@@ -121,6 +127,12 @@
    "sha256": "4fdd0b3067a00d23fe30ee4d594293ef0705325bb5e6e5b292f90c1e8b8a5f8a",
    "version": "1.2.0"
   },
+  "fast_trading": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "1.0.0"
+  },
   "fence_perch": {
    "route": "full",
    "sha256": "d4b3cef31bc299deb5ea1910ed25059ec5a48bd4eff7af36262c216d278bb266",
@@ -156,6 +168,12 @@
    "route": "fast",
    "sha256": "07a13abd8af2405343241f8985db7595a03bfb8ced2f1dfab8a105848eb1b7d7",
    "version": "1.0.0"
+  },
+  "gyro": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "1.9.0"
   },
   "held_item_info": {
    "route": "fast",
@@ -265,6 +283,12 @@
    "route": "full",
    "sha256": "native-mods",
    "version": "1.1.0"
+  },
+  "spatial_gui": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "0.1.1"
   },
   "status_effect_hud": {
    "route": "fast",

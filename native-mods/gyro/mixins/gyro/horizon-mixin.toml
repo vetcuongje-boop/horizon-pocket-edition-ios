@@ -1,0 +1,114 @@
+[mod]
+id = "gyro"
+version = "1.9.0"
+priority = 100
+
+# Do a Barrel Roll 1.9.0 (CGRLabs) for this fork's Horizon (Horizon PE): the author's `.hmod`
+# (its `[[native.mixin]]` rows and its own crate) as one of this edition's older-format bundles:
+# the same three hooks pointed at the same functions of this fork, its bank maths and defaults
+# kept whole in runtime.rs, and its registered settings (Invert Y, Bank strength, Max bank) as
+# the mod's kept settings on its page in Options > Mods, so they are set by touch.
+[compatibility]
+horizon_revision = "0b14f8acfd97fa2c750e42795249dcc981178ca4"
+
+[[module]]
+id = "runtime"
+file = "crates/horizon-client/src/game.rs"
+name = "gyro"
+source = "runtime.rs"
+
+[[injection]]
+id = "list"
+hook = "mods"
+hook_version = 1
+kind = "HEAD"
+helper = "list.rs"
+bindings = [
+  { name = "mods", ty = "&mut Vec<crate::game::native_hooks::NativeMod>", value = "&mut *mods" },
+]
+
+[[injection]]
+id = "settings"
+hook = "settings"
+hook_version = 1
+kind = "HEAD"
+helper = "settings.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "mod_id", ty = "&str", value = "mod_id" },
+  { name = "buttons", ty = "&mut Vec<String>", value = "&mut *buttons" },
+]
+
+[[injection]]
+id = "settings_click"
+hook = "settings_click"
+hook_version = 1
+kind = "HEAD"
+helper = "settings_click.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "mod_id", ty = "&str", value = "mod_id" },
+  { name = "button", ty = "usize", value = "button" },
+]
+
+# One frame: advance the bank from the local player's turn rate.
+[[injection]]
+id = "frame-handler"
+target = "horizon_client::game::Game<'_>::render_and_flip"
+kind = "HEAD"
+helper = "frame.rs"
+bindings = [
+    { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+    { name = "elapsed", ty = "std::time::Duration", value = "elapsed" },
+]
+
+# Camera roll: the world leans around the screen centre by the current bank.
+[[injection]]
+id = "spin-roll"
+target = "horizon_client::game::fov::Game<'_>::spinning_matrix"
+kind = "RETURN"
+helper = "spin.rs"
+bindings = [
+    { name = "value", ty = "glam::Mat4", value = "$value" },
+]
+
+# Invert the pitch (Y) axis: `turn_player` takes `yo` and reads it at three
+# places (the studio freecam turn, the look rotation, and the held lead's
+# previous rotation), so all three reads are negated to keep them in step.
+# `require` is that access count over the whole body; each row then selects
+# one read by its ordinal.
+[[injection]]
+id = "invert-y-freecam"
+target = "horizon_client::game::perspective::Game<'_>::turn_player"
+kind = "MODIFY_VARIABLE"
+helper = "invert_y.rs"
+bindings = [
+    { name = "value", ty = "f64", value = "$value" },
+]
+variable = { name = "yo", ordinal = 0, at = "LOAD", parameter = true }
+require = 3
+ordinal = 0
+
+[[injection]]
+id = "invert-y-look"
+target = "horizon_client::game::perspective::Game<'_>::turn_player"
+kind = "MODIFY_VARIABLE"
+helper = "invert_y.rs"
+bindings = [
+    { name = "value", ty = "f64", value = "$value" },
+]
+variable = { name = "yo", ordinal = 0, at = "LOAD", parameter = true }
+require = 3
+ordinal = 1
+
+[[injection]]
+id = "invert-y-rope"
+target = "horizon_client::game::perspective::Game<'_>::turn_player"
+kind = "MODIFY_VARIABLE"
+helper = "invert_y.rs"
+bindings = [
+    { name = "value", ty = "f64", value = "$value" },
+]
+variable = { name = "yo", ordinal = 0, at = "LOAD", parameter = true }
+require = 3
+ordinal = 2
