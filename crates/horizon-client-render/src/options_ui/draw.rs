@@ -222,7 +222,10 @@ impl OptionsUi {
         // Horizon PE: while a mod's slider is dragged the page is drawn over the live game
         // (`draw_background` keeps the menu away then); a light band over the title says the
         // menu will come back when the finger lifts, and keeps the text legible.
-        if self.native_slider_hold.is_some_and(|held| held == self.page()) {
+        if self
+            .native_slider_hold
+            .is_some_and(|held| held == self.page())
+        {
             let w = batch.width;
             batch.fill(atlas, 0.0, 0.0, w, 30.0, 0x9900_0000);
         }
