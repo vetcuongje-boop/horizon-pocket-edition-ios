@@ -1,7 +1,7 @@
 # Horizon PE: Shared Worlds + Mods
 
 > **This page is about one edition.** Download it from the [README](../README.md#download). It is
-> Horizon PE: Shared Worlds ([shared worlds and voice chat](shared-worlds.md)) with 26 native
+> Horizon PE: Shared Worlds ([shared worlds and voice chat](shared-worlds.md)) with29 native
 > mods compiled in, buttons for them, and defaults chosen for a phone. Punchy PE, Actions & Stuff PE
 > and Lively Hands are optional Catalog entries, not built into the default app.
 
@@ -21,7 +21,10 @@ the Catalog section below. Their sources, as built, are in the edition's branch:
 | Mod | Version | What it does | Author | Licence | Source |
 | --- | --- | --- | --- | --- | --- |
 | Waymap | 0.2.1 | Waypoints you name and colour, in the world and on a minimap | Aron (screen model after Nirokx's horizon-waypoints) | MIT | [Lauch2/horizon-waymap-mod](https://github.com/Lauch2/horizon-waymap-mod) |
-| Zoom | 2.0.0 | Hold a key to zoom in | Horizon | MIT | [horizon-rust/horizon-mods](https://github.com/horizon-rust/horizon-mods/tree/main/native/zoom) |
+| Zoomify | 1.1.1 | Hold C to zoom in with smooth transitions, scroll to zoom further, F6 for the slow secondary zoom; Zoomify's own settings screen | DeportedToHell (port of isXander's Zoomify) | LGPL-3.0-or-later | [DeportedToHell/MCRE-Mods](https://github.com/DeportedToHell/MCRE-Mods/tree/main/zoomify) |
+| Baritone | 1.1.52 | The pathfinder: `#goto`, `#mine`, `#farm`, `#build`, `#explore`, `#follow`, waypoints and the rest, typed in chat (`#help`) | luhnox (port of leijurv's Baritone) | LGPL-3.0-or-later | [luhnox/horizon-baritone](https://github.com/luhnox/horizon-baritone) |
+| Spotify HUD | 1.0.0 | What Spotify is playing on the HUD with play, pause, skip, shuffle, repeat and volume (`/music` to connect) | tomasmendes01 | MIT | [tomasmendes01/spotify-hud-horizon](https://github.com/tomasmendes01/spotify-hud-horizon) |
+| Fast Trading | 1.0.0 | A speed-trade button on the merchant screen repeats the selected trade as fast as its settings allow | sparticle62ops (port of bendy1234's FastTrading) | MIT | [Sparticle62ops/horizon-fast-trading](https://github.com/Sparticle62ops/horizon-fast-trading) |
 | Jade | 26.3.8 | Says what you are looking at | Snownee; Horizon port by Joeypc6 | CC BY-NC-SA 4.0 | [Joeypc6/Jade-Horizon](https://github.com/Joeypc6/Jade-Horizon) |
 | AppleSkin | 0.1.3 | Hunger and saturation a food gives | sillysoufi | MIT | [soufied/AppleSkin-Horizon](https://github.com/soufied/AppleSkin-Horizon) |
 | Armor Status | 1.0.0 | Armour and held items with their durability | CayMac | MIT | [CayMac97/armor-status](https://github.com/CayMac97/armor-status) |
@@ -83,7 +86,7 @@ the layout editor (**H** > **Controls** > the editor), like every other.
 | **Map pin with three lines** | Right of the top row (after the camera button) | Waymap: opens the list of waypoints |
 | **Map pin with a plus** | Right of that one | Waymap: adds a waypoint where you stand |
 
-They press the mods' own keys: Zoom's (Z), Waymap's list (M) and Waymap's new waypoint (N). Change
+They press the mods' own keys: Zoomify's zoom key (C), Waymap's list (M) and Waymap's new waypoint (N). Change
 a key in **Options > Mods** and its button follows. Held upright, the phone's top row makes room
 for them; on an iPad it spreads out.
 
@@ -114,7 +117,7 @@ already had keeps the settings you chose.
 | | Box background | Off |
 | | Size | 80% |
 | Options > Mods > Coordinates HUD | Height | 58 from the top |
-| Options > Mods > Zoom | Starting zoom | 6x |
+| Options > Mods > Zoomify | Initial zoom | 4x (the mod's own default) |
 | Options > Mods > Waymap | List panel | Off |
 | Options > Mods > Jade > Configuration > Appearance | Overlay Position X | Left |
 | | Overlay Position Y | Upper |
@@ -158,7 +161,7 @@ None of the 26 built-in mods adds a block or an item of its own, so nothing is m
 
 | Works for you wherever you are | Works only while the **host** has it |
 | --- | --- |
-| Waymap, Zoom, Jade (what you look at), AppleSkin, Armor Status, Status Effect HUD, Coordinates HUD, ShulkerPeek, Enchantment Hints, SmartF3, ContinuityHorizon, Better Dynamic Lights | TreeFall, RightClickHarvest, BiomeCompass's crafting and search |
+| Waymap, Zoomify, Baritone, Spotify HUD, Fast Trading, Jade (what you look at), AppleSkin, Armor Status, Status Effect HUD, Coordinates HUD, ShulkerPeek, Enchantment Hints, SmartF3, ContinuityHorizon, Better Dynamic Lights | TreeFall, RightClickHarvest, BiomeCompass's crafting and search |
 
 The second kind change the world itself, which is the host's game. When the world moves to a host
 without them, trees and crops behave as in vanilla until it moves back. Waypoints are kept on your
@@ -179,7 +182,7 @@ In a fork, **Actions > ios > Run workflow**, **Use workflow from** `shared-world
 and keep the unsigned .ipa**, and put this in **Native mods to build in**:
 
 ```
-appleskin armor_status biomecompass connected_textures coords_hud dynamiclights enchantmenthints jade rightharvest shulker_peek smartf3 status_effect_hud treefall waymap zoom block_debris sound_physics freecam freelook vein_miner footsteps death_coords durability_notifier day_clock liteminer orbital
+appleskin armor_status biomecompass connected_textures coords_hud dynamiclights enchantmenthints jade rightharvest shulker_peek smartf3 status_effect_hud treefall waymap zoomify block_debris sound_physics freecam freelook vein_miner footsteps death_coords durability_notifier day_clock liteminer orbital fast_trading spotify_hud baritone
 ```
 
 A mod id that is a folder of `native-mods/` is built from that folder (these 26, as changed

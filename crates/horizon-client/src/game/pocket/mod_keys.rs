@@ -33,6 +33,12 @@ pub(super) struct ModButton {
 #[allow(dead_code)]
 pub(super) const ZOOM: ModButton = ModButton {
     keys: &[
+        // Zoomify, which takes Zoom's place in this edition: its zoom key (C).
+        ModKey {
+            mod_id: "zoomify",
+            name: "zoom",
+            default: "key.keyboard.c",
+        },
         ModKey {
             mod_id: "zoom",
             name: "zoom",
