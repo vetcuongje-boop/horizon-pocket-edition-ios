@@ -6,6 +6,12 @@ on:
       - arena/b392494d-horizon-pocket-edition-ios
   pull_request:
   workflow_dispatch:
+    inputs:
+      run_clippy:
+        description: Run the optional iOS-target Clippy check (slower)
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -255,12 +261,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Rust (clippy + iOS targets)
+      - name: Install Rust (iOS targets)
         run: |
           set -euo pipefail
           bash tools/ci/rustup_install.sh \
             --profile minimal \
-            --component clippy \
             --target aarch64-apple-ios \
             --target aarch64-apple-ios-sim
           rustc --version
@@ -312,8 +317,8 @@ jobs:
             exit $status
           fi
 
-      - name: Clippy (horizon-ios-game, iOS target; non-blocking)
-        if: success()
+      - name: Optional Clippy (horizon-ios-game, iOS target; non-blocking)
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.run_clippy }}
         timeout-minutes: 15
         continue-on-error: true
         run: |
