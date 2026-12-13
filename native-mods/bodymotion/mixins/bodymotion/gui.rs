@@ -1035,7 +1035,7 @@ impl Gui {
             // runs on world entry). The resource root's item defaults hold the
             // same ids, and are cached by `item_defaults::shared`.
             if let Ok(defaults) = horizon_world::item_defaults::shared(&game.options.resources) {
-                items.extend(defaults.entries.keys().cloned());
+                items.extend(defaults.entries().keys().cloned());
             }
         }
         items.sort();
