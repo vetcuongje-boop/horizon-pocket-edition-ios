@@ -313,8 +313,8 @@
      "file": {
       "name": "bodymotion-0.3.2.hnmod",
       "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/bodymotion-0.3.2.hnmod",
-      "size": 98889,
-      "sha256": "07673bfec12db5b5309942c079b90169aa81a5987f1b36fac63ed8ff6ba3d930"
+      "size": 98885,
+      "sha256": "6674bc310730c46fd0ac9de71e530bca92dc25e97e8e61e4a6562ab8dd1db804"
      }
     }
    ],
@@ -1741,8 +1741,8 @@
      "file": {
       "name": "spatial_gui-0.1.1.hnmod",
       "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/spatial_gui-0.1.1.hnmod",
-      "size": 25683,
-      "sha256": "4d74f443fbca044b82b2262e92f8fb1791af9c8122a6cb087712defa8e7faae5"
+      "size": 25731,
+      "sha256": "12f0dd7d99f5ac40f78af9d9259b6370ebc7162ced62755fbed0d311818b1ba2"
      }
     }
    ],
