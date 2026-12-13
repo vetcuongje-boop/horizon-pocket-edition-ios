@@ -1,4 +1,4 @@
-//! World-space 3D GUI vertex projection, drop shadow generation, quad subdivision, and scissor remapping.
+// World-space 3D GUI vertex projection, drop shadow generation, quad subdivision, and scissor remapping.
 
 use crate::game::spatial_math::WorldPlane;
 use std::ops::Range;

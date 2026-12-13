@@ -1,14 +1,14 @@
-//! The game-facing half: a per-frame cache of the parsed settings, the
-//! current language, the off-hand hiding flags the first-person/item mixins read,
-//! and the mutators the settings screen uses (the screen runs in the game's
-//! scope, so it writes no settings itself; it marks the cache dirty and the
-//! frame hook writes it out).
-//!
-//! Horizon PE: the author's crate kept its settings in its own config files
-//! through the mod API's host. Here they are the mod's kept settings
-//! (`native_setting`, the settings' own `bodymotion.*` keys, the two item
-//! lists among them as `saved()` writes them), read once at the first frame
-//! and written back when the screen marked them dirty.
+// The game-facing half: a per-frame cache of the parsed settings, the
+// current language, the off-hand hiding flags the first-person/item mixins read,
+// and the mutators the settings screen uses (the screen runs in the game's
+// scope, so it writes no settings itself; it marks the cache dirty and the
+// frame hook writes it out).
+//
+// Horizon PE: the author's crate kept its settings in its own config files
+// through the mod API's host. Here they are the mod's kept settings
+// (`native_setting`, the settings' own `bodymotion.*` keys, the two item
+// lists among them as `saved()` writes them), read once at the first frame
+// and written back when the screen marked them dirty.
 
 use std::cell::{Cell, RefCell};
 

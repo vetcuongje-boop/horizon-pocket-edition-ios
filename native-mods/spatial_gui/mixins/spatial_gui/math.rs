@@ -1,7 +1,7 @@
-//! Authentic world-space 3D GUI plane projection, camera swing state machine, and ray-plane unprojection.
-//!
-//! Ported from `tastytrash/Spatial-GUI` (`CameraMixin.java`, `RenderUtil.java`, `AnimationUtil.java`,
-//! `SpatialGUIConfig.java`) under the MIT License.
+// Authentic world-space 3D GUI plane projection, camera swing state machine, and ray-plane unprojection.
+//
+// Ported from `tastytrash/Spatial-GUI` (`CameraMixin.java`, `RenderUtil.java`, `AnimationUtil.java`,
+// `SpatialGUIConfig.java`) under the MIT License.
 
 use mod_api::CameraType;
 use std::sync::{Mutex, OnceLock};
