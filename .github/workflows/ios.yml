@@ -18,6 +18,10 @@ on:
         description: Make and keep the unsigned .ipa
         type: boolean
         default: false
+      simulator:
+        description: Also build and launch the iOS Simulator version
+        type: boolean
+        default: false
       mods:
         description: "Native mods to build in (ids, spaces or commas: wrench fps_overlay); keeps the .ipa"
         type: string
