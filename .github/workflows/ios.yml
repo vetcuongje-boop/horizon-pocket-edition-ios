@@ -21,6 +21,10 @@ on:
         description: Make and keep the unsigned .ipa
         type: boolean
         default: false
+      simulator:
+        description: Also build and launch the iOS Simulator version
+        type: boolean
+        default: false
       mods:
         description: "Native mods to build in (ids, spaces or commas: wrench fps_overlay); keeps the .ipa"
         type: string
@@ -423,7 +427,7 @@ jobs:
   simulator:
     needs: stage
     # Not for the mod builds service's builds (mod-build.yml), which a player waits on.
-    if: ${{ !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && (inputs.simulator || !inputs.artifact) }}
+    if: ${{ !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && (inputs.simulator || (github.event_name != 'workflow_dispatch' && !inputs.artifact)) }}
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 180
     env:
