@@ -79,10 +79,24 @@ are kept here as older-format bundles, from their authors' own code, each with a
 | `spatial_gui` | Spatial GUI 0.1.1 | liqttt, after tastytrash | MIT | https://github.com/liqttt/horizon-spatial-gui | Its plane maths and vertex transform whole (`spatial_math`, `spatial_transform`); what its crate did through the mod API is done on this fork's own points: its settings on its page, its tick pose on the client tick, its camera swing on the camera pose the game draws from (single player only, as the author's), its HUD hook at the head of `hud_layers`, its cursor through `inventory_drag_move` (the cursor is the touch pointer on a phone, and a finger's drag arrives there as a mouse's does). Off by default; its F8 toggle key can be bound to a touch button |
 | `bodymotion` | Body Motion 0.3.2 | romaeboj | MIT | https://github.com/Dbdbdndbbsbs/BodyMotion | Its modules and twenty hooks whole as game modules and injections (its two bridges unneeded: this fork's `Game::stack_in` and `Game::map_texture` are open to the game's modules), its settings in the mod's kept settings under its own `bodymotion.*` keys instead of its own config files, its languages compiled in with Vietnamese added, and its icon hook left out (no file of a bundle rides along on a phone) |
 
-Effortless Building 0.2.1 (Requios, gbmungunshagai-png; LGPL-2.1) and Galaxy Physics 0.1.0
-(GalaxyProLine; Apache-2.0), the other two packages at the root, use only the mod API, so no
-bundle is kept here: a build compiles them in as catalog crates (`tools/ios_native_sdk.py`),
-and `punchy-ipa.yml` names them in its `catalog_mods`.
+Effortless Building 0.2.1 (Requios, gbmungunshagai-png; LGPL-2.1), Galaxy Physics 0.1.0
+(GalaxyProLine; Apache-2.0) and Navi's Camera 0.1.0 (Navitank; MIT), the other packages at the
+root, use only the mod API, so no bundle is kept here: a build compiles them in as catalog
+crates (`tools/ios_native_sdk.py`), and the player's build names them in its `catalog_mods`.
+Effortless's radial menu is tap-to-open on a phone (its key a press, an option a tap: the
+hold-Left-Alt original had nothing to hold), by `_adapt_effortless`.
+
+Two more of the player's bundles are kept here the same way, both on the HNMod channel:
+
+| Folder | Mod, version | Author | Licence | Source | What the port changed |
+| --- | --- | --- | --- | --- | --- |
+| `baritone` | Baritone 1.1.52 | cabaletta and contributors | LGPL-3.0 | https://github.com/cabaletta/baritone | The author's bundle whole; its row in Vietnamese while the game is. It steers the player as the keyboard and mouse would, in the player's own worlds and on a server alike |
+| `zoomify` | Zoomify 1.1.1 | isXander | LGPL-3.0 | https://github.com/isXander/Zoomify | The author's bundle whole; its row in Vietnamese while the game is. It takes the place of this edition's `zoom` and of Classic Zoom in the player's build (both stay in the repository for the editions that build with them) |
+
+`punchy` is now the bundle of `punchy-code.hnmod` at the root (Punchy 0.1.5, kept here in
+the same folder): it replaces the fork's own Punchy preview mod (0.1.9, with its camera
+distance and pose) whole, in every build that names `punchy`, with its own list and settings
+as it publishes them. The 0.1.9 it replaced is in Git history.
 
 ## Other authors' older-format mods, fixed here
 
@@ -125,7 +139,7 @@ marked "Horizon PE" in its source, so a build takes them from these folders:
 The Catalog's Mods shelf has a filter of its own, **HNMod** (beside All, Native, Older and
 Content), for the `.hnmod` mods made or ported for this edition: `liteminer` (also in every build),
 `block_counter`, `low_health_alert`, `fps_hud`, `accurate_block_placement`, `bridgingmod_pe`,
-`punchy_pe`, `actions_stuff_pe`, and four ported from their authors' newer packages (below).
+`punchy_pe`, `actions_stuff_pe`, and six ported from their authors' newer packages (below).
 Each is an older-format entry
 (`packaging/ios/older-mods.json`, `"channel": "hnmod"`) whose bundle is kept in
 `packaging/ios/older-bundles/` and listed in `packaging/ios/registry/older-catalog.json` (tag

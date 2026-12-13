@@ -17,8 +17,6 @@ const VERSION: &str = "1.9.0";
 const MAX_BANK: f32 = 35.0;
 /// Degrees of lean per degree-per-second of turn (setting `bank_strength`).
 const BANK_PER_RATE: f32 = 0.25;
-/// How fast the lean follows its target, per second (exponential ease).
-const BANK_RESPONSE: f32 = 10.0;
 /// How fast the world levels itself when you land, in degrees a second.
 const GROUND_LEVEL_RATE: f32 = 270.0;
 
@@ -26,6 +24,18 @@ const GROUND_LEVEL_RATE: f32 = 270.0;
 static INVERT_Y: AtomicU32 = AtomicU32::new(0);
 static MAX_BANK_BITS: AtomicU32 = AtomicU32::new(MAX_BANK.to_bits());
 static BANK_RATE_BITS: AtomicU32 = AtomicU32::new(BANK_PER_RATE.to_bits());
+/// The turn's smoothness, 1 to 10 (setting `smooth`, Horizon PE): how fast
+/// the lean follows a turn. 10 is a slow,
+/// cinematic settle. The bank itself is unchanged, and a full 360° turn
+/// banks into the turn the whole way round, as the author's does. At 2 the
+/// response is the author's own (10 a second).
+static SMOOTH: AtomicU32 = AtomicU32::new(2);
+
+/// The lean's response per second at the current smoothness.
+fn bank_response() -> f32 {
+    let s = SMOOTH.load(Ordering::Relaxed).clamp(1, 10) as f32;
+    12.0 - s
+}
 
 /// Current camera bank in degrees. Signed: positive is banked right.
 static ROLL_DEGREES: AtomicU32 = AtomicU32::new(0);
@@ -55,6 +65,11 @@ pub(super) fn refresh_settings(game: &crate::game::Game<'_>) {
         .and_then(|v| v.trim().parse::<f32>().ok())
         .unwrap_or(BANK_PER_RATE);
     BANK_RATE_BITS.store(strength.clamp(0.0, 1.0).to_bits(), Ordering::Relaxed);
+    let smooth = game
+        .native_setting(ID, "smooth")
+        .and_then(|v| v.trim().parse::<u32>().ok())
+        .unwrap_or(2);
+    SMOOTH.store(smooth.clamp(1, 10), Ordering::Relaxed);
 }
 
 /// Whether to invert the pitch (Y) mouse axis. Read by the turn hook.
@@ -103,7 +118,7 @@ pub(super) fn tick(gliding: bool, elapsed: Duration, yaw: f32) -> f32 {
         let rate = turn / dt;
         if rate.abs() > 1.0 {
             let target = (rate * bank_per_rate()).clamp(-max_bank(), max_bank());
-            roll += (target - roll) * (dt * BANK_RESPONSE).min(1.0);
+            roll += (target - roll) * (dt * bank_response()).min(1.0);
         }
     } else {
         let step = GROUND_LEVEL_RATE * dt;
@@ -170,14 +185,21 @@ pub(super) fn page(game: &crate::game::Game<'_>, mod_id: &str, buttons: &mut Vec
         .native_setting(ID, "max_bank")
         .and_then(|v| v.trim().parse::<f32>().ok())
         .unwrap_or(MAX_BANK);
+    let smooth = game
+        .native_setting(ID, "smooth")
+        .and_then(|v| v.trim().parse::<u32>().ok())
+        .unwrap_or(2)
+        .clamp(1, 10);
     if vi {
         buttons.push(format!("Đảo trục Y: {}", if invert { on } else { off }));
         buttons.push(format!("Lực nghiêng: {strength:.2}"));
         buttons.push(format!("Nghiêng tối đa: {max:.0}°"));
+        buttons.push(format!("Độ mượt khi xoay: {smooth}/10"));
     } else {
         buttons.push(format!("Invert Y: {}", if invert { on } else { off }));
         buttons.push(format!("Bank strength: {strength:.2}"));
         buttons.push(format!("Max bank: {max:.0}°"));
+        buttons.push(format!("Turn smoothness: {smooth}/10"));
     }
 }
 
@@ -215,6 +237,15 @@ pub(super) fn page_click(game: &mut crate::game::Game<'_>, mod_id: &str, button:
                 (now + 5.0).min(90.0)
             };
             game.native_set_setting(ID, "max_bank", &format!("{next:.0}"));
+        }
+        3 => {
+            let now = game
+                .native_setting(ID, "smooth")
+                .and_then(|v| v.trim().parse::<u32>().ok())
+                .unwrap_or(2)
+                .clamp(1, 10);
+            let next = if now >= 10 { 1 } else { now + 1 };
+            game.native_set_setting(ID, "smooth", &next.to_string());
         }
         _ => {}
     }

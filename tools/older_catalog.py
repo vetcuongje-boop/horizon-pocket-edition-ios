@@ -148,6 +148,10 @@ IN_REPO = {
                     ['liqttt', 'Horizon PE'], 'MIT', 'https://github.com/liqttt/horizon-spatial-gui'),
     'bodymotion': ('Body Motion', 'Smoother, more expressive third-person animations',
                    ['romaeboj', 'Horizon PE'], 'MIT', 'https://github.com/Dbdbdndbbsbs/BodyMotion'),
+    'baritone': ('Baritone', 'The pathfinding bot: it walks, mines and builds to your goal',
+                 ['cabaletta', 'Horizon PE'], 'LGPL-3.0', 'https://github.com/cabaletta/baritone'),
+    'zoomify': ('Zoomify', 'Smooth cinematic zoom with easing, scroll steps and a spyglass overlay',
+                ['isXander', 'Horizon PE'], 'LGPL-3.0', 'https://github.com/isXander/Zoomify'),
 }
 
 # Horizon PE: a mod the registry names by its repository, by the name its README gives it.

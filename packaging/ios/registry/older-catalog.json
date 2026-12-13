@@ -192,6 +192,40 @@
    "description_vi": "Một bản đồ nhỏ và một bản đồ thế giới toàn màn hình, là hai mod bật tắt riêng được trong Tùy chọn > Mod.\n\n- **Bản đồ nhỏ**: tô bóng theo độ cao và mặt nước, tự chuyển sang góc nhìn hang hoặc Nether, tọa độ và hướng nhìn của bạn ở bên dưới, điểm đánh dấu là các hình thoi màu.\n- **Điểm đánh dấu trong thế giới**: mỗi điểm hiện tên và khoảng cách. Khi chết sẽ tạo một điểm chỗ chết. Mỗi thế giới giữ danh sách riêng, kể cả thế giới trên máy chủ.\n- **Bản đồ thế giới**: vẽ giống bản đồ gốc của game, lưu cho mọi thế giới, chiều không gian và lớp hang bạn đã thấy, kèm điểm đánh dấu, mũi tên của bạn và tọa độ dưới con trỏ.\n- **Chia sẻ**: `/wp share` gửi một điểm đánh dấu cho người chơi khác bằng tin nhắn riêng, trên mọi máy chủ.\n\n## Trên điện thoại\n\nMod có hai nút riêng: **bản đồ thế giới** (phím M) và **thêm điểm đánh dấu** (phím B, sẽ hỏi tên), có thể di chuyển hoặc ẩn trong Control Hub. Lệnh chat làm phần còn lại: `/wp add` kèm tên, `/wp list`, `/wp del`, `/wp rename`, `/wp share`, và `/wp help` để xem tất cả."
   },
   {
+   "id": "baritone",
+   "kind": "native-mod",
+   "name": "Baritone",
+   "summary": "The pathfinding bot: it walks, mines and builds to your goal",
+   "description": "The Baritone pathfinding bot: it walks, jumps, pillars, mines and builds its way to a goal you give it, around lava, water and drops it judges as it goes.\n\n- Commands in chat: `#goto x z`, `#mine diamond_ore`, `#follow player <name>`, `#stop` (and `#cancel`), with its settings on its page in Options > Mods and by `#setting`.\n- It steers the player as the keyboard and mouse would, so it plays in your own worlds and on a server as a guest alike.\n\n## On a phone\n\nType the command in chat (the keyboard a tap on the chat field brings up), then watch it go: it turns the view as it walks, so sit in third person if the turning bothers you, and keep a stop command ready.\n\n## Good to know\n\nBaritone (cabaletta and the Baritone contributors, LGPL-3.0), ported for Horizon and kept here from its author's bundle for this edition. On a server its moves are yours: what it may do there is the server's rules, as if you played them yourself.",
+   "authors": [
+    "cabaletta",
+    "Horizon PE"
+   ],
+   "license": "LGPL-3.0",
+   "source": "https://github.com/cabaletta/baritone",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.1.52",
+     "api": "native-1/6475f62f3c834b7489e1816bf47f47ea5eb2b879/0d6b103c70633d8fd9443d8d0acd3aadaacedb06",
+     "game": "26.3",
+     "file": {
+      "name": "baritone-1.1.52.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/baritone-1.1.52.hnmod",
+      "size": 384916,
+      "sha256": "5f37b25f79d0cffd645bda4c4fba3339e4d1aa336ac30fbf3d60e8a36fdda01c"
+     }
+    }
+   ],
+   "name_vi": "Baritone (Bot tìm đường)",
+   "summary_vi": "Bot tìm đường: tự đi, đào và xây tới mục tiêu bạn ra lệnh",
+   "description_vi": "Bot tìm đường Baritone: tự đi, nhảy, trèo cột, đào và xây đường tới mục tiêu bạn đặt, tránh dung nham, nước và vực theo phán đoán của nó.\n\n- Ra lệnh trong chat: `#goto x z`, `#mine diamond_ore`, `#follow player <tên>`, `#stop` (và `#cancel`), cài đặt ở trang của nó trong Tùy chọn > Mod và bằng `#setting`.\n- Nó điều khiển người chơi như bàn phím và chuột, nên chơi được trong thế giới của bạn và trên máy chủ với tư cách khách.\n\n## Trên điện thoại\n\nGõ lệnh vào chat (chạm ô chat để mở bàn phím) rồi xem nó đi: nó tự xoay góc nhìn khi đi, bạn có thể ngồi ở góc thứ ba nếu thấy chóng mặt, và luôn sẵn lệnh dừng.\n\n## Nên biết\n\nBaritone (cabaletta và cộng đồng Baritone, LGPL-3.0), port cho Horizon và giữ tại đây từ bundle của tác giả cho bản này. Trên máy chủ, bước đi của nó là của bạn: nó được làm gì là theo luật máy chủ, như chính bạn chơi."
+  },
+  {
    "id": "biomecompass",
    "kind": "native-mod",
    "name": "BiomeCompass",
@@ -788,8 +822,8 @@
      "file": {
       "name": "fast_trading-1.0.0.hnmod",
       "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/fast_trading-1.0.0.hnmod",
-      "size": 15111,
-      "sha256": "c038c337c71b201dd1284ff9e229f8c64eac8417297366ce476eeba1c6d8e787"
+      "size": 15260,
+      "sha256": "9386fcee9606e176b32060584df42ec276e6724f7b0d1dd31d348f248661ba14"
      }
     }
    ],
@@ -1044,8 +1078,8 @@
      "file": {
       "name": "gyro-1.9.0.hnmod",
       "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/gyro-1.9.0.hnmod",
-      "size": 8093,
-      "sha256": "002fdbf62a7ea2ec1f2b39003920589794e87fb1738cd874b24c04b074cf7bf2"
+      "size": 8381,
+      "sha256": "a135bd0b4d7b0cca66b75b34d56bc1499c57617fec7e371db3e69e698a408556"
      }
     }
    ],
@@ -1741,8 +1775,8 @@
      "file": {
       "name": "spatial_gui-0.1.1.hnmod",
       "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/spatial_gui-0.1.1.hnmod",
-      "size": 25731,
-      "sha256": "12f0dd7d99f5ac40f78af9d9259b6370ebc7162ced62755fbed0d311818b1ba2"
+      "size": 26378,
+      "sha256": "af1c99bc55bb69ab149420ac3879b1773de1f5169a7fd43c68d7217deeb5057c"
      }
     }
    ],
@@ -2062,6 +2096,40 @@
    "name_vi": "Zoom (Phóng to)",
    "summary_vi": "Giữ một phím để phóng to",
    "description_vi": "Phóng to như ống nhòm, nhưng với bất kỳ vật phẩm nào trên tay.\n\n## Trên điện thoại\n\nMod có nút **zoom** (hình kính lúp), có thể di chuyển hoặc ẩn trong Control Hub: chạm để phóng to và chạm lần nữa để thu lại, hoặc giữ nút để phóng to trong lúc ngón tay còn đặt trên đó. Kính lúp chuyển màu vàng khi đang phóng. Tùy chọn > Mod > Zoom chỉnh mức phóng ban đầu."
+  },
+  {
+   "id": "zoomify",
+   "kind": "native-mod",
+   "name": "Zoomify",
+   "summary": "Smooth cinematic zoom with easing, scroll steps and a spyglass overlay",
+   "description": "Zoomify's zoom: a smooth, eased zoom with a steady hand, scroll-wheel steps between levels, its own spyglass overlay, and a config screen of curves and timings.\n\n- Hold its Zoom key (on its page, bindable to a touch button) and scroll to change how far it sees; the zoom eases in and out as its curves say.\n- It replaces this edition's Zoom and Classic Zoom: one zoom, set the way Zoomify sets it.\n\n## On a phone\n\nBind its Zoom key to a touch button (Options > Mods > Zoomify shows it; H > Controls adds the button), hold it, and turn the view: it zooms where you look. Its config screen is worked with the touch pointer.\n\n## Good to know\n\nZoomify (isXander, LGPL-3.0) ported to Horizon, kept here from its author's bundle for this edition; its page speaks Vietnamese while the game does, its config screen stays its own.",
+   "authors": [
+    "isXander",
+    "Horizon PE"
+   ],
+   "license": "LGPL-3.0",
+   "source": "https://github.com/isXander/Zoomify",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.1.1",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "zoomify-1.1.1.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/zoomify-1.1.1.hnmod",
+      "size": 417972,
+      "sha256": "3e248c8cadfa1cbc79cc195b71eee009eeb8aa51366efd25f6a98eb12ac38549"
+     }
+    }
+   ],
+   "name_vi": "Zoomify (Zoom mượt)",
+   "summary_vi": "Zoom mượt kiểu điện ảnh, cuộn để đổi mức, có kính viễn vọng",
+   "description_vi": "Zoom của Zoomify: zoom mượt có easing, giữ chắc tay, cuộn chuột để đổi mức zoom, có overlay kính viễn vọng riêng, và màn hình cấu hình với đường cong và nhịp zoom.\n\n- Giữ phím Zoom của nó (ở trang của nó, gán được cho một nút cảm ứng) và cuộn để đổi tầm nhìn; zoom vào/ra theo đường cong nó đặt.\n- Nó thay cho Zoom và Classic Zoom của bản này: chỉ một zoom, chỉnh theo cách của Zoomify.\n\n## Trên điện thoại\n\nGán phím Zoom cho một nút cảm ứng (Tùy chọn > Mod > Zoomify có hiện; H > Điều khiển để thêm nút), giữ nút và xoay góc nhìn: nó zoom theo hướng bạn nhìn. Màn hình cấu hình của nó dùng bằng con trỏ cảm ứng.\n\n## Nên biết\n\nZoomify (isXander, LGPL-3.0) port sang Horizon, giữ tại đây từ bundle của tác giả cho bản này; trang của nó nói tiếng Việt khi game dùng tiếng Việt, màn hình cấu hình vẫn là của nó."
   }
  ]
 }

@@ -2074,7 +2074,52 @@ fn fill_vertical_gradient(draw: &mut dyn DrawContext, rect: [f32; 4], top: u32, 
 }
 """
     ui += helper
+    # Horizon PE: the radial menu is hold-to-open on a keyboard (its key is
+    # Left Alt, held while the mouse picks). A phone has no Alt to hold and
+    # its pointer is the finger picking: the menu becomes tap-to-open (a
+    # press of its key), tap an option to take it (which closes it), and a
+    # second press of the key closes it taking nothing.
+    old = """pub fn radial_click(host: &dyn ClientHost) {
+    let mut st = STATE.lock().unwrap();
+    let mut r = RADIAL.lock().unwrap();
+    if perform(&mut r, &mut st, host) {
+        r.performed_by_mouse = true;
+    }
+}"""
+    new = """pub fn radial_click(host: &dyn ClientHost) {
+    let mut st = STATE.lock().unwrap();
+    let mut r = RADIAL.lock().unwrap();
+    if perform(&mut r, &mut st, host) {
+        r.performed_by_mouse = true;
+        // A tap took its option (Horizon PE): the menu's work is done.
+        st.deferred.push(Deferred::CloseScreen);
+    }
+}"""
+    assert old in ui, "effortless: expected radial_click anchor not found"
+    ui = ui.replace(old, new, 1)
     files["src/ui.rs"] = ui.encode("utf-8")
+
+    client = files["src/client.rs"].decode("utf-8")
+    old = """    let radial_click = host.is_down(MOD_ID, "radial");"""
+    new = """    // Horizon PE: a press of the radial key, not its hold (see ui.rs).
+    let radial_edge = host.consume_click(MOD_ID, "radial");
+    let radial_click = radial_edge;"""
+    assert old in client, "effortless: expected radial is_down anchor not found"
+    client = client.replace(old, new, 1)
+    old = """    let radial_held = key_held(&*host, "radial");"""
+    assert old in client, "effortless: expected radial_held anchor not found"
+    client = client.replace(old, "", 1)
+    old = """            Some(Screen::Radial) if !radial_held => {
+                ui::radial_closed(&mut st, &*host);
+                close = true;
+            }"""
+    new = """            Some(Screen::Radial) if radial_edge => {
+                ui::radial_closed(&mut st, &*host);
+                close = true;
+            }"""
+    assert old in client, "effortless: expected radial close anchor not found"
+    client = client.replace(old, new, 1)
+    files["src/client.rs"] = client.encode("utf-8")
 
 
 ADAPTERS = {

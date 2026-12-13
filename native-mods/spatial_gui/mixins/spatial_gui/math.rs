@@ -311,6 +311,14 @@ pub struct SpatialRuntime {
     open_start: Option<Instant>,
     use_first_person_plane: bool,
     pub current_plane: Option<WorldPlane>,
+
+    // The camera the game actually drew the last frame from (Horizon PE):
+    // the plane is projected through it, never through the swing's own
+    // state, so a convention the swing got wrong cannot mirror the screen.
+    view_pos: [f64; 3],
+    view_yaw: f32,
+    view_pitch: f32,
+    has_view: bool,
 }
 
 impl Default for SpatialRuntime {
@@ -349,6 +357,10 @@ impl Default for SpatialRuntime {
             open_start: None,
             use_first_person_plane: false,
             current_plane: None,
+            view_pos: [0.0; 3],
+            view_yaw: 0.0,
+            view_pitch: 0.0,
+            has_view: false,
         }
     }
 }
@@ -386,6 +398,17 @@ impl SpatialRuntime {
 
     pub fn set_container_open(&mut self, open: bool) {
         self.is_container_now = open;
+    }
+
+    /// The camera the game drew the last frame from, posed (Horizon PE:
+    /// recorded by the camera hook after its pose was settled). The world
+    /// plane is projected through this, so the screen is never mirrored by
+    /// a swing state that disagrees with the frame's own camera.
+    pub fn record_view(&mut self, pos: [f64; 3], yaw: f32, pitch: f32) {
+        self.view_pos = pos;
+        self.view_yaw = yaw;
+        self.view_pitch = pitch;
+        self.has_view = true;
     }
 
     /// Directly sets eye pose (primarily used by unit tests).
@@ -681,8 +704,14 @@ impl SpatialRuntime {
             .unwrap_or(1.0);
         let eased = ease_out_cubic(open_t);
 
-        let (cam_q, cam_right, cam_up, cam_back) =
-            view_basis(self.last_cam_yaw, self.last_cam_pitch);
+        // Projected through the frame's real camera when it is known
+        // (Horizon PE), else through the swing's own.
+        let (view_yaw, view_pitch) = if self.has_view {
+            (self.view_yaw, self.view_pitch)
+        } else {
+            (self.last_cam_yaw, self.last_cam_pitch)
+        };
+        let (cam_q, cam_right, cam_up, cam_back) = view_basis(view_yaw, view_pitch);
 
         let is_fp = self.config.view_mode == ViewMode::FirstPerson || self.use_first_person_plane;
         let base_yaw = self.anchored_yaw;
@@ -744,7 +773,11 @@ impl SpatialRuntime {
             normal,
             half_w: aspect * 0.5 * world_scale,
             half_h: 0.5 * world_scale,
-            cam_pos: self.last_cam_pos,
+            cam_pos: if self.has_view {
+                self.view_pos
+            } else {
+                self.last_cam_pos
+            },
             cam_q,
             cam_right,
             cam_up,

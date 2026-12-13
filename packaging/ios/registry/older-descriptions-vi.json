@@ -293,5 +293,15 @@
   "name": "Spatial GUI (Giao diện 3D)",
   "summary": "Màn hình hành trang thành một mặt phẳng 3D trong thế giới, camera qua vai",
   "description": "Màn hình hành trang và các bàn chế tạo được vẽ thành một mặt phẳng 3D trong thế giới, và camera chuyển mượt sang góc qua vai khi một màn hình đang mở (trong chơi đơn; trên máy chủ camera ở yên tại mắt bạn và chỉ mặt phẳng được vẽ).\n\n- Mặt phẳng theo cài đặt của bạn: khoảng cách, kích thước, độ lệch của nó và của camera, thời gian chuyển cảnh, chế độ góc nhìn thứ nhất nếu bạn thích, bóng đổ, và nền mờ giữ lại hay bỏ đi.\n- Mặc định tắt: bật trong Tùy chọn > Mod > Spatial GUI, hoặc bằng phím của nó (mặc định F8, gán được cho một nút cảm ứng).\n\n## Trên điện thoại\n\nCon trỏ là ngón tay cảm ứng của bạn: chạm và kéo trên mặt phẳng như trên màn hình phẳng, và kéo trên hành trang cũng đi qua mặt phẳng.\n\n## Nên biết\n\nBản Horizon của liqttt từ Spatial-GUI của tastytrash (MIT), port từ bản `.hmod` sang định dạng cũ của bản này, giữ nguyên phép tính mặt phẳng."
+ },
+ "baritone": {
+  "name": "Baritone (Bot tìm đường)",
+  "summary": "Bot tìm đường: tự đi, đào và xây tới mục tiêu bạn ra lệnh",
+  "description": "Bot tìm đường Baritone: tự đi, nhảy, trèo cột, đào và xây đường tới mục tiêu bạn đặt, tránh dung nham, nước và vực theo phán đoán của nó.\n\n- Ra lệnh trong chat: `#goto x z`, `#mine diamond_ore`, `#follow player <tên>`, `#stop` (và `#cancel`), cài đặt ở trang của nó trong Tùy chọn > Mod và bằng `#setting`.\n- Nó điều khiển người chơi như bàn phím và chuột, nên chơi được trong thế giới của bạn và trên máy chủ với tư cách khách.\n\n## Trên điện thoại\n\nGõ lệnh vào chat (chạm ô chat để mở bàn phím) rồi xem nó đi: nó tự xoay góc nhìn khi đi, bạn có thể ngồi ở góc thứ ba nếu thấy chóng mặt, và luôn sẵn lệnh dừng.\n\n## Nên biết\n\nBaritone (cabaletta và cộng đồng Baritone, LGPL-3.0), port cho Horizon và giữ tại đây từ bundle của tác giả cho bản này. Trên máy chủ, bước đi của nó là của bạn: nó được làm gì là theo luật máy chủ, như chính bạn chơi."
+ },
+ "zoomify": {
+  "name": "Zoomify (Zoom mượt)",
+  "summary": "Zoom mượt kiểu điện ảnh, cuộn để đổi mức, có kính viễn vọng",
+  "description": "Zoom của Zoomify: zoom mượt có easing, giữ chắc tay, cuộn chuột để đổi mức zoom, có overlay kính viễn vọng riêng, và màn hình cấu hình với đường cong và nhịp zoom.\n\n- Giữ phím Zoom của nó (ở trang của nó, gán được cho một nút cảm ứng) và cuộn để đổi tầm nhìn; zoom vào/ra theo đường cong nó đặt.\n- Nó thay cho Zoom và Classic Zoom của bản này: chỉ một zoom, chỉnh theo cách của Zoomify.\n\n## Trên điện thoại\n\nGán phím Zoom cho một nút cảm ứng (Tùy chọn > Mod > Zoomify có hiện; H > Điều khiển để thêm nút), giữ nút và xoay góc nhìn: nó zoom theo hướng bạn nhìn. Màn hình cấu hình của nó dùng bằng con trỏ cảm ứng.\n\n## Nên biết\n\nZoomify (isXander, LGPL-3.0) port sang Horizon, giữ tại đây từ bundle của tác giả cho bản này; trang của nó nói tiếng Việt khi game dùng tiếng Việt, màn hình cấu hình vẫn là của nó."
  }
 }

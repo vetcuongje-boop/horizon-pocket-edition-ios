@@ -34,6 +34,12 @@
    "sha256": "d5cef20531720a594969b7b7acfd20d2d32d644d7b0ae230dd68a46f98172371",
    "version": "0.4.2"
   },
+  "baritone": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "1.1.52"
+  },
   "biomecompass": {
    "route": "full",
    "sha256": "native-mods",
@@ -339,6 +345,12 @@
    "route": "fast",
    "sha256": "native-mods",
    "version": "2.0.0"
+  },
+  "zoomify": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "1.1.1"
   }
  }
 }

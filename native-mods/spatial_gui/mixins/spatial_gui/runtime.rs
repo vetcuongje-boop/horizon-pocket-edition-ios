@@ -69,8 +69,12 @@ fn config(game: &crate::game::Game<'_>) -> SpatialConfig {
         camera_orbit_yaw: d.camera_orbit_yaw,
         camera_target_pitch: d.camera_target_pitch,
         transition_ms: number(game, "transition_ms", d.transition_ms, 50.0, 1500.0),
-        parallax_yaw: d.parallax_yaw,
-        parallax_pitch: d.parallax_pitch,
+        // Horizon PE: no pointer parallax. The pointer is a finger, and the
+        // swing it fed made the plane swim under a drag (the screen shook
+        // and drifted while it was worked); the plane now rests where it
+        // opened, and only the camera's swing moves.
+        parallax_yaw: 0.0,
+        parallax_pitch: 0.0,
         screen_distance: number(game, "screen_distance", d.screen_distance, 0.5, 8.0),
         screen_side_offset: number(game, "screen_side_offset", d.screen_side_offset, -4.0, 4.0),
         screen_height_offset: number(
@@ -201,6 +205,10 @@ pub(super) fn camera_pose(
             game.requested_camera_type.set(Some(desired_type));
         }
     }
+    // The frame's real camera, for the plane's projection (math::record_view).
+    if let Ok(mut rt) = runtime().lock() {
+        rt.record_view(*position, *yaw, *pitch);
+    }
 }
 
 /// At the head of the HUD: build the world plane and re-project the cursor
@@ -264,6 +272,15 @@ pub(super) fn hud_transform(batch: &mut HudBatch) {
             rt.config.remove_backdrop,
         )
     };
+    // The plane's face to the camera: with the camera behind it (a front
+    // view, a swing not settled), the projection would draw the screen
+    // mirrored and unworkable, so this frame keeps the flat screen.
+    let facing = (plane.cam_pos[0] - plane.center[0]) * plane.normal[0] as f64
+        + (plane.cam_pos[1] - plane.center[1]) * plane.normal[1] as f64
+        + (plane.cam_pos[2] - plane.center[2]) * plane.normal[2] as f64;
+    if facing <= 0.0 {
+        return;
+    }
     let start = (batch.blur_at as usize).min(batch.vertices.len());
     if start >= batch.vertices.len() {
         return;

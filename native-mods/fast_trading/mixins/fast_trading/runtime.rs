@@ -522,6 +522,18 @@ pub fn frame(game: &mut crate::game::Game<'_>, elapsed: &std::time::Duration) {
     check_state(game, &mut r);
 }
 
+/// Whether the merchant screen the button belongs on is open: a menu a
+/// server opened (`minecraft:merchant`, the only place `ScreenView.menu`
+/// names it), or this device's own merchant station (a villager of the
+/// player's own world, whose screen the view leaves unnamed).
+fn merchant_open(
+    game: &crate::game::Game<'_>,
+    screen: &crate::mod_api::NativeScreenView<'_>,
+) -> bool {
+    screen.menu == Some("minecraft:merchant")
+        || game.station.as_ref().is_some_and(|s| s.merchant.is_some())
+}
+
 /// The speed trade button's color for the state it shows.
 fn button_color(state: TradeState, primed: bool, hovered: bool, running: bool) -> u32 {
     if running {
@@ -579,7 +591,7 @@ pub fn click(
     button: i32,
     canceled: &mut bool,
 ) {
-    if screen.menu != Some("minecraft:merchant") || button != 0 || !game.native_on(ID) {
+    if !merchant_open(game, screen) || button != 0 || !game.native_on(ID) {
         return;
     }
     let [bx, by, bw, bh] = button_rect(screen.rect);
