@@ -204,8 +204,8 @@ pub(super) fn camera_pose(
 }
 
 /// At the head of the HUD: build the world plane and re-project the cursor
-/// (the `.hmod`'s `hud_into` hook; this fork's screens are drawn by
-/// `hud_layers`). Returns the mapped cursor, if the plane took it.
+/// (the `.hmod`'s `hud_into` hook; this fork draws its screens under
+/// `hud`). Returns the mapped cursor, if the plane took it.
 pub(super) fn hud_head(game: &mut crate::game::Game<'_>, size: [u32; 2]) {
     if !game.native_on(ID) {
         return;

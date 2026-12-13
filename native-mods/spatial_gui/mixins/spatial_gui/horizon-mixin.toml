@@ -103,11 +103,13 @@ bindings = [
   { name = "pitch", ty = "&mut f32", value = "&mut *pitch" },
 ]
 
-# The author's `hud_into`: this fork draws its screens in `hud_layers`, whose
-# head is the same moment (the plane built, the cursor put through it).
+# The author's `hud_into`: this fork draws its screens under `hud`, whose
+# head is the same moment (the plane built, the cursor put through it,
+# before the screens draw). `hud_layers` itself holds cfg blocks the
+# injector will not read; `hud` holds none.
 [[injection]]
 id = "spatial_hud_head"
-target = "horizon_client::game::Game<'_>::hud_layers"
+target = "horizon_client::game::Game<'_>::hud"
 kind = "HEAD"
 helper = "hud_head.rs"
 bindings = [
