@@ -1,24 +1,24 @@
 // The game as the pathfinder's PlayerContext, BlockStateInterface and ToolSet: the one place that turns
 // Horizon's player, world and inventory into what the ported Baritone code asks for. Block states are
 // built from Horizon's facts once per state id and shared.
+use super::Game;
 use super::baritone_aim::{AimProcessor, AimSettings};
+use super::baritone_block_state::{BlockState, Class, FluidKind};
+use super::baritone_block_state_interface::{BlockStateInterface, SearchBlocks};
+use super::baritone_cached_world::CachedWorld;
+use super::baritone_calculation_context::{PlayerFacts, ToolSet};
+use super::baritone_gworld::loaded;
+use super::baritone_input::Input as InputHandler;
 use super::baritone_inventory as inv;
 use super::baritone_inventory::InventoryBehavior;
 use super::baritone_look::{LookBehavior, Mode};
-use super::baritone_cached_world::CachedWorld;
-use super::baritone_block_state::{BlockState, Class, FluidKind};
-use super::baritone_state_factory::StateFactory;
-use super::baritone_block_state_interface::{BlockStateInterface, SearchBlocks};
-use super::baritone_calculation_context::{PlayerFacts, ToolSet};
-use super::baritone_gworld::loaded;
-use super::baritone_toolset::{str_vs_block, tool_slot_for, ToolSettings};
-use super::baritone_input::Input as InputHandler;
 use super::baritone_movement_state::Input;
 use super::baritone_player_context::PlayerContext;
-use super::baritone_rotation::{block_pos_center, calc_rotation_from_vec3d, Rotation};
+use super::baritone_rotation::{Rotation, block_pos_center, calc_rotation_from_vec3d};
 use super::baritone_settings::Settings;
-use super::baritone_utils::{block_pos_of, Pos};
-use super::Game;
+use super::baritone_state_factory::StateFactory;
+use super::baritone_toolset::{ToolSettings, str_vs_block, tool_slot_for};
+use super::baritone_utils::{Pos, block_pos_of};
 use horizon_core::geometry::{Axis, Direction, Vec3};
 use horizon_core::position::BlockPos;
 use horizon_world::level::{LevelAccess, PlaceContext};
@@ -31,10 +31,25 @@ use std::rc::Rc;
 /// the last frost walker found, and the first enchantment raising `water_movement_efficiency`, which is depth
 /// strider (`0.33333334` a level in its data file).
 fn worn_enchantments(g: &Game<'_>) -> (i32, f64) {
-    let worn = || g.held().into_iter().chain(g.offhand.as_ref()).chain(g.armor.iter().flatten());
-    let frost_walker = worn().map(|s| s.enchantment_level("minecraft:frost_walker")).filter(|l| *l > 0).last().unwrap_or(0);
-    let depth_strider = worn().map(|s| s.enchantment_level("minecraft:depth_strider")).find(|l| *l > 0).unwrap_or(0);
-    (frost_walker as i32, f64::from(0.333_333_34_f32 * depth_strider as f32))
+    let worn = || {
+        g.held()
+            .into_iter()
+            .chain(g.offhand.as_ref())
+            .chain(g.armor.iter().flatten())
+    };
+    let frost_walker = worn()
+        .map(|s| s.enchantment_level("minecraft:frost_walker"))
+        .filter(|l| *l > 0)
+        .last()
+        .unwrap_or(0);
+    let depth_strider = worn()
+        .map(|s| s.enchantment_level("minecraft:depth_strider"))
+        .find(|l| *l > 0)
+        .unwrap_or(0);
+    (
+        frost_walker as i32,
+        f64::from(0.333_333_34_f32 * depth_strider as f32),
+    )
 }
 
 pub struct GameCtx<'a, 'g> {
@@ -60,7 +75,17 @@ pub struct GameCtx<'a, 'g> {
 }
 
 impl<'a, 'g> GameCtx<'a, 'g> {
-    pub fn new(game: &'a mut Game<'g>, input: &'a mut InputHandler, settings: &'a Settings, throwaway: &'a [String], aim: &'a AimProcessor, look: &'a mut LookBehavior, inventory: &'a mut InventoryBehavior, factory: &'a StateFactory, cache: Option<&'a CachedWorld>) -> Self {
+    pub fn new(
+        game: &'a mut Game<'g>,
+        input: &'a mut InputHandler,
+        settings: &'a Settings,
+        throwaway: &'a [String],
+        aim: &'a AimProcessor,
+        look: &'a mut LookBehavior,
+        inventory: &'a mut InventoryBehavior,
+        factory: &'a StateFactory,
+        cache: Option<&'a CachedWorld>,
+    ) -> Self {
         let aim_settings = AimSettings::of(settings, f64::from(game.settings.sensitivity));
         let (min_y, height) = super::baritone_elytra_behavior::dimension_extent(game.dim.id());
         Self {
@@ -89,13 +114,29 @@ impl<'a, 'g> GameCtx<'a, 'g> {
 
     fn eye_with(&self, sneak: bool) -> [f64; 3] {
         let g = self.game.borrow();
-        let p = g.player.as_ref().map_or([0.0; 3], |p| [p.position.x, p.position.y, p.position.z]);
-        g.bar_eye().map_or([p[0], p[1] + if sneak { 1.27 } else { 1.62 }, p[2]], |e| if sneak { [e[0], p[1] + 1.27, e[2]] } else { e })
+        let p = g
+            .player
+            .as_ref()
+            .map_or([0.0; 3], |p| [p.position.x, p.position.y, p.position.z]);
+        g.bar_eye()
+            .map_or([p[0], p[1] + if sneak { 1.27 } else { 1.62 }, p[2]], |e| {
+                if sneak { [e[0], p[1] + 1.27, e[2]] } else { e }
+            })
     }
 
     /// RotationUtils.reachableOffset.
-    fn reachable_offset_impl(&self, pos: Pos, offset: [f64; 3], reach: f64, would_sneak: bool) -> Option<Rotation> {
-        let eyes = if would_sneak { self.infer_sneaking_eye_position() } else { self.player_head() };
+    fn reachable_offset_impl(
+        &self,
+        pos: Pos,
+        offset: [f64; 3],
+        reach: f64,
+        would_sneak: bool,
+    ) -> Option<Rotation> {
+        let eyes = if would_sneak {
+            self.infer_sneaking_eye_position()
+        } else {
+            self.player_head()
+        };
         let rotation = calc_rotation_from_vec3d(eyes, offset, self.player_rotations());
         let actual = self.peek_rotation(rotation);
         let (hit, _) = self.ray_trace_towards(actual, reach, would_sneak)?;
@@ -150,13 +191,19 @@ impl BlockStateInterface for GameCtx<'_, '_> {
     /// `BetterWorldBorder.entirelyContains`.
     fn entirely_contains(&self, x: i32, z: i32) -> bool {
         let [min_x, min_z, max_x, max_z] = self.game.borrow().border.bounds();
-        f64::from(x) + 1.0 > min_x && f64::from(x) < max_x && f64::from(z) + 1.0 > min_z && f64::from(z) < max_z
+        f64::from(x) + 1.0 > min_x
+            && f64::from(x) < max_x
+            && f64::from(z) + 1.0 > min_z
+            && f64::from(z) < max_z
     }
 
     /// `BetterWorldBorder.canPlaceAt`: a block cannot go at the very edge, against a block outside the border.
     fn can_place_at(&self, x: i32, z: i32) -> bool {
         let [min_x, min_z, max_x, max_z] = self.game.borrow().border.bounds();
-        f64::from(x) > min_x && f64::from(x) + 1.0 < max_x && f64::from(z) > min_z && f64::from(z) + 1.0 < max_z
+        f64::from(x) > min_x
+            && f64::from(x) + 1.0 < max_x
+            && f64::from(z) > min_z
+            && f64::from(z) + 1.0 < max_z
     }
 
     /// The highest block there can be: `minY + height - 1`.
@@ -189,7 +236,11 @@ impl PlayerContext for GameCtx<'_, '_> {
     }
 
     fn position(&self) -> [f64; 3] {
-        self.player(|g| g.player.as_ref().map_or([0.0; 3], |p| [p.position.x, p.position.y, p.position.z]))
+        self.player(|g| {
+            g.player
+                .as_ref()
+                .map_or([0.0; 3], |p| [p.position.x, p.position.y, p.position.z])
+        })
     }
 
     fn player_head(&self) -> [f64; 3] {
@@ -197,12 +248,19 @@ impl PlayerContext for GameCtx<'_, '_> {
     }
 
     fn delta_movement(&self) -> [f64; 3] {
-        self.player(|g| g.player.as_ref().map_or([0.0; 3], |p| [p.velocity.x, p.velocity.y, p.velocity.z]))
+        self.player(|g| {
+            g.player
+                .as_ref()
+                .map_or([0.0; 3], |p| [p.velocity.x, p.velocity.y, p.velocity.z])
+        })
     }
 
     fn player_rotations(&self) -> Rotation {
         // BaritonePlayerContext.playerRotations: with freeLook the server's rotation, else the player's own.
-        self.look.borrow().effective_rotation(self.settings).unwrap_or_else(|| self.player(|g| Rotation::new(g.yaw, g.pitch)))
+        self.look
+            .borrow()
+            .effective_rotation(self.settings)
+            .unwrap_or_else(|| self.player(|g| Rotation::new(g.yaw, g.pitch)))
     }
 
     fn on_ground(&self) -> bool {
@@ -210,7 +268,11 @@ impl PlayerContext for GameCtx<'_, '_> {
     }
 
     fn is_in_water(&self) -> bool {
-        self.player(|g| g.player.as_ref().is_some_and(|p| p.fluids.was_touching_water))
+        self.player(|g| {
+            g.player
+                .as_ref()
+                .is_some_and(|p| p.fluids.was_touching_water)
+        })
     }
 
     fn is_swimming(&self) -> bool {
@@ -231,7 +293,11 @@ impl PlayerContext for GameCtx<'_, '_> {
 
     fn is_in_wall(&self) -> bool {
         let eye = self.player_head();
-        let s = self.get0(eye[0].floor() as i32, eye[1].floor() as i32, eye[2].floor() as i32);
+        let s = self.get0(
+            eye[0].floor() as i32,
+            eye[1].floor() as i32,
+            eye[2].floor() as i32,
+        );
         s.full_collision
     }
 
@@ -261,7 +327,9 @@ impl PlayerContext for GameCtx<'_, '_> {
                 break;
             }
         }
-        top.map_or(0.0, |(y, amount)| (f64::from(y) + f64::from(amount) / 9.0 - p[1]).max(0.0))
+        top.map_or(0.0, |(y, amount)| {
+            (f64::from(y) + f64::from(amount) / 9.0 - p[1]).max(0.0)
+        })
     }
 
     fn set_sprinting(&self, on: bool) {
@@ -271,7 +339,10 @@ impl PlayerContext for GameCtx<'_, '_> {
     }
 
     fn is_nether(&self) -> bool {
-        self.player(|g| g.native_player().is_some_and(|p| p.dimension == "minecraft:the_nether"))
+        self.player(|g| {
+            g.native_player()
+                .is_some_and(|p| p.dimension == "minecraft:the_nether")
+        })
     }
 
     fn is_sprinting(&self) -> bool {
@@ -283,7 +354,11 @@ impl PlayerContext for GameCtx<'_, '_> {
     }
 
     fn on_climbable(&self) -> bool {
-        self.player(|g| g.player.as_ref().is_some_and(|p| p.last_climbable.is_some()))
+        self.player(|g| {
+            g.player
+                .as_ref()
+                .is_some_and(|p| p.last_climbable.is_some())
+        })
     }
 
     fn has_unsupported_motion_effects(&self) -> bool {
@@ -311,17 +386,33 @@ impl PlayerContext for GameCtx<'_, '_> {
 
     fn block_reach_distance(&self) -> f64 {
         // BaritonePlayerController.getBlockReachDistance.
-        if self.player(|g| g.creative) { 5.0 } else { self.settings.float("blockReachDistance") }
+        if self.player(|g| g.creative) {
+            5.0
+        } else {
+            self.settings.float("blockReachDistance")
+        }
     }
 
-    fn reachable_offset(&self, pos: Pos, offset: [f64; 3], reach: f64, would_sneak: bool) -> Option<Rotation> {
+    fn reachable_offset(
+        &self,
+        pos: Pos,
+        offset: [f64; 3],
+        reach: f64,
+        would_sneak: bool,
+    ) -> Option<Rotation> {
         self.reachable_offset_impl(pos, offset, reach, would_sneak)
     }
 
     fn select_item(&self, select: bool, wanted: &dyn Fn(&str) -> bool) -> bool {
         // InventoryBehavior.throwaway(select, desired): the hotbar, the off hand, and the main inventory if allowInventory.
         let mut g = self.game.borrow_mut();
-        self.inventory.borrow_mut().throwaway(&mut g, self.settings, select, &|s| wanted(&s.item), self.settings.flag("allowInventory"))
+        self.inventory.borrow_mut().throwaway(
+            &mut g,
+            self.settings,
+            select,
+            &|s| wanted(&s.item),
+            self.settings.flag("allowInventory"),
+        )
     }
 
     fn reachable(&self, pos: Pos, reach: f64, would_sneak: bool) -> Option<Rotation> {
@@ -343,8 +434,19 @@ impl PlayerContext for GameCtx<'_, '_> {
             return Some(r);
         }
         // The sides of the block: (the Java's BLOCK_SIDE_MULTIPLIERS against a full block's shape).
-        for (sx, sy, sz) in [(0.5, 0.0, 0.5), (0.5, 1.0, 0.5), (0.5, 0.5, 0.0), (0.5, 0.5, 1.0), (0.0, 0.5, 0.5), (1.0, 0.5, 0.5)] {
-            let point = [f64::from(pos[0]) + (1.0 - sx), f64::from(pos[1]) + (1.0 - sy), f64::from(pos[2]) + (1.0 - sz)];
+        for (sx, sy, sz) in [
+            (0.5, 0.0, 0.5),
+            (0.5, 1.0, 0.5),
+            (0.5, 0.5, 0.0),
+            (0.5, 0.5, 1.0),
+            (0.0, 0.5, 0.5),
+            (1.0, 0.5, 0.5),
+        ] {
+            let point = [
+                f64::from(pos[0]) + (1.0 - sx),
+                f64::from(pos[1]) + (1.0 - sy),
+                f64::from(pos[2]) + (1.0 - sz),
+            ];
             if let Some(r) = self.reachable_offset(pos, point, reach, would_sneak) {
                 return Some(r);
             }
@@ -352,7 +454,12 @@ impl PlayerContext for GameCtx<'_, '_> {
         None
     }
 
-    fn ray_trace_towards(&self, rotation: Rotation, reach: f64, would_sneak: bool) -> Option<(Pos, [i32; 3])> {
+    fn ray_trace_towards(
+        &self,
+        rotation: Rotation,
+        reach: f64,
+        would_sneak: bool,
+    ) -> Option<(Pos, [i32; 3])> {
         let eye = self.eye_with(would_sneak);
         self.player(|g| g.bar_ray(eye, rotation.yaw, rotation.pitch, reach))
     }
@@ -362,14 +469,17 @@ impl PlayerContext for GameCtx<'_, '_> {
     }
 
     fn peek_rotation(&self, rotation: Rotation) -> Rotation {
-        self.aim.peek_rotation(rotation, self.player_rotations(), &self.aim_settings)
+        self.aim
+            .peek_rotation(rotation, self.player_rotations(), &self.aim_settings)
     }
 
     fn calculation_facts(&self) -> PlayerFacts {
         let (frost_walker, water_speed_multiplier) = self.player(worn_enchantments);
         PlayerFacts {
             has_throwaway: self.has_generic_throwaway(),
-            has_water_bucket: self.settings.flag("allowWaterBucketFall") && self.water_bucket_hotbar_slot().is_some() && !self.is_nether(),
+            has_water_bucket: self.settings.flag("allowWaterBucketFall")
+                && self.water_bucket_hotbar_slot().is_some()
+                && !self.is_nether(),
             can_sprint: self.food_level() > 6,
             frost_walker,
             water_speed_multiplier,
@@ -378,15 +488,25 @@ impl PlayerContext for GameCtx<'_, '_> {
 
     fn has_generic_throwaway(&self) -> bool {
         let mut g = self.game.borrow_mut();
-        self.inventory.borrow_mut().has_generic_throwaway(&mut g, self.settings, self.throwaway)
+        self.inventory
+            .borrow_mut()
+            .has_generic_throwaway(&mut g, self.settings, self.throwaway)
     }
 
     fn select_throwaway_for_location(&self, select: bool, x: i32, y: i32, z: i32) -> bool {
         // The block the build wants there, if one is being built (`placeAt`).
         let place_at = self.inventory.borrow().place_at.clone();
-        let wanted = place_at.and_then(|f| f(x, y, z, &self.get0(x, y, z))).map(|s| s.name.to_string());
+        let wanted = place_at
+            .and_then(|f| f(x, y, z, &self.get0(x, y, z)))
+            .map(|s| s.name.to_string());
         let mut g = self.game.borrow_mut();
-        self.inventory.borrow_mut().select_throwaway_for_location(&mut g, self.settings, self.throwaway, select, wanted.as_deref())
+        self.inventory.borrow_mut().select_throwaway_for_location(
+            &mut g,
+            self.settings,
+            self.throwaway,
+            select,
+            wanted.as_deref(),
+        )
     }
 
     fn switch_to_best_tool_for(&self, pos: Pos) {
@@ -418,21 +538,46 @@ impl PlayerContext for GameCtx<'_, '_> {
         self.player(|g| {
             g.falling.iter().any(|f| {
                 let (half, height) = (f64::from(0.98_f32) / 2.0, f64::from(0.98_f32));
-                f.position.x + half > x && f.position.x - half < x + 1.0 && f.position.y + height > y && f.position.y < y + 1.1 && f.position.z + half > z && f.position.z - half < z + 1.0
+                f.position.x + half > x
+                    && f.position.x - half < x + 1.0
+                    && f.position.y + height > y
+                    && f.position.y < y + 1.1
+                    && f.position.z + half > z
+                    && f.position.z - half < z + 1.0
             })
         })
     }
 
-    fn state_for_placement(&self, slot: usize, clicked: Pos, face: [i32; 3], hit: [f64; 3], rotation: Rotation) -> Option<Rc<BlockState>> {
+    fn state_for_placement(
+        &self,
+        slot: usize,
+        clicked: Pos,
+        face: [i32; 3],
+        hit: [f64; 3],
+        rotation: Rotation,
+    ) -> Option<Rc<BlockState>> {
         let (ctx, block) = self.place_context(slot, clicked, face, hit, rotation)?;
-        let id = self.game.borrow_mut().with_level(|b, level, ticks| b.state_for_placement(level, ticks, block, &ctx))?;
+        let id = self
+            .game
+            .borrow_mut()
+            .with_level(|b, level, ticks| b.state_for_placement(level, ticks, block, &ctx))?;
         Some(self.rc_state(id))
     }
 
-    fn would_place(&self, slot: usize, clicked: Pos, face: [i32; 3], hit: [f64; 3], rotation: Rotation) -> Option<Rc<BlockState>> {
+    fn would_place(
+        &self,
+        slot: usize,
+        clicked: Pos,
+        face: [i32; 3],
+        hit: [f64; 3],
+        rotation: Rotation,
+    ) -> Option<Rc<BlockState>> {
         let (ctx, _) = self.place_context(slot, clicked, face, hit, rotation)?;
-        let (_, id) = self.game.borrow_mut().with_level(|b, level, ticks| b.placement_state(level, ticks, &ctx))?;
-        Some(self.rc_state(id))
+        let preview = self
+            .game
+            .borrow_mut()
+            .with_level(|b, level, ticks| b.placement_preview(level, ticks, &ctx))?;
+        Some(self.rc_state(preview.state))
     }
 
     fn approx_placeable(&self, size: usize) -> Vec<Rc<BlockState>> {
@@ -443,14 +588,26 @@ impl PlayerContext for GameCtx<'_, '_> {
             let g = self.game.borrow();
             self.rc_state(g.res.facts().air)
         };
-        (0..size).map(|slot| self.state_for_placement(slot, feet, [0, 1, 0], p, rotation).unwrap_or_else(|| air.clone())).collect()
+        (0..size)
+            .map(|slot| {
+                self.state_for_placement(slot, feet, [0, 1, 0], p, rotation)
+                    .unwrap_or_else(|| air.clone())
+            })
+            .collect()
     }
 
     fn shape_bounds(&self, pos: Pos) -> Option<[f64; 6]> {
         let g = self.game.borrow();
         let id = g.world.block(pos[0], pos[1], pos[2]);
         match g.res.collision().cached_shapes().cached_shape(id) {
-            Ok(Some(shape)) if !shape.is_empty() => Some([shape.min(Axis::X), shape.min(Axis::Y), shape.min(Axis::Z), shape.max(Axis::X), shape.max(Axis::Y), shape.max(Axis::Z)]),
+            Ok(Some(shape)) if !shape.is_empty() => Some([
+                shape.min(Axis::X),
+                shape.min(Axis::Y),
+                shape.min(Axis::Z),
+                shape.max(Axis::X),
+                shape.max(Axis::Y),
+                shape.max(Axis::Z),
+            ]),
             Ok(Some(_)) => None,
             // A shape that depends on its neighbours: a whole block is the guess.
             _ => Some([0.0, 0.0, 0.0, 1.0, 1.0, 1.0]),
@@ -458,7 +615,14 @@ impl PlayerContext for GameCtx<'_, '_> {
     }
 
     fn can_survive(&self, pos: Pos, state: &BlockState) -> bool {
-        self.game.borrow_mut().with_level(|b, level, ticks| b.can_survive(level, ticks, BlockPos::new(pos[0], pos[1], pos[2]), BlockStateId(state.id as _)))
+        self.game.borrow_mut().with_level(|b, level, ticks| {
+            b.can_survive(
+                level,
+                ticks,
+                BlockPos::new(pos[0], pos[1], pos[2]),
+                BlockStateId(state.id as _),
+            )
+        })
     }
 
     /// `placementPlausible`: the state's collision shape at the position, against every entity that blocks building.
@@ -466,7 +630,12 @@ impl PlayerContext for GameCtx<'_, '_> {
         if !state.full_collision {
             return true; // an empty collision shape is unobstructed
         }
-        self.game.borrow_mut().with_level(|_, level, _| level.is_unobstructed(BlockPos::new(pos[0], pos[1], pos[2]), BlockStateId(state.id)))
+        self.game.borrow_mut().with_level(|_, level, _| {
+            level.is_unobstructed(
+                BlockPos::new(pos[0], pos[1], pos[2]),
+                BlockStateId(state.id),
+            )
+        })
     }
 
     fn mobs_to_avoid(&self) -> Vec<Pos> {
@@ -475,7 +644,10 @@ impl PlayerContext for GameCtx<'_, '_> {
         let feet = self.player_feet();
         self.player(|g| {
             let light = g.world.light(feet[0], feet[1], feet[2]);
-            let raw = (i32::from(light >> 4) - g.sky_darken()).max(i32::from(light & 15)).clamp(0, 15) as f32 / 15.0;
+            let raw = (i32::from(light >> 4) - g.sky_darken())
+                .max(i32::from(light & 15))
+                .clamp(0, 15) as f32
+                / 15.0;
             let base = raw / (4.0 - 3.0 * raw);
             // DimensionType.brightness: lerp(ambientLight, curve, 1).
             let ambient = match g.dim {
@@ -508,7 +680,12 @@ impl PlayerContext for GameCtx<'_, '_> {
         // LookBehavior.updateTarget: the mode is decided now, the rotation is applied by `baritone::look_pre` just before
         // the player's motion reads it.
         let fall_flying = self.player(|g| g.player.as_ref().is_some_and(|p| p.fall_flying));
-        let mode = Mode::resolve(self.settings, fall_flying, self.is_swimming(), block_interact);
+        let mode = Mode::resolve(
+            self.settings,
+            fall_flying,
+            self.is_swimming(),
+            block_interact,
+        );
         self.look.borrow_mut().update_target(rotation, mode);
     }
 
@@ -525,7 +702,9 @@ impl PlayerContext for GameCtx<'_, '_> {
     }
 
     fn stop_breaking_block(&self) {
-        self.input.borrow_mut().set_input_force_state(Input::ClickLeft, false);
+        self.input
+            .borrow_mut()
+            .set_input_force_state(Input::ClickLeft, false);
     }
 
     fn log_debug(&self, line: &str) {
@@ -539,7 +718,10 @@ impl GameCtx<'_, '_> {
         let g = self.game.borrow();
         if self.cached_only || !loaded(&g, [x, y, z]) {
             // A chunk that is not loaded (or pathThroughCachedOnly) is what the cached world remembers of it, air where it remembers nothing.
-            let remembered = self.cache.and_then(|c| c.get_block(x, y, z)).and_then(|name| self.factory.default_state_of(&name));
+            let remembered = self
+                .cache
+                .and_then(|c| c.get_block(x, y, z))
+                .and_then(|name| self.factory.default_state_of(&name));
             return remembered.unwrap_or_else(|| self.factory.state(g.res.facts().air));
         }
         self.factory.state(g.world.block(x, y, z))
@@ -562,10 +744,21 @@ impl GameCtx<'_, '_> {
     }
 
     /// The PlaceContext for a click, and the block the item places.
-    fn place_context(&self, slot: usize, clicked: Pos, face: [i32; 3], hit: [f64; 3], rotation: Rotation) -> Option<(PlaceContext, horizon_world::level::BlockId)> {
+    fn place_context(
+        &self,
+        slot: usize,
+        clicked: Pos,
+        face: [i32; 3],
+        hit: [f64; 3],
+        rotation: Rotation,
+    ) -> Option<(PlaceContext, horizon_world::level::BlockId)> {
         let sneaking = self.is_crouching();
         let g = self.game.borrow();
-        let stack = g.inventory.get(slot).and_then(Option::as_ref).filter(|s| s.count > 0)?;
+        let stack = g
+            .inventory
+            .get(slot)
+            .and_then(Option::as_ref)
+            .filter(|s| s.count > 0)?;
         let info = g.res.items().get(&stack.item)?;
         let state = info.block?;
         let direction = match face {

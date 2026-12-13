@@ -19,7 +19,12 @@ pub struct StateFactory {
 
 impl StateFactory {
     pub fn new(game: &Game<'_>) -> Self {
-        Self { res: game.res.clone(), registry: game.pack.assets.registry, cache: RefCell::new(HashMap::new()), by_name: RefCell::new(HashMap::new()) }
+        Self {
+            res: game.res.clone(),
+            registry: game.pack.assets.registry,
+            cache: RefCell::new(HashMap::new()),
+            by_name: RefCell::new(HashMap::new()),
+        }
     }
 
     /// The state with this id.
@@ -38,20 +43,35 @@ impl StateFactory {
         if let Some(s) = self.by_name.borrow().get(name) {
             return s.clone();
         }
-        let full = if name.contains(':') { name.to_owned() } else { format!("minecraft:{name}") };
+        let full = if name.contains(':') {
+            name.to_owned()
+        } else {
+            format!("minecraft:{name}")
+        };
         let state = self.registry.default_state(&full).map(|id| self.state(id));
-        self.by_name.borrow_mut().insert(name.to_owned(), state.clone());
+        self.by_name
+            .borrow_mut()
+            .insert(name.to_owned(), state.clone());
         state
     }
 
     /// The state a block of this name has with the properties given (the others at their defaults), or the
     /// default state when they do not fit.
     pub fn resolve(&self, name: &str, props: &[(String, String)]) -> Option<Rc<BlockState>> {
-        let mut descriptor = horizon_world::chunk::BlockState { name: name.into(), properties: Default::default() };
+        let mut descriptor = horizon_world::chunk::BlockState {
+            name: name.into(),
+            properties: Default::default(),
+        };
         for (k, v) in props {
-            descriptor.properties.insert(k.as_str().into(), v.as_str().into());
+            descriptor
+                .properties
+                .insert(k.as_str().into(), v.as_str().into());
         }
-        let id = self.registry.resolve(&descriptor).ok().or_else(|| self.registry.default_state(name))?;
+        let id = self
+            .registry
+            .resolve(&descriptor)
+            .ok()
+            .or_else(|| self.registry.default_state(name))?;
         Some(self.state(id))
     }
 
@@ -65,7 +85,16 @@ impl StateFactory {
             Fluid::Lava if fluid_source => FluidKind::Lava,
             Fluid::Lava => FluidKind::FlowingLava,
         };
-        let props: Vec<(Arc<str>, Arc<str>)> = self.registry.state(state).map(|s| s.properties.iter().map(|(k, v)| (Arc::from(k.as_str()), Arc::from(v.as_str()))).collect()).unwrap_or_default();
+        let props: Vec<(Arc<str>, Arc<str>)> = self
+            .registry
+            .state(state)
+            .map(|s| {
+                s.properties
+                    .iter()
+                    .map(|(k, v)| (Arc::from(k.as_str()), Arc::from(v.as_str())))
+                    .collect()
+            })
+            .unwrap_or_default();
         BlockState {
             id: state.0 as u32,
             name: facts.name.clone(),
@@ -79,7 +108,10 @@ impl StateFactory {
             full_collision: facts.full_collision,
             sturdy_top: (facts.sturdy_full >> 1) & 1 == 1,
             // isPathfindable(PathComputationType.LAND), from the game's own table of it.
-            pathfindable: self.res.mob_data().state(state).flags & horizon_client::mobs::data::LAND != 0,
+            pathfindable: self
+                .res
+                .mob_data()
+                .pathfindable(state, horizon_client::mobs::data::PathComputationType::Land),
         }
     }
 }

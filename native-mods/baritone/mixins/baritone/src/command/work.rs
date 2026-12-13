@@ -1,16 +1,18 @@
 // baritone.command.defaults: the commands that start a job: mine, pickup, farm, follow, explore,
 // explorefilter, blacklist, find, elytra. Names, aliases, descriptions and
 // messages are Baritone 1.21.4's.
+use super::Game;
 use super::baritone::Baritone;
 use super::baritone_argument::{Args, CommandError, CommandResult};
 use super::baritone_cmd_build::resolve_file;
-use super::baritone_command::{block_word, clickable, dimension, feet, here, relative, run_event, Command, CLICK};
+use super::baritone_command::{
+    CLICK, Command, block_word, clickable, dimension, feet, here, relative, run_event,
+};
 use super::baritone_goals::Goal;
 use super::baritone_gworld::{bare, targets};
 use super::baritone_p_explore::read_filter;
 use super::baritone_p_follow::Filter;
 use super::baritone_utils::pos_label;
-use super::Game;
 use horizon_client::text::{self, ClickEvent, Style, Text};
 
 pub const COMMANDS: &[Command] = &[
@@ -38,7 +40,11 @@ pub const COMMANDS: &[Command] = &[
     Command {
         names: &["pickup"],
         short: "Pickup items",
-        long: &["Usage:", "> pickup - Pickup anything", "> pickup <item1> <item2> <...> - Pickup certain items"],
+        long: &[
+            "Usage:",
+            "> pickup - Pickup anything",
+            "> pickup <item1> <item2> <...> - Pickup certain items",
+        ],
         alias: "",
         run: pickup,
     },
@@ -149,11 +155,27 @@ fn mine(b: &mut Baritone, game: &mut Game<'_>, args: &mut Args) -> CommandResult
     args.require_min(1)?;
     let mut boms = Vec::new();
     while let Some(word) = args.optional_string() {
-        boms.push(super::baritone_command::block_optional_meta(b, game, args, &word)?);
+        boms.push(super::baritone_command::block_optional_meta(
+            b, game, args, &word,
+        )?);
     }
-    b.core.say(game, &format!("Mining [{}]", boms.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ")));
+    b.core.say(
+        game,
+        &format!(
+            "Mining [{}]",
+            boms.iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    );
     let Baritone { core, procs, .. } = b;
-    procs.mine.mine(core, game, quantity, Some(super::baritone_bom::BlockOptionalMetaLookup::new(boms)));
+    procs.mine.mine(
+        core,
+        game,
+        quantity,
+        Some(super::baritone_bom::BlockOptionalMetaLookup::new(boms)),
+    );
     Ok(())
 }
 
@@ -161,7 +183,11 @@ fn pickup(b: &mut Baritone, game: &mut Game<'_>, args: &mut Args) -> CommandResu
     here(game)?;
     let mut items: Vec<String> = Vec::new();
     while let Some(w) = args.optional_string() {
-        let full = if w.contains(':') { w.to_ascii_lowercase() } else { format!("minecraft:{}", w.to_ascii_lowercase()) };
+        let full = if w.contains(':') {
+            w.to_ascii_lowercase()
+        } else {
+            format!("minecraft:{}", w.to_ascii_lowercase())
+        };
         if game.res.items().get(&full).is_none() {
             return Err(args.invalid_datatype("ItemById"));
         }
@@ -177,7 +203,9 @@ fn pickup(b: &mut Baritone, game: &mut Game<'_>, args: &mut Args) -> CommandResu
         for i in &items {
             b.core.say(game, i);
         }
-        b.procs.follow.pickup(items.iter().map(|i| bare(i).to_owned()).collect());
+        b.procs
+            .follow
+            .pickup(items.iter().map(|i| bare(i).to_owned()).collect());
     }
     Ok(())
 }
@@ -192,7 +220,13 @@ fn farm(b: &mut Baritone, game: &mut Game<'_>, args: &mut Args) -> CommandResult
     if args.has_at_least(1) {
         let word = args.string("a waypoint")?;
         let dim = dimension(game);
-        let found: Vec<_> = b.core.waypoints.lookup(&word, &dim).into_iter().map(|w| w.pos).collect();
+        let found: Vec<_> = b
+            .core
+            .waypoints
+            .lookup(&word, &dim)
+            .into_iter()
+            .map(|w| w.pos)
+            .collect();
         origin = match found.as_slice() {
             [] => return Err(CommandError::new("No waypoints found")),
             [one] => *one,
@@ -209,7 +243,11 @@ fn follow(b: &mut Baritone, game: &mut Game<'_>, args: &mut Args) -> CommandResu
     args.require_min(1)?;
     if args.has_exactly(1) {
         let group = args.one_of(&["entities", "players"], "FollowGroup")?;
-        b.procs.follow.follow(if group == "entities" { Filter::Entities } else { Filter::Players });
+        b.procs.follow.follow(if group == "entities" {
+            Filter::Entities
+        } else {
+            Filter::Players
+        });
         b.core.say(game, &format!("Following all {group}"));
         return Ok(());
     }
@@ -218,7 +256,11 @@ fn follow(b: &mut Baritone, game: &mut Game<'_>, args: &mut Args) -> CommandResu
     if list == "entity" {
         let mut kinds = Vec::new();
         while let Some(w) = args.optional_string() {
-            let id = if w.contains(':') { w.to_ascii_lowercase() } else { format!("minecraft:{}", w.to_ascii_lowercase()) };
+            let id = if w.contains(':') {
+                w.to_ascii_lowercase()
+            } else {
+                format!("minecraft:{}", w.to_ascii_lowercase())
+            };
             if !game.res.mob_types().contains_key(&id) {
                 return Err(args.invalid_datatype("EntityClassById"));
             }
@@ -233,8 +275,16 @@ fn follow(b: &mut Baritone, game: &mut Game<'_>, args: &mut Args) -> CommandResu
         // Players, by name: the ones in range now.
         let words = args.rest();
         while args.optional_string().is_some() {}
-        let here_players: Vec<String> = targets(game).into_iter().filter(|t| t.kind == "minecraft:player").filter_map(|t| t.name).collect();
-        let named: Vec<String> = words.iter().filter(|w| here_players.iter().any(|p| p.eq_ignore_ascii_case(w))).cloned().collect();
+        let here_players: Vec<String> = targets(game)
+            .into_iter()
+            .filter(|t| t.kind == "minecraft:player")
+            .filter_map(|t| t.name)
+            .collect();
+        let named: Vec<String> = words
+            .iter()
+            .filter(|w| here_players.iter().any(|p| p.eq_ignore_ascii_case(w)))
+            .cloned()
+            .collect();
         if named.is_empty() {
             return Err(CommandError::new("No valid entities in range!"));
         }
@@ -258,12 +308,21 @@ fn explore(b: &mut Baritone, game: &mut Game<'_>, args: &mut Args) -> CommandRes
         let wx = args.string("x")?;
         let x = relative(&wx, at[0]).ok_or_else(|| args.invalid_datatype("RelativeGoalXZ"))?;
         let wz = args.string("z")?;
-        (x, relative(&wz, at[2]).ok_or_else(|| args.invalid_datatype("RelativeGoalXZ"))?)
+        (
+            x,
+            relative(&wz, at[2]).ok_or_else(|| args.invalid_datatype("RelativeGoalXZ"))?,
+        )
     } else {
         (at[0], at[2])
     };
     b.procs.explore.explore(x, z);
-    b.core.say(game, &format!("Exploring from {}", super::baritone_goals::GoalXZ(x, z).label()));
+    b.core.say(
+        game,
+        &format!(
+            "Exploring from {}",
+            super::baritone_goals::GoalXZ(x, z).label()
+        ),
+    );
     Ok(())
 }
 
@@ -281,14 +340,17 @@ fn explore_filter(b: &mut Baritone, game: &mut Game<'_>, args: &mut Args) -> Com
     }
     let chunks = read_filter(&resolve_file(game, &file)).map_err(CommandError)?;
     b.procs.explore.set_filter(chunks, invert);
-    b.core.say(game, &format!("Explore filter applied. Inverted: {invert}"));
+    b.core
+        .say(game, &format!("Explore filter applied. Inverted: {invert}"));
     Ok(())
 }
 
 fn blacklist(b: &mut Baritone, game: &mut Game<'_>, args: &mut Args) -> CommandResult {
     args.require_max(0)?;
     if !b.procs.get_to_block.running() {
-        return Err(CommandError::new("GetToBlockProcess is not currently active"));
+        return Err(CommandError::new(
+            "GetToBlockProcess is not currently active",
+        ));
     }
     let Baritone { core, procs, .. } = b;
     if procs.get_to_block.blacklist_closest(core, game) {
@@ -305,15 +367,28 @@ fn find(b: &mut Baritone, game: &mut Game<'_>, args: &mut Args) -> CommandResult
     let mut found = Vec::new();
     while let Some(w) = args.optional_string() {
         let name = block_word(b, game, args, "BlockById", &w)?;
-        found.extend(b.core.cached_locations_of(name.trim_start_matches("minecraft:"), usize::MAX, at, 4));
+        found.extend(b.core.cached_locations_of(
+            name.trim_start_matches("minecraft:"),
+            usize::MAX,
+            at,
+            4,
+        ));
     }
     if found.is_empty() {
-        b.core.say(game, "No positions known, are you sure the blocks are cached?");
+        b.core.say(
+            game,
+            "No positions known, are you sure the blocks are cached?",
+        );
         return Ok(());
     }
     for p in found {
         let text = format!("{} {} {}", p[0], p[1], p[2]);
-        let line = clickable(&pos_label(p), text::GRAY, run_event(&format!("goal {text}")), Text::colored("Click to set goal to this position", text::GRAY));
+        let line = clickable(
+            &pos_label(p),
+            text::GRAY,
+            run_event(&format!("goal {text}")),
+            Text::colored("Click to set goal to this position", text::GRAY),
+        );
         b.core.say_plain(game, line);
     }
     Ok(())
@@ -323,7 +398,9 @@ const OLD_2B2T_SEED: i64 = -4_100_785_268_875_389_365;
 const NEW_2B2T_SEED: i64 = 146_008_555_100_680;
 
 fn on_2b2t(game: &Game<'_>) -> bool {
-    game.remote.as_ref().is_some_and(|r| r.session.address.to_lowercase().contains("2b2t.org"))
+    game.remote
+        .as_ref()
+        .is_some_and(|r| r.session.address.to_lowercase().contains("2b2t.org"))
 }
 
 /// A piece of a chat component with a style: the Java's `MutableComponent` with `setStyle`.
@@ -332,8 +409,8 @@ fn piece(text: impl Into<String>, style: Style) -> Text {
 }
 
 /// The text a hover shows: the commands that a setting suggestion would run.
-fn hover(text: String) -> Option<Box<Text>> {
-    Some(Box::new(Text::literal(text)))
+fn hover(text: String) -> Option<std::sync::Arc<Text>> {
+    Some(std::sync::Arc::new(Text::literal(text)))
 }
 
 /// `ElytraCommand.suggest2b2tSeeds`: the advice, with the two seeds as links that set them.
@@ -345,7 +422,9 @@ fn suggest_2b2t_seeds(prefix: &str) -> Text {
                 underlined: Some(true),
                 bold: Some(true),
                 hover: hover(format!("{prefix}set elytraNetherSeed {seed}")),
-                click: Some(ClickEvent::RunCommand(format!("{CLICK} set elytraNetherSeed {seed}"))),
+                click: Some(ClickEvent::RunCommand(format!(
+                    "{CLICK} set elytraNetherSeed {seed}"
+                ))),
                 ..Style::default()
             },
         )
@@ -361,7 +440,12 @@ fn suggest_2b2t_seeds(prefix: &str) -> Text {
 /// `ElytraCommand.gatekeep`: what the first #elytra says until elytraTermsAccepted is on, as the one message the Java makes of it.
 fn elytra_gatekeep(b: &mut Baritone, game: &mut Game<'_>) {
     let prefix = b.core.settings.text("prefix");
-    let red = || Style { color: Some(text::RED), underlined: Some(true), bold: Some(true), ..Style::default() };
+    let red = || Style {
+        color: Some(text::RED),
+        underlined: Some(true),
+        bold: Some(true),
+        ..Style::default()
+    };
     let mut message = Text::literal("To disable this message, enable the setting elytraTermsAccepted\n")
         .append(Text::literal("Baritone Elytra is an experimental feature. It is intended for long distance travel in the Nether but will also work in the Overworld, using fireworks for vanilla boost. It will not work with any other mods (\"hacks\") for non-vanilla boost. "))
         .append(piece(
@@ -388,14 +472,19 @@ fn elytra_gatekeep(b: &mut Baritone, game: &mut Game<'_>) {
     if on_2b2t(game) {
         let mut on = Text::literal("It looks like you're on 2b2t. Terrain prediction can be used but new nether terrain can not be predicted on 2b2t. ").append(suggest_2b2t_seeds(&prefix));
         if !predict {
-            on = on.append(Text::literal(format!("{prefix}elytraPredictTerrain is currently disabled. ")));
+            on = on.append(Text::literal(format!(
+                "{prefix}elytraPredictTerrain is currently disabled. "
+            )));
         } else if seed == NEW_2B2T_SEED {
             on = on.append(Text::literal("You are using the newer seed. "));
         } else if seed == OLD_2B2T_SEED {
             on = on.append(Text::literal("You are using the older seed. "));
         } else {
             on = on.append(Text::literal("Defaulting to the newer seed. "));
-            let _ = b.core.settings.set("elytraNetherSeed", &NEW_2B2T_SEED.to_string());
+            let _ = b
+                .core
+                .settings
+                .set("elytraNetherSeed", &NEW_2B2T_SEED.to_string());
         }
         message = message.append(on);
     } else if seed == NEW_2B2T_SEED {
@@ -419,7 +508,12 @@ fn elytra(b: &mut Baritone, game: &mut Game<'_>, args: &mut Args) -> CommandResu
             if on_2b2t(game) && b.core.settings.flag("elytraPredictTerrain") {
                 let seed = b.core.settings.long("elytraNetherSeed");
                 if seed != NEW_2B2T_SEED && seed != OLD_2B2T_SEED {
-                    b.core.say_text(game, Text::literal("It looks like you're on 2b2t, but elytraNetherSeed is incorrect."));
+                    b.core.say_text(
+                        game,
+                        Text::literal(
+                            "It looks like you're on 2b2t, but elytraNetherSeed is incorrect.",
+                        ),
+                    );
                     let prefix = b.core.settings.text("prefix");
                     b.core.say_text(game, suggest_2b2t_seeds(&prefix));
                 }
@@ -427,18 +521,30 @@ fn elytra(b: &mut Baritone, game: &mut Game<'_>, args: &mut Args) -> CommandResu
         } else {
             elytra_gatekeep(b, game);
         }
-        let goal = b.procs.goal.most_recent_goal().cloned().ok_or_else(|| CommandError::new("No goal has been set"))?;
+        let goal = b
+            .procs
+            .goal
+            .most_recent_goal()
+            .cloned()
+            .ok_or_else(|| CommandError::new("No goal has been set"))?;
         here(game)?;
         let Baritone { core, procs, .. } = b;
-        return procs.elytra.path_to(core, game, &goal).map_err(CommandError::new);
+        return procs
+            .elytra
+            .path_to(core, game, &goal)
+            .map_err(CommandError::new);
     }
     let action = args.string("an action")?;
     match action.as_str() {
         "reset" => {
             here(game)?;
             let Baritone { core, procs, .. } = b;
-            procs.elytra.reset_state(core, game).map_err(CommandError::new)?;
-            b.core.say(game, "Reset state but still flying to same goal");
+            procs
+                .elytra
+                .reset_state(core, game)
+                .map_err(CommandError::new)?;
+            b.core
+                .say(game, "Reset state but still flying to same goal");
         }
         "repack" => {
             b.procs.elytra.repack(game);
