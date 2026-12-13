@@ -2026,12 +2026,64 @@ def _normalize_text_newlines(files: dict[str, bytes]) -> dict[str, bytes]:
     return out
 
 
+def _adapt_effortless(files: dict[str, bytes]) -> None:
+    """Effortless Building 0.2.1: this fork's DrawContext has no gradient fill
+    and no clip stack (universal_viewer's port met the gradient half of this).
+
+    The radial menu's full-screen shade and the buttons' faces are vertical
+    gradients: drawn as eight `fill` strips, as universal_viewer's are. The
+    modifier list's clip is dropped and its rows culled to the ones wholly
+    inside the list instead: a row pops at the list's edge as it scrolls,
+    where the author's slid under it (its widgets were already only taken
+    inside the list). Nothing the player can do changes."""
+    ui = files["src/ui.rs"].decode("utf-8")
+    old = "    draw.fill_gradient([0.0, 0.0, w, h], start, end);"
+    new = "    fill_vertical_gradient(draw, [0.0, 0.0, w, h], start, end);"
+    assert old in ui, "effortless: expected radial fill_gradient anchor not found"
+    ui = ui.replace(old, new, 1)
+    old = "    draw.fill_gradient([x + 1.0, y + 1.0, 18.0, 18.0], 0xEE1E1E2E, 0xEE12121C);"
+    new = "    fill_vertical_gradient(draw, [x + 1.0, y + 1.0, 18.0, 18.0], 0xEE1E1E2E, 0xEE12121C);"
+    assert old in ui, "effortless: expected button fill_gradient anchor not found"
+    ui = ui.replace(old, new, 1)
+    old = """    let _ = draw.push_clip(list);"""
+    assert old in ui, "effortless: expected push_clip anchor not found"
+    ui = ui.replace(old, "    // No clip stack on this fork (see _adapt_effortless): rows are culled below.", 1)
+    old = """    let _ = draw.pop_clip();"""
+    assert old in ui, "effortless: expected pop_clip anchor not found"
+    ui = ui.replace(old, "", 1)
+    old = """        if top + 64.0 < list[1] || top > list[1] + list[3] {
+            continue;
+        }"""
+    new = """        if top < list[1] || top + 64.0 > list[1] + list[3] {
+            continue;
+        }"""
+    assert old in ui, "effortless: expected row culling anchor not found"
+    ui = ui.replace(old, new, 1)
+    helper = """
+fn fill_vertical_gradient(draw: &mut dyn DrawContext, rect: [f32; 4], top: u32, bottom: u32) {
+    let [x, y, w, h] = rect;
+    const STEPS: usize = 8;
+    let step_h = h / STEPS as f32;
+    let ch = |c: u32, shift: u32| ((c >> shift) & 0xFF) as f32;
+    for i in 0..STEPS {
+        let t = (i as f32 + 0.5) / STEPS as f32;
+        let mix = |s: u32| ((ch(top, s) + (ch(bottom, s) - ch(top, s)) * t).round() as u32) << s;
+        let color = mix(24) | mix(16) | mix(8) | mix(0);
+        draw.fill([x, y + step_h * i as f32, w, step_h], color);
+    }
+}
+"""
+    ui += helper
+    files["src/ui.rs"] = ui.encode("utf-8")
+
+
 ADAPTERS = {
     ("universal_viewer", "0.2.1"): _adapt_universal_viewer,
     ("freecam_plus", "2.0.1"): _adapt_freecam_plus,
     ("living_hands", "1.0.1"): _adapt_living_hands,
     ("earshot", "2.1.3"): _adapt_earshot,
     ("voice_chat", "1.0.3"): _adapt_voice_chat,
+    ("effortless", "0.2.1"): _adapt_effortless,
 }
 
 

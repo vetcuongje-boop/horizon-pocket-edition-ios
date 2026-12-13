@@ -1,6 +1,6 @@
 {
  "engine": "starling-0.9.0",
- "checked": "2026-12-06",
+ "checked": "2026-12-13",
  "mods": {
   "accel_torch": "0.2.1",
   "accelerateddecay": "0.2.1",
@@ -50,6 +50,7 @@
   "dynamictrees": "0.1.0",
   "dysoncubeproject": "0.2.1",
   "earshot": "2.1.3",
+  "effortless": "0.2.1",
   "elevatorid": "0.2.2",
   "emojiful": "0.4.0",
   "ender_undertow_cinematic": "0.1.0-beta.2",
@@ -67,6 +68,7 @@
   "framedblocks": "0.2.2",
   "freecam_plus": "2.0.1",
   "functionalstorage": "0.2.2",
+  "galaxy_physics": "0.1.0",
   "gateways": "0.2.1",
   "glassential": "0.2.2",
   "gmut": "0.2.1",
