@@ -1,0 +1,11 @@
+services:
+  luros:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - memory:/data
+    logging:
+      driver: local
+volumes:
+  memory:

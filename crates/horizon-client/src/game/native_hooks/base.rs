@@ -556,6 +556,7 @@ impl Game<'_> {
     /// `native_client_level_load`. Not told when the game itself quits.
     /// Client-side.
     pub(in crate::game) fn native_client_level_unload(&mut self, dimension: &str) {
+        self.pending_mod_action = None;
         self.fire_client_level_unload(dimension);
     }
     /// Before an eligible targeted block's selection outline is built.

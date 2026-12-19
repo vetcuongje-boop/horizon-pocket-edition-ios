@@ -1,0 +1,359 @@
+[
+ {
+  "id": "ans_beyond",
+  "kind": "native-mod",
+  "name": "Actions & Beyond",
+  "authors": [
+   "bartekchomik26-dotcom"
+  ],
+  "license": "MIT",
+  "source": "https://github.com/bartekchomik26-dotcom/ActionsAndRust",
+  "summary": "Native runtime. Requires your own compatible content pack.",
+  "summary_vi": "Cần gói tài nguyên tương thích của bạn.",
+  "description": "Native runtime. Requires your own compatible content pack.",
+  "description_vi": "Cần gói tài nguyên tương thích của bạn.",
+  "tags": [
+   "community",
+   "native-mod"
+  ],
+  "bundle": true
+ },
+ {
+  "id": "gui_tween",
+  "kind": "native-mod",
+  "name": "GUI Tween Mobile",
+  "authors": [
+   "sivorytks"
+  ],
+  "license": "MIT",
+  "source": "https://github.com/sivorytks/gui-tween-horizon",
+  "summary": "Touch-safe window fades.",
+  "summary_vi": "Hiệu ứng chuyển cửa sổ cho cảm ứng.",
+  "description": "Touch-safe window fades.",
+  "description_vi": "Hiệu ứng chuyển cửa sổ cho cảm ứng.",
+  "tags": [
+   "community",
+   "native-mod"
+  ],
+  "bundle": true
+ },
+ {
+  "id": "shooting_star",
+  "kind": "native-mod",
+  "name": "The Shooting Star • Mobile FX",
+  "authors": [
+   "Oxyg1"
+  ],
+  "license": "MIT",
+  "source": "https://github.com/Oxyg1/shooting-star-horizon",
+  "summary": "Visual effects only. Choose a skill from Settings.",
+  "summary_vi": "Chỉ có hiệu ứng hình ảnh. Chọn kỹ năng trong Cài đặt.",
+  "description": "Visual effects only. Choose a skill from Settings.",
+  "description_vi": "Chỉ có hiệu ứng hình ảnh. Chọn kỹ năng trong Cài đặt.",
+  "tags": [
+   "community",
+   "native-mod"
+  ],
+  "bundle": true
+ },
+ {
+  "id": "punchy",
+  "kind": "native-mod",
+  "name": "Punchy",
+  "authors": [
+   "MoonFvv"
+  ],
+  "license": "All rights reserved",
+  "source": "https://github.com/MoonFvv/punchy-horizon",
+  "summary": "Personal use only. Alternative to Actions & Beyond.",
+  "summary_vi": "Chỉ dùng cá nhân, không bật cùng Actions & Beyond.",
+  "description": "Personal use only. Alternative to Actions & Beyond.",
+  "description_vi": "Chỉ dùng cá nhân, không bật cùng Actions & Beyond.",
+  "tags": [
+   "community",
+   "native-mod"
+  ],
+  "version": "0.1.8",
+  "api": "native-1/66f3981f522b24c250b21523a70080965b940424/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+  "file": {
+   "url": "https://github.com/MoonFvv/punchy-horizon/releases/download/v0.1.8/punchy-rust-preview-0.1.8.hnmod",
+   "size": 382737,
+   "sha256": "50099d91c6d2839d43fc62a6010197a921b880ef4ab79821403504f2de98e014"
+  }
+ },
+ {
+  "id": "musica",
+  "kind": "native-mod",
+  "name": "Show the Lyrics Horizon",
+  "authors": [
+   "redere1234"
+  ],
+  "license": "MIT",
+  "source": "https://github.com/redere1234/show-the-lyrics-horizon",
+  "summary": "Play your own songs inside Minecraft with their lyrics floating in time. J opens the menu, M plays, N next, B previous, K lyrics, comma and period shift this song's lyrics, O takes a photo. Your own playlists: in the menu (J), Lists tab; Y switches the playlist that plays. Songs go in the Mi Música resource pack. Every key can be changed in the menu's Keys tab or in Options > Controls. The text follows the game's language (English, Spanish).",
+  "summary_vi": "Nhạc và lời bài hát đồng bộ",
+  "description": "Play your own songs inside Minecraft with their lyrics floating in time. J opens the menu, M plays, N next, B previous, K lyrics, comma and period shift this song's lyrics, O takes a photo. Your own playlists: in the menu (J), Lists tab; Y switches the playlist that plays. Songs go in the Mi Música resource pack. Every key can be changed in the menu's Keys tab or in Options > Controls. The text follows the game's language (English, Spanish).",
+  "description_vi": "Nhạc và lời bài hát đồng bộ",
+  "tags": [
+   "community",
+   "native-mod"
+  ],
+  "version": "1.16.0",
+  "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+  "file": {
+   "url": "https://github.com/redere1234/show-the-lyrics-horizon/releases/download/v1.16.0/musica-1.16.0.hmod",
+   "size": 4570322,
+   "sha256": "28a563fa5696af78ece8e5f92f58052fb5e0cb14f4715c47f1ecccff8a4d0cfb"
+  }
+ },
+ {
+  "id": "building_generator",
+  "kind": "native-mod",
+  "name": "Building Generator",
+  "authors": [
+   "scomicon"
+  ],
+  "license": "MIT",
+  "source": "https://github.com/scomicon/building-generator",
+  "summary": "Client-only stealth procedural architecture previewer (EN/RU): invisible to servers (side = client, zero network channels), 4-tab F8 UI with 1s tooltips, live 3D hologram + Y-layer slicing, local Pin/Undo/Redo (5), collision highlights, style-tied 2-point roads, client biome auto-style, 73 themes, 88 presets, and Survival BOM inventory readiness.",
+  "summary_vi": "Tạo công trình tự động",
+  "description": "Client-only stealth procedural architecture previewer (EN/RU): invisible to servers (side = client, zero network channels), 4-tab F8 UI with 1s tooltips, live 3D hologram + Y-layer slicing, local Pin/Undo/Redo (5), collision highlights, style-tied 2-point roads, client biome auto-style, 73 themes, 88 presets, and Survival BOM inventory readiness.",
+  "description_vi": "Tạo công trình tự động",
+  "tags": [
+   "community",
+   "native-mod"
+  ],
+  "version": "0.8.0",
+  "api": "native-1/8f83e5c85ae3b9a117f742e8d91170c5c9080a06/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+  "file": {
+   "url": "https://github.com/scomicon/building-generator/releases/download/v0.8.0/building_generator-0.8.0.hmod",
+   "size": 597035,
+   "sha256": "29941b7f125ee64c0454e31385c25aac38377569edcccb9162a6bfa8d2ea4a38"
+  }
+ },
+ {
+  "id": "cpm_horizon",
+  "kind": "native-mod",
+  "name": "Customizable Player Models (Horizon)",
+  "authors": [
+   "Zeropainter2386"
+  ],
+  "license": "MIT",
+  "source": "https://github.com/Zeropainter2386/cpm-horizon",
+  "summary": "Custom player models from .cpmmodel files, and other players' models on servers with the CPM plugin (unofficial). Customizable Player Models by tom5454; Rust model reader by Scrapper1824; Horizon mod API port by Zeropainter2386.",
+  "summary_vi": "Mô hình người chơi tùy chỉnh",
+  "description": "Custom player models from .cpmmodel files, and other players' models on servers with the CPM plugin (unofficial). Customizable Player Models by tom5454; Rust model reader by Scrapper1824; Horizon mod API port by Zeropainter2386.",
+  "description_vi": "Mô hình người chơi tùy chỉnh",
+  "tags": [
+   "community",
+   "native-mod"
+  ],
+  "version": "0.4.1",
+  "api": "native-1/8c402229c92778294e2a729623355f8427372a3c/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+  "file": {
+   "url": "https://github.com/Zeropainter2386/cpm-horizon/releases/download/0.4.1/cpm_horizon-0.4.1.hmod",
+   "size": 197722,
+   "sha256": "41bcff2fee3a960bc7b0052994763a3445cdf3973940d9dbe50ea685e88686da"
+  }
+ },
+ {
+  "id": "iceandfire_rust",
+  "kind": "native-mod",
+  "name": "Ice and Fire",
+  "authors": [
+   "naqezis"
+  ],
+  "license": "LicenseRef-IceAndFire-Custom-Library-License AND LGPL-3.0-or-later",
+  "source": "https://github.com/naqezis/iceandfire_rust",
+  "summary": "Ice and Fire 2.1.13 (Raptorfarian, Alexthe666) rewritten for Horizon: dragons, mythical creatures, their gear and their world.",
+  "summary_vi": "Rồng và sinh vật huyền thoại",
+  "description": "Ice and Fire 2.1.13 (Raptorfarian, Alexthe666) rewritten for Horizon: dragons, mythical creatures, their gear and their world.",
+  "description_vi": "Rồng và sinh vật huyền thoại",
+  "tags": [
+   "community",
+   "native-mod"
+  ],
+  "version": "2.1.13-horizon.2",
+  "api": "native-1/11cd4438f756aa5ed1fb90802dfde0cf7a9e38be/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+  "file": {
+   "url": "https://github.com/naqezis/iceandfire_rust/releases/download/v2.1.13-horizon.2/iceandfire_rust.hmod",
+   "size": 13617661,
+   "sha256": "d8dc0c0b7be951edbcc702892953fedd0b3a30dcd2067eb5063b7a3f819a9b57"
+  }
+ },
+ {
+  "id": "gliders",
+  "kind": "native-mod",
+  "name": "Gliders",
+  "authors": [
+   "OrangeRosee"
+  ],
+  "license": "GPL-3.0-or-later",
+  "source": "https://github.com/OrangeRosee/gliders",
+  "summary": "Craft a paraglider, jump off a cliff and press jump to glide down. Campfires, fire and magma lift you up. A Horizon port of Gliders by Jeryn99 and contributors.",
+  "summary_vi": "Dù lượn: mặc ở ô giáp ngực, nhấn nhảy khi đang rơi.",
+  "description": "Craft a paraglider, jump off a cliff and press jump to glide down. Campfires, fire and magma lift you up. A Horizon port of Gliders by Jeryn99 and contributors.",
+  "description_vi": "Dù lượn: mặc ở ô giáp ngực, nhấn nhảy khi đang rơi.",
+  "tags": [
+   "community",
+   "native-mod"
+  ],
+  "version": "0.1.3",
+  "api": "native-1/8c402229c92778294e2a729623355f8427372a3c/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+  "file": {
+   "url": "https://github.com/OrangeRosee/gliders/releases/download/v0.1.3/gliders-0.1.3.hmod",
+   "size": 287353,
+   "sha256": "d4bc8fa86e568522d1a34f01d008ebb30fee2fc295e1d6ac543e9fb418fe5bcb"
+  }
+ },
+ {
+  "id": "voicechat_client",
+  "kind": "native-mod",
+  "name": "Simple Voice Chat",
+  "authors": [
+   "v1nx0"
+  ],
+  "license": "NOASSERTION",
+  "source": "https://github.com/v1nx0/horizon-simple-voice-port",
+  "summary": "Proximity voice chat client for Horizon. Talks to any server running Simple Voice Chat 2.4 to 2.7 (compatibility versions 17 to 21) or this port's server mod.",
+  "summary_vi": "Trò chuyện theo khoảng cách trên máy chủ Simple Voice Chat. Nhập /svc để mở cài đặt.",
+  "description": "Proximity voice chat client for Horizon. Talks to any server running Simple Voice Chat 2.4 to 2.7 (compatibility versions 17 to 21) or this port's server mod.",
+  "description_vi": "Trò chuyện theo khoảng cách trên máy chủ Simple Voice Chat. Nhập /svc để mở cài đặt.",
+  "tags": [
+   "community",
+   "native-mod"
+  ],
+  "version": "0.4.0",
+  "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/4b21053b491513f3991272cca1898e39889de06c",
+  "file": {
+   "url": "https://github.com/v1nx0/horizon-simple-voice-port/releases/download/v0.4.0/voicechat_client.hmod",
+   "size": 360929,
+   "sha256": "611a1b6f8d3b6dc58a2629ec923728a5dbdeb360b153336a08f545802bf90ec6"
+  }
+ },
+ {
+  "id": "kungfukitty",
+  "kind": "native-mod",
+  "name": "Kung Fu Kitty",
+  "authors": [
+   "All The Vibes contributors"
+  ],
+  "license": "MIT",
+  "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/blob/222ca60627b60f135d15ba88e61c17b4d528fceb/kungfukitty-0.0.3.hmod",
+  "summary": "Cats retaliate and can protect or assist their owner.",
+  "summary_vi": "Mèo phản đòn, bảo vệ và hỗ trợ chủ nhân.",
+  "description": "Cats retaliate and can protect or assist their owner.",
+  "description_vi": "Mèo phản đòn, bảo vệ và hỗ trợ chủ nhân.",
+  "tags": [
+   "community",
+   "native-mod"
+  ],
+  "version": "0.0.3",
+  "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+  "file": {
+   "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/kungfukitty-0.0.3.hmod",
+   "size": 23673,
+   "sha256": "c3351d1ddaf3560ac7975106c6289602af9edf1c2fbd640a1940300170ddb0d7"
+  }
+ },
+ {
+  "id": "eclipse_horizon",
+  "kind": "shader",
+  "name": "Eclipse Native",
+  "authors": [
+   "DolinTools"
+  ],
+  "license": "See upstream license",
+  "source": "https://github.com/DolinTools/Eclipse-Shader-Horizon-Rust",
+  "summary": "WGSL sky, lighting and water.",
+  "summary_vi": "Bầu trời, ánh sáng và nước WGSL.",
+  "description": "WGSL sky, lighting and water.",
+  "description_vi": "Bầu trời, ánh sáng và nước WGSL.",
+  "tags": [
+   "community",
+   "shader"
+  ],
+  "version": "0.6.0",
+  "api": "0.2",
+  "file": {
+   "url": "https://github.com/DolinTools/Eclipse-Shader-Horizon-Rust/releases/download/v0.6.0/eclipse_horizon-0.6.0.hshader",
+   "size": 4757869,
+   "sha256": "cfa38bc5bbdcd3530b0b8fe10b9ce811b39a0bdcfeac910231f7ff7c8079ceab"
+  }
+ },
+ {
+  "id": "eclipse_fidelity",
+  "kind": "shaderpack",
+  "name": "Eclipse Fidelity",
+  "authors": [
+   "DolinTools"
+  ],
+  "license": "See upstream license",
+  "source": "https://github.com/DolinTools/Eclipse-Shader-Horizon-Rust",
+  "summary": "GLSL edition. Experimental on iOS.",
+  "summary_vi": "Bản GLSL thử nghiệm trên iOS.",
+  "description": "GLSL edition. Experimental on iOS.",
+  "description_vi": "Bản GLSL thử nghiệm trên iOS.",
+  "tags": [
+   "community",
+   "shaderpack"
+  ],
+  "version": "0.6.0",
+  "api": "",
+  "file": {
+   "url": "https://github.com/DolinTools/Eclipse-Shader-Horizon-Rust/releases/download/v0.6.0/Eclipse-Horizon-Fidelity-0.6.0.zip",
+   "size": 47015904,
+   "sha256": "0980d8ec601d8aa2d3929eec6c185eee6d86053f88cdcb608d9e570b29c2c69b"
+  }
+ },
+ {
+  "id": "eclipse_grass",
+  "kind": "resourcepack",
+  "name": "Eclipse Grass",
+  "authors": [
+   "DolinTools"
+  ],
+  "license": "See upstream license",
+  "source": "https://github.com/DolinTools/Eclipse-Shader-Horizon-Rust",
+  "summary": "Optional grass for Eclipse Native.",
+  "summary_vi": "Cỏ chuyển động cho Eclipse Native.",
+  "description": "Optional grass for Eclipse Native.",
+  "description_vi": "Cỏ chuyển động cho Eclipse Native.",
+  "tags": [
+   "community",
+   "resourcepack"
+  ],
+  "version": "0.3.0",
+  "api": "97.1",
+  "file": {
+   "url": "https://github.com/DolinTools/Eclipse-Shader-Horizon-Rust/releases/download/v0.6.0/eclipse-grass-0.3.0.zip",
+   "size": 7001,
+   "sha256": "a274acd2ca4a24c3935aa34565d2c826016a1998fef160200af2573057fdd210"
+  }
+ },
+ {
+  "id": "ans_animation_resources",
+  "kind": "resourcepack",
+  "name": "Actions & Beyond • Assets 1.2.0",
+  "authors": [
+   "bartekchomik26-dotcom"
+  ],
+  "license": "See upstream license",
+  "source": "https://github.com/bartekchomik26-dotcom/ActionsAndRust",
+  "summary": "Animation assets only. Enable alongside the Actions & Beyond runtime.",
+  "summary_vi": "Chỉ tài nguyên hoạt ảnh. Bật cùng mod Actions & Beyond.",
+  "description": "Animation assets only. Enable alongside the Actions & Beyond runtime.",
+  "description_vi": "Chỉ tài nguyên hoạt ảnh. Bật cùng mod Actions & Beyond.",
+  "tags": [
+   "community",
+   "resourcepack"
+  ],
+  "version": "1.2.0",
+  "api": "97.1",
+  "file": {
+   "url": "https://github.com/bartekchomik26-dotcom/ActionsAndRust/releases/download/mod2/ans_beyond-1.2.0.hmod",
+   "size": 37579297,
+   "sha256": "93b67a61f0a717a092fb5d40088387b2a6b7c3276ae57a07c10319e1683ff956"
+  }
+ }
+]

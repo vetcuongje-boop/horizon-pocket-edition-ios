@@ -411,6 +411,8 @@ pub(super) fn spawn_loader(
     #[cfg(any(target_os = "android", target_os = "ios"))]
     crate::diagnostics::checkpoint("resource_loading", || serde_json::json!({}));
     let (sender, receiver) = std::sync::mpsc::channel();
+    #[cfg(target_os = "ios")]
+    packs::mark_loading(&settings.resource_packs);
     let settings = settings.clone();
     let vanilla_root = vanilla_root.to_path_buf();
     let mut mod_sources = options.mods.clone();
@@ -689,6 +691,17 @@ impl Loading {
                 match self.receiver.try_recv() {
                     Ok(LoaderMsg::Ui(gui, root)) => self.set_ui(gui, root),
                     Ok(LoaderMsg::Done(result)) => {
+                        #[cfg(target_os = "ios")]
+                        {
+                            packs::finish_trace(if result.is_ok() {
+                                "STARTUP_OK"
+                            } else {
+                                "STARTUP_ERROR"
+                            });
+                            if result.is_ok() {
+                                packs::mark_loading(&[]);
+                            }
+                        }
                         self.loaded = Some(result);
                         self.delivered = true;
                         break;
@@ -729,7 +742,11 @@ impl Loading {
     pub(super) fn apply_menu_settings(&mut self) {
         if let Some(renderer) = &mut self.renderer {
             renderer.gamma = self.settings.gamma;
-            renderer.set_present_mode(self.settings.vsync, self.settings.horizon.present_mode);
+            let (vsync, mode) = self.settings.horizon.presentation(self.settings.vsync);
+            renderer.unlock_render = !cfg!(target_os = "ios")
+                && self.settings.horizon.unlock_fps
+                && !self.settings.vsync;
+            renderer.set_present_mode(vsync, mode);
         }
 
         super::narrator::sync(&self.settings);
@@ -1120,7 +1137,8 @@ impl Loading {
                     }
                 }
                 Event::AiPasteApiKey => {
-                    let value = self.clipboard.text();
+                    use horizon_client::clipboard::Clipboard;
+                    let value = self.menu.clipboard.text();
                     if value.is_empty() {
                         self.menu.options.ai.test_result = "Clipboard is empty.".to_owned();
                     } else {
@@ -1270,7 +1288,7 @@ impl Loading {
         match action {
             Action::Quit => event_loop.exit(),
             Action::Launcher => {
-                #[cfg(target_os = "android")]
+                #[cfg(any(target_os = "android", target_os = "ios"))]
                 crate::ha_launcher::back_to_launcher();
                 event_loop.exit();
             }

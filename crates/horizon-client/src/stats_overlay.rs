@@ -45,6 +45,10 @@ fn celsius(c: Option<f32>) -> String {
 impl StatsView {
     /// The panel's lines and their colours.
     pub fn lines(&self) -> Vec<(String, u32)> {
+        self.selected_lines(63)
+    }
+
+    pub fn selected_lines(&self, mask: u8) -> Vec<(String, u32)> {
         let s = &self.system;
         let mut lines = Vec::new();
         match self.frames {
@@ -63,93 +67,118 @@ impl StatsView {
                     ),
                     tint,
                 ));
-                let cpu_pct = f.cpu_ms / f.frame_ms.max(0.001) * 100.0;
-                let gpu_pct = f.gpu_ms / f.frame_ms.max(0.001) * 100.0;
-                lines.push((
-                    format!(
-                        "cpu {:.0}%   gpu {:.0}%   worst {:.1} ms",
-                        cpu_pct, gpu_pct, f.worst_ms
-                    ),
-                    color::text(),
-                ));
+                if mask & 2 != 0 {
+                    lines.push((
+                        format!("CPU {:.2} ms   worst frame {:.1} ms", f.cpu_ms, f.worst_ms),
+                        color::text(),
+                    ));
+                }
+                if mask & 4 != 0 {
+                    let gpu = if f.gpu_ms > 0.0 {
+                        format!("{:.2} ms", f.gpu_ms)
+                    } else {
+                        "-".into()
+                    };
+                    lines.push((format!("GPU {gpu}"), color::text()));
+                }
             }
             None => lines.push(("no frames yet".into(), color::MUTED)),
         }
-        lines.push((
-            format!(
-                "RAM rss {} MB   pss {} MB   heap {} MB",
-                mb(s.rss_bytes),
-                mb(s.pss_bytes),
-                mb(s.heap_bytes)
-            ),
-            color::text(),
-        ));
-        lines.push((
-            format!(
-                "GPU memory {} MB in use, {} MB reserved",
-                mb(self.gpu_allocated),
-                mb(self.gpu_reserved)
-            ),
-            color::text(),
-        ));
-        lines.push((
-            format!(
-                "chunks {}   meshed {}   queue {}   meshing {}   uploads {}",
-                self.chunks,
-                self.meshed_sections,
-                self.streaming_queue,
-                self.meshing,
-                self.pending_uploads
-            ),
-            color::text(),
-        ));
-        lines.push((
-            format!(
-                "draw calls {} ({} sections)",
-                self.draw_calls, self.drawn_sections
-            ),
-            color::text(),
-        ));
-        let clock = s
-            .cpu_mhz
-            .map_or_else(String::new, |[cur, max]| format!("   cpu {cur}/{max} MHz"));
-        lines.push((
-            format!(
-                "temp cpu {}  gpu {}  battery {}{clock}",
-                celsius(s.cpu_celsius),
-                celsius(s.gpu_celsius),
-                celsius(s.battery_celsius)
-            ),
-            color::text(),
-        ));
-        let thermal = match s.thermal_status {
-            Some(status) => {
-                let headroom = s
-                    .thermal_headroom
-                    .map_or_else(String::new, |h| format!("   headroom {h:.2}"));
-                let tint = match status {
-                    0 => GOOD,
-                    1 | 2 => FAIR,
-                    _ => BAD,
-                };
-                (format!("thermal {}{headroom}", thermal_name(status)), tint)
-            }
-            None => ("thermal -".into(), color::MUTED),
-        };
-        lines.push(thermal);
-        lines.push((
-            format!(
-                "render distance {}   {} · {}",
-                self.render_distance, self.backend, self.gpu
-            ),
-            color::MUTED,
-        ));
+        if mask & 1 != 0 {
+            lines.push((
+                format!(
+                    "{} · {}   RD {}",
+                    self.gpu, self.backend, self.render_distance
+                ),
+                color::MUTED,
+            ));
+        }
+        if mask & 8 != 0 {
+            lines.push((
+                format!(
+                    "RAM rss {} MB   pss {} MB   heap {} MB",
+                    mb(s.rss_bytes),
+                    mb(s.pss_bytes),
+                    mb(s.heap_bytes)
+                ),
+                color::text(),
+            ));
+            lines.push((
+                format!(
+                    "GPU memory {} MB in use, {} MB reserved",
+                    mb(self.gpu_allocated),
+                    mb(self.gpu_reserved)
+                ),
+                color::text(),
+            ));
+            #[cfg(target_os = "ios")]
+            lines.push((
+                format!(
+                    "RAM {} MiB   app headroom {} MiB",
+                    mb(crate::system_stats::device_ram()),
+                    mb(crate::system_stats::available_now())
+                ),
+                color::text(),
+            ));
+        }
+        if mask & 16 != 0 {
+            lines.push((
+                format!(
+                    "chunks {}   meshed {}   queue {}   meshing {}   uploads {}",
+                    self.chunks,
+                    self.meshed_sections,
+                    self.streaming_queue,
+                    self.meshing,
+                    self.pending_uploads
+                ),
+                color::text(),
+            ));
+            lines.push((
+                format!(
+                    "draw calls {} ({} sections)",
+                    self.draw_calls, self.drawn_sections
+                ),
+                color::text(),
+            ));
+        }
+        if mask & 32 != 0 {
+            let clock = s
+                .cpu_mhz
+                .map_or_else(String::new, |[cur, max]| format!("   cpu {cur}/{max} MHz"));
+            lines.push((
+                format!(
+                    "temp cpu {}  gpu {}  battery {}{clock}",
+                    celsius(s.cpu_celsius),
+                    celsius(s.gpu_celsius),
+                    celsius(s.battery_celsius)
+                ),
+                color::text(),
+            ));
+            let thermal = match s.thermal_status {
+                Some(status) => {
+                    let headroom = s
+                        .thermal_headroom
+                        .map_or_else(String::new, |h| format!("   headroom {h:.2}"));
+                    let tint = match status {
+                        0 => GOOD,
+                        1 | 2 => FAIR,
+                        _ => BAD,
+                    };
+                    (format!("thermal {}{headroom}", thermal_name(status)), tint)
+                }
+                None => ("thermal -".into(), color::MUTED),
+            };
+            lines.push(thermal);
+        }
         lines
     }
 
     /// The panel at the top left, under the other overlays.
     pub fn draw(&self, ui: &mut Ui) {
-        let lines = self.lines();
+        Self::draw_lines(ui, &self.lines());
+    }
+
+    pub fn draw_lines(ui: &mut Ui, lines: &[(String, u32)]) {
         let (size, step, pad) = (10.0, 13.0, 6.0);
         let width = lines
             .iter()
@@ -174,6 +203,71 @@ impl StatsView {
                 *tint,
                 line,
             );
+        }
+    }
+
+    pub fn styled(ui: &mut Ui, lines: &[(String, u32)], styles: &[[u8; 7]; 7]) {
+        fn group(line: &str) -> usize {
+            match line.split_whitespace().next().unwrap_or("") {
+                "CPU" => 1,
+                "GPU" if !line.starts_with("GPU memory") => 2,
+                "RAM" | "GPU" => 4,
+                "chunks" | "draw" => 5,
+                "temp" | "thermal" => 6,
+                _ if line.contains(" fps ") || line == "no frames yet" => 0,
+                _ => 3,
+            }
+        }
+        fn paint(index: u8, default: u32) -> u32 {
+            if index == 0 {
+                return default;
+            }
+            color::hex(
+                [
+                    0, 0xffffff, 0x101218, 0x68ef94, 0x64caff, 0xffd860, 0xff6969, 0xc79aff,
+                ][index as usize],
+                255,
+            )
+        }
+        let bucket = |g: usize| {
+            if styles[g][5] <= 100 {
+                9 + g
+            } else {
+                styles[g][0] as usize
+            }
+        };
+        let mut totals = [0.0; 16];
+        for (line, _) in lines {
+            let g = group(line);
+            totals[bucket(g)] += styles[g][1] as f32 * 0.13 + 4.;
+        }
+        let mut offsets = [0.0; 16];
+        for (line, tint) in lines {
+            let g = group(line);
+            let [pos, scale, alpha, ink, bg, px, py] = styles[g];
+            let i = bucket(g);
+            let (fx, fy) = if i >= 9 {
+                (px as f32 / 100., py as f32 / 100.)
+            } else {
+                ((pos % 3) as f32 * 0.5, (pos / 3) as f32 * 0.5)
+            };
+            let size = scale as f32 * 0.1;
+            let h = scale as f32 * 0.13 + 4.;
+            let width = ui.measure(Face::Regular, size, line).max(1.);
+            let size = size * ((ui.w - 20.).max(1.) / width).min(1.);
+            let w = ui.measure(Face::Regular, size, line) + 10.;
+            let x = 5. + (ui.w - w - 10.).max(0.) * fx;
+            let y = 5. + (ui.h - totals[i] - 10.).max(0.) * fy + offsets[i];
+            offsets[i] += h;
+            ui.rounded(
+                x,
+                y,
+                w,
+                h,
+                3.,
+                color::with_alpha(paint(bg, color::bg()), alpha as f32 / 100.),
+            );
+            ui.text(Face::Regular, size, x + 5., y + 2., paint(ink, *tint), line);
         }
     }
 
@@ -266,6 +360,17 @@ mod tests {
                 .any(|(l, _)| l == "temp cpu 54°C  gpu -  battery -   cpu 864/3187 MHz")
         );
         assert!(lines.contains(&("thermal moderate   headroom 0.81".into(), FAIR)));
+        assert_eq!(view.selected_lines(0).len(), 1);
+        assert!(
+            view.selected_lines(1)
+                .iter()
+                .any(|(line, _)| line.contains("Adreno"))
+        );
+        assert_eq!(
+            view.selected_lines(2)[1].0,
+            "CPU 4.90 ms   worst frame 40.2 ms"
+        );
+        assert_eq!(view.selected_lines(4)[1].0, "GPU 11.70 ms");
         let json = view.json();
         assert_eq!(json["thermal"]["status"], "moderate");
         assert_eq!(json["world"]["render_distance"], 8);

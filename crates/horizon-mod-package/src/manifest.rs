@@ -832,6 +832,24 @@ pub struct Package {
     pub layouts: crate::layouts::Layouts,
 }
 impl Package {
+    /// Both iOS catalogs call this before replacing an installed package.
+    /// Source bundles and executable guests have separate, explicit routes.
+    #[cfg(target_os = "ios")]
+    pub fn check_direct_content(path: &std::path::Path, expected: &str) -> Result<(), String> {
+        let package = Self::read(path)?;
+        if package.manifest.id != expected || package.is_native() || package.manifest.wasm.is_some()
+        {
+            return Err(format!("{expected}: không có gói nội dung iOS tương thích"));
+        }
+        if !package.manifest.capabilities.is_empty() {
+            return Err(format!(
+                "{expected}: cần xem quyền trước khi bật. Nhập qua Tệp."
+            ));
+        }
+        crate::Content::read(path, &package.manifest)?;
+        Ok(())
+    }
+
     /// The kind of this validated package, independent of its install folder.
     pub fn is_native(&self) -> bool {
         self.manifest.native.is_some()
@@ -1438,7 +1456,8 @@ fn check_folder_file(root: &Path, name: &str) -> Result<(), String> {
     check_file(name, mode, || std::fs::File::open(&path)).map_err(|e| e.to_string())
 }
 
-/// The `.hmod` files and mod folders in `dir`, by name.
+/// Portable manifests in the content directory may use mobile/desktop suffixes.
+/// Do not scan legacy native bundles as content in the separate native directory.
 pub fn find(dir: &Path) -> Vec<PathBuf> {
     let Ok(read) = std::fs::read_dir(dir) else {
         return Vec::new();
@@ -1446,7 +1465,15 @@ pub fn find(dir: &Path) -> Vec<PathBuf> {
     let mut found: Vec<PathBuf> = read
         .flatten()
         .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|e| e == "hmod") || p.join(MANIFEST).is_file())
+        .filter(|p| {
+            p.join(MANIFEST).is_file()
+                || p.extension().and_then(|e| e.to_str()).is_some_and(|ext| {
+                    ext.eq_ignore_ascii_case("hmod")
+                        || (dir.ends_with(crate::mod_list::DIR)
+                            && (ext.eq_ignore_ascii_case("hnmod")
+                                || ext.eq_ignore_ascii_case("dmod")))
+                })
+        })
         .collect();
     found.sort();
     found

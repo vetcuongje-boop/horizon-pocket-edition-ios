@@ -50,7 +50,7 @@ fn horizon_physics_fluid(
     }
     // A swinging door is drawn by the world hook: its own quads (door sprites, inside its block)
     // are left out until it settles.
-    if !doors.is_empty() && done.solid.len() % 4 == 0 {
+    if !doors.is_empty() && done.solid.len().is_multiple_of(4) {
         let door_layers: std::collections::HashSet<u32> = mesher
             .render
             .sprite_layers
@@ -64,7 +64,7 @@ fn horizon_physics_fluid(
             })
         };
         let mut solid: Vec<TerrainVertex> = Vec::with_capacity(done.solid.len());
-        for q in done.solid.chunks_exact(4) {
+        for q in done.solid.as_chunks::<4>().0 {
             let door = door_layers.contains(&u32::from(q[0].layer & 0x7fff)) && doors.iter().any(|c| inside(q, *c));
             if !door {
                 solid.extend_from_slice(q);
@@ -77,10 +77,10 @@ fn horizon_physics_fluid(
         .find_map(|n| mesher.render.sprite_layers.get(*n).copied());
     if let Some(snow) = snow
         && !dents.is_empty()
-        && done.solid.len() % 4 == 0
+        && done.solid.len().is_multiple_of(4)
     {
         let mut solid: Vec<TerrainVertex> = Vec::with_capacity(done.solid.len() + dents.len() * 256);
-        for q in done.solid.chunks_exact(4) {
+        for q in done.solid.as_chunks::<4>().0 {
             let y = q[0].pos[1];
             let flat = q.iter().all(|v| u32::from(v.layer & 0x7fff) == snow && (v.pos[1] - y).abs() < 1e-4);
             // Facing up: counter-clockwise seen from above.

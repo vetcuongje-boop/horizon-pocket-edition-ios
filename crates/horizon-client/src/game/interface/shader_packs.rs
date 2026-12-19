@@ -171,6 +171,19 @@ pub(super) fn active_pack<'a>(picked: &'a str, mods: &ModList) -> &'a str {
     }
 }
 
+// On small iPhones, enabling a shader over Patrix otherwise rebuilds the
+// entire atlas alongside the live renderer solely for optional LabPBR maps.
+pub(super) fn compact_materials(settings: &horizon_client::settings::Settings) -> bool {
+    cfg!(target_os = "ios")
+        && horizon_client::system_stats::device_ram().is_some_and(|bytes| bytes <= 4_u64 << 30)
+        && ((settings.horizon.jetsam_guard && settings.resource_packs.len() >= 8)
+            || settings.resource_packs.iter().any(|id| {
+                id.as_bytes()
+                    .windows(6)
+                    .any(|w| w.eq_ignore_ascii_case(b"patrix"))
+            }))
+}
+
 /// A selected pack may read resource-pack material maps, whether native or GLSL.
 pub(super) fn picks_material_pack(settings: &horizon_client::settings::Settings) -> bool {
     let dev = std::env::var("HORIZON_SHADER_PACK").ok();
@@ -178,7 +191,7 @@ pub(super) fn picks_material_pack(settings: &horizon_client::settings::Settings)
         dev.as_deref().unwrap_or(&settings.horizon.shader_pack),
         &settings.mods,
     );
-    if picked.is_empty() {
+    if picked.is_empty() || compact_materials(settings) {
         return false;
     }
     let dir = Game::shader_packs_dir();
@@ -187,6 +200,13 @@ pub(super) fn picks_material_pack(settings: &horizon_client::settings::Settings)
     } else {
         horizon_client::shader_pack_list::resolve(&dir, picked).1
     };
+    // A native pack can request its maps after validation. Never allocate the
+    // extra atlases at startup for a rejected or post-only pack.
+    #[cfg(target_os = "ios")]
+    if horizon_shader_api::package::is_pack(&path) || picked.starts_with("horizon:") {
+        return outcome(&path).flatten().is_some()
+            && horizon_shader_api::Pack::read_manifest(&path).is_ok_and(|m| m.material.is_some());
+    }
     path.file_name()
         .is_none_or(|f| !active_pack(&f.to_string_lossy(), &settings.mods).is_empty())
 }
@@ -264,6 +284,15 @@ impl AutoProfile {
     }
 }
 
+fn eclipse_wave_defaults(name: &str) -> &'static [(&'static str, &'static str)] {
+    if !name.to_ascii_lowercase().starts_with("eclipse-horizon-fidelity-") {
+        return &[];
+    }
+    // Full interaction, but a local low-resolution simulation at 30 Hz on phones.
+    &[("WATER_INTERACTION", "2"), ("WATER_SIM_DISTANCE", "2"),
+      ("WATER_SIM_SCALE", "0"), ("WATER_SIM_FRAMERATE", "30")]
+}
+
 /// The pack's option values: the chosen `profile` (`LOW`), then what the player chose on the
 /// Shader Options page, which Auto's limits leave alone, then `HORIZON_SHADER_OPTIONS` lists
 /// values over it (`shadowDistance=64.0 SHADOW_QUALITY=0 !BLOOM`).
@@ -301,6 +330,15 @@ fn picked_values(
                 values.cap(option, limit);
             }
         }
+        // Auto may select POTATO or VERY_LOW, which disable the player's wake.
+        // Only use values declared by this pack. Manual overrides are applied below.
+        if cfg!(target_os = "ios") {
+            for &(key, value) in eclipse_wave_defaults(name) {
+                if options.get(key).is_some_and(|o| o.values.iter().any(|v| v == value)) {
+                    values.set(key, value);
+                }
+            }
+        }
     } else if !profile.is_empty() {
         match horizon_shaders::Values::profile(properties, profile) {
             Some(p) => values = p,
@@ -322,6 +360,16 @@ impl Game<'_> {
     /// Loads the pack for the current dimension when it changed, and returns this frame's
     /// inputs to the pack's uniforms.
     pub(super) fn shader_pack_inputs(
+        &mut self,
+        camera: glam::DVec3,
+        partial: f32,
+        sky: &horizon_client::environment::Sky,
+    ) -> PackInputs {
+        // Keep platform attributes outside the native HEAD injection point.
+        self.shader_pack_inputs_impl(camera, partial, sky)
+    }
+
+    fn shader_pack_inputs_impl(
         &mut self,
         camera: glam::DVec3,
         partial: f32,
@@ -352,14 +400,17 @@ impl Game<'_> {
             dev_pack().is_some(),
         );
         let file = path.file_name().unwrap_or_default().to_string_lossy();
-        let picked = if selected.is_empty() || active_pack(&file, &self.settings.mods).is_empty() {
-            String::new()
-        } else {
-            path.to_string_lossy().into_owned()
-        };
+        #[allow(unused_mut)]
+        let mut picked =
+            if selected.is_empty() || active_pack(&file, &self.settings.mods).is_empty() {
+                String::new()
+            } else {
+                path.to_string_lossy().into_owned()
+            };
         // A new choice, once the options close (each load takes seconds): what ran for the old
         // one goes, of either kind.
-        let choice = self
+        #[allow(unused_mut)]
+        let mut choice = self
             .settings
             .horizon
             .shader_choice()
@@ -367,6 +418,29 @@ impl Game<'_> {
         if (choice != self.shader_choice || self.native_shaders.picked != picked)
             && self.screen != super::Screen::Options
         {
+            #[cfg(target_os = "ios")]
+            if !picked.is_empty()
+                && dev_pack().is_none()
+                && let Some(room) = horizon_client::system_stats::available_now()
+            {
+                let mib = room >> 20;
+                log::info!(
+                    "iOS shader switch: file={file}, headroom={mib} MiB, packs={}",
+                    self.settings.resource_packs.len()
+                );
+                // Avoid starting a pipeline build with almost no iOS headroom.
+                // Only drop the shader; keep the resource pack selection intact.
+                if mib < 192 {
+                    self.settings.horizon.shader_pack.clear();
+                    self.settings.save(&Self::options_path());
+                    self.system_message(Text::colored(
+                        format!("Shader off: only {mib} MiB free. Reduce view distance or texture budget."),
+                        0xFFAA00,
+                    ));
+                    choice = None;
+                    picked.clear();
+                }
+            }
             self.shader_choice = choice;
             self.native_shaders.select(&picked);
             self.set_translucent_layers(Vec::new());
@@ -425,7 +499,20 @@ impl Game<'_> {
         if picked.is_empty() {
             return PackInputs::default();
         }
-        if !horizon_client::sprites::labpbr_maps() {
+        // Never start a second resource generation or shader compilation
+        // while options are open or the new renderer is still being staged.
+        if cfg!(target_os = "ios")
+            && (self.pending_pack_reload
+                || self.pack_reload.is_some()
+                || self.screen == super::Screen::Options && self.native_shaders.picked != picked)
+        {
+            return PackInputs::default();
+        }
+        let is_native = (dev_pack().is_none() && selected.starts_with("horizon:"))
+            || horizon_shader_api::package::is_pack(&path);
+        // tick_native_shader_pack requests maps only after a successful material pipeline.
+        if !(cfg!(target_os = "ios") && is_native)
+            && !horizon_client::sprites::labpbr_maps() && !compact_materials(&self.settings) {
             horizon_client::sprites::set_labpbr_maps(true);
             self.reload_packs();
             return PackInputs::default();
@@ -438,9 +525,7 @@ impl Game<'_> {
             Dim::Nether => -1,
             Dim::End => 1,
         };
-        if (dev_pack().is_none() && selected.starts_with("horizon:"))
-            || horizon_shader_api::package::is_pack(&path)
-        {
+        if is_native {
             // One of Horizon's own packs (game/modding/native_shaders.rs).
             self.tick_native_shader_pack(&path);
         } else if let Some(renderer) = &mut self.renderer

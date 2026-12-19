@@ -5,6 +5,10 @@ use crate::*;
 #[horizon_mod_api_macros::host_area]
 pub trait ClientOptionsClientHost {
     /// Side: client.
+    /// Set motion on the local pilot only. Reject invalid or excessive speeds.
+    #[access(WorldOnly)]
+    fn set_local_player_velocity(&mut self, velocity: [f64; 3]) -> bool;
+    /// Side: client.
     /// A snapshot of the current input preferences.
     #[access(ClientSetup)]
     fn input_options(&self) -> ClientInputOptions;

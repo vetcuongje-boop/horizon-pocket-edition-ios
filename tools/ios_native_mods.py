@@ -165,32 +165,61 @@ def fetch(index, out, ids):
     bundles.mkdir(parents=True)
     report = {"fetched": [], "refused": []}
     ids = sorted(set(ids))
+    hands = set(ids) & {"ans_beyond", "punchy", "punchy_pe", "actions_stuff_pe", "lively_hands"}
+    if "punchy_pe" in hands:
+        raise SystemExit("Legacy Punchy PE retired: choose punchy instead")
+    if hands & {"punchy", "ans_beyond"} and len(hands) > 1:
+        raise SystemExit("Conflicting hand animations: " + ", ".join(sorted(hands)))
     if len(ids) > MAX_MODS:
         raise SystemExit(f"{len(ids)} mods: at most {MAX_MODS} go in one build")
+    local = REPO / "mods/horizon"
+    pinned = {m["id"]: m for m in json.loads((local / "catalog.json").read_text())
+              if m["route"] == "bundle"}
     for mod in ids:
         try:
             if not ID.match(mod):
                 raise Refused("not a mod id")
             own = REPO / "native-mods" / mod / "mixins" / mod
             dest = bundles / mod
-            if (own / "horizon-mixin.toml").is_file():
+            # Never fall back to local Punchy forks, even if the upstream release fails.
+            if mod == "punchy":
+                file = {
+                    "url": "https://github.com/MoonFvv/punchy-horizon/releases/download/v0.1.8/punchy-rust-preview-0.1.8.hnmod",
+                    "size": 382737,
+                    "sha256": "50099d91c6d2839d43fc62a6010197a921b880ef4ab79821403504f2de98e014",
+                }
+                import io
+                data = download(file["url"], file["size"], file["sha256"])
+                entries = read_bundle(io.BytesIO(data), mod)
+                version = {"version": "0.1.8"}
+                project = {"name": "Punchy"}
+            elif (own / "horizon-mixin.toml").is_file():
                 shutil.copytree(own, dest, symlinks=False)
                 report["fetched"].append({"id": mod, "version": version_of(dest), "from": "native-mods/"})
                 continue
-            if mod not in registry:
-                raise Refused(
-                    f"not in native-mods/, and no older-format native mod of the registry for {GAME}"
-                    " (a catalog mod goes in ios.yml's catalog_mods instead)"
-                )
-            project, version = registry[mod]
-            file = version["file"]
-            data = download(file["url"], int(file["size"]), file["sha256"])
-            archive = out / f".{mod}.hnmod"
-            archive.write_bytes(data)
-            try:
+            elif mod in pinned:
+                file = pinned[mod]
+                archive = local / file["file"]
+                version = file
+                project = {}
+                if archive.stat().st_size != file["size"] or hashlib.sha256(archive.read_bytes()).hexdigest() != file["sha256"]:
+                    raise Refused("local bundle differs from mods/horizon/catalog.json")
                 entries = read_bundle(archive, mod)
-            finally:
-                archive.unlink()
+            else:
+                if mod not in registry:
+                    raise Refused(
+                        f"not in native-mods/, and no older-format native mod of the registry for {GAME}"
+                        " (a catalog mod goes in ios.yml's catalog_mods instead)"
+                    )
+                project, version = registry[mod]
+                file = version["file"]
+                data = download(file["url"], int(file["size"]), file["sha256"])
+                archive = out / f".{mod}.hnmod"
+                archive.write_bytes(data)
+                try:
+                    entries = read_bundle(archive, mod)
+                finally:
+                    archive.unlink()
             for rest, content in entries.items():
                 target = dest / rest
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -199,7 +228,7 @@ def fetch(index, out, ids):
                 "id": mod,
                 "version": version["version"],
                 "name": project.get("name", mod),
-                "from": "registry",
+                "from": file["url"] if mod == "punchy" else ("mods/horizon" if mod in pinned else "registry"),
                 "sha256": file["sha256"],
             })
         except Refused as e:

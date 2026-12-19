@@ -158,6 +158,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn display_choices_cover_their_saved_range() {
+        let mut keys = std::collections::HashSet::new();
+        for option in DisplayOption::ALL {
+            assert!(keys.insert(option.key()));
+            if option.margin_preview().is_none() {
+                for value in 0..=option.max() {
+                    assert!(!option.choice_name(value).is_empty());
+                }
+            }
+        }
+    }
+
+    #[test]
     fn margins_follow_the_current_window() {
         assert_eq!(safe_zone([602.0, 270.0], [0, 0]), [0.0; 4]);
         assert_eq!(safe_zone([602.0, 270.0], [10, 5]), [60.0, 14.0, 60.0, 14.0]);

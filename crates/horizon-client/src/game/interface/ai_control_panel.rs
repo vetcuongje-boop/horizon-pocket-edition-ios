@@ -16,7 +16,8 @@ impl Game<'_> {
     pub(super) fn ai_panel_enabled(&self) -> bool {
         #[cfg(target_os = "ios")]
         {
-            crate::ios::ai_control().is_some()
+            crate::ha_launcher::SHOW_AI.load(std::sync::atomic::Ordering::Relaxed)
+                && crate::ios::ai_control().is_some()
         }
         #[cfg(not(target_os = "ios"))]
         {
@@ -25,7 +26,8 @@ impl Game<'_> {
     }
 
     pub(super) fn ai_panel_typing(&self) -> bool {
-        self.ai_panel.open
+        self.ai_panel_enabled()
+            && self.ai_panel.open
             && !self.ai_panel.collapsed
             && (self.ai_panel.focus_goal || self.ai_panel.focus_json)
     }
@@ -87,7 +89,7 @@ impl Game<'_> {
         false
     }
 
-    pub(in crate::game) fn ai_panel_button_rect(batch: &HudBatch) -> (f32, f32, f32, f32) {
+    pub(in crate::game) fn ai_panel_button_rect(_batch: &HudBatch) -> (f32, f32, f32, f32) {
         // Keep clear of the title/menu bar's Back button and FPS overlay at the top-right.
         // The left gutter below the top bar is free on the iOS world list and in-game HUD.
         let w = 42.0;
@@ -154,6 +156,7 @@ impl Game<'_> {
         }
 
         self.sync_ai_panel_runtime();
+        let vi = horizon_client::lang::code() == "vi_vn";
 
         let (px, py, pw, ph) = Self::ai_panel_rect(batch);
         let panel_h = if self.ai_panel.collapsed { 44.0 } else { ph };
@@ -163,7 +166,11 @@ impl Game<'_> {
         // Title row
         batch.text(
             &self.gui.atlas,
-            "AI Control",
+            if vi {
+                "Điều khiển AI"
+            } else {
+                "AI Control"
+            },
             px + PAD,
             py + 6.0,
             0xFFFFFFFF,
@@ -220,7 +227,14 @@ impl Game<'_> {
 
         // Goal input label + box
         let gy = py + 40.0;
-        batch.text(&self.gui.atlas, "Goal:", px + PAD, gy, 0xFFA0A0A0, true);
+        batch.text(
+            &self.gui.atlas,
+            if vi { "Mục tiêu:" } else { "Goal:" },
+            px + PAD,
+            gy,
+            0xFFA0A0A0,
+            true,
+        );
         let gx = px + PAD + 34.0;
         let gw = pw - PAD * 2.0 - 34.0;
         let goal_bg = if self.ai_panel.focus_goal {
@@ -230,7 +244,7 @@ impl Game<'_> {
         };
         batch.fill(&self.gui.atlas, gx, gy - 2.0, gw, 16.0, goal_bg);
         let goal_text = if self.ai_panel.goal.is_empty() && !self.ai_panel.focus_goal {
-            "Tell the AI what to do..."
+            "/ask · /offline · /hybrid"
         } else {
             &self.ai_panel.goal
         };
@@ -288,7 +302,7 @@ impl Game<'_> {
             by2,
             bw2,
             BTN_H,
-            "Start",
+            if vi { "Bắt đầu" } else { "Start" },
             rgba(50, 100, 50, 230),
         );
         draw_panel_button(
@@ -298,7 +312,7 @@ impl Game<'_> {
             by2,
             bw2,
             BTN_H,
-            "STOP",
+            if vi { "DỪNG" } else { "STOP" },
             rgba(160, 40, 40, 240),
         );
         draw_panel_button(
@@ -308,7 +322,7 @@ impl Game<'_> {
             by2,
             70.0,
             BTN_H,
-            "Run JSON",
+            if vi { "Chạy JSON" } else { "Run JSON" },
             rgba(70, 70, 110, 230),
         );
         draw_panel_button(
@@ -318,15 +332,52 @@ impl Game<'_> {
             by2,
             64.0,
             BTN_H,
-            "Settings",
+            if vi { "Cài đặt" } else { "Settings" },
             rgba(70, 70, 70, 230),
         );
 
         // Log
         let ly = by2 + 30.0;
-        batch.text(&self.gui.atlas, "Log:", px + PAD, ly, 0xFFA0A0A0, true);
+        batch.text(
+            &self.gui.atlas,
+            if vi { "Nhật ký:" } else { "Log:" },
+            px + PAD,
+            ly,
+            0xFFA0A0A0,
+            true,
+        );
         let log_y = ly + 12.0;
         let max_lines = ((panel_h - (log_y - py) - 6.0) / 10.0).floor().max(1.0) as usize;
+        if self.ai_panel.status == "Chat" {
+            let chars: Vec<_> = self.ai_panel.log.replace('\n', " ").chars().collect();
+            let pages = chars.len().div_ceil(38 * max_lines).max(1);
+            let page = self.ai_panel.answer_page % pages;
+            self.ai_panel.answer_page = page;
+            batch.text(
+                &self.gui.atlas,
+                &format!("<  {} / {}  >", page + 1, pages),
+                px + 155.,
+                ly,
+                0xFF88DDFF,
+                true,
+            );
+            for (i, line) in chars
+                .chunks(38)
+                .skip(page * max_lines)
+                .take(max_lines)
+                .enumerate()
+            {
+                batch.text(
+                    &self.gui.atlas,
+                    &line.iter().collect::<String>(),
+                    px + PAD,
+                    log_y + i as f32 * 10.,
+                    0xFFEEEEEE,
+                    true,
+                );
+            }
+            return;
+        }
         let lines: Vec<&str> = self.ai_panel.log.lines().rev().take(max_lines).collect();
         for (i, line) in lines.into_iter().rev().enumerate() {
             batch.text(
@@ -429,6 +480,13 @@ impl Game<'_> {
             return true;
         }
 
+        if self.ai_panel.status == "Chat" && y >= by2 + 28. {
+            if x < px + pw * 0.5 {
+                self.ai_panel.answer_page = self.ai_panel.answer_page.saturating_sub(1);
+            } else {
+                self.ai_panel.answer_page = self.ai_panel.answer_page.saturating_add(1);
+            }
+        }
         // Clicked inside panel but not on a control: consume.
         self.ai_panel.focus_goal = false;
         self.ai_panel.focus_json = false;
@@ -446,6 +504,7 @@ impl Game<'_> {
                 self.ai_panel.status = "Goal is empty.".to_owned();
                 return;
             }
+            self.ai_panel.answer_page = 0;
             match (hook.start_goal)(goal) {
                 Ok(()) => self.ai_panel.status = "Starting...".to_owned(),
                 Err(e) => self.ai_panel.status = format!("Error: {e}"),

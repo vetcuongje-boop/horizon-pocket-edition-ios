@@ -158,7 +158,7 @@ fn forget_builds() {
 }
 
 /// The mods this app was built with: (id, version), from the lists beside its program.
-pub(super) fn built_mods() -> Vec<(String, String)> {
+pub(crate) fn built_mods() -> Vec<(String, String)> {
     let Ok(exe) = std::env::current_exe() else {
         return Vec::new();
     };
@@ -265,7 +265,8 @@ fn folder_mods_on(off: &BTreeSet<String>) -> (BTreeMap<String, String>, Vec<Stri
         match &found {
             Any::Flat(_)
                 if mod_builds::names_a_mod(found.id(), found.version())
-                    && mod_builds::buildable_known().contains(found.id()) =>
+                    && mod_builds::buildable_known().contains(found.id())
+                    && mod_builds::sdk_version(found.id()) == Some(found.version()) =>
             {
                 on.insert(found.id().to_owned(), found.version().to_owned());
             }
@@ -275,6 +276,14 @@ fn folder_mods_on(off: &BTreeSet<String>) -> (BTreeMap<String, String>, Vec<Stri
                     .is_some_and(|older| older.version == found.version()) =>
             {
                 on.insert(found.id().to_owned(), found.version().to_owned());
+            }
+            Any::Flat(_) if mod_builds::sdk_version(found.id()).is_some() => {
+                let pin = mod_builds::sdk_version(found.id()).unwrap_or_default();
+                untaken.push(format!(
+                    "{}@{} (Catalog: {pin})",
+                    found.id(),
+                    found.version()
+                ));
             }
             _ => untaken.push(found.id().to_owned()),
         }
@@ -558,9 +567,14 @@ fn follow(shared: Arc<Mutex<Shared>>, service: &'static str, device: String) {
         if !p.under_way() {
             return set(&|s| s.following = false);
         }
-        // Asked for until the service knows the build; then only read.
+        // Persist the deterministic key before POST. Even a lost reply or restart
+        // must only poll, never dispatch the same request again.
         let answer = match &p.key {
             None => {
+                keyed(
+                    &mod_builds::build_key(&p.tag, &p.mods),
+                    "Checking the build...".to_owned(),
+                );
                 let body = mod_builds::request(&p.tag, &p.mods, &device);
                 ask(service, "/v1/build", Some(&body))
             }
@@ -598,22 +612,19 @@ fn follow(shared: Arc<Mutex<Shared>>, service: &'static str, device: String) {
                 keyed(&key, mod_builds::building_line(minutes, full))
             }
             Ok((_, State::Failed { reason })) => {
-                return fail(format!(
-                    "{reason} One of the mods may not fit this game's version: turn it off and \
-                     build again."
-                ));
+                if reason.contains("no machine free") {
+                    return fail("GitHub could not assign a macOS runner. No IPA was created. Retry later with the same mods.".to_owned());
+                }
+                return fail(reason);
             }
-            // Known by its key and gone: asked for again, unless it never starts.
+            // Allow for GitHub indexing delays, but do not POST on a status miss.
             Ok((_, State::None)) if now().saturating_sub(p.asked) > NEVER_STARTED.as_secs() => {
                 return fail(
                     "The build was asked for but never started. Try again later.".to_owned(),
                 );
             }
             Ok((_, State::None)) => set(&|s| {
-                if let Some(p) = &mut s.pending {
-                    p.key = None;
-                }
-                s.progress = "Asking for the build...".to_owned();
+                s.progress = "Waiting for GitHub to list the build...".to_owned();
             }),
             Err(why) if refused_for_good(&why) => return fail(why),
             Err(why) => set(&|s| s.progress = format!("{why} Trying again.")),
@@ -699,7 +710,7 @@ impl Game<'_> {
     /// next build (a box on their rows), and the page's top says what the app has and offers it.
     pub(super) fn offer_compile(&mut self) {
         for row in &mut self.settings.mods.installed {
-            if row.problem.as_deref() == Some(NOT_BUILT) {
+            if mod_builds::service().is_some() && row.problem.as_deref() == Some(NOT_BUILT) {
                 row.native = Some(NativePage::default());
             }
         }
@@ -711,12 +722,23 @@ impl Game<'_> {
     /// mods in the folder no build takes.
     fn wanted_mods(&self) -> (BTreeSet<String>, Vec<String>, Vec<String>) {
         let off = &self.settings.mods.disabled;
-        let (folder, untaken) = folder_mods_on(off);
+        let (folder, mut untaken) = folder_mods_on(off);
         let wanted: BTreeSet<String> = folder.keys().cloned().collect();
         // The folder's version of a mod is the one asked for: it is the newer.
         let mut build = built_catalog_mods();
-        build.retain(|id, _| !off.contains(id));
-        build.extend(folder);
+        // Disabled is a runtime preference, not an uninstall request.
+        for (id, version) in folder {
+            build.entry(id).or_insert(version);
+        }
+        build.retain(|id, version| {
+            if let Some(pin) = mod_builds::sdk_version(id) {
+                if version.as_str() != pin {
+                    untaken.push(format!("{id}@{version} (Catalog: {pin})"));
+                    return false;
+                }
+            }
+            true
+        });
         let build = build
             .iter()
             .map(|(id, version)| mod_builds::named(id, version))
@@ -724,12 +746,9 @@ impl Game<'_> {
         (wanted, build, untaken)
     }
 
-    /// The release a build is made of: the newest of this edition the update check found, else
-    /// this app's own. A build with the mods is how an app that has some is updated.
+    /// Adding mods must not implicitly upgrade the edition or change the UI.
     fn build_tag(&self) -> Option<String> {
-        let version = self
-            .newer_release_version()
-            .or_else(|| crate::android::app_version().map(|(version, _)| version))?;
+        let (version, _) = crate::android::app_version()?;
         Some(mod_builds::tag(
             horizon_client::ios_releases::EDITION,
             &version,
@@ -740,14 +759,37 @@ impl Game<'_> {
     /// that it lacks, from asking for it to the install.
     fn native_game(&self) -> Option<NativeGame> {
         let built = built_mods();
+        if mod_builds::service().is_none() {
+            let mut game = NativeGame::default();
+            title(&mut game, "Starling · Local Mods");
+            text(
+                &mut game,
+                format!("{} native mods in this IPA. No online builds.", built.len()),
+            );
+            text(&mut game, "Import content packs and supported adapters in Launcher > Mods. Enable content before starting a world.".into());
+            let missing = self
+                .settings
+                .mods
+                .installed
+                .iter()
+                .filter(|row| row.problem.as_deref() == Some(NOT_BUILT))
+                .map(|row| row.title.clone())
+                .collect::<Vec<_>>();
+            if !missing.is_empty() {
+                text(
+                    &mut game,
+                    format!(
+                        "Native code unavailable in this IPA: {}",
+                        mods_label(&missing)
+                    ),
+                );
+            }
+            return Some(game);
+        }
         let catalog = built_catalog_mods();
         let (wanted, build, untaken) = self.wanted_mods();
-        let update = self.newer_release_version();
         let state = shared(&self.native_builds);
         let pending = state.pending.clone();
-        if built.is_empty() && wanted.is_empty() && untaken.is_empty() && pending.is_none() {
-            return None;
-        }
         let mut game = NativeGame::default();
         let name = horizon_client::ios_releases::EDITION.name();
         let version = crate::android::app_version().map_or_else(String::new, |(v, _)| v);
@@ -781,7 +823,18 @@ impl Game<'_> {
             let of = p.tag.trim_start_matches('v');
             if let Some(why) = &p.failed {
                 title(&mut game, "The build failed");
-                warning(&mut game, why.clone());
+                let message = if why.contains("no builds with mods")
+                    || why.contains("Release builder unavailable")
+                {
+                    "Dịch vụ Build Mods không nhận bản này. Kiểm tra workflow hoặc phiên bản. Mod dữ liệu và mod đã tích hợp không cần Build.".to_owned()
+                } else if why.contains("no machine free")
+                    || why.contains("could not assign a macOS runner")
+                {
+                    "GitHub chưa cấp máy macOS. Chưa tạo IPA. Giữ nguyên danh sách mod và thử lại sau.".to_owned()
+                } else {
+                    why.clone()
+                };
+                warning(&mut game, message);
                 text(&mut game, format!("It was a build with {mods}."));
                 game.buttons
                     .push(("Dismiss".to_owned(), NativeGameAct::PlayWithout));
@@ -803,19 +856,19 @@ impl Game<'_> {
                 text(&mut game, format!("{name} {of} with {mods}."));
                 text(
                     &mut game,
-                    "Tap Install... and pick the app you sideload with (SideStore, AltStore, \
+                    "Tap Install and pick the app you sideload with (SideStore, AltStore, \
                      LiveContainer). It installs over this app: your worlds, settings and \
                      accounts stay."
                         .to_owned(),
                 );
                 game.buttons
-                    .push(("Install...".to_owned(), NativeGameAct::Install));
+                    .push(("Install".to_owned(), NativeGameAct::Install));
                 game.buttons
                     .push(("Save to Files".to_owned(), NativeGameAct::SaveIpa));
                 game.buttons
                     .push(("Dismiss".to_owned(), NativeGameAct::PlayWithout));
             } else {
-                title(&mut game, "Building");
+                title(&mut game, "Mod build status");
                 text(&mut game, format!("{name} {of} with {mods}."));
                 if !state.progress.is_empty() {
                     text(&mut game, state.progress.clone());
@@ -852,7 +905,6 @@ impl Game<'_> {
             .filter(|id| !asked.contains(id.as_str()))
             .cloned()
             .collect();
-        let ids: Vec<String> = asked.iter().map(|id| (*id).to_owned()).collect();
         if !untaken.is_empty() {
             let one = untaken.len() == 1;
             title(&mut game, "Can't be built");
@@ -868,65 +920,30 @@ impl Game<'_> {
                 ),
             );
         }
-        let to_do = missing || !leftover.is_empty();
         if building {
             // Said above.
-        } else if to_do && build.is_empty() {
-            title(&mut game, "Nothing to build");
-            text(
+        } else if !leftover.is_empty() {
+            warning(
                 &mut game,
-                format!(
-                    "Every added mod is off, so none of them runs. To take them out of the app, \
-                     install the normal {name} release."
-                ),
+                format!("Cannot preserve these mods: {}", listed(&leftover)),
             );
         } else if build.len() > mod_builds::MOST_MODS {
             title(&mut game, "Too many mods");
             warning(
                 &mut game,
                 format!(
-                    "A build takes at most {} mods, and {} are turned on. Turn some off.",
+                    "A build takes at most {} mods, but preserving the current selection requires {}.",
                     mod_builds::MOST_MODS,
                     build.len()
                 ),
             );
-        } else if to_do || (update.is_some() && !build.is_empty()) {
-            match (&update, missing) {
-                (Some(new), _) => {
-                    title(&mut game, "Update available");
-                    text(
-                        &mut game,
-                        format!(
-                            "{name} {new} is out. This app has mods built in, so it updates \
-                             with a build: {new} with {}.",
-                            listed(&ids)
-                        ),
-                    );
-                }
-                (None, true) => {
-                    title(&mut game, "Build needed");
-                    text(
-                        &mut game,
-                        format!("Not in this app yet: {}.", listed(&fresh)),
-                    );
-                    text(&mut game, mod_builds::build_note(!full.is_empty()));
-                }
-                (None, false) => {
-                    title(&mut game, "Build needed");
-                    let (verb, them) = if leftover.len() == 1 {
-                        ("is", "it")
-                    } else {
-                        ("are", "them")
-                    };
-                    text(
-                        &mut game,
-                        format!(
-                            "{} {verb} off but still in this app. Tap Build to take {them} out.",
-                            listed(&leftover)
-                        ),
-                    );
-                }
-            }
+        } else if missing {
+            title(&mut game, "Build needed");
+            text(
+                &mut game,
+                format!("Not in this app yet: {}.", listed(&fresh)),
+            );
+            text(&mut game, mod_builds::build_note(!full.is_empty()));
             // Before Build is tapped: which mod makes this build the long one.
             if !full.is_empty() {
                 let names: Vec<String> = full.iter().map(title_of).collect();
@@ -943,6 +960,9 @@ impl Game<'_> {
                         .to_owned(),
                 );
             }
+        }
+        if !missing && pending.is_none() && untaken.is_empty() && leftover.is_empty() {
+            text(&mut game, "No build needed. Enable a new native mod from the Catalog to build it into the app. Resource packs do not require a build.".to_owned());
         }
         if let Some((said, red)) = &state.message {
             if *red {
@@ -1060,6 +1080,14 @@ impl Game<'_> {
     /// to tell the player when it can't be asked.
     fn start_build(&mut self) -> Option<(String, bool)> {
         let (_, build, _) = self.wanted_mods();
+        for (id, version) in built_catalog_mods() {
+            if !build.contains(&mod_builds::named(&id, &version)) {
+                return Some((
+                    format!("Không thể giữ {id}@{version}. Đã dừng Build."),
+                    true,
+                ));
+            }
+        }
         if build.is_empty() || build.len() > mod_builds::MOST_MODS {
             return None;
         }
@@ -1161,6 +1189,9 @@ impl Game<'_> {
     /// Every frame: the build asked for before the app last closed is followed again, and the
     /// page's top is redrawn when the build moved on.
     pub(super) fn poll_native_builds(&mut self) {
+        if mod_builds::service().is_none() {
+            return;
+        }
         if !self.native_builds.loaded {
             self.native_builds.loaded = true;
             let mut pending = load_pending();

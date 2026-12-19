@@ -123,6 +123,31 @@ mod tests {
     }
 
     #[test]
+    fn portable_suffixes_still_require_enabled_content_and_reject_native_code() {
+        let home = Scratch::new();
+        let mut expected = Vec::new();
+        let mut enabled = BTreeSet::new();
+        for (id, ext, native) in [
+            ("first", "dmod", false),
+            ("second", "HNMOD", false),
+            ("third", "dmod", true),
+        ] {
+            let old = home.package("horizon-mods", id, native);
+            let new = old.with_extension(ext);
+            std::fs::rename(old, &new).unwrap();
+            enabled.insert(id.to_owned());
+            if !native {
+                expected.push(new);
+            }
+        }
+        let selected: Vec<_> = content_packages(&home.0, &enabled, &[])
+            .map(|p| p.path)
+            .collect();
+        assert_eq!(selected, expected);
+        assert_eq!(content_packages(&home.0, &BTreeSet::new(), &[]).count(), 0);
+    }
+
+    #[test]
     fn content_toggles_apply_in_both_folders() {
         let home = Scratch::new();
         let first = home.package("horizon-mods", "first", false);

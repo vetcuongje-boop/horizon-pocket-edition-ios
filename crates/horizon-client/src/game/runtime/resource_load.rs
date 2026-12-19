@@ -204,11 +204,21 @@ pub(super) fn load_core(
         let entity_models = (!headless).then(|| {
             Step::spawn(scope, parallel, "entity_models", || {
                 startup::time("core.entity_models", || {
+                    #[cfg(target_os = "ios")]
+                    if let Some(doc) = crate::ha_launcher::preload::entities(root) {
+                        return Some(doc);
+                    }
                     horizon_client::mobs::EntityModelDocument::load(root).ok()
                 })
             })
         });
-        let assets = startup::time("core.assets", || Assets::load(root));
+        let assets = startup::time("core.assets", || {
+            #[cfg(target_os = "ios")]
+            let prepared = crate::ha_launcher::preload::registry(root);
+            #[cfg(not(target_os = "ios"))]
+            let prepared = None;
+            Assets::load_with_registry(root, prepared)
+        });
         let models = models.map(|m| m.join().unwrap_or_else(|e| std::panic::resume_unwind(e)));
         let entity_models = entity_models.and_then(|step| step.join()).map(Arc::new);
         (assets, models, entity_models)
@@ -217,6 +227,8 @@ pub(super) fn load_core(
         Ok(assets) => assets,
         Err(e) => return Ok(Err(e.to_string())),
     };
+    #[cfg(target_os = "ios")]
+    super::packs::patrix_stage("core assets loaded");
     progress.set(1);
     let item_data = Arc::new(mods::load_item_data(root, role).map_err(|e| e.to_string())?);
     let registry = assets.registry;
@@ -319,6 +331,8 @@ pub(super) fn load_core(
         Err(e) => return Ok(Err(e)),
     };
     let gameplay = gameplay?;
+    #[cfg(target_os = "ios")]
+    super::packs::patrix_stage("render and gameplay tables loaded");
     progress.set(3);
     Ok(Ok(CoreTables {
         item_data,
@@ -354,6 +368,8 @@ pub(super) fn gameplay_tables(
         BlockFacts::load_with_projection(root, assets.registry, &behaviour_json, parallel)
             .map_err(|e| e.to_string())?;
     drop(facts_step);
+    #[cfg(target_os = "ios")]
+    super::packs::patrix_stage("block facts loaded");
     progress.set(2);
     let (light, motion) = std::thread::scope(|scope| {
         let light = Step::spawn(scope, parallel, "light", || {
@@ -590,7 +606,10 @@ pub(super) fn load_resources(
         if headless {
             UiResources::server(source)
         } else {
-            UiResources::load(source).map(|ui| {
+            let defaults = horizon_assets::resource_source::ResourceSource::directory(
+                vanilla_root.to_path_buf(),
+            );
+            UiResources::load_over(source, &defaults).map(|ui| {
                 ui.with_splashes(
                     source,
                     vanilla_root,
@@ -731,6 +750,8 @@ pub(super) fn load_resources(
     pack.additional_data = additional_data.into();
     drop(pack_step);
     log::info!("load pack tables: {:.2}s", started.elapsed().as_secs_f32());
+    #[cfg(target_os = "ios")]
+    super::packs::patrix_stage("pack tables loaded");
     progress.set(4);
     if !menu {
         horizon_client::ui::load_metadata(resolved.source());
@@ -739,6 +760,8 @@ pub(super) fn load_resources(
             &settings.language,
         ));
     }
+    #[cfg(target_os = "ios")]
+    super::packs::patrix_stage("metadata loaded");
     progress.set(5);
     let suffocation =
         horizon_client::mobs::suffocation::bind(collision.clone(), &motion.causes_suffocation)?;
@@ -795,6 +818,8 @@ pub(super) fn load_resources(
                     .rest
                     .set(rest)
                     .map_err(|_| "world resources already loaded".to_owned())?;
+                #[cfg(target_os = "ios")]
+                super::packs::patrix_stage("world resources loaded");
                 progress.set(9);
                 log::info!(
                     "Horizon: rest-ready after {} ms",

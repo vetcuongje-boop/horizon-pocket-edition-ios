@@ -1027,7 +1027,7 @@ impl Loading {
                     &loaded.pack,
                     &gui,
                     filtering,
-                    (self.settings.vsync, self.settings.horizon.present_mode),
+                    self.settings.horizon.presentation(self.settings.vsync),
                 )?;
                 renderer
             }
@@ -1218,6 +1218,12 @@ impl ApplicationHandler for App {
                 }
                 event_loop.exit();
             }
+        }
+    }
+    #[cfg(target_os = "ios")]
+    fn memory_warning(&mut self, event_loop: &ActiveEventLoop) {
+        if let App::Ready(game) = self {
+            game.memory_warning(event_loop);
         }
     }
     fn suspended(&mut self, event_loop: &ActiveEventLoop) {

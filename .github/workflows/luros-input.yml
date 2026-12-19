@@ -1,0 +1,22 @@
+name: Luros Input universal DEB
+on:
+  push:
+    paths: ['.github/workflows/luros-input.yml', 'LurosKeyboard/Tools.m', 'LurosKeyboard/tweak.sh']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: LurosKeyboard
+      - run: HOMEBREW_NO_AUTO_UPDATE=1 brew install dpkg
+      - run: bash LurosKeyboard/tweak.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Luros-Universal
+          path: LurosKeyboard/LurosInput_0.13.deb
+          if-no-files-found: error

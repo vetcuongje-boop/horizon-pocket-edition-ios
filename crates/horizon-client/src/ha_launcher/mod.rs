@@ -8,23 +8,50 @@
 //! Horizon Android knew it by.
 //!
 //! A process runs the launcher or the game, never both: winit's event loop is made once a process
-//! (`android::main`). Play keeps the chosen instance in `android-launcher.json` and starts the app
-//! again into the game ([`play`]); the Launcher button of the title screen and the pause menu
+//! (`android::main`; the app's own loop on iOS). Play keeps the chosen instance
+//! in `android-launcher.json` and starts the app again into the game ([`play`]); the Launcher
+//! button of the title screen and the pause menu
 //! starts it again into the launcher ([`back_to_launcher`]). An instance can open directly, which
 //! skips the launcher until the player turns that off there.
 #![allow(dead_code, clippy::all)]
 
 pub(crate) mod catalog;
 pub(crate) mod device_preferences;
+#[cfg(target_os = "android")]
 pub(crate) mod device_runtime;
+#[cfg(target_os = "ios")]
+pub(crate) mod device_runtime_ios;
+#[cfg(target_os = "ios")]
+pub mod preload;
+#[cfg(target_os = "ios")]
+pub(crate) use device_runtime_ios as device_runtime;
 pub(crate) mod display;
+#[cfg(target_os = "android")]
 pub(crate) mod document_bridge;
 pub(crate) mod document_store;
 pub(crate) mod documents;
+#[cfg(target_os = "android")]
 pub(crate) mod gallery;
+#[cfg(target_os = "ios")]
+pub(crate) mod gallery_ios;
+#[cfg(target_os = "ios")]
+pub(crate) mod portable;
+#[cfg(target_os = "ios")]
+pub(crate) use gallery_ios as gallery;
 pub(crate) mod launcher;
+#[cfg(target_os = "android")]
 pub(crate) mod native_ime;
+#[cfg(target_os = "ios")]
+pub(crate) mod native_ime_ios;
+mod vi;
+#[cfg(target_os = "ios")]
+pub(crate) use native_ime_ios as native_ime;
+#[cfg(target_os = "android")]
 pub(crate) mod platform;
+#[cfg(target_os = "ios")]
+pub(crate) mod platform_ios;
+#[cfg(target_os = "ios")]
+pub(crate) use platform_ios as platform;
 pub(crate) mod search_queue;
 pub(crate) mod shader_catalog;
 // Horizon's desktop launcher's catalog search, downloads and skins, as Horizon Android shared them
@@ -193,6 +220,16 @@ pub(crate) mod client {
     /// listed beside the installed ones; Starling's has none.
     pub mod mod_list {
         pub use horizon_client::mod_list::*;
+        pub fn launcher_rows() -> &'static [(&'static str, &'static str, &'static str)] {
+            #[cfg(target_os = "ios")]
+            {
+                crate::ha_launcher::portable::rows()
+            }
+            #[cfg(not(target_os = "ios"))]
+            {
+                &ANDROID_BUNDLED
+            }
+        }
         pub const ANDROID_BUNDLED: [(&str, &str, &str); 0] = [];
     }
 
@@ -228,10 +265,13 @@ pub(crate) mod backend {
     }
 }
 
+#[cfg(target_os = "android")]
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
+#[cfg(target_os = "android")]
 use winit::platform::android::activity::AndroidApp;
 
+#[cfg(target_os = "android")]
 thread_local! {
     pub(crate) static APP: RefCell<Option<AndroidApp>> = const { RefCell::new(None) };
 }
@@ -244,6 +284,17 @@ pub(crate) fn keyboard_mouse_input() -> bool {
 pub(crate) fn configure_input_mode(mode: catalog::InputHost) {
     client::android_runtime::configure_input(mode);
 }
+/// Keep experimental worlds, launch handoffs and prepared tables out of stable storage.
+pub fn runtime_folders(public: PathBuf, private: PathBuf) -> (PathBuf, PathBuf) {
+    match horizon_core::version::VERSION_ID {
+        "26.3" => (public, private),
+        version => (
+            public.join("runtimes").join(version),
+            private.join("runtimes").join(version),
+        ),
+    }
+}
+
 pub(crate) fn touch_visible() -> bool {
     client::android_runtime::active_input() == catalog::InputHost::Touch
 }
@@ -284,18 +335,37 @@ pub enum Start {
 /// after its button, the game after Play (or a restart the game asked for), else the launcher
 /// unless the chosen instance opens directly.
 pub fn start(private: &Path, home: &Path) -> Start {
+    choose_start(private, home, false)
+}
+
+#[cfg(target_os = "ios")]
+pub fn start_from_play(private: &Path, home: &Path) -> Start {
+    choose_start(private, home, true)
+}
+
+fn choose_start(private: &Path, home: &Path, from_play: bool) -> Start {
     let open = std::fs::remove_file(private.join(OPEN)).is_ok();
+    // Consume an explicit restart once on iOS. A killed Play handoff must not
+    // turn into a permanent startup preference.
+    #[cfg(target_os = "ios")]
+    let play = std::fs::read(private.join(PLAY)).is_ok_and(|bytes| bytes == b"restart");
+    #[cfg(target_os = "ios")]
+    acknowledge_play(private);
+    #[cfg(not(target_os = "ios"))]
     let play = private.join(PLAY).is_file();
     if open {
         acknowledge_play(private);
     }
     let config = catalog::Config::load(home);
     display::migrate_preferences(&config, home);
-    if !open
-        && (play || config.open_directly || config.onboarding == catalog::OnboardingState::Chosen)
-    {
+    let unfinished_setup = config.onboarding == catalog::OnboardingState::Chosen
+        && (!cfg!(target_os = "ios")
+            || !private.join("resources/horizon-resources.json").is_file());
+    if from_play || (!open && (play || config.open_directly || unfinished_setup)) {
         let instance = config.profile_home(home);
         let _ = std::fs::create_dir_all(&instance);
+        #[cfg(target_os = "ios")]
+        import_content_mods(&instance);
         return Start::Game(instance);
     }
     Start::Launcher
@@ -311,7 +381,7 @@ pub fn acknowledge_play(private: &Path) {
 }
 
 /// The game's next start, in the instance the launcher chose: the app starts again
-/// (`StarlingActivity.restart`).
+/// (`StarlingActivity.restart`; on iOS the app asks to be opened again, into the game).
 pub fn play(installed: bool) -> Result<(), String> {
     let marker = horizon_client::logging::private_home().join(PLAY);
     std::fs::write(&marker, b"")
@@ -321,9 +391,18 @@ pub fn play(installed: bool) -> Result<(), String> {
     } else {
         horizon_client::lang::get_or("starling.restart.setup", "Opening setup…")
     };
-    if !crate::android::call_restart(&message) {
-        let _ = std::fs::remove_file(marker);
-        return Err("Android could not start Starling. Try again.".into());
+    #[cfg(target_os = "android")]
+    {
+        if !crate::android::call_restart(&message) {
+            let _ = std::fs::remove_file(marker);
+            return Err("Android could not start Starling. Try again.".into());
+        }
+    }
+    // iOS starts no app for another: the app asks to be opened again, into the game.
+    #[cfg(target_os = "ios")]
+    {
+        let _ = message;
+        crate::ios::play_requested();
     }
     Ok(())
 }
@@ -333,10 +412,23 @@ pub fn play(installed: bool) -> Result<(), String> {
 static LAUNCHER_NEXT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// The title screen's and the pause menu's Launcher button, before the game quits.
+#[cfg(target_os = "ios")]
+pub static SAVE_TO_LAUNCHER: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 pub fn back_to_launcher() {
     let _ = std::fs::write(horizon_client::logging::private_home().join(OPEN), b"");
     LAUNCHER_NEXT.store(true, std::sync::atomic::Ordering::Relaxed);
 }
+
+#[cfg(target_os = "ios")]
+pub fn consume_launcher(private: &Path) {
+    LAUNCHER_NEXT.store(false, std::sync::atomic::Ordering::Relaxed);
+    let _ = std::fs::remove_file(private.join(OPEN));
+}
+
+#[cfg(target_os = "ios")]
+pub static RETURNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Whether the game's end starts the launcher.
 pub fn launcher_next() -> bool {
@@ -347,9 +439,36 @@ pub fn launcher_next() -> bool {
 /// comes back to the game.
 pub fn restart_into_game() {
     if !launcher_next() {
-        let _ = std::fs::write(horizon_client::logging::private_home().join(PLAY), b"");
+        let _ = std::fs::write(
+            horizon_client::logging::private_home().join(PLAY),
+            b"restart",
+        );
     }
 }
+
+/// Play starts the game in this process: the launcher's window is gone; forget it, so the
+/// game opens its own. iOS-only: Android's launcher and game are separate processes.
+#[cfg(target_os = "ios")]
+pub fn clear_window() {
+    platform::clear_window();
+}
+
+#[cfg(target_os = "ios")]
+pub(crate) static CAMERA_DAMPING: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+#[cfg(target_os = "ios")]
+pub(crate) static HUB_FOLDER: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+#[cfg(target_os = "ios")]
+pub(crate) static METAL_HUD: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+#[cfg(target_os = "ios")]
+pub(crate) static HAND_MOTION: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+#[cfg(target_os = "ios")]
+pub(crate) static SHOW_AI: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+#[cfg(target_os = "ios")]
+pub(crate) static SMOOTH_STREAMING: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(true);
 
 /// The game's process, in the instance `home` of the game folder `folder`: what the launcher's
 /// settings ask of the game's run.
@@ -369,12 +488,33 @@ pub fn game_started(folder: &Path, home: &Path) {
             log::warn!("Launcher: cannot start the performance recording: {error}");
         }
     }
+    #[cfg(target_os = "ios")]
+    {
+        CAMERA_DAMPING.store(
+            config.camera_damping.min(3),
+            std::sync::atomic::Ordering::Relaxed,
+        );
+        let _ = HUB_FOLDER.set(folder.to_owned());
+        METAL_HUD.store(config.metal_hud, std::sync::atomic::Ordering::Relaxed);
+        HAND_MOTION.store(config.hand_motion, std::sync::atomic::Ordering::Relaxed);
+        client::ui_theme::motion::set_game_animations_disabled(config.disable_game_animations);
+        SHOW_AI.store(config.show_ai_button, std::sync::atomic::Ordering::Relaxed);
+        SMOOTH_STREAMING.store(
+            config.fast_chunk_upload,
+            std::sync::atomic::Ordering::Relaxed,
+        );
+        crate::performance::configure_gpu_profile(
+            config.device.gpu_profile,
+            &horizon_client::logging::private_home(),
+        );
+    }
     let _ = home;
     // The theme and its motion came with Config::load.
     client::ui_theme::set_ui_scale_percent(config.ui_scale_percent);
 }
 
 /// `StarlingActivity.nativeDocumentResult`: the file the launcher's picker chose (android_lib.rs).
+#[cfg(target_os = "android")]
 pub fn document_result(
     env: jni::JNIEnv<'_>,
     activity: jni::objects::JObject<'_>,
@@ -385,8 +525,18 @@ pub fn document_result(
     documents::document_result(env, activity, request, result, uri);
 }
 
+/// The launcher's run on iOS, from the app once the process has its folders and hooks: UIKit
+/// owns the event loop, so the launcher is handed to the app's loop as the game is.
+#[cfg(target_os = "ios")]
+pub fn run(home: PathBuf) {
+    backend::initialize(home.clone());
+    let launcher = launcher::Launcher::new(home);
+    let _ = crate::ios::take_launcher(Box::new(launcher));
+}
+
 /// The launcher's run, from `android::main` once the process has its folders and platform hooks:
 /// its window until the player leaves or presses Play.
+#[cfg(target_os = "android")]
 pub fn run(app: AndroidApp, home: PathBuf) {
     use winit::event_loop::EventLoop;
     use winit::platform::android::EventLoopBuilderExtAndroid;
@@ -403,4 +553,61 @@ pub fn run(app: AndroidApp, home: PathBuf) {
     }
     drop(launcher);
     APP.with(|slot| *slot.borrow_mut() = None);
+}
+
+/// Explicit drop folder only: never re-enable a disabled installed mod on startup.
+#[cfg(target_os = "ios")]
+fn import_content_mods(home: &Path) {
+    use horizon_mod_package::{Content, Package, find};
+    use std::fs;
+    let inbox = home.join("import-mods");
+    let dir = home.join(browser::java::MODS_DIR);
+    let _ = fs::create_dir_all(&inbox);
+    let pending = find(&inbox);
+    if pending.is_empty() || fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+    let mut installed: std::collections::BTreeSet<_> = find(&dir)
+        .iter()
+        .filter_map(|path| Package::read(path).ok().map(|p| p.manifest.id))
+        .collect();
+    let mut report = String::new();
+    for path in pending.into_iter().take(32) {
+        let result = (|| -> Result<String, String> {
+            let meta = fs::symlink_metadata(&path).map_err(|e| e.to_string())?;
+            if !meta.is_file() || meta.len() > 64 * 1024 * 1024 {
+                return Err("Cần file .hmod tối đa 64 MiB".into());
+            }
+            let package = Package::read(&path).map_err(|e| e.to_string())?;
+            if package.is_native() || package.manifest.wasm.is_some() {
+                return Err("Không phải mod dữ liệu; kiểm tra Catalog".into());
+            }
+            let id = &package.manifest.id;
+            let dest = dir.join(format!("{id}.hmod"));
+            if id.is_empty()
+                || !id
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+                || installed.contains(id)
+                || dest.exists()
+                || dir.join(id).exists()
+            {
+                return Err(format!("ID trùng hoặc không hợp lệ: {id}"));
+            }
+            Content::read(&path, &package.manifest).map_err(|e| e.to_string())?;
+            fs::rename(&path, &dest).map_err(|e| e.to_string())?;
+            if let Err(err) = browser::java::set_enabled(home, id, true) {
+                let _ = fs::rename(&dest, &path);
+                return Err(err);
+            }
+            installed.insert(id.clone());
+            Ok(format!("Đã cài: {id}"))
+        })();
+        report.push_str(&format!(
+            "{:?}: {}\n",
+            path.file_name(),
+            result.unwrap_or_else(|e| e)
+        ));
+    }
+    let _ = fs::write(inbox.join("report.txt"), report);
 }

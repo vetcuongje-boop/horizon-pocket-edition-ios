@@ -1,0 +1,9 @@
+Package: vn.lvc38.arenabubble
+Name: Arena Bubble • Reynard
+Version: 0.4.0
+Architecture: iphoneos-arm64e
+Maintainer: lvc38_
+Author: lvc38_
+Section: Tweaks
+Depends: firmware (>= 16.3), firmware (<< 16.4), mobilesubstrate
+Description: Bong bóng Arena.ai trong Reynard. Kéo để di chuyển, chạm để mở hoặc thu gọn. RootHide iOS 16.3.

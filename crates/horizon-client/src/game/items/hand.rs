@@ -4,6 +4,8 @@
 //! (`LivingEntity.SwingState`) and the first-person equip heights
 //! (`FirstPersonHandsAndItems`) with the item swap ticker they read.
 use super::{Game, Mining, Screen, minecarts::CartKind};
+#[cfg(target_os = "ios")]
+use horizon_client::extras::local as ios_tools;
 use horizon_client::{
     Result,
     attack_strength::HeldStack,
@@ -403,6 +405,50 @@ impl Game<'_> {
     }
     /// The attack and use part of `Minecraft.tick` for the local player:
     /// attack clicks since the last tick and the held attack button.
+    #[cfg(target_os = "ios")]
+    pub(super) fn local_auto_tool(&mut self, [x, y, z]: [i32; 3]) {
+        if self.creative
+            || !self.may_build()
+            || self.spectator()
+            || self.using.is_some()
+            || self.lan_acting.is_some()
+            || self.settings.extras.local_tools & ios_tools::AUTO_TOOL == 0
+        {
+            return;
+        }
+        let block = self.res.facts().get(self.world.block(x, y, z));
+        if block.hardness <= 0.0 {
+            return;
+        }
+        let items = self.res.items();
+        let name: &str = &block.name;
+        let mut speed = items.mining_speed(None, name);
+        if !block.requires_tool || items.correct_for_drops(self.held(), name) {
+            speed = speed.max(items.mining_speed(self.held(), name));
+        }
+        let mut best = None;
+        for (slot, stack) in self.inventory.iter().take(9).enumerate() {
+            let Some(stack) = stack else {
+                continue;
+            };
+            if block.requires_tool && !items.correct_for_drops(Some(stack), name) {
+                continue;
+            }
+            let max = items.stack_max_damage(stack);
+            if max != 0 && max.saturating_sub(stack.damage) <= 1 {
+                continue;
+            }
+            let candidate = items.mining_speed(Some(stack), name);
+            if candidate > speed {
+                speed = candidate;
+                best = Some(slot);
+            }
+        }
+        if let Some(slot) = best {
+            let _ = self.select_hotbar_slot(slot as u8);
+        }
+    }
+
     pub(super) fn tick_local_hand(&mut self) -> Result<()> {
         if self.screen == Screen::Playing && self.title.is_none() && self.sleeping.is_none() {
             // Up to each queue's bound; the rest act on the next ticks.
@@ -417,6 +463,14 @@ impl Game<'_> {
             // keys: a creative break does not move the use that follows it
             // past the broken block.
             self.pick_tick_targets();
+            #[cfg(target_os = "ios")]
+            if self.settings.extras.local_tools & ios_tools::AUTO_TOOL != 0
+                && (attack_clicks > 0 || down)
+                && !self.entity_targeted()
+                && let Some(hit) = self.pick()
+            {
+                self.local_auto_tool(hit.pos);
+            }
             let mut world = GameHands {
                 game: self,
                 error: None,

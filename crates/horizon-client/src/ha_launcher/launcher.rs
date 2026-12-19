@@ -10,6 +10,8 @@ mod gesture;
 mod login;
 #[path = "launcher_pages.rs"]
 mod pages;
+#[cfg(target_os = "ios")]
+pub(crate) use pages::{Reading, live_badge, live_widgets};
 #[path = "wardrobe.rs"]
 mod wardrobe;
 use crate::ha_launcher::client::{
@@ -30,6 +32,7 @@ use winit::{
 };
 
 pub(super) struct Launcher {
+    language_profile: Option<(usize, bool)>,
     home: PathBuf,
     app_version: String,
     controller_edges: crate::ha_launcher::client::gamepad::Edges,
@@ -38,6 +41,7 @@ pub(super) struct Launcher {
     renderer: Option<Renderer>,
     gui: Option<game::UiResources>,
     gui_loader: Option<std::thread::JoinHandle<std::result::Result<game::UiResources, String>>>,
+    #[cfg(not(target_os = "ios"))]
     pub(super) audio: Option<crate::ha_launcher::client::audio::Audio>,
     cursor: (f64, f64),
     mouse_down: bool,
@@ -56,13 +60,21 @@ pub(super) struct Launcher {
     list_view: Option<[f32; 3]>,
     pending_focus: Option<pages::Action>,
     drag: Option<gesture::Drag>,
+    /// A flicked list's glide (density points a second): decays in `about_to_wait` until a
+    /// touch, the wheel or a tap takes over.
+    scroll_velocity: f32,
+    /// The active drag scrolled the catalog list (not the header above it).
+    drag_scrolled: bool,
+    last_frame: std::time::Instant,
     chooser: Option<chooser::Chooser>,
+    dock: Vec<(chooser::Kind, &'static str)>,
     exit_confirmation: bool,
     setup_destination_open: bool,
     login: login::Login,
     wardrobe: wardrobe::Wardrobe,
     pub(super) launching: bool,
     pub(super) launch_pending_tick: bool,
+    console: pages::log_console::Console,
     pub(super) diagnostics_modal_open: bool,
     focus: Option<usize>,
     diagnostic_export: Option<mpsc::Receiver<std::result::Result<String, String>>>,
@@ -155,6 +167,13 @@ impl Launcher {
         // First run: ensure independent MCPE and GoyControl storage directories exist,
         // and initialize MCPE Controls as the default active control system on fresh installs.
         let game_home = catalog.config.game_home(&home);
+        for sub in ["control/goycontrol", "control/mcpe"] {
+            if let Ok(path) =
+                crate::ha_launcher::document_store::resolve_fm_path(&home, &game_home, sub)
+            {
+                let _ = std::fs::create_dir_all(path);
+            }
+        }
         crate::ha_launcher::client::touch::Settings::ensure_system_storage(
             &game_home,
             crate::ha_launcher::client::touch::ControlStyle::Mcpe,
@@ -178,6 +197,7 @@ impl Launcher {
         let mut wardrobe = wardrobe::Wardrobe::new(&home);
         wardrobe.open(&catalog.config.name, &catalog.config.microsoft_client_id);
         Self {
+            language_profile: None,
             wardrobe,
             home,
             app_version: crate::android::app_version()
@@ -188,6 +208,7 @@ impl Launcher {
             renderer: None,
             gui: None,
             gui_loader: None,
+            #[cfg(not(target_os = "ios"))]
             audio: None,
             cursor: (0.0, 0.0),
             mouse_down: false,
@@ -206,12 +227,17 @@ impl Launcher {
             list_view: None,
             pending_focus: None,
             drag: None,
+            scroll_velocity: 0.0,
+            drag_scrolled: false,
+            last_frame: std::time::Instant::now(),
             chooser: None,
+            dock: Vec::new(),
             exit_confirmation: false,
             setup_destination_open: false,
             login: login::Login::new(),
             launching: false,
             launch_pending_tick: false,
+            console: Default::default(),
             diagnostics_modal_open: false,
             focus: None,
             diagnostic_export: None,
@@ -252,8 +278,12 @@ impl Launcher {
             renderer.resize(size.width, size.height);
             return Ok(());
         }
-        let window =
-            Arc::new(events.create_window(Window::default_attributes().with_title("Starling"))?);
+        let attributes = Window::default_attributes().with_title("Starling");
+        #[cfg(target_os = "ios")]
+        let attributes = crate::ios::window_attributes(attributes);
+        let window = Arc::new(events.create_window(attributes)?);
+        #[cfg(target_os = "ios")]
+        crate::ha_launcher::platform::set_window(window.clone());
         crate::ha_launcher::display::prepare(&window)?;
         // Starling's prepared resources, when there are any yet: the launcher shows before the
         // first preparing, with the theme's own faces (the boot screen's atlas).
@@ -383,7 +413,11 @@ impl Launcher {
             self.catalog.settings_category = if self.catalog.settings_category
                 == crate::ha_launcher::catalog::SettingsCategory::Theme
             {
-                crate::ha_launcher::catalog::SettingsCategory::Launcher
+                if self.catalog.config.client_mode {
+                    crate::ha_launcher::catalog::SettingsCategory::Client
+                } else {
+                    crate::ha_launcher::catalog::SettingsCategory::Launcher
+                }
             } else {
                 crate::ha_launcher::catalog::SettingsCategory::Overview
             };
@@ -397,6 +431,7 @@ impl Launcher {
         self.targets.clear();
         self.list_targets.clear();
         self.drag = None;
+        self.scroll_velocity = 0.0;
         if let Err(error) = self.catalog.config.save(&self.home) {
             self.fail(error);
         }
@@ -410,6 +445,13 @@ impl Launcher {
             || self.launching
             || self.login.pending()
         {
+            return Ok(());
+        }
+        // Changing HORIZON_HOME for a secondary profile must not race a
+        // network worker reading the process environment.
+        #[cfg(target_os = "ios")]
+        if self.catalog.changing_home_during_download(&self.home) {
+            self.catalog.status = "Chờ tải xong trước khi chuyển hồ sơ Minecraft.".into();
             return Ok(());
         }
         if !crate::ha_launcher::client::official_install::ready(&self.home)
@@ -477,6 +519,30 @@ impl Launcher {
         let _ = std::fs::remove_file(self.home.join("android-error.txt"));
         Ok(())
     }
+
+    /// A flicked catalog list's glide: the release speed eases the list further until it is
+    /// slow or an end stops it. Only the catalog list glides (the chooser and the project
+    /// modal are short enough to stop dead).
+    fn glide_list(&mut self, dt: f32) {
+        if self.drag.is_some() || self.scroll_velocity == 0.0 {
+            return;
+        }
+        let maximum = self
+            .list_view
+            .map(|view| view[2])
+            .unwrap_or(f32::MAX)
+            .max(0.0);
+        let next = (self.catalog.scroll + self.scroll_velocity * dt).clamp(0.0, maximum);
+        self.catalog.scroll = next;
+        if next <= 0.0 || next >= maximum {
+            self.scroll_velocity = 0.0;
+            return;
+        }
+        self.scroll_velocity *= (-3.5 * dt).exp();
+        if self.scroll_velocity.abs() < 30.0 {
+            self.scroll_velocity = 0.0;
+        }
+    }
 }
 
 impl ApplicationHandler for Launcher {
@@ -487,9 +553,21 @@ impl ApplicationHandler for Launcher {
             events.exit();
         }
     }
+    /// The system is short of memory (iOS's warning): the launcher holds no world, so it only
+    /// says what the headroom is. The app already gave the free pages back before this runs.
+    fn memory_warning(&mut self, _events: &ActiveEventLoop) {
+        let mib =
+            |b: Option<u64>| b.map_or_else(|| "?".to_owned(), |b| format!("{} MB", b / (1 << 20)));
+        log::warn!(
+            "Horizon: the system is short of memory (heap {}, headroom {})",
+            mib(crate::system_stats::heap_now()),
+            mib(crate::system_stats::available_now())
+        );
+    }
     fn suspended(&mut self, _events: &ActiveEventLoop) {
         crate::ha_launcher::diagnostics::heartbeat("suspended", || serde_json::json!({}));
         self.drag = None;
+        self.scroll_velocity = 0.0;
         if let Some(renderer) = &mut self.renderer {
             renderer.suspend_surface();
         }
@@ -519,6 +597,18 @@ impl ApplicationHandler for Launcher {
                 self.focus = None;
                 self.pending_focus = None;
                 self.cursor = (position.x, position.y);
+                if self.mouse_down {
+                    let d = self.ui_density();
+                    if let Some(c) = &mut self.chooser {
+                        c.title_input(
+                            u64::MAX,
+                            position.x as f32 / d,
+                            position.y as f32 / d,
+                            false,
+                            false,
+                        );
+                    }
+                }
                 Ok(())
             }
             WindowEvent::Touch(touch) => self.touch_event(events, touch),
@@ -528,8 +618,12 @@ impl ApplicationHandler for Launcher {
                 });
                 crate::ha_launcher::client::android_runtime::clear_gamepads();
                 self.controller_repeat = None;
+                if let Some(c) = &mut self.chooser {
+                    c.release();
+                }
                 self.mouse_down = false;
                 self.drag = None;
+                self.scroll_velocity = 0.0;
                 Ok(())
             }
             WindowEvent::MouseInput {
@@ -537,7 +631,15 @@ impl ApplicationHandler for Launcher {
                 button: MouseButton::Left,
                 ..
             } => {
-                if state == ElementState::Pressed {
+                let d = self.ui_density();
+                let (x, y) = self.cursor;
+                let pressed = state == ElementState::Pressed;
+                if self.chooser.as_mut().is_some_and(|c| {
+                    c.title_input(u64::MAX, x as f32 / d, y as f32 / d, pressed, !pressed)
+                }) {
+                    self.mouse_down = pressed;
+                    Ok(())
+                } else if pressed {
                     self.mouse_down = true;
                     Ok(())
                 } else if std::mem::take(&mut self.mouse_down) {
@@ -550,11 +652,15 @@ impl ApplicationHandler for Launcher {
                 if self.exit_confirmation {
                     return;
                 }
+                // The wheel takes over from a glide.
+                self.scroll_velocity = 0.0;
                 let y = match delta {
                     winit::event::MouseScrollDelta::LineDelta(_, y) => y * 42.0,
                     winit::event::MouseScrollDelta::PixelDelta(p) => p.y as f32 / self.ui_density(),
                 };
-                if let Some(chooser) = &mut self.chooser {
+                if self.diagnostics_modal_open {
+                    self.console.scroll(-y);
+                } else if let Some(chooser) = &mut self.chooser {
                     chooser.scroll = (chooser.scroll - y).max(0.0);
                 } else {
                     self.catalog.scroll = (self.catalog.scroll - y).max(0.0);
@@ -599,11 +705,18 @@ impl ApplicationHandler for Launcher {
         if matches!(event, DeviceEvent::Removed) {
             self.mouse_down = false;
             self.drag = None;
+            self.scroll_velocity = 0.0;
         }
         let _ = (events, id);
     }
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
         crate::ha_launcher::diagnostics::heartbeat("launcher", || serde_json::json!({}));
+        let frame_dt = std::time::Instant::now()
+            .duration_since(self.last_frame)
+            .as_secs_f32()
+            .clamp(0.001, 0.05);
+        self.last_frame = std::time::Instant::now();
+        self.glide_list(frame_dt);
         self.poll_gui_assets();
         if let Some(result) = self
             .diagnostic_export
@@ -663,6 +776,7 @@ impl ApplicationHandler for Launcher {
             }
             self.edit_text(out);
         }
+        #[cfg(not(target_os = "ios"))]
         if let Some(audio) = &mut self.audio {
             audio.tick(false, &Default::default());
         }
@@ -674,6 +788,11 @@ impl ApplicationHandler for Launcher {
             if notice.changed {
                 self.catalog.refresh(&self.home);
                 self.catalog.show_installed(notice.kind);
+                if self.catalog.installed_sub_tab
+                    == crate::ha_launcher::catalog::InstalledSubTab::FileManager
+                {
+                    self.catalog.refresh_fm(&self.home);
+                }
             }
         }
         for result in crate::ha_launcher::gallery::poll() {
@@ -703,13 +822,16 @@ impl ApplicationHandler for Launcher {
                 .project_modal
                 .as_ref()
                 .is_some_and(|m| m.loading)
+            || self.chooser.as_ref().is_some_and(|c| c.moving())
             || self.anim.is_active()
             || (self.catalog.page == Page::Skins && self.wardrobe.is_animating())
             || self
                 .feedback
-                .is_some_and(|(_, t)| t.elapsed() < Duration::from_millis(180))
+                .is_some_and(|(_, t)| t.elapsed() < Duration::from_millis(200))
         {
             16
+        } else if cfg!(target_os = "ios") {
+            100 // Idle launcher only; input wakes the event loop immediately.
         } else {
             33
         };

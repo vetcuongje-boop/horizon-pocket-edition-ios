@@ -223,7 +223,7 @@ impl TouchControls {
             e.selected_custom = None;
             e.drag = None;
         }
-        self.clicked |= started;
+        self.clicked = started;
         if self.edit_custom(&mut e, id, p, started, ended) {
             self.editor = Some(e);
             return false;
@@ -261,8 +261,10 @@ impl TouchControls {
                 e.key_picker = false;
                 e.drag = None;
             } else if e.palette {
+                self.clicked = false;
                 for (index, control) in self.palette().into_iter().enumerate() {
                     if layout::contains(palette_rect(index), p) {
+                        self.clicked = true;
                         let show = !self.visible(control);
                         self.settings.button_visibility[control as usize] =
                             if show { 1 } else { 2 };
@@ -334,6 +336,7 @@ impl TouchControls {
                 let center = self.placement(c).center;
                 e.drag = Some((id, Drag::Control([p[0] - center[0], p[1] - center[1]])));
             } else {
+                self.clicked = false;
                 e.selected = None;
                 e.option = None;
             }
@@ -648,7 +651,7 @@ impl TouchControls {
             return true;
         }
         if e.palette && started && layout::contains([0.22, 0.84, 0.56, 0.07], p) {
-            if self.settings.custom_buttons.len() < 32 {
+            if self.settings.custom_buttons.len() < 192 {
                 let index = self.settings.custom_buttons.len();
                 self.settings
                     .custom_buttons

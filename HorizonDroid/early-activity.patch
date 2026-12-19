@@ -1,0 +1,19 @@
+--- a/java/src/aoi/ActivityManager.java
++++ b/java/src/aoi/ActivityManager.java
+@@ -47,6 +47,8 @@
+         thread = t;
+         System.out.println("aoi: attachApplication, binding " + app.packageName);
+         Configuration config = phone();
++        // Application.onCreate can start an activity before finishAttachApplication.
++        Activities.attach(the, t);
+         t.bindApplication(app.packageName, app, null, null, false, ProviderInfoList.fromList(providers),
+                 null, null, null, null, null, 0,
+                 false, false, false, false, config, CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO,
+@@ -92,7 +94,6 @@
+     @Override
+     public void finishAttachApplication(long startSeq) throws RemoteException {
+         if (launcher == null) { System.out.println("aoi: no launcher activity"); return; }
+-        Activities.attach(the, thread);
+         Activities.launch(launcher, android.content.Intent.makeMainActivity(
+                 new android.content.ComponentName(app.packageName, launcher.name)));
+     }

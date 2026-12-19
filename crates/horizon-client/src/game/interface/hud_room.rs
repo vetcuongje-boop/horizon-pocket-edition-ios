@@ -243,6 +243,22 @@ impl Game<'_> {
             let full = HudBatch::new(size, self.settings.gui_scale_inputs());
             let [x, y, _, _] = self.interface_insets(&full);
             let [old_x, old_y] = std::mem::replace(&mut self.ui.interface_origin, [x, y]);
+            #[cfg(target_os = "ios")]
+            if self.mobile.ui.virtual_mouse {
+                // Scale in full HUD coordinates. The options editor hides menu
+                // margins; resizing the inset viewport as well moves the cursor twice.
+                let mut point = (self.cursor.0 + old_x, self.cursor.1 + old_y);
+                self.mobile
+                    .ui
+                    .sync_viewport_cursor(&mut point, [full.width, full.height]);
+                self.cursor = (point.0 - x, point.1 - y);
+                return;
+            }
+            #[cfg(target_os = "ios")]
+            if let Some(saved) = &mut self.mobile.ui.saved_virtual_cursor {
+                saved.0 += old_x - x;
+                saved.1 += old_y - y;
+            }
             self.cursor.0 += old_x - x;
             self.cursor.1 += old_y - y;
         }
@@ -279,6 +295,13 @@ impl Game<'_> {
     }
 
     pub(super) fn draw_performance_overlays(&mut self, batch: &mut HudBatch) {
+        #[cfg(target_os = "ios")]
+        if crate::ha_launcher::METAL_HUD.load(std::sync::atomic::Ordering::Relaxed) {
+            let area = HudArea::begin(batch, self.hud_safe_insets(batch));
+            self.draw_metal_hud(batch);
+            area.finish(batch);
+            return;
+        }
         let hud = self.hud_safe_insets(batch);
         #[cfg(any(target_os = "android", target_os = "ios"))]
         if self.title.is_some() || self.screen != Screen::Playing {

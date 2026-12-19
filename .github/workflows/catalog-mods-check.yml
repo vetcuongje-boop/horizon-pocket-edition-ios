@@ -8,6 +8,8 @@ name: catalog-mods-check
 on:
   workflow_dispatch:
   push:
+    branches: ["**"]
+    tags-ignore: ["luros-bridge-**"]
     paths:
       - .github/workflows/catalog-mods-check.yml
 permissions:

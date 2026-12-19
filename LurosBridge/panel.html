@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #101315;
+      color: #f3f6fa;
+      font:
+        16px -apple-system,
+        sans-serif;
+      margin: 20px auto;
+      padding: 0 16px;
+      max-width: 650px;
+    }
+    small {
+      color: #7fe4bc;
+      letter-spacing: 2px;
+    }
+    h1 {
+      margin: 8px 0;
+      font-size: 27px;
+    }
+    p {
+      color: #b8c4ce;
+      line-height: 1.45;
+      font-size: 14px;
+    }
+    textarea,
+    button,
+    select {
+      font: inherit;
+      width: 100%;
+      padding: 13px;
+      border-radius: 13px;
+      border: 1px solid #38434a;
+      color: inherit;
+      background: #1d242a;
+      margin: 6px 0;
+    }
+    button {
+      background: #81e6c1;
+      color: #10251f;
+      font-weight: 650;
+    }
+    #out {
+      height: 200px;
+    }
+    #raw {
+      height: 112px;
+    }
+    #status {
+      color: #81e6c1;
+    }
+    label {
+      display: block;
+      margin-top: 14px;
+      font-weight: 600;
+    }
+    .quiet {
+      background: #243039;
+      color: #dae6ee;
+    }
+  </style>
+  <style>
+    details {
+      padding: 15px;
+      background: #1b2227;
+      border-radius: 16px;
+      margin: 14px 0;
+    }
+    summary {
+      font-weight: 600;
+      padding: 6px;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: #91e9cc;
+      font: 14px monospace;
+    }
+    button:disabled {
+      opacity: 0.45;
+    }
+    #task,
+    #address {
+      font: 15px monospace;
+    }
+    #address {
+      height: 48px;
+    }
+    #note {
+      height: 140px;
+    }
+    #promptBubble:not(:empty) {
+      background: #295248;
+      color: white;
+      margin: 12px 0 8px auto;
+      border-radius: 16px 16px 3px 16px;
+      padding: 12px;
+      max-width: 85%;
+      overflow-wrap: anywhere;
+    }
+    #steps:not(:empty) {
+      padding: 14px;
+      background: #101719;
+      border-radius: 4px 16px 16px;
+      line-height: 1.5;
+    }
+  </style>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #252524;
+      --edge: #494947;
+      --green: #a7e6b7;
+    }
+    body {
+      background: var(--bg);
+      margin: auto;
+      padding: 0 13px;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      color: #f5f3ee;
+      overflow: hidden;
+    }
+    header,
+    footer,
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    header {
+      padding: 10px 0;
+      border-bottom: 1px solid #ffffff12;
+      font-size: 15px;
+    }
+    header strong {
+      flex: 1;
+      text-align: center;
+      font-weight: 500;
+    }
+    header button,
+    footer button,
+    .bar button,
+    .bar select,
+    #skills button {
+      background: transparent;
+      border: none;
+      color: inherit;
+      width: auto;
+      padding: 8px;
+      margin: 0;
+      font-weight: 500;
+    }
+    header button {
+      font-size: 22px;
+    }
+    button:active {
+      transform: scale(0.95);
+    }
+    #feed {
+      overflow: auto;
+      flex: 1;
+      min-height: 0;
+      padding: 12px 3px;
+      scroll-behavior: smooth;
+    }
+    #welcome {
+      padding: 12% 6px 0;
+    }
+    #welcome h1 {
+      font-size: 29px;
+      letter-spacing: -1px;
+    }
+    #welcome p {
+      max-width: 300px;
+      color: #b6b5b1;
+      font-size: 16px;
+    }
+    #welcome button {
+      background: transparent;
+      border-color: var(--edge);
+      color: #e1e0dc;
+      text-align: left;
+      font-weight: 400;
+      width: auto;
+      border-radius: 24px;
+      display: block;
+      padding: 11px 16px;
+      margin: 10px 0;
+    }
+    .badge {
+      color: var(--green);
+      font: 14px monospace;
+    }
+    .bubble {
+      white-space: pre-wrap;
+      margin: 12px 0 18px auto;
+      max-width: 88%;
+      width: fit-content;
+      background: #3b3937;
+      border: 1px solid #ffffff0b;
+      padding: 14px 17px;
+      border-radius: 19px 19px 5px 19px;
+      overflow-wrap: anywhere;
+    }
+    .answer {
+      line-height: 1.48;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin: 10px 2px 20px;
+    }
+    #feed details {
+      background: #20201f;
+      border: 1px solid #ffffff14;
+      padding: 10px;
+    }
+    #feed summary {
+      font-size: 15px;
+      font-weight: 500;
+      color: #d7d5cf;
+    }
+    #feed pre {
+      color: #e4e0d8;
+      font-size: 13px;
+      max-height: 280px;
+      overflow: auto;
+      background: #292928;
+      padding: 12px;
+      border-radius: 10px;
+    }
+    .bubble,
+    .answer,
+    details[open] > pre,
+    #skills:not([hidden]),
+    aside:not([hidden]) {
+      animation: rise 0.22s ease-out;
+    }
+    .working:after {
+      content: " ◌";
+      display: inline-block;
+      color: var(--green);
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(7px);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+    #dock {
+      border: 1px solid #555452;
+      border-radius: 21px;
+      background: #2f2e2c;
+      margin: 6px 0 max(9px, env(safe-area-inset-bottom));
+      padding: 0 11px 6px;
+      box-shadow: 0 6px 26px #0002;
+    }
+    #dock:focus-within {
+      border-color: #898780;
+    }
+    .bar {
+      font-size: 14px;
+      color: #cbc9c4;
+    }
+    #request {
+      resize: none;
+      border: 0;
+      background: transparent;
+      outline: none;
+      height: 54px;
+      max-height: 120px;
+      padding: 11px 4px;
+      font-size: 17px;
+      line-height: 23px;
+    }
+    #plan,
+    #halt {
+      border-radius: 50%;
+      background: #f4f2ec;
+      color: #222;
+      font-size: 23px;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      flex-shrink: 0;
+    }
+    #halt {
+      font-size: 15px;
+    }
+    #start {
+      background: var(--green);
+      color: #15251a;
+    }
+    #start:disabled,
+    [hidden] {
+      display: none !important;
+    }
+    #skills {
+      max-height: 27vh;
+      overflow: auto;
+      border-bottom: 1px solid var(--edge);
+      padding: 7px 0;
+    }
+    #skills button {
+      width: 50%;
+      text-align: left;
+      color: #ddd;
+    }
+    #skills button:before {
+      content: "/ ";
+      color: var(--green);
+    }
+    #toggle {
+      font-size: 22px;
+    }
+    .bar span {
+      margin-left: auto;
+      color: #a8a69f;
+    }
+    aside {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      background: var(--bg);
+      overflow: auto;
+      padding: 14px;
+    }
+    aside details {
+      background: #30302f;
+    }
+    #close {
+      position: sticky;
+      top: 0;
+      background: #44433f;
+      color: white;
+    }
+    #mode {
+      max-width: 44%;
+    }
+    #mode option {
+      background: #252524;
+    }
+    #statusbar {
+      border-bottom: 1px solid var(--edge);
+      padding: 10px 4px;
+      color: #bfbdb6;
+      font-size: 13px;
+    }
+    #statusbar b {
+      color: var(--green);
+    }
+  </style>
+  <style>
+    #request {
+      flex: 1;
+      min-width: 0;
+    }
+    #plan {
+      width: 64px;
+      height: 46px;
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: 600;
+      position: relative;
+      z-index: 1;
+      touch-action: manipulation;
+    }
+    #dock {
+      flex: none;
+    }
+    #feed {
+      scroll-behavior: auto;
+    }
+    button {
+      cursor: pointer;
+    }
+  </style>
+  <style>
+    header {
+      padding: 0;
+      flex: none;
+    }
+    header strong {
+      text-align: left;
+      margin-left: 6px;
+      font-size: 14px;
+      color: #bcbcb5;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    button,
+    summary,
+    select {
+      touch-action: manipulation;
+      cursor: pointer;
+      min-height: 44px;
+      -webkit-tap-highlight-color: #b7efc820;
+    }
+    summary {
+      padding: 12px 6px;
+    }
+    header button,
+    .bar button {
+      min-width: 44px;
+    }
+    header button {
+      font-size: 19px;
+    }
+    #fresh {
+      font-size: 14px;
+      color: var(--green);
+    }
+    #dock {
+      padding: 4px 8px 0;
+      margin: 4px 0 max(6px, env(safe-area-inset-bottom));
+      border-radius: 18px;
+    }
+    #request {
+      height: 44px;
+      margin: 0;
+      padding: 10px 5px;
+    }
+    #plan {
+      font-size: 15px;
+      height: 44px;
+      width: 58px;
+    }
+    #feed details {
+      padding: 2px 9px;
+      margin: 7px 0;
+    }
+    #feed details details {
+      background: none;
+      border: 0;
+      border-top: 1px solid #ffffff18;
+      border-radius: 0;
+      padding: 0;
+      margin: 0;
+    }
+    #feed details details summary {
+      color: #b7e8be;
+    }
+    #feed pre {
+      margin: 2px 0 6px;
+      line-height: 1.55;
+    }
+    #feed .copy {
+      font-size: 14px;
+      padding: 5px 12px;
+      background: #35443e;
+      color: var(--green);
+      border: 0;
+      width: auto;
+    }
+    #statusbar {
+      border: 0;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      margin-left: auto;
+    }
+    #statusbar span {
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+    #mode {
+      padding: 0 4px;
+      max-width: 32%;
+    }
+    .bar {
+      gap: 2px;
+      border-top: 1px solid #ffffff10;
+    }
+    #more {
+      font-size: 17px;
+    }
+    #feed .bubble {
+      padding: 11px 14px;
+    }
+    #feed .answer {
+      margin-bottom: 12px;
+    }
+    #drawer {
+      position: fixed;
+      z-index: 20;
+    }
+    #drawer #close {
+      z-index: 2;
+    }
+    #drawer .session {
+      text-align: left;
+      background: #343534;
+      color: #eee;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #skills button {
+      font-size: 14px;
+    }
+    #hint {
+      color: #d5d5cf;
+    }
+    #feed .working {
+      color: var(--green);
+    }
+  </style>
+  <header>
+    <button id="menu" aria-label="Hội thoại">☰</button
+    ><strong id="topicTitle">Phiên mới</strong
+    ><button id="fresh">＋ Mới</button>
+  </header>
+  <main id="feed" aria-live="polite">
+    <section id="welcome">
+      <div class="badge">✳ LOCAL / 0.5.4</div>
+      <h1>Giao việc gì hôm nay?</h1>
+      <p>Chọn lệnh hoặc nhập một chuỗi tác vụ. Xem kế hoạch trước khi chạy.</p>
+      <button>↗ Kiểm tra máy</button
+      ><button>↗ Kiểm tra công cụ lập trình</button
+      ><button>↗ Thiết bị + Cập nhật</button>
+    </section>
+    <div id="thread"></div>
+  </main>
+  <section id="dock">
+    <div id="skills" hidden></div>
+    <button id="start" disabled>Xác nhận chạy</button>
+    <footer>
+      <textarea
+        rows="1"
+        id="request"
+        enterkeyhint="send"
+        placeholder="Giao việc hoặc gõ / để mở lệnh…"
+      ></textarea
+      ><button type="button" id="plan" aria-label="Gửi">Gửi</button
+      ><button id="halt" hidden aria-label="Dừng sau bước này">■</button>
+    </footer>
+    <div class="bar">
+      <button id="toggle" aria-label="Mở lệnh">⊞</button
+      ><select aria-label="Chế độ" id="mode">
+        <option value="local">Agent</option>
+        <option value="plan">Plan</option>
+        <option value="chat">Chat Luros</option></select
+      ><span id="statusbar"><b>●</b><span id="hint" role="status">Đang tải…</span></span
+      ><button id="more" aria-label="Công cụ">•••</button>
+    </div>
+  </section>
+  <aside id="drawer" hidden>
+    <button id="close">← Trở lại chat</button>
+    <section id="sessions">
+      <h2>Hội thoại</h2>
+      <p>
+        Giữ tối đa 8 cuộc trò chuyện đến khi đóng bảng. Không lưu nội dung vào
+        tệp.
+      </p>
+      <div id="sessionList"></div>
+    </section>
+    <details open id="past">
+      <summary>Lịch sử · 12 lần chạy</summary>
+      <pre id="runs"></pre>
+    </details>
+    <details>
+      <summary>Quản lý Companion</summary>
+      <p>
+        Chỉ cập nhật Companion. Mã SHA256 lấy từ thông báo phát hành độc lập.
+        Khôi phục sẽ thay cả ghi chú bằng bản đã lưu.
+      </p>
+      <button class="quiet" id="inventory">Thiết bị · Plugin · Bản sao</button
+      ><button class="quiet" id="snapshot">Sao lưu ngay</button>
+      <textarea
+        id="pin"
+        autocapitalize="off"
+        autocorrect="off"
+        placeholder="SHA256 bản mới hoặc mã snap-…"
+      ></textarea>
+      <button id="upgrade">Tìm bản mới trên GitHub</button
+      ><button class="quiet" id="rollback">Xem trước khôi phục</button>
+      <pre id="progress" role="status"></pre>
+      <button hidden id="approve">Xác nhận thay phiên bản</button>
+    </details>
+    <details>
+      <summary>01 · Tác vụ</summary>
+      <button class="quiet" id="diagnose">Chẩn đoán Luros</button
+      ><button class="quiet" id="updates">Kiểm tra cập nhật</button
+      ><button class="quiet" id="report">Tóm tắt log Starling</button
+      ><label for="task">Chọn ở trên hoặc dán JSON</label
+      ><textarea id="task">{"action":"diagnose"}</textarea>
+      <pre id="result" role="status"></pre>
+      <button id="execute">Xác nhận chạy</button>
+    </details>
+    <details>
+      <summary>02 · Ghi chú cục bộ</summary>
+      <p>
+        Không lưu mật khẩu hoặc API key. Xóa nội dung và bấm lưu để làm trống.
+      </p>
+      <textarea id="note" maxlength="2000"></textarea
+      ><button id="save">Lưu ghi chú</button>
+      <p id="info"></p>
+    </details>
+    <details>
+      <summary>03 · Arena Web</summary>
+      <p>Sao chép địa chỉ rồi mở trong Safari. Không đồng bộ phiên chat.</p>
+      <textarea readonly id="address">https://arena.ai/</textarea
+      ><button id="web">Chọn và sao chép</button>
+    </details>
+    <details id="logs">
+      <summary>04 · Starling</summary>
+      <select id="topic">
+        <option>Văng khi bật Physics + Patrix</option>
+        <option>Tụt FPS và tải chậm ở 32 chunk</option>
+        <option>Mod đã cài nhưng không hoạt động</option>
+        <option>Lỗi khác</option>
+      </select>
+      <label for="raw">01 · Dán log hoặc chọn tệp</label
+      ><textarea
+        id="raw"
+        placeholder="latest.log, stderr.log, patrix.log…"
+      ></textarea
+      ><input id="file" type="file" style="max-width: 100%" /><button id="run">
+        Lọc và tóm tắt
+      </button>
+      <label for="out">02 · Kiểm tra trước khi chia sẻ</label
+      ><textarea id="out" placeholder="Báo cáo có thể chỉnh sửa"></textarea>
+      <p id="status" role="status">
+        Bộ lọc có thể bỏ sót thông tin riêng tư. Hãy đọc lại.
+      </p>
+      <button id="copy">Sao chép cho Arena</button
+      ><button class="quiet" id="test">Thử bằng log mẫu</button
+      ><button class="quiet" id="clear">Xóa nội dung</button>
+      <p>
+        Mở arena.ai trong Safari rồi dán vào chat. Chỉ lấy 2 MiB cuối tệp và tối
+        đa 32 dòng nổi bật. Không phải nhà cung cấp AI.
+      </p>
+      <script src="report.js"></script>
+      <script>
+        const el = (id) => document.getElementById(id),
+          msg = (s) => (el("status").textContent = s);
+        let seq = 0;
+        function run() {
+          el("out").value = report(
+            el("raw").value.slice(-2097152),
+            el("topic").value,
+          );
+          msg("Đã lọc cục bộ. Kiểm tra thông tin cá nhân trước khi gửi.");
+        }
+        el("run").onclick = run;
+        el("file").onchange = function () {
+          let f = this.files[0];
+          if (!f) return;
+          let n = ++seq,
+            r = new FileReader();
+          r.onload = () => {
+            if (n !== seq) return;
+            el("raw").value = r.result;
+            run();
+          };
+          r.onerror = () => msg("Không đọc được tệp, hãy dán log.");
+          r.readAsText(f.slice(Math.max(0, f.size - 2097152)));
+        };
+        el("test").onclick = () => {
+          seq++;
+          el("raw").value =
+            "[WARN] LOG MẪU · headroomMiB=27 footprintMiB=2320 thermal=3\nRELOAD_OK\n[Mods] horizon_physics";
+          run();
+        };
+        el("copy").onclick = () => {
+          let a = el("out");
+          if (!a.value) return;
+          a.focus();
+          a.select();
+          a.setSelectionRange(0, a.value.length);
+          let ok = false;
+          try {
+            ok = document.execCommand("copy");
+          } catch (e) {}
+          msg(
+            ok
+              ? "Đã sao chép. Dán vào Arena trong Safari."
+              : "Nhấn giữ vùng đã chọn → Sao chép.",
+          );
+        };
+        el("clear").onclick = () => {
+          seq++;
+          for (let id of ["file", "raw", "out"]) el(id).value = "";
+          msg("Đã xóa nội dung trong bảng.");
+        };
+      </script>
+    </details>
+  </aside>
+  <script>
+    window.addEventListener("error", function (e) {
+      document.getElementById("hint").textContent =
+        "Lỗi giao diện: " + (e.message || "tải script");
+    });
+  </script>
+  <script src="companion.js"></script>
+  <script src="center.js"></script>
+</html>

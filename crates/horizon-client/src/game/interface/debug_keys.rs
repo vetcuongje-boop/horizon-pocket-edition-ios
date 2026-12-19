@@ -359,6 +359,20 @@ impl Game<'_> {
         } else {
             Vec::new()
         };
+        #[cfg(target_os = "ios")]
+        let (left, right) = if self.debug
+            && self.screen == Screen::Playing
+            && self.settings.extras.local_tools & horizon_client::extras::local::SMART_F3 != 0
+        {
+            // Compact only on explicit opt-in. Preserve selected entries and charts.
+            let (mut left, mut right) = d.columns(&[]);
+            left.retain(|line| !line.trim().is_empty());
+            right.retain(|line| !line.trim().is_empty());
+            (left, right)
+        } else {
+            d.columns(&footer)
+        };
+        #[cfg(not(target_os = "ios"))]
         let (left, right) = d.columns(&footer);
         let atlas = &self.gui.atlas;
         let mut draws = debug_overlay::draw(&atlas.font, [&left, &right], scale, width);

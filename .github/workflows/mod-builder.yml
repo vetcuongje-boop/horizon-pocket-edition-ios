@@ -182,7 +182,10 @@ jobs:
           main = json.load(open(main_path, encoding="utf-8"))
           fb = json.load(open(fb_path, encoding="utf-8"))
           by_id = {p["id"]: p for p in main.get("projects", []) if "id" in p}
-          for p in fb.get("projects", []):
+          import os
+          local = "packaging/ios/registry/local-sdk.json"
+          pinned = json.load(open(local, encoding="utf-8"))["projects"] if os.path.isfile(local) else []
+          for p in fb.get("projects", []) + pinned:
               pid = p.get("id")
               if pid and pid not in by_id:
                   main.setdefault("projects", []).append(p)
@@ -547,7 +550,7 @@ jobs:
     name: Build the app
     needs: [check, stage, older]
     if: ${{ !cancelled() && needs.check.result == 'success' && needs.check.outputs.done != 'true' && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && (needs.older.result == 'success' || needs.older.result == 'skipped') }}
-    runs-on: macos-26
+    runs-on: ${{ vars.MOD_BUILD_RUNNER || 'macos-15-intel' }}
     timeout-minutes: 240
     permissions:
       contents: read

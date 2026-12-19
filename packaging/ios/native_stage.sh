@@ -83,6 +83,42 @@ CARGO_TARGET_DIR=$cache/materialize-target cargo run --quiet --locked --offline 
 # markers go (Starling's native_mixins_source.py).
 python3 "$source/packaging/android/native_mixins_source.py" "$work/source"
 
+if [ -d "$bundles/gui_tween" ]; then
+  python3 "$here/gui_tween.py" "$work/source"
+fi
+
+# Actions & Beyond predates the paired living/player pre hooks. Give registered
+# renderers (e.g. CPM) first refusal, then draw A&B before falling back to vanilla.
+if [ -d "$bundles/ans_beyond" ]; then
+  python3 "$here/ans_render.py" "$work/source"
+fi
+
+# The old world_primitives hook has been replaced by typed world geometry.
+if [ -d "$bundles/shooting_star" ]; then
+  python3 - "$work/source/crates/horizon-client/src/game/modding/native_custom_geometry.rs" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text()
+anchor = '        draw.begin_stage(*last);'
+if text.count(anchor) != 1:
+    sys.exit('The Shooting Star: AfterLevel geometry hook changed')
+path.write_text(text.replace(anchor, anchor + '\n        crate::game::shooting_star_mobile::draw(self, draw);'))
+world = path.parents[2] / 'game.rs'
+source = world.read_text()
+anchor = '            horizon_client::spans::time("tick_lan_packets", || self.tick_lan_packets());'
+if source.count(anchor) != 1:
+    sys.exit('The Shooting Star: world tick hook changed')
+world.write_text(source.replace(anchor, anchor + '\n            crate::game::shooting_star_mobile::tick(self);'))
+path = path.parents[1] / 'native_hooks/shared.rs'
+text = path.read_text()
+anchor = '        let posed = posed_camera(view, position, yaw, pitch);'
+if text.count(anchor) != 1:
+    sys.exit('The Shooting Star: camera hook changed')
+path.write_text(text.replace(anchor, '        crate::game::shooting_star_mobile::pose(self, &mut position, &mut yaw, &mut pitch);\n' + anchor))
+PY
+fi
+
 # The bundles, each pinned to the commit built here when it pins one (Starling's commits are not
 # Horizon's; a mod that calls what Starling changed fails in the compiler, which names it).
 mkdir "$work/mods"
@@ -119,6 +155,42 @@ if ! "$tools/bin/horizon-mixins" apply --workspace "$work/source" --mods "$work/
   exit 1
 fi
 cat "$work/mixins.log"
+
+# Catalog bundles inject their own copy of the Physics flag animation.
+# Normalize only those expressions, without changing the downloaded archive.
+python3 - "$work/stage/crates/horizon-client-render/src/lib.rs" <<'PYFIX'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text()
+text = text.replace('pos[1] as f32 * 0.13).rem_euclid(1.0) * 6.28;',
+                    'pos[1] as f32 * 0.13).rem_euclid(1.0) * std::f32::consts::TAU;')
+text = text.replace('verts.chunks_exact_mut(4).zip(&flag)',
+                    'verts.as_chunks_mut::<4>().0.iter_mut().zip(&flag)')
+path.write_text(text)
+
+# The Physics catalog archive is immutable. Apply compatibility changes only
+# to its generated helpers, not to player data or the distributed archive.
+client = path.parents[2] / 'horizon-client/src'
+for file in (client / 'client_lib.rs', client / 'mobs/render.rs'):
+    if not file.exists():
+        continue
+    text = file.read_text()
+    for old, new in [
+        ('fn horizon_physics_part(out: &Vec<Vertex>)', 'fn horizon_physics_part(out: &[Vertex])'),
+        ('((1.0 - t) / 0.4).min(1.0).max(0.3)', '((1.0 - t) / 0.4).clamp(0.3, 1.0)'),
+        ('hv.dot(n).max(0.0).min(6.0)', 'hv.dot(n).clamp(0.0, 6.0)'),
+        ('rest.len() % 4 != 0', ' !rest.len().is_multiple_of(4)'),
+        ('s.sim_speed as f32,', 's.sim_speed,'),
+        ('s.item_spin as f32,', 's.item_spin,'),
+        ('s.particle_life as f32,', 's.particle_life,'),
+    ]:
+        text = text.replace(old, new)
+    # Preserve the upstream quaternion and random-number API used by mixins.
+    for signature in ('pub fn mul(self, o: Quat) -> Quat', 'pub fn next(&mut self) -> f64'):
+        text = text.replace(signature, '#[allow(clippy::should_implement_trait)]\n    ' + signature)
+    file.write_text(text)
+PYFIX
 
 # horizon-android builds android_lib.rs again: the workspace is whole for Cargo.
 git -C "$source" show "HEAD:crates/horizon-android/Cargo.toml" > "$work/stage/crates/horizon-android/Cargo.toml"

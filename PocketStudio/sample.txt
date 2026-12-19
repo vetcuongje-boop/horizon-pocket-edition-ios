@@ -1,0 +1,24 @@
+#import <UIKit/UIKit.h>
+@interface Demo : UIResponder <UIApplicationDelegate>
+@property(nonatomic,strong) UIWindow *window;
+@end
+@implementation Demo
+- (BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)options {
+    self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
+    UIViewController *vc = [UIViewController new];
+    UILabel *label = [UILabel new];
+    label.text = @"Xin chào từ XS Max!";
+    label.textAlignment = NSTextAlignmentCenter;
+    label.backgroundColor = UIColor.systemBackgroundColor;
+    label.textColor = UIColor.labelColor;
+    vc.view = label;
+    self.window.rootViewController = vc;
+    [self.window makeKeyAndVisible];
+    return YES;
+}
+@end
+int main(int argc, char **argv) {
+    @autoreleasepool {
+        return UIApplicationMain(argc, argv, nil, NSStringFromClass(Demo.class));
+    }
+}

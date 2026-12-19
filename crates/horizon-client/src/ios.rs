@@ -17,11 +17,20 @@ use winit::application::ApplicationHandler;
 static ARGS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// The player chose to start the game again (a world's own mods, world_content.rs).
 static RESTART: AtomicBool = AtomicBool::new(false);
+/// The launcher's Play was pressed (ha_launcher): the next start is the game's.
+static PLAY: AtomicBool = AtomicBool::new(false);
 /// Why the last start ended before it had a game to run (entry.rs).
 static FAILURE: Mutex<Option<String>> = Mutex::new(None);
 
 /// The Keychain service of the key [`seal`] seals with.
-const SECRETS: &str = "dev.horizon.pocketedition.secrets";
+const SECRETS: &str = "starling.ios.vetcuongje.secrets";
+// Only keep the numeric status, never key bytes or account identifiers.
+static KEYCHAIN_STATUS: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
+
+pub(crate) fn keychain_status() -> i32 {
+    KEYCHAIN_STATUS.load(Ordering::Relaxed)
+}
+
 const SEAL_KEY: &str = "seal-key";
 /// ChaCha20-Poly1305's nonce, before each sealed text.
 const NONCE: usize = 12;
@@ -31,6 +40,8 @@ type Handler = Box<dyn ApplicationHandler>;
 thread_local! {
     /// The game the last start made, for the app's event loop to run.
     static GAME: RefCell<Option<Handler>> = const { RefCell::new(None) };
+    /// The launcher the last start made, for the app's event loop to run.
+    static LAUNCHER: RefCell<Option<Handler>> = const { RefCell::new(None) };
     /// The gyroscope's last sample time, for what it turned since.
     static GYRO_AT: Cell<f64> = const { Cell::new(0.0) };
 }
@@ -94,6 +105,67 @@ pub fn restart_app() {
 /// Whether the game asked to be started again since the last call.
 pub fn take_restart() -> bool {
     RESTART.swap(false, Ordering::SeqCst)
+}
+
+/// The launcher's Play: the game starts next, in the instance it chose.
+pub fn play_requested() {
+    PLAY.store(true, Ordering::SeqCst);
+}
+
+/// Whether the launcher's Play was pressed since the last call.
+pub fn take_play_request() -> bool {
+    PLAY.swap(false, Ordering::SeqCst)
+}
+
+/// `ha_launcher::run`: the launcher, to run on the app's event loop.
+pub fn take_launcher(launcher: Handler) -> crate::Result<()> {
+    LAUNCHER.with(|slot| *slot.borrow_mut() = Some(launcher));
+    Ok(())
+}
+
+/// What the last start handed over as the launcher (once).
+pub fn started_launcher() -> Option<Handler> {
+    LAUNCHER.with(|slot| slot.borrow_mut().take())
+}
+
+/// The launcher drew its first frame. iOS shows the window itself; there is no starting window
+/// to dismiss and no launch request to keep for a recovery.
+pub fn first_frame_shown() {}
+
+/// The launcher's display choices (cutout, orientation, rotation, aspect): iOS turns the
+/// interface itself and insets the sensor housing, so there is nothing to apply.
+pub(crate) fn apply_display_settings(_settings: &crate::settings::Settings) {}
+
+/// The pad that drives the launcher, read now: the one iOS last saw used. `None` when no pad
+/// with a full gamepad profile is connected.
+pub fn pad_state() -> Option<(i32, crate::gamepad::PadState)> {
+    use crate::gamepad::{Button, PadState};
+    let pad = horizon_gamecontroller::active()?;
+    let mut state = PadState {
+        buttons: 0,
+        left: pad.left_stick,
+        right: pad.right_stick,
+        triggers: pad.triggers,
+    };
+    for (button, down) in [
+        (Button::South, pad.a),
+        (Button::East, pad.b),
+        (Button::West, pad.x),
+        (Button::North, pad.y),
+        (Button::LeftBumper, pad.left_shoulder),
+        (Button::RightBumper, pad.right_shoulder),
+        (Button::Select, pad.options),
+        (Button::Start, pad.menu),
+        (Button::LeftStick, pad.left_stick_button),
+        (Button::RightStick, pad.right_stick_button),
+        (Button::DPadUp, pad.dpad_up),
+        (Button::DPadDown, pad.dpad_down),
+        (Button::DPadLeft, pad.dpad_left),
+        (Button::DPadRight, pad.dpad_right),
+    ] {
+        state.set(button, down);
+    }
+    Some((0, state))
 }
 
 /// The app's version, from its Info.plist; never a build that updates itself.
@@ -166,8 +238,38 @@ pub fn game_ended() {
     horizon_hooks::engine::shutdown();
 }
 
+fn import_mod(home: &Path, path: &Path, name: &str) -> Result<&'static str, String> {
+    let message = match crate::ha_launcher::portable::portable_mod(home, path) {
+        2 | 3 => "Animation imported. Restart to apply.",
+        5 => "Content installed. Review permissions in Mods.",
+        8 => "Bundled mod enabled. Press Play.",
+        10 => "Mouse Tweaks enabled. Press Play.",
+        11 => "iOS equivalent enabled. Press Play.",
+        12 => "Content enabled. Press Play.",
+        7 => {
+            return Err(format!(
+                "{name}: already installed; remove the old version first"
+            ));
+        }
+        9 => return Err(format!("{name}: desktop WASM is unsupported on iOS")),
+        6 => return Err(format!("{name}: no compatible iOS implementation")),
+        _ => {
+            return Err(format!(
+                "{name}: invalid archive, read error or over 32 MiB"
+            ));
+        }
+    };
+    crate::ha_launcher::documents::imported(
+        message,
+        crate::ha_launcher::content_files::Kind::Mods,
+    );
+    Ok(message)
+}
+
 /// Registers the platform's hooks and probes, before the game starts.
 pub fn install() {
+    crate::import::set_mod_importer(import_mod);
+    horizon_gamecontroller::pocket::install_cursor_import(crate::hud::custom_cursor::gallery_copy);
     crate::platform::set(crate::platform::Hooks {
         open_folder,
         pick_file,
@@ -184,13 +286,88 @@ pub fn install() {
         heap_bytes: horizon_gamecontroller::heap_in_use,
         thermal_status,
         thermal_headroom,
+        available_bytes: horizon_gamecontroller::available_memory,
     });
+    horizon_gamecontroller::watch_memory_pressure();
     if let Some(ram) = horizon_gamecontroller::physical_memory() {
         // Every Apple chip iOS 16 runs on clocks its fast cores at 2.39 GHz or more, and every
         // one in a device with 7 GB or more at 3.2 GHz or more: the memory decides the tier.
         let mhz = if ram >= 7 << 30 { 3200 } else { 2390 };
         crate::system_stats::set_device(ram, mhz);
     }
+}
+
+/// A single Files share from Luros. Validate the complete envelope before publishing
+/// anything; each mod still goes through the standard inbox and package checks.
+fn import_live_bundle(path: &Path) -> std::io::Result<()> {
+    use std::fs::{self, File};
+    use std::io::{Error, Read, Write};
+    static LOCK: Mutex<()> = Mutex::new(());
+    let _guard = LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    let file = File::open(path)?;
+    let limit = 32 * 1024 * 1024;
+    if file.metadata()?.len() > limit {
+        return Err(Error::other("Live bundle exceeds 32 MiB"));
+    }
+    let mut zip = zip::ZipArchive::new(file).map_err(Error::other)?;
+    if !(1..=33).contains(&zip.len()) {
+        return Err(Error::other("Invalid Live file count"));
+    }
+    let mut entries = std::collections::BTreeMap::new();
+    let mut remaining = limit;
+    for i in 0..zip.len() {
+        let entry = zip.by_index(i).map_err(Error::other)?;
+        let name = entry.name().map_err(Error::other)?.into_owned();
+        let ui = name == "StarlingUI.json";
+        if !entry.is_file()
+            || entry.compression() != zip::CompressionMethod::Stored
+            || name.len() > 180
+            || !name.starts_with(|c: char| c.is_ascii_alphanumeric())
+            || !name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._- ".contains(&b))
+            || (!ui && !name.ends_with(".hmod"))
+            || (ui && entry.size() > 4096)
+            || entry.size() > remaining
+        {
+            return Err(Error::other("Invalid Live entry"));
+        }
+        let size = entry.size();
+        let mut bytes = Vec::new();
+        entry.take(size + 1).read_to_end(&mut bytes)?;
+        if bytes.len() as u64 != size
+            || (!ui && !bytes.starts_with(b"PK\x03\x04"))
+            || entries
+                .insert(name.to_ascii_lowercase(), (name, bytes))
+                .is_some()
+        {
+            return Err(Error::other("Invalid or repeated Live payload"));
+        }
+        remaining -= size;
+    }
+    let (_, theme) = entries
+        .remove("starlingui.json")
+        .ok_or_else(|| Error::other("Missing UI"))?;
+    let json: serde_json::Value = serde_json::from_slice(&theme).map_err(Error::other)?;
+    if json["version"] != 1 || !json["dark"].is_object() || !json["light"].is_object() {
+        return Err(Error::other("Unsupported Live UI"));
+    }
+    fn publish(target: &Path, data: &[u8]) -> std::io::Result<()> {
+        let part = target.with_extension("live.part");
+        let _ = fs::remove_file(&part);
+        let mut out = File::create_new(&part)?;
+        out.write_all(data)?;
+        drop(out);
+        fs::rename(part, target)
+    }
+    let docs = PathBuf::from(std::env::var_os("HOME").ok_or_else(|| Error::other("Missing HOME"))?)
+        .join("Documents");
+    let inbox = crate::import::inbox_dir();
+    fs::create_dir_all(&inbox)?;
+    for (name, data) in entries.into_values() {
+        publish(&inbox.join(name), &data)?;
+    }
+    publish(&docs.join("StarlingUI.json"), &theme)
 }
 
 /// A file picked, opened in the app or shared to it: into the import inbox as `<name>.part`,
@@ -200,6 +377,13 @@ pub fn put_in_inbox(path: &Path) {
         return;
     };
     let inbox = crate::import::inbox_dir();
+    if name == "StarlingLive.zip" {
+        match import_live_bundle(path) {
+            Ok(()) => log::info!("Starling Live: mods queued; restart to load UI"),
+            Err(e) => log::warn!("Starling Live import failed: {e}"),
+        }
+        return;
+    }
     let part = inbox.join(format!("{}.part", name.to_string_lossy()));
     let done = inbox.join(name);
     let copied = std::fs::create_dir_all(&inbox)
@@ -368,19 +552,27 @@ fn open_link(url: &str) -> bool {
 /// The key the Keychain keeps for this device only, made at the first seal.
 fn seal_key() -> Option<[u8; 32]> {
     match horizon_gamecontroller::keychain_get(SECRETS, SEAL_KEY) {
-        Ok(Some(key)) if key.len() == 32 => key.try_into().ok(),
+        Ok(Some(key)) if key.len() == 32 => {
+            KEYCHAIN_STATUS.store(0, Ordering::Relaxed);
+            key.try_into().ok()
+        }
         Ok(_) => {
             let mut key = [0u8; 32];
             getrandom::fill(&mut key).ok()?;
             match horizon_gamecontroller::keychain_set(SECRETS, SEAL_KEY, &key) {
-                Ok(()) => Some(key),
+                Ok(()) => {
+                    KEYCHAIN_STATUS.store(0, Ordering::Relaxed);
+                    Some(key)
+                }
                 Err(status) => {
+                    KEYCHAIN_STATUS.store(status, Ordering::Relaxed);
                     log::warn!("Horizon: the Keychain kept no key (OSStatus {status})");
                     None
                 }
             }
         }
         Err(status) => {
+            KEYCHAIN_STATUS.store(status, Ordering::Relaxed);
             log::warn!("Horizon: the Keychain gave no key (OSStatus {status})");
             None
         }

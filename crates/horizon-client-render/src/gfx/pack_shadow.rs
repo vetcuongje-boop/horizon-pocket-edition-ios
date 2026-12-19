@@ -15,6 +15,12 @@ type Color = wgpu::Color;
 /// the Horizon contributors.
 #[cfg(any(target_os = "android", target_os = "ios"))]
 pub(super) fn shadow_side_limit(device_max: u32) -> u32 {
+    // Both native and translated packs can keep multiple depth and colour planes.
+    // Use physical RAM, not fluctuating headroom, so repeated fits agree.
+    #[cfg(target_os = "ios")]
+    if crate::system_stats::device_ram().is_none_or(|bytes| bytes <= 4 * 1024 * 1024 * 1024) {
+        return device_max.min(1024);
+    }
     device_max.min(4096)
 }
 

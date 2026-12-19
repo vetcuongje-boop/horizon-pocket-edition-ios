@@ -3,6 +3,8 @@ name: fmt-diff
 # can't always be read where the change is made). Reads only; changes nothing.
 on:
   push:
+    branches: ["**"]
+    tags-ignore: ["luros-bridge-**"]
     paths:
       - .github/workflows/fmt-diff.yml
   workflow_dispatch:

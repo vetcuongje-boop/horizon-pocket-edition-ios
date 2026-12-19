@@ -174,6 +174,14 @@ pub fn load_code(
         .collect();
     let ids: Vec<_> = mods.iter().map(|entry| entry.fields().id).collect();
     mod_api::__private::install(mods.into());
+    // Apply per-instance iOS choices before the first dispatch, not only after
+    // the in-game Mods screen has opened. Keep slots for later re-activation.
+    #[cfg(target_os = "ios")]
+    for &id in &ids {
+        if settings.disabled.contains(id) {
+            mod_api::__private::set_mod_enabled(id, false);
+        }
+    }
     for &id in &ids {
         for slot in slots.iter().filter(|slot| slot.id() == id) {
             if let Err(error) = mod_points::register(slot) {

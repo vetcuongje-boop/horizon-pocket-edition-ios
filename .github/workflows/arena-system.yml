@@ -1,0 +1,23 @@
+name: Arena System DEB
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/arena-system.yml", "ArenaBubble/System.m", "ArenaBubble/system-build.sh"]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ArenaBubble
+      - run: HOMEBREW_NO_AUTO_UPDATE=1 brew install dpkg
+      - run: |
+          bash -x ArenaBubble/system-build.sh > build.log 2>&1 || { tail -35 build.log | while read -r line; do echo "::error::$line"; done; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ArenaSystem-RootHide
+          path: ArenaBubble/ArenaSystem_*.deb
+          if-no-files-found: error

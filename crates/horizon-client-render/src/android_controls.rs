@@ -246,6 +246,8 @@ pub struct TouchControls {
     pub editor: Option<editor::Editor>,
     fingers: BTreeMap<u64, (Role, [f32; 2])>,
     passthrough_fingers: BTreeSet<u64>,
+    key_drawer_open: Option<u8>,
+    key_drawer_since: Option<Instant>,
     custom_fingers: BTreeMap<u64, String>,
     latched_custom: BTreeSet<String>,
     latched_controls: u32,
@@ -278,6 +280,7 @@ pub struct TouchControls {
     /// The finger on the zoom button: zoomed in for as long as it stays down.
     zoom_finger: Option<(u64, Instant)>,
     /// Zoom left on by a tap of its button, until the next.
+    pub local_sprint: bool,
     zoom_latched: bool,
     /// Control drawer (launcher compatibility): runtime open state mirrors `settings.drawer.open`.
     pub drawer_open: bool,
@@ -334,6 +337,8 @@ impl Default for TouchControls {
             editor: None,
             fingers: BTreeMap::new(),
             passthrough_fingers: BTreeSet::new(),
+            key_drawer_open: None,
+            key_drawer_since: None,
             custom_fingers: BTreeMap::new(),
             latched_custom: BTreeSet::new(),
             latched_controls: 0,
@@ -356,6 +361,7 @@ impl Default for TouchControls {
             bridge_requested: false,
             bridge_on: false,
             zoom_finger: None,
+            local_sprint: false,
             zoom_latched: false,
             drawer_open: false,
             clicked: false,
@@ -543,11 +549,7 @@ impl TouchControls {
     }
     pub fn control_at(&self, point: [f32; 2]) -> Option<Control> {
         Control::ALL.into_iter().rev().find(|c| {
-            let vis = if self.editor.is_some() || self.inventory_mode {
-                self.visible(*c)
-            } else {
-                self.visible_for_state(*c, self.in_menu)
-            };
+            let vis = self.visible_for_state(*c, self.in_menu);
             if !vis {
                 return false;
             }
@@ -633,10 +635,16 @@ impl TouchControls {
         if !self.visible(c) {
             return false;
         }
-        if self.editor.is_some() || self.inventory_mode {
+        let p = self.placement(c);
+        if self.editor.is_some() {
             return true;
         }
-        let p = self.placement(c);
+        if p.menu_override && (in_menu || self.inventory_mode || self.in_inventory) {
+            return p.visible_in_menu;
+        }
+        if self.inventory_mode {
+            return true;
+        }
         if in_menu {
             if self.in_inventory
                 && self.settings.control_style == ControlStyle::Mcpe
@@ -1566,7 +1574,8 @@ impl TouchControls {
                     }
                 }
                 Some(Control::Sprint)
-                    if self.settings.sprint_toggle
+                    if self.local_sprint
+                        || self.settings.sprint_toggle
                         || self.placement(Control::Sprint).toggleable =>
                 {
                     self.sprint_latched = !self.sprint_latched;
@@ -1661,6 +1670,7 @@ impl TouchControls {
         [0.0; 2]
     }
     pub fn clear(&mut self) {
+        self.clicked = false;
         self.cancel_editor_gesture();
         self.inventory_shift = false;
         self.clear_custom();
@@ -1777,7 +1787,9 @@ impl TouchControls {
     }
     pub fn state(&self) -> PadState {
         let mut state = PadState::default();
-        if (self.settings.sprint_toggle || self.placement(Control::Sprint).toggleable)
+        if (self.local_sprint
+            || self.settings.sprint_toggle
+            || self.placement(Control::Sprint).toggleable)
             && self.settings.sprint_button
             && self.sprint_latched
         {
@@ -3896,6 +3908,19 @@ mod tests {
         assert_eq!(t.take_tap(), Some(false));
         assert!(!t.holding);
     }
+    #[test]
+    fn cancelled_button_feedback_does_not_follow_a_camera_finger() {
+        let mut t = TouchControls::default();
+        t.clicked = true;
+        t.clear();
+        assert!(!t.clicked);
+        t.settings.mode = Mode::Tap;
+        t.update(1, [0.6, 0.4], true, false);
+        t.update(1, [0.7, 0.4], false, false);
+        t.update(1, [0.7, 0.4], false, true);
+        assert!(!t.clicked);
+    }
+
     #[test]
     fn touch_marker_follows_camera_drag_without_starting_an_action() {
         let mut t = TouchControls::default();

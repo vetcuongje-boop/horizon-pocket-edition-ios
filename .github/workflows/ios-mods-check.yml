@@ -5,6 +5,8 @@ name: ios-mods-check
 # dispatch can't take that many ids (its run name gets too long), so it is called from here.
 on:
   push:
+    branches: ["**"]
+    tags-ignore: ["luros-bridge-**"]
     paths:
       - .github/workflows/ios-mods-check.yml
   workflow_dispatch:

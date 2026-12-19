@@ -26,6 +26,8 @@ pub struct FrameSummary {
 
 #[derive(Default)]
 pub struct FrameGraph {
+    #[cfg(target_os = "ios")]
+    rates: RateWindow,
     /// Frame, CPU and GPU milliseconds of recent frames, oldest first.
     frames: VecDeque<(f32, f32, f32)>,
     /// Frame milliseconds over a longer window, for the 1% low.
@@ -34,8 +36,76 @@ pub struct FrameGraph {
     /// the numbers above were measured at a resolution that moves.
     pub dynamic_scale: Option<u32>,
 }
+// Count render completions and surface submissions over the same wall-clock
+// interval. A fixed number of frames would take much longer to age out at 60 Hz.
+#[cfg(any(target_os = "ios", test))]
+#[derive(Default)]
+struct RateWindow {
+    start: Option<(std::time::Instant, u64)>,
+    rendered: u32,
+    sample: Option<(f32, f32)>,
+}
+
+#[cfg(any(target_os = "ios", test))]
+impl RateWindow {
+    fn record(&mut self, now: std::time::Instant, presented: u64) {
+        let (at, before) = *self.start.get_or_insert((now, presented));
+        let elapsed = now.duration_since(at).as_secs_f32();
+        if elapsed > 0. {
+            self.rendered += 1;
+        }
+        if elapsed >= 0.5 {
+            self.sample = (elapsed <= 1.5).then(|| {
+                (
+                    self.rendered as f32 / elapsed,
+                    presented.wrapping_sub(before) as f32 / elapsed,
+                )
+            });
+            self.start = Some((now, presented));
+            self.rendered = 0;
+        }
+    }
+}
+
+#[test]
+fn offscreen_frames_are_not_presents() {
+    use std::time::{Duration, Instant};
+    let start = Instant::now();
+    let mut rate = RateWindow::default();
+    for i in 0..=150 {
+        rate.record(start + Duration::from_secs_f64(i as f64 / 300.), i / 5);
+    }
+    assert_eq!(rate.sample, Some((300., 60.)));
+    for i in 1..=30 {
+        rate.record(
+            start + Duration::from_secs_f64(0.5 + i as f64 / 60.),
+            30 + i,
+        );
+    }
+    assert_eq!(rate.sample, Some((60., 60.)));
+    rate.record(start + Duration::from_secs(10), 61);
+    assert_eq!(rate.sample, None);
+}
+
 impl FrameGraph {
+    #[cfg(target_os = "ios")]
+    pub fn fps_label(&self) -> String {
+        self.rates.sample.map_or_else(
+            || "Present -- · Render --".into(),
+            |(render, present)| format!("Present {present:.0}/s · Render {render:.0} fps"),
+        )
+    }
+
+    #[cfg(target_os = "ios")]
+    pub fn recent_ms(&self) -> impl Iterator<Item = f32> + '_ {
+        self.frames.iter().rev().take(64).map(|f| f.0)
+    }
     pub fn record(&mut self, frame_ms: f32, cpu_ms: f32, gpu_ms: Option<f32>) {
+        #[cfg(target_os = "ios")]
+        self.rates.record(
+            std::time::Instant::now(),
+            horizon_client_render::gfx::SURFACE_PRESENTS.load(std::sync::atomic::Ordering::Relaxed),
+        );
         let gpu = gpu_ms.unwrap_or_else(|| self.frames.back().map_or(0.0, |f| f.2));
         if self.frames.len() == HISTORY {
             self.frames.pop_front();
@@ -53,10 +123,13 @@ impl FrameGraph {
         let n = self.frames.len() as f32;
         let avg = |f: fn(&(f32, f32, f32)) -> f32| self.frames.iter().map(f).sum::<f32>() / n;
         let frame_ms = avg(|f| f.0);
-        let mut sorted: Vec<f32> = self.window.iter().copied().collect();
-        sorted.sort_by(f32::total_cmp);
-        let slowest = sorted.len().div_ceil(100);
-        let slow = sorted[sorted.len() - slowest..].iter().sum::<f32>() / slowest as f32;
+        // Only the slowest percentile matters; partition instead of sorting
+        // all 1,200 values. Keep the history itself in chronological order.
+        let mut samples: Vec<f32> = self.window.iter().copied().collect();
+        let slowest = samples.len().div_ceil(100);
+        let split = samples.len() - slowest;
+        samples.select_nth_unstable_by(split, f32::total_cmp);
+        let slow = samples[split..].iter().sum::<f32>() / slowest as f32;
         Some(FrameSummary {
             fps: 1000.0 / frame_ms.max(0.001),
             frame_ms,
@@ -74,7 +147,11 @@ impl FrameGraph {
         if matches!(mode, Overlay::Off | Overlay::Stats) || self.frames.is_empty() {
             return;
         }
+        #[cfg(not(target_os = "ios"))]
         let frame = self.frames.iter().map(|f| f.0).sum::<f32>() / self.frames.len() as f32;
+        #[cfg(target_os = "ios")]
+        let line = self.fps_label();
+        #[cfg(not(target_os = "ios"))]
         let line = format!("{:.0} fps", 1000.0 / frame.max(0.001));
         let width = atlas.font.width(&line) + 6.0;
         let x = batch.width - width - 2.0;
@@ -97,15 +174,21 @@ impl FrameGraph {
         let avg = |f: fn(&(f32, f32, f32)) -> f32| self.frames.iter().map(f).sum::<f32>() / n;
         let (frame, cpu, gpu) = (avg(|f| f.0), avg(|f| f.1), avg(|f| f.2));
         let worst = self.frames.iter().map(|f| f.0).fold(0.0f32, f32::max);
-        let cpu_pct = cpu / frame.max(0.001) * 100.0;
-        let gpu_pct = gpu / frame.max(0.001) * 100.0;
+        let gpu_time = if gpu > 0. {
+            format!("{gpu:.1} ms")
+        } else {
+            "—".into()
+        };
         let lines = [
+            #[cfg(target_os = "ios")]
+            self.fps_label(),
+            #[cfg(not(target_os = "ios"))]
             match self.dynamic_scale {
                 Some(scale) => format!("{:.0} fps  res {scale}%", 1000.0 / frame.max(0.001)),
                 None => format!("{:.0} fps", 1000.0 / frame.max(0.001)),
             },
             format!("frame {frame:.1} ms  max {worst:.1}"),
-            format!("cpu {cpu_pct:.0}%  gpu {gpu_pct:.0}%"),
+            format!("cpu {cpu:.1} ms  gpu {gpu_time}"),
         ];
         let width = 120.0f32.max(
             lines
@@ -184,6 +267,19 @@ impl FrameGraph {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn slow_percentile_uses_long_window_and_preserves_order() {
+        let mut graph = FrameGraph::default();
+        graph.record(30.0, 1.0, None);
+        graph.record(50.0, 1.0, None);
+        for _ in 0..198 {
+            graph.record(10.0, 1.0, None);
+        }
+        let history = graph.window.clone();
+        assert_eq!(graph.summary().unwrap().low_1pct_fps, 25.0);
+        assert_eq!(history, graph.window);
+    }
 
     /// Starling: over a menu the overlay is one short line, not the times and the graph.
     #[test]

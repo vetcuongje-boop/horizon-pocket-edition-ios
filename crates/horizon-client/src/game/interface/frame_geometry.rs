@@ -186,6 +186,11 @@ impl Game<'_> {
     /// and where the arm and each item start, with the `currentRenderedItemId`
     /// a shader pack reads for them.
     pub(super) fn hand_geometry(&mut self, alpha: f64) -> (Vec<Vertex>, Vec<(u32, i32)>) {
+        // Keep platform attributes outside the native HEAD injection point.
+        self.hand_geometry_impl(alpha)
+    }
+
+    fn hand_geometry_impl(&mut self, alpha: f64) -> (Vec<Vertex>, Vec<(u32, i32)>) {
         let mut out = Vec::new();
         let mut runs = Vec::new();
         // F1 hides both; a native HUD mode may keep the hands visible. The
@@ -296,10 +301,69 @@ impl Game<'_> {
             {
                 continue;
             }
-            // No mod moved the hand (always so without one): no matrices to build.
+            // Visual only: keep the tick clock, held stack and interaction ray unchanged.
+            #[cfg(target_os = "ios")]
+            let native_pose =
+                render.translation != [0.; 3] || render.rotation != [0.; 3] || render.scale != 1.;
+            #[cfg(target_os = "ios")]
+            let tools = self.settings.extras.local_tools;
+            #[cfg(target_os = "ios")]
+            let sway = crate::ha_launcher::HAND_MOTION.load(std::sync::atomic::Ordering::Relaxed)
+                || tools & horizon_client::extras::local::LIVELY != 0;
+            #[cfg(target_os = "ios")]
+            if sway
+                && !horizon_client::android_control_theme::motion::game_animations_disabled()
+                && !legacy_block
+                && !spinning
+                && used_hand.is_none()
+                && !native_pose
+                && item
+                    .as_ref()
+                    .is_none_or(|stack| maps::map_id(stack).is_none())
+            {
+                let left = self.settings.main_hand_left != (hand == Hand::Off);
+                {
+                    let authored = horizon_client::mobs::punchy_motion::swing(
+                        attack,
+                        left,
+                        item.is_some(),
+                        self.mining.is_some() && hand == Hand::Main,
+                    );
+                    (render.translation, render.rotation) = hand_arc(
+                        if authored.is_some() { 0. } else { attack },
+                        inverse_height,
+                        left,
+                    );
+                    if let Some((offset, angles)) = authored {
+                        let weight = 1. - inverse_height.clamp(0., 1.);
+                        for i in 0..3 {
+                            render.translation[i] += offset[i] * weight;
+                            render.rotation[i] += angles[i] * weight;
+                        }
+                    }
+                }
+                // Four-second breathing cycle on simulation time, fading out during actions.
+                let phase = ((self.ticks % 80) as f32 + a) * (std::f32::consts::TAU / 80.);
+                let idle = (1. - inverse_height.clamp(0., 1.)) * (1. - 4. * attack * (1. - attack));
+                let (rise, drift) = phase.sin_cos();
+                let side = if left { -1.0 } else { 1.0 };
+                {
+                    render.translation[1] += 0.004 * rise * idle;
+                    render.rotation[2] += side * 0.32 * drift * idle;
+                }
+            }
+            // At rest skip the extra matrix.
             let [x, y, z] = render.translation;
             let [pitch, yaw, roll] = render.rotation;
             let pose = [x, y, z, pitch, yaw, roll, render.scale];
+            #[cfg(target_os = "ios")]
+            horizon_client::mobs::cem_anim::trace_hand_pose(
+                hand == Hand::Off,
+                attack,
+                inverse_height,
+                pose,
+                native_pose,
+            );
             let to_world = if pose == [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0] {
                 to_world
             } else {
@@ -645,4 +709,39 @@ mod crumbling_sprite_tests {
             [0.5, 0.0, 16.0 / 1024.0, 16.0 / 1024.0]
         );
     }
+}
+
+// Analytic curves sampled at the renderer's partial tick, independent of frame rate.
+#[cfg(any(target_os = "ios", test))]
+fn hand_arc(swing: f32, equip: f32, left: bool) -> ([f32; 3], [f32; 3]) {
+    let side = if left { -1. } else { 1. };
+    let t = swing.clamp(0., 1.);
+    let arc = 4. * t * (1. - t);
+    let follow = arc * (1. - 2. * t);
+    let drop = equip.clamp(0., 1.);
+    let swap = drop * drop * (3. - 2. * drop);
+    (
+        [
+            side * (0.035 * swap - 0.022 * arc),
+            0.018 * follow,
+            -0.028 * arc,
+        ],
+        [
+            3. * swap - 4. * follow,
+            side * 2. * follow,
+            side * (5. * swap - 3. * arc),
+        ],
+    )
+}
+
+#[test]
+fn hand_arc_returns_to_rest_and_mirrors() {
+    for t in [0., 1.] {
+        assert_eq!(hand_arc(t, 0., false), ([0.; 3], [0.; 3]));
+    }
+    let (p, r) = hand_arc(0.35, 0.8, false);
+    assert_eq!(
+        hand_arc(0.35, 0.8, true),
+        ([-p[0], p[1], p[2]], [r[0], -r[1], -r[2]])
+    );
 }

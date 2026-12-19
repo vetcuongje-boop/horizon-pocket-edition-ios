@@ -1,5 +1,5 @@
 # Horizon Pocket Edition, an iOS port of Horizon based on Starling's Android port, as an XcodeGen spec
-# (IOS-SYNC.md): the app HorizonPE.app, bundle identifier dev.horizon.pocketedition, "Horizon PE" under its icon
+# (IOS-SYNC.md): the app HorizonPE.app, bundle identifier starling.ios.vetcuongje, "Starling iOS" under its icon
 # (GameInfo.plist).
 #
 # Xcode does not like being edited in source control, so the repository keeps this file and
@@ -25,7 +25,7 @@ settings:
   base:
     # Horizon PE's version, the one place it is set: what iOS Settings, the sideloading apps and the
     # Mods page show (CFBundleShortVersionString). The build number is the workflow run's.
-    MARKETING_VERSION: 1.1.7
+    MARKETING_VERSION: 1.1.9
     CURRENT_PROJECT_VERSION: 1
     IPHONEOS_DEPLOYMENT_TARGET: 15.0
     ENABLE_STRICT_OBJC_MSGSEND: YES
@@ -46,6 +46,11 @@ targets:
     type: application
     platform: iOS
     productName: HorizonPE
+    entitlements:
+      path: HorizonPE.entitlements
+      properties:
+        com.apple.developer.kernel.increased-memory-limit: true
+        com.apple.developer.kernel.extended-virtual-addressing: true
     sources:
       - path: GameShell
       - path: Assets.xcassets
@@ -86,6 +91,17 @@ targets:
             exit 1
           }
           bundle="$BUILT_PRODUCTS_DIR/$WRAPPER_NAME"
+          rm -rf "$bundle/JavaHome"
+          if [ -n "${STARLING_JVM_HOME:-}" ]; then
+            vm="$STARLING_JVM_HOME/lib/zero/libjvm.dylib"
+            xcrun lipo -verify_arch arm64 "$vm"
+            xcrun vtool -show-build "$vm" | grep -Eq 'platform IOS$'
+            test -f "$STARLING_JVM_HOME/lib/modules" || test -f "$STARLING_JVM_HOME/lib/rt.jar"
+            ditto "$STARLING_JVM_HOME" "$bundle/JavaHome"
+            if [ "${CODE_SIGNING_ALLOWED:-YES}" != NO ]; then
+              find "$bundle/JavaHome" -type f -name '*.dylib' -exec codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" {} +
+            fi
+          fi
           cp "$game" "$bundle/$EXECUTABLE_NAME"
           chmod +x "$bundle/$EXECUTABLE_NAME"
           echo "Horizon PE: $bundle/$EXECUTABLE_NAME is now the Rust game, $(stat -f %z "$bundle/$EXECUTABLE_NAME") bytes."
@@ -104,7 +120,7 @@ targets:
         INFOPLIST_FILE: GameInfo.plist
         GENERATE_INFOPLIST_FILE: NO
         # A separate app from Horizon's iOS app (dev.horizon.game): both install side by side.
-        PRODUCT_BUNDLE_IDENTIFIER: dev.horizon.pocketedition
+        PRODUCT_BUNDLE_IDENTIFIER: starling.ios.vetcuongje
         PRODUCT_NAME: HorizonPE
         TARGETED_DEVICE_FAMILY: "1,2"
         # The name inside the bundle, so GameInfo.plist's CFBundleExecutable is true of this build.

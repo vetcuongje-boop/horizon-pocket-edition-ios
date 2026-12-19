@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"vn.starling.localai","name":"Horizon Local AI","version":"0.1.0","author":"Horizon Studio","description":"Local CPU server diagnostics","icon":"cpu","main":"backend.js","capabilities":[],"ui":{"entry":"panel.html","title":"Horizon Local AI","placement":["plugins"]}}

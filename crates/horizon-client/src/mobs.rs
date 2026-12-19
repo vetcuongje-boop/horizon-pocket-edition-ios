@@ -52,6 +52,8 @@ mod hurt_by;
 pub mod illager;
 pub mod illusioner;
 pub mod item_break;
+#[cfg(target_os = "ios")]
+mod joints;
 pub mod keyframes;
 pub mod landing;
 pub mod leash;
@@ -63,6 +65,10 @@ pub mod model_layers;
 pub mod monster_brain;
 pub mod nautilus;
 pub mod neutral_anger;
+#[cfg(target_os = "ios")]
+pub mod punchy_motion;
+#[cfg(target_os = "ios")]
+pub mod spa;
 pub use mob_slot::MobSlot;
 mod push;
 mod type_attributes;
@@ -1000,6 +1006,8 @@ pub struct Extra {
     /// A player's or mannequin's synced pose (`Entity.DATA_POSE`), which
     /// sets its box (`Avatar.POSES`).
     pub avatar_pose: crate::pose::Pose,
+    pub creative_flight: bool,
+    pub local_jump_input: Option<bool>,
     /// `Entity.isSprinting` (`Entity.DATA_SHARED_FLAGS_ID`'s flag 3): the dust a
     /// player raises; a cat or ocelot dashing (`Cat/Ocelot.customServerAiStep`),
     /// which `LivingEntity.setSprinting`'s speed modifier makes faster.

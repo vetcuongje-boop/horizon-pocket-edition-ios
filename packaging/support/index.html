@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Starling · Hỗ trợ</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>✦ Starling</strong> / Hỗ trợ
+      <button id="exit" hidden>Đăng xuất</button>
+    </header>
+    <main>
+      <section id="auth">
+        <h1>Hộp thư riêng</h1>
+        <p>
+          Trao đổi với quản trị viên Starling. Dùng tài khoản hỗ trợ riêng,
+          không dùng mật khẩu Minecraft.
+        </p>
+        <form id="login">
+          <label
+            >Tên tài khoản<input
+              id="name"
+              autocomplete="username"
+              autocapitalize="none"
+              pattern="[a-z0-9_]{3,32}"
+              placeholder="3–32 ký tự a–z, 0–9 hoặc _"
+              required /></label
+          ><label
+            >Mật khẩu<input
+              id="password"
+              type="password"
+              autocomplete="current-password"
+              minlength="10"
+              maxlength="128"
+              placeholder="Ít nhất 10 ký tự"
+              required /></label
+          ><button value="login">Đăng nhập</button>
+          <button value="register" class="light">Tạo tài khoản</button>
+        </form>
+      </section>
+      <section id="chat" hidden>
+        <select id="inbox" aria-label="Hộp thư quản trị" hidden></select>
+        <p id="identity"></p>
+        <p>
+          Tin và tệp được lưu 30 ngày. Kiểm tra ảnh, ZIP và nhật ký trước khi
+          gửi. Không gửi mật khẩu, token hoặc khóa API.
+        </p>
+        <div id="feed" role="log"></div>
+        <form id="composer">
+          <textarea
+            id="text"
+            maxlength="4000"
+            placeholder="Mô tả lỗi hoặc gửi tin nhắn…"
+            rows="3"
+          ></textarea>
+          <div>
+            <label class="light"
+              >＋ Tệp / Ảnh<input type="file" id="file" hidden
+            /></label>
+            <button type="button" id="template">Mẫu lỗi</button>
+            <button id="send">Gửi</button>
+          </div>
+          <small id="filename">Mọi định dạng · 128 MiB/tệp</small
+          ><progress id="progress" max="1" hidden></progress>
+        </form>
+      </section>
+    </main>
+    <output role="alert" id="error"></output>
+  </body>
+</html>

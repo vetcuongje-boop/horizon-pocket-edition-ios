@@ -21,6 +21,22 @@ use horizon_client::mod_list::{NativeSetting, NativeSettingValue};
 use std::path::{Path, PathBuf};
 
 /// The keys of the settings this file adds, so that a change on the page comes back here.
+const ACTION: &str = "horizon_pe.auto.action.";
+fn shortcuts(id: &str) -> &'static [(&'static str, &'static str, &'static str)] {
+    match id {
+        "ans_beyond" => &[("animations", "Animation studio", "Tuỳ chỉnh hoạt ảnh")],
+        "musica" => &[("lyrics", "Music & lyrics", "Nhạc và lời bài hát"), ("lyrics list", "Playlist", "Danh sách phát"), ("lyrics play", "Play / stop", "Phát / dừng"), ("lyrics next", "Next track", "Bài tiếp theo"), ("lyrics previous", "Previous track", "Bài trước"), ("lyrics toggle", "Show / hide lyrics", "Hiện / ẩn lời bài hát"),
+            ("lyrics sooner", "Lyrics 100 ms earlier", "Lời sớm hơn 100 ms"),
+            ("lyrics later", "Lyrics 100 ms later", "Lời trễ hơn 100 ms"),
+            ("lyrics pause", "Pause / resume external lyrics", "Tạm dừng / tiếp tục lời nhạc ngoài")],
+        "building_generator" => &[("buildgen", "Building editor", "Thiết kế công trình"), ("buildgen here", "Move preview in front", "Đặt bản xem trước ở phía trước")],
+        "cpm_horizon" => &[("modelmenu", "Gestures", "Cử chỉ"), ("modelnext", "Next model", "Mẫu tiếp theo"), ("modelshow", "Show / hide models", "Hiện / ẩn mô hình")],
+        "voicechat_client" => &[("svc", "Voice & microphone", "Giọng nói và micro"), ("svc mute", "Mute microphone", "Tắt micro")],
+        "gliders" => &[("glide", "Open / fold glider", "Mở / gập dù")],
+        "iceandfire_rust" => &[("dragon fire", "Dragon breath", "Rồng phun lửa"), ("dragon bite", "Dragon bite", "Rồng cắn"), ("dragon down", "Descend", "Hạ độ cao")],
+        _ => &[],
+    }
+}
 const AUTO: &str = "horizon_pe.auto.";
 /// A config value: `AUTO` + `cfg.` + file + `\u{1f}` + the value's path (dotted for TOML and
 /// JSON, the key for `.properties`).
@@ -693,7 +709,32 @@ impl Game<'_> {
     /// values, and its On switch when it would otherwise have nothing.
     pub(in crate::game) fn auto_settings(&self, mod_id: &str, settings: &mut Vec<NativeSetting>) {
         settings.retain(|s| !s.key.starts_with(AUTO));
+        let vi = vietnamese();
+        for &(action, en, vn) in shortcuts(mod_id).iter().rev() {
+            let selected = self.pending_mod_action.as_ref().is_some_and(|(id, cmd)| id == mod_id && cmd == action);
+            let status = match (vi, selected) {
+                (true, true) => "Đã chọn · Nhấn để huỷ",
+                (true, false) => "Chọn",
+                (false, true) => "Queued · Tap to cancel",
+                (false, false) => "Select",
+            };
+            settings.insert(0, NativeSetting {
+                key: format!("{ACTION}{action}"),
+                label: (if vi { vn } else { en }).into(),
+                tooltip: Some((if vi { "Bật mod rồi trở lại thế giới để thực hiện." } else { "Enable the mod and return to play to run this action." }).into()),
+                value: NativeSettingValue::Choice { options: vec![status.into()], index: 0 },
+            });
+        }
         let dir = Self::auto_config_dir();
+        if mod_id == "kungfukitty" && !dir.is_symlink() {
+            use std::io::Write;
+            let path = dir.join("kungfukitty-server.toml");
+            if !path.exists() && std::fs::create_dir_all(&dir).is_ok()
+                && let Ok(mut file) = std::fs::File::create_new(path)
+            {
+                let _ = file.write_all(b"# Protect and assist owner. Off: self-defense only.\nwolfLikeCats = true\n");
+            }
+        }
         let mut shown = 0;
         for file in owned_files(&dir, mod_id) {
             let path = dir.join(&file);
@@ -728,7 +769,7 @@ impl Game<'_> {
             });
             settings.extend(rows);
         }
-        if settings.is_empty() {
+        if settings.iter().all(|s| s.key.starts_with(ACTION)) {
             settings.push(NativeSetting {
                 key: ENABLED.into(),
                 label: say("horizon_pe.auto_settings.enabled", "Enabled", "Bật mod"),
@@ -751,6 +792,13 @@ impl Game<'_> {
             return false;
         }
         let (id, key, value) = (row.id.clone(), setting.key.clone(), setting.value.clone());
+        if let Some(action) = key.strip_prefix(ACTION) {
+            if shortcuts(&id).iter().any(|item| item.0 == action) {
+                let next = (id, action.to_owned());
+                self.pending_mod_action = (self.pending_mod_action.as_ref() != Some(&next)).then_some(next);
+            }
+            return true;
+        }
         if key == ENABLED {
             if matches!(value, NativeSettingValue::Toggle(on) if on != self.on(&id)) {
                 self.settings.mods.toggle(i);

@@ -112,6 +112,7 @@ enum Act {
     Everything,
     Retry,
     Install(usize),
+    ToggleEmbedded(String),
     /// Asks to remove the row's project.
     Remove(usize),
     /// Answers the question: delete it, or leave it.
@@ -122,7 +123,7 @@ enum Act {
     /// Asks to remove the Installed view's row.
     RemoveLocal(usize),
     /// Turns off the Installed view's row: a native mod compiled into the app.
-    TurnOff(usize),
+    ToggleLocalMod(usize),
     /// Horizon PE: lists the Mods shelf's mods of one kind, or all of them.
     Kinds(Kinds),
     /// Horizon PE: opens the row's own page, and leaves it.
@@ -187,6 +188,9 @@ fn older_of(project: &Project) -> Option<&'static horizon_client::mod_builds::Ol
 
 /// Horizon PE: what an older-format mod's page says of it: how long a build with it takes.
 fn older_note(older: &horizon_client::mod_builds::Older) -> String {
+    if cfg!(target_os = "ios") {
+        return "Native archive: only bundled code or a supported local adapter can run. Use Launcher > Mods > Import file. No online builds.".into();
+    }
     use horizon_client::mod_builds::{FULL_MINUTES, USUAL_MINUTES};
     if older.hnmod {
         let minutes = if older.full {
@@ -346,8 +350,7 @@ struct PageText {
 
 /// Horizon PE: what the page of a native mod says when it is compiled into this app.
 fn built_in_note() -> &'static str {
-    "Native mod: it is built into this app already, so there is nothing to install. To stop \
-     it, turn it off in Options > Mods; the next build without it takes it out."
+    "Built into this app. Enable or disable in Options > Mods."
 }
 
 /// Horizon PE: whether `project` is a native mod compiled into this app.
@@ -357,6 +360,12 @@ fn compiled_in(card: &Catalog, project: &Project) -> bool {
 
 /// Horizon PE: what `project`'s row and page say where its button is.
 fn state_of(card: &Catalog, shared: &Shared, project: &Project) -> RowState {
+    if cfg!(target_os = "ios")
+        && compiled_in(card, project)
+        && card.available_only.contains(&project.id)
+    {
+        return RowState::Install;
+    }
     row_state(
         shared.installing.as_deref() == Some(project.title.as_str()),
         card.installed.contains(&project.id),
@@ -370,8 +379,7 @@ fn kind_note(native: bool) -> &'static str {
         "Content mod: it adds content and changes none of the game's code. It loads the next \
          time you start the game."
     } else if cfg!(target_os = "ios") {
-        "Native mod: it changes the game's code, so it plays only once it is built into the \
-         app. After installing it, press Build at the top of the Mods page."
+        "Native mod: requires a matching implementation in this IPA or a local adapter. No online builds."
     } else {
         "Native mod: it changes the game's code, so it plays only once it is compiled. After \
          installing it, press Compile on its row of the Mods page."
@@ -410,6 +418,17 @@ fn page_lines(
             older_note(older)
         } else {
             kind_note(starling_catalog::is_native_mod(project)).to_owned()
+        };
+        #[cfg(target_os = "ios")]
+        let note = if starling_catalog::is_native_mod(project) && !compiled_in(card, project) {
+            match crate::ha_launcher::portable::description(&project.id, true) {
+                Some(detail) => {
+                    format!("iOS · Hỗ trợ một phần: {detail}. Không chạy mã native của gói.")
+                }
+                None => "Chưa hỗ trợ trong phiên bản iOS này.".to_owned(),
+            }
+        } else {
+            note
         };
         wrap_into(ui, &mut out, Style::Body, width, &note);
         out.push(gap.clone());
@@ -558,7 +577,11 @@ fn draw_page_head(
             button(ui, rect, "Remove", false, Act::Remove(page.index), drawn);
         }
         // Horizon PE: compiled into the app, with no file here to remove.
-        RowState::BuiltIn => label(ui, rect, color::MUTED, "Installed"),
+        RowState::BuiltIn => {
+            let off = card.disabled_built.contains(&project.id);
+            button(ui, rect, if off { "Enable" } else { "Disable" }, off,
+                Act::ToggleEmbedded(project.id.clone()), drawn);
+        }
         RowState::Install => button(ui, rect, "Install", true, Act::Install(page.index), drawn),
     }
     let room = edge - MARGIN;
@@ -693,6 +716,7 @@ fn meta_line(project: &Project) -> String {
 /// Something in a shelf's folders, as the Installed view lists it.
 #[derive(Clone, Debug, PartialEq)]
 struct Local {
+    enabled: bool,
     /// Its path from the game folder (`resourcepacks/Faithful.zip`); empty for a native mod
     /// compiled into the app, which has no file here.
     file: String,
@@ -727,10 +751,9 @@ fn built_in(id: &str) -> bool {
 /// the next build, and turning it off is the way to stop it without one.
 fn removal_note(native_id: Option<&str>) -> String {
     match native_id {
-        Some(id) if built_in(id) => "It is compiled into this app: removing it turns it off now, \
-            and it leaves the app with your next build (Options > Mods > Build on GitHub). Rather \
-            not rebuild? Cancel, and turn it off in Options > Mods instead."
-            .to_owned(),
+        Some(id) if built_in(id) => {
+            "Remove from this instance? The built-in mod stays available to install again.".to_owned()
+        }
         _ => "This deletes its file from your game folder. You can install it again from here."
             .to_owned(),
     }
@@ -738,10 +761,7 @@ fn removal_note(native_id: Option<&str>) -> String {
 
 /// What removing a native mod compiled into the app says once it is done.
 fn removed_built_in(title: &str) -> String {
-    format!(
-        "{title} was removed and turned off. It stays in this app until your next build: \
-         Options > Mods > Build on GitHub."
-    )
+    format!("{title} is off. Its implementation stays in this app.")
 }
 
 /// A size in words.
@@ -757,6 +777,19 @@ fn size_words(bytes: u64) -> String {
 fn listed_name(name: &str) -> bool {
     !name.starts_with('.') && !name.ends_with(".txt") && !name.ends_with(".partial")
 }
+
+#[cfg(target_os = "ios")]
+const MOUSE_OPTIONS: [(u8, &str); 9] = [
+    (0, "Bật Mouse Tweaks"),
+    (1, "Kéo chuột phải để chia đồ"),
+    (2, "Cuộn để chuyển đồ"),
+    (4, "Kéo chuột trái khi cầm đồ"),
+    (8, "Shift + kéo khi tay trống"),
+    (16, "Tìm từ ô cuối về đầu"),
+    (32, "Đảo chiều theo vị trí túi đồ"),
+    (64, "Một món mỗi lần cuộn"),
+    (128, "Nhật ký gỡ lỗi"),
+];
 
 /// What the shelf's folders in the game folder `home` hold, by title.
 fn local_items(home: &std::path::Path, shelf: Shelf) -> Vec<Local> {
@@ -830,6 +863,7 @@ fn local_items(home: &std::path::Path, shelf: Shelf) -> Vec<Local> {
                 "added by you"
             };
             items.push(Local {
+                enabled: false,
                 file,
                 title,
                 about: format!("{what}, {from}."),
@@ -840,7 +874,56 @@ fn local_items(home: &std::path::Path, shelf: Shelf) -> Vec<Local> {
         }
     }
     if shelf == Shelf::Mods {
+        let selection = horizon_client::mod_list::ModList::load(home);
+        #[cfg(target_os = "ios")]
+        {
+            let extras = horizon_client::extras::Extras::load(home);
+            let bits = extras.local_tools;
+            if let Some(profile) = extras.diamond_mouse {
+                for (mask, title) in MOUSE_OPTIONS {
+                    items.push(Local {
+                        file: String::new(),
+                        title: format!("Mouse Tweaks · {title}"),
+                        about: "Diamond · iOS".into(),
+                        entry: None,
+                        native: false,
+                        mod_id: Some(format!("diamond:{mask}")),
+                        enabled: match mask {
+                            0 => extras.mouse_tweaks,
+                            2 => extras.mouse_tweaks_wheel,
+                            _ => profile & mask != 0,
+                        },
+                    });
+                }
+            }
+            for &(id, mask, description) in crate::ha_launcher::portable::BUILTIN_HUD {
+                items.push(Local {
+                    file: String::new(),
+                    title: id.replace('_', " "),
+                    about: format!("Starling · {description}"),
+                    entry: None,
+                    mod_id: Some(id.to_owned()),
+                    native: false,
+                    enabled: bits & mask != 0,
+                });
+            }
+            for (id, mask, description) in crate::ha_launcher::portable::switches() {
+                if (extras.installed_tools | bits) & mask == 0 {
+                    continue;
+                }
+                items.push(Local {
+                    file: String::new(),
+                    title: id.replace('_', " "),
+                    about: format!("iOS · Hỗ trợ một phần: {description}"),
+                    entry: None,
+                    mod_id: Some(id.to_owned()),
+                    native: false,
+                    enabled: bits & mask != 0,
+                });
+            }
+        }
         for (id, version) in built_in_mods() {
+            if selection.available_only.contains(&id) { continue; }
             let listed = items
                 .iter()
                 .any(|i| i.native && i.mod_id.as_deref() == Some(id.as_str()));
@@ -848,9 +931,8 @@ fn local_items(home: &std::path::Path, shelf: Shelf) -> Vec<Local> {
                 items.push(Local {
                     file: String::new(),
                     title: format!("{id} {version}"),
-                    about: "Native mod compiled into this app. Turning it off stops it now; \
-                            the next build without it takes it out."
-                        .to_owned(),
+                    enabled: !selection.disabled.contains(&id),
+                    about: "iOS · Built into this app".to_owned(),
                     entry: None,
                     mod_id: Some(id),
                     native: true,
@@ -921,6 +1003,8 @@ pub(super) struct Catalog {
     /// Horizon PE (iOS): the native mods compiled into this app, by id. Their rows say Installed
     /// whether a file of theirs is in the game folder or not.
     built: HashSet<String>,
+    disabled_built: HashSet<String>,
+    available_only: HashSet<String>,
     /// The project the player was asked about removing: nothing else takes a touch meanwhile.
     removing: Option<Project>,
     /// What that question says (`removal_note`).
@@ -982,8 +1066,35 @@ fn fitted_lines(
         .collect()
 }
 
+fn catalog_text(text: &str) -> &str {
+    if horizon_client::lang::code() != "vi_vn" {
+        return text;
+    }
+    match text {
+        "Mods" => "Mod",
+        "Resource packs" => "Gói tài nguyên",
+        "Shader packs" => "Gói shader",
+        "Back" => "Quay lại",
+        "Installing" => "Đang cài",
+        "Installed" => "Đã cài",
+        "Remove" => "Gỡ",
+        "Cancel" => "Hủy",
+        "Install" => "Cài đặt",
+        "Clear" => "Xóa",
+        "Close" => "Đóng",
+        "Catalog" => "Kho nội dung",
+        "That's all of them." => "Đã hiện tất cả.",
+        "Search what's installed..." => "Tìm trong mục đã cài...",
+        "Search..." => "Tìm kiếm...",
+        "Other game versions: On" => "Bản khác: Bật",
+        "Other game versions: Off" => "Bản khác: Tắt",
+        _ => text,
+    }
+}
+
 /// `text` in the middle of `rect`.
 fn label(ui: &mut Ui<'_>, rect: [f32; 4], ink: u32, text: &str) {
+    let text = catalog_text(text);
     let width = ui.measure(Face::Semibold, BUTTON_TEXT, text);
     ui.text_line(
         Face::Semibold,
@@ -1004,6 +1115,13 @@ fn plate(ui: &mut Ui<'_>, rect: [f32; 4], text: &str, lit: bool) {
         (color::raised(), color::text())
     };
     ui.rounded(rect[0], rect[1], rect[2], rect[3], 10.0, fill);
+    if ui.cursor.0 >= rect[0]
+        && ui.cursor.0 < rect[0] + rect[2]
+        && ui.cursor.1 >= rect[1]
+        && ui.cursor.1 < rect[1] + rect[3]
+    {
+        ui.border(rect[0], rect[1], rect[2], rect[3], 10., color::ACCENT);
+    }
     label(ui, rect, ink, text);
 }
 
@@ -1023,16 +1141,15 @@ fn button(
 /// What to do next, after an install.
 fn done_notice(done: Done, title: &str) -> String {
     match done {
-        // iOS compiles it into the app on GitHub (native_builds_ios.rs), from the Mods page's top.
         Done::NativeMod if cfg!(target_os = "ios") => {
-            format!(
-                "{title} is added. Closing the catalog opens the Mods page: press Build at its \
-                 top to play with it."
-            )
+            format!("{title}: check its switch in Options > Mods.")
         }
         Done::NativeMod => {
             format!("{title} is in. Close this and press Compile on its row to play with it.")
         }
+        Done::ContentMod if cfg!(target_os = "ios") => format!(
+            "{title} · Đã cài. Đóng Catalog để áp dụng. Mod thêm khối, vật phẩm hoặc địa hình cần mở lại game."
+        ),
         Done::ContentMod => format!("{title} is in. It loads the next time you start the game."),
         Done::ResourcePack => format!("{title} is in. Turn it on in Options > Resource Packs."),
         Done::ShaderPack => format!("{title} is in. Choose it on the Shader Packs page."),
@@ -1275,7 +1392,13 @@ fn draw_list(
                 }
             }
             // Horizon PE: compiled into the app, with no file here to remove.
-            RowState::BuiltIn => label(ui, rect, color::MUTED, "Installed"),
+            RowState::BuiltIn => {
+                let off = card.disabled_built.contains(&project.id);
+                plate(ui, rect, if off { "Enable" } else { "Disable" }, off);
+                if let Some(part) = list::shown_part(rect, top, bottom) {
+                    drawn.push((part, Act::ToggleEmbedded(project.id.clone())));
+                }
+            }
             RowState::Install => {
                 plate(ui, rect, "Install", true);
                 if let Some(part) = list::shown_part(rect, top, bottom) {
@@ -1299,7 +1422,7 @@ fn draw_list(
         Tail::Loading => (loading_line(card.shelf, none), color::MUTED),
         Tail::More => (loading_line(card.shelf, false), color::MUTED),
         Tail::End if none => ("Nothing found.".to_owned(), color::MUTED),
-        Tail::End => ("That's all of them.".to_owned(), color::MUTED),
+        Tail::End => (catalog_text("That's all of them.").to_owned(), color::MUTED),
         Tail::Failed(why) => (why.clone(), color::text()),
     };
     let lines = fitted_lines(
@@ -1414,8 +1537,11 @@ fn draw_local_list(
             ROW_BUTTON_H,
         ];
         let index = card.local.iter().position(|l| l == item).unwrap_or(i);
-        let (word, act) = if item.file.is_empty() {
-            ("Turn off", Act::TurnOff(index))
+        let (word, act) = if item.file.is_empty() && !item.native {
+            (
+                if item.enabled { "Turn off" } else { "Turn on" },
+                Act::ToggleLocalMod(index),
+            )
         } else {
             ("Remove", Act::RemoveLocal(index))
         };
@@ -1455,7 +1581,7 @@ fn draw_head(ui: &mut Ui<'_>, card: &Catalog, edge: f32, drawn: &mut Vec<([f32; 
         MARGIN,
         8.0,
         color::text(),
-        "Catalog",
+        catalog_text("Catalog"),
     );
     button(
         ui,
@@ -1479,6 +1605,7 @@ fn draw_head(ui: &mut Ui<'_>, card: &Catalog, edge: f32, drawn: &mut Vec<([f32; 
     const SHELF_H: f32 = 72.0;
     let mut x = MARGIN;
     for (shelf, name) in SHELVES {
+        let name = catalog_text(name);
         let width = ui.measure(Face::Semibold, BUTTON_TEXT, name) + 44.0;
         button(
             ui,
@@ -1499,7 +1626,12 @@ fn draw_head(ui: &mut Ui<'_>, card: &Catalog, edge: f32, drawn: &mut Vec<([f32; 
         10.0,
         color::raised(),
     );
-    if card.typing {
+    if card.typing
+        || (ui.cursor.0 >= search[0]
+            && ui.cursor.0 < search[0] + search[2]
+            && ui.cursor.1 >= search[1]
+            && ui.cursor.1 < search[1] + search[3])
+    {
         ui.border(
             search[0],
             search[1],
@@ -1510,9 +1642,9 @@ fn draw_head(ui: &mut Ui<'_>, card: &Catalog, edge: f32, drawn: &mut Vec<([f32; 
         );
     }
     let hint = if card.view_installed {
-        "Search what's installed..."
+        catalog_text("Search what's installed...")
     } else {
-        "Search..."
+        catalog_text("Search...")
     };
     let (typed, ink) = if card.query.is_empty() && !card.typing {
         (hint, color::MUTED)
@@ -1576,9 +1708,9 @@ fn draw_foot(
     }
     if card.shelf == Shelf::ResourcePacks && !card.view_installed && card.page.is_none() {
         let name = if card.everything {
-            "Other game versions: On"
+            catalog_text("Other game versions: On")
         } else {
-            "Other game versions: Off"
+            catalog_text("Other game versions: Off")
         };
         let width = ui.measure(Face::Semibold, BUTTON_TEXT, name) + 44.0;
         right -= width;
@@ -1655,6 +1787,8 @@ impl Game<'_> {
         }
         card.installed = starling_catalog::installed_projects(&Self::game_dir());
         card.built = built_in_mods().into_iter().map(|(id, _)| id).collect();
+        card.available_only = self.settings.mods.available_only.iter().cloned().collect();
+        card.disabled_built = self.settings.mods.disabled.iter().cloned().collect();
         // A picture that could not be had last time is asked for again.
         card.shared
             .lock()
@@ -1688,6 +1822,8 @@ impl Game<'_> {
     /// top having the build. Until then the player goes on looking for mods.
     #[cfg(target_os = "ios")]
     fn catalog_closed(&mut self) {
+        // Batch installs and removals while browsing into a single resource swap.
+        self.switch_mods(true);
         if std::mem::take(&mut self.catalog.native_added) {
             self.open_options_at(self.title.is_some(), horizon_client::options_ui::Page::Mods);
         }
@@ -1739,6 +1875,8 @@ impl Game<'_> {
     /// Which rows say Installed: those whose file is in the game folder right now, and what the
     /// Installed view lists.
     fn refresh_installed(&mut self) {
+        self.catalog.available_only = self.settings.mods.available_only.iter().cloned().collect();
+        self.catalog.disabled_built = self.settings.mods.disabled.iter().cloned().collect();
         let home = Self::game_dir();
         self.catalog.installed = starling_catalog::installed_projects(&home);
         if self.catalog.view_installed {
@@ -1751,6 +1889,20 @@ impl Game<'_> {
     /// it installed it, else the file itself. A native mod also turns off, so one compiled into
     /// the app stops too and leaves with its next build.
     fn remove_local(&mut self, item: Local) {
+        // Synthetic rows have no file. Removing them deactivates the implementation.
+        #[cfg(target_os = "ios")]
+        if item.file.is_empty() && item.entry.is_none() && item.mod_id.is_some() {
+            if item.native && let Some(id) = item.mod_id.as_deref() && built_in(id) {
+                self.settings.mods.uninstall_builtin(id);
+                self.settings.mods.save(&Self::game_dir());
+                self.sync_native_switches();
+                self.refresh_mods_page(None);
+                self.refresh_installed();
+            } else if item.enabled {
+                self.toggle_local_mod(&item);
+            }
+            return;
+        }
         let busy = self
             .catalog
             .shared
@@ -1802,17 +1954,77 @@ impl Game<'_> {
 
     /// The Installed view's Turn off: a native mod compiled into the app stops now, and the
     /// Mods page offers the build without it.
-    fn turn_off_local(&mut self, item: &Local) {
+    fn toggle_local_mod(&mut self, item: &Local) {
         let Some(id) = &item.mod_id else {
             return;
         };
-        self.settings.mods.disabled.insert(id.clone());
+        #[cfg(target_os = "ios")]
+        if !item.native {
+            if item.file.is_empty()
+                && let Some(mask) = id
+                    .strip_prefix("diamond:")
+                    .and_then(|m| m.parse::<u8>().ok())
+            {
+                let home = Self::game_dir();
+                if let Err(err) =
+                    crate::ha_launcher::portable::mouse_change(&home, Some((mask, !item.enabled)))
+                {
+                    self.catalog.notice = Some((err, true));
+                    return;
+                }
+                let saved = horizon_client::extras::Extras::load(&home);
+                let e = &mut self.settings.extras;
+                e.diamond_mouse = saved.diamond_mouse;
+                e.mouse_tweaks = saved.mouse_tweaks;
+                e.mouse_tweaks_wheel = saved.mouse_tweaks_wheel;
+                self.refresh_installed();
+                return;
+            }
+            let Some(mask) = crate::ha_launcher::portable::fallback(id) else {
+                return;
+            };
+            if let Err(e) =
+                crate::ha_launcher::portable::set_tool(&Self::game_dir(), mask, !item.enabled)
+            {
+                self.catalog.notice = Some((e, true));
+                return;
+            }
+            self.settings.extras.installed_tools |= mask;
+            if item.enabled {
+                self.settings.extras.local_tools &= !mask;
+            } else {
+                self.settings.extras.local_tools |= mask;
+            }
+            self.mobile.controls.local_sprint = self.settings.extras.local_tools
+                & horizon_client::extras::local::TOGGLE_SPRINT
+                != 0;
+            self.refresh_installed();
+            self.catalog.notice = Some((
+                format!(
+                    "{} · {}",
+                    item.title,
+                    if item.enabled { "Tắt" } else { "Bật" }
+                ),
+                false,
+            ));
+            return;
+        }
+        self.settings.mods.available_only.remove(id);
+        if item.enabled {
+            self.settings.mods.disabled.insert(id.clone());
+            self.settings.mods.enabled.remove(id);
+        } else {
+            self.settings.mods.disabled.remove(id);
+            self.settings.mods.enabled.insert(id.clone());
+        }
         self.settings.mods.save(&Self::game_dir());
+        self.sync_native_switches();
         self.refresh_mods_page(None);
         self.catalog.notice = Some((
             format!(
-                "{} is off. It stays in the app until a build without it.",
-                item.title
+                "{} · {}",
+                item.title,
+                if item.enabled { "Off" } else { "On" }
             ),
             false,
         ));
@@ -1934,8 +2146,7 @@ impl Game<'_> {
     }
 
     /// The catalog is open (over whatever was there).
-    #[cfg(target_os = "ios")]
-    pub(super) fn catalog_open(&self) -> bool {
+    pub(in crate::game) fn catalog_open(&self) -> bool {
         self.catalog.shown
     }
 
@@ -2009,15 +2220,19 @@ impl Game<'_> {
                 // iOS: only the native mods this engine is known to build into the app are on
                 // the shelf (horizon_client::mod_builds).
                 #[cfg(target_os = "ios")]
-                if shelf == Shelf::Mods {
+                {
+                    // Register before the first search, even if Shaders opens first.
                     // The older-format mods this release builds, which the registry lists no
                     // more, join its index with entries of their own.
-                    starling_catalog::add_projects(&horizon_client::mod_builds::older_catalog());
+                    starling_catalog::add_projects(&horizon_client::mod_builds::phone_catalog());
                     starling_catalog::only_native_mods(
                         horizon_client::mod_builds::buildable()
                             .iter()
+                            .filter(|id| horizon_client::mod_builds::sdk_version(id).is_some())
                             .chain(horizon_client::mod_builds::older().keys())
-                            .cloned(),
+                            .filter(|id| id.as_str() != "punchy_pe")
+                            .cloned()
+                            .chain(horizon_client::mod_builds::community_native().map(|(id, _)| id.to_owned())),
                     );
                     // And only the content mods without code: one with WebAssembly can't run
                     // in an iPhone app (horizon_client::mod_builds::runnable_content).
@@ -2207,7 +2422,14 @@ impl Game<'_> {
                         self.ui.options.update_pack_infos(infos);
                     }
                     // The Mods page lists what was found when the game started.
-                    Done::ContentMod => self.refresh_mods_page(None),
+                    Done::ContentMod => {
+                        self.refresh_mods_page(None);
+                        // Downloads can finish after the player closed the catalog.
+                        #[cfg(target_os = "ios")]
+                        if !self.catalog.shown {
+                            self.switch_mods(true);
+                        }
+                    }
                 }
                 self.refresh_installed();
                 (done_notice(done, &title), false)
@@ -2237,6 +2459,51 @@ impl Game<'_> {
         let everything = card.everything;
         let home = Self::game_dir();
         let title = project.title.clone();
+        // Native catalog entries select local features only. Do not install an
+        // unusable source archive and label the download as a working mod.
+        #[cfg(target_os = "ios")]
+        if starling_catalog::is_native_mod(&project) {
+            let mut state = shared.lock().unwrap_or_else(PoisonError::into_inner);
+            state.installing = None;
+            state.line.clear();
+            drop(state);
+            let id = project.id.as_str();
+            if card.built.contains(id) {
+                self.settings.mods.available_only.remove(id);
+                self.settings.mods.disabled.remove(id);
+                self.settings.mods.enabled.insert(id.to_owned());
+                self.settings.mods.save(&home);
+                card.notice = Some((format!("{title} · Đã bật · Installed → Off"), false));
+                self.sync_native_switches();
+                self.refresh_installed();
+            } else if let Some(mask) = crate::ha_launcher::portable::fallback(id) {
+                let description = crate::ha_launcher::portable::description(id, true).unwrap_or(id);
+                card.notice = Some(
+                    match crate::ha_launcher::portable::set_tool(&home, mask, true) {
+                        Ok(()) => {
+                            self.settings.extras.installed_tools |= mask;
+                            self.settings.extras.local_tools |= mask;
+                            self.mobile.controls.local_sprint = self.settings.extras.local_tools
+                                & horizon_client::extras::local::TOGGLE_SPRINT
+                                != 0;
+                            (
+                                format!(
+                                    "{title} · Đã bật một phần: {description}. Tắt trong Installed."
+                                ),
+                                false,
+                            )
+                        }
+                        Err(error) => (error, true),
+                    },
+                );
+            } else {
+                card.notice = Some((
+                    format!("{title} · Chưa hỗ trợ trong bản iOS này. Không tải mã native."),
+                    true,
+                ));
+            }
+            return;
+        }
         let started = std::thread::Builder::new()
             .name("catalog install".into())
             .spawn(move || {
@@ -2269,11 +2536,13 @@ impl Game<'_> {
         if !card.shown {
             return;
         }
+        let [ox, oy] = self.interface_origin();
+        let pointer = (self.cursor.0 + ox, self.cursor.1 + oy);
         let shared = card.shared.lock().unwrap_or_else(PoisonError::into_inner);
         let mut drawn = Vec::new();
         let mut pictures = Vec::new();
         let (w, h, edge) = {
-            let mut ui = Ui::new(&self.gui.atlas, batch, (-1.0, -1.0));
+            let mut ui = Ui::new(&self.gui.atlas, batch, pointer);
             let (w, h) = (ui.w, ui.h);
             let edge = w - MARGIN - if card.typing { w * NAV_BAR_SHARE } else { 0.0 };
             ui.fill(0.0, 0.0, w, h, color::bg());
@@ -2291,8 +2560,7 @@ impl Game<'_> {
         // same units and the same atlas space as this screen's.
         {
             let atlas = &self.gui.atlas;
-            let mut art =
-                horizon_client::android_control_theme::Ui::new(atlas, batch, (-1.0, -1.0));
+            let mut art = horizon_client::android_control_theme::Ui::new(atlas, batch, pointer);
             art.set_clip(Some([0.0, HEAD_H, w, (h - HEAD_H - FOOT_H).max(0.0)]));
             for (key, [x, y, pw, ph]) in &pictures {
                 let Some(Picture::Ready(pixels)) = shared.pictures.get(key) else {
@@ -2315,7 +2583,7 @@ impl Game<'_> {
             }
             art.finish();
         }
-        let mut ui = Ui::new(&self.gui.atlas, batch, (-1.0, -1.0));
+        let mut ui = Ui::new(&self.gui.atlas, batch, pointer);
         // The rows go under these two.
         ui.fill(0.0, 0.0, w, HEAD_H, color::bg());
         ui.fill(0.0, h - FOOT_H, w, FOOT_H, color::bg());
@@ -2330,7 +2598,17 @@ impl Game<'_> {
         } else if let Some(item) = &card.removing_local {
             draw_confirm(&mut ui, &item.title, &card.removing_note, &mut drawn);
         }
+        let mouse = ui.cursor;
         ui.finish();
+        let hovered = drawn.iter().find(|(r, _)| {
+            mouse.0 >= r[0] && mouse.0 < r[0] + r[2] && mouse.1 >= r[1] && mouse.1 < r[1] + r[3]
+        });
+        use horizon_client::widgets::{Cursor, request_cursor};
+        request_cursor(match hovered.map(|(_, a)| a) {
+            Some(Act::Search) => Cursor::Ibeam,
+            Some(_) => Cursor::PointingHand,
+            None => Cursor::Arrow,
+        });
         *card.buttons.borrow_mut() = drawn;
     }
 
@@ -2422,7 +2700,12 @@ impl Game<'_> {
                 card.notice = None;
                 self.catalog_search();
             }
-            Act::Search => card.typing = true,
+            Act::Search => {
+                card.typing = true;
+                // This overlay consumes its tap before the regular widget focus pass.
+                #[cfg(target_os = "ios")]
+                self.touch_request_keyboard();
+            }
             Act::Clear => {
                 card.query.clear();
                 card.typed_at = None;
@@ -2444,6 +2727,16 @@ impl Game<'_> {
                 }
             }
             Act::Install(index) => self.catalog_install(index),
+            Act::ToggleEmbedded(id) => {
+                if card.built.contains(&id) {
+                    let enabled = !self.settings.mods.disabled.contains(&id);
+                    self.toggle_local_mod(&Local {
+                        file: String::new(), title: id.clone(), enabled,
+                        about: String::new(), entry: None, mod_id: Some(id), native: true,
+                    });
+                    self.refresh_installed();
+                }
+            }
             Act::Remove(index) => self.catalog_ask_remove(index),
             Act::ConfirmRemove => {
                 if let Some(project) = card.removing.take() {
@@ -2470,9 +2763,9 @@ impl Game<'_> {
                 card.removing_note = removal_note(native_id);
                 card.removing_local = item;
             }
-            Act::TurnOff(index) => {
+            Act::ToggleLocalMod(index) => {
                 if let Some(item) = card.local.get(index).cloned() {
-                    self.turn_off_local(&item);
+                    self.toggle_local_mod(&item);
                 }
             }
             Act::Kinds(kinds) => {

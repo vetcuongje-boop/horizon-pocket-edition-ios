@@ -7,6 +7,8 @@ name: native-mods-check
 on:
   # Whenever what adapts and applies the mods changes, and on demand.
   push:
+    branches: ["**"]
+    tags-ignore: ["luros-bridge-**"]
     paths:
       - .github/workflows/native-mods-check.yml
       - packaging/android/native_mod_adapt.py

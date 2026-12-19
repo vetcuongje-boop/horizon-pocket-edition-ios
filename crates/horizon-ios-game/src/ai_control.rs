@@ -46,17 +46,12 @@ Prefer small steps: inspect with state, then act. \
 When the goal is complete or cannot be completed safely, return done=true with a short note. \
 Do not invent commands, do not claim actions you did not take, and do not include secrets.";
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ApiFormat {
+    #[default]
     OpenAiCompatible,
     AnthropicMessages,
-}
-
-impl Default for ApiFormat {
-    fn default() -> Self {
-        Self::OpenAiCompatible
-    }
 }
 
 impl ApiFormat {
@@ -64,17 +59,6 @@ impl ApiFormat {
         match self {
             Self::OpenAiCompatible => "OpenAI compatible",
             Self::AnthropicMessages => "Anthropic Messages",
-        }
-    }
-
-    pub fn parse(value: &str) -> Option<Self> {
-        match value.trim().to_ascii_lowercase().as_str() {
-            "openai" | "openai-compatible" | "open_ai" | "openai_compatible"
-            | "chat-completions" => Some(Self::OpenAiCompatible),
-            "anthropic" | "anthropic-messages" | "anthropic_messages" | "messages" => {
-                Some(Self::AnthropicMessages)
-            }
-            _ => None,
         }
     }
 }
@@ -200,19 +184,19 @@ impl AiControlSettings {
             }
             if k.contains(':') || k.contains('\n') || k.contains('\r') {
                 return Err(ValidationError::Invalid(
-                    "header name".into(),
+                    "header name",
                     "contains ':' or newline".into(),
                 ));
             }
             if v.contains('\n') || v.contains('\r') {
                 return Err(ValidationError::Invalid(
-                    "header value".into(),
+                    "header value",
                     "contains newline".into(),
                 ));
             }
             if is_sensitive_header(k) {
                 return Err(ValidationError::Invalid(
-                    "header name".into(),
+                    "header name",
                     "API key / Authorization must be set via the API key field, not custom headers"
                         .into(),
                 ));
@@ -299,8 +283,6 @@ pub fn endpoint_for_request(endpoint: &str, format: ApiFormat) -> String {
         ApiFormat::OpenAiCompatible => {
             if lower.ends_with("/chat/completions") || lower.ends_with("/responses") {
                 e
-            } else if lower.ends_with("/v1") {
-                format!("{e}/chat/completions")
             } else {
                 format!("{e}/chat/completions")
             }
@@ -308,8 +290,6 @@ pub fn endpoint_for_request(endpoint: &str, format: ApiFormat) -> String {
         ApiFormat::AnthropicMessages => {
             if lower.ends_with("/messages") {
                 e
-            } else if lower.ends_with("/v1") {
-                format!("{e}/messages")
             } else {
                 format!("{e}/messages")
             }
@@ -329,6 +309,14 @@ pub fn redact_for_log(value: &str) -> String {
     }
     out.push_str("...");
     out
+}
+
+fn redact_api_key(message: &str, api_key: &str) -> String {
+    if api_key.is_empty() {
+        message.to_owned()
+    } else {
+        message.replace(api_key, &redact_for_log(api_key))
+    }
 }
 
 pub fn parse_plan_value(value: &Value) -> Result<AiPlan, String> {
@@ -416,15 +404,15 @@ pub fn extract_json_value(text: &str) -> Option<Value> {
         if t.is_empty() {
             continue;
         }
-        if let Ok(v) = serde_json::from_str::<Value>(t) {
-            if looks_like_plan(&v) {
-                return Some(v);
-            }
+        if let Ok(v) = serde_json::from_str::<Value>(t)
+            && looks_like_plan(&v)
+        {
+            return Some(v);
         }
-        if let Some(v) = extract_balanced_json(t) {
-            if looks_like_plan(&v) {
-                return Some(v);
-            }
+        if let Some(v) = extract_balanced_json(t)
+            && looks_like_plan(&v)
+        {
+            return Some(v);
         }
     }
     // Then balanced JSON candidates in the text.
@@ -474,12 +462,12 @@ fn balanced_json_candidates(text: &str) -> Vec<Value> {
     let mut i = 0;
     while i < bytes.len() {
         let b = bytes[i];
-        if b == b'{' || b == b'[' {
-            if let Some((end, value)) = parse_balanced_json_at(text, i) {
-                out.push(value);
-                i = end;
-                continue;
-            }
+        if (b == b'{' || b == b'[')
+            && let Some((end, value)) = parse_balanced_json_at(text, i)
+        {
+            out.push(value);
+            i = end;
+            continue;
         }
         i += 1;
     }
@@ -531,7 +519,7 @@ fn parse_balanced_json_at(text: &str, start: usize) -> Option<(usize, Value)> {
 
 pub fn validate_command(cmd: &AiCommand) -> Result<(), String> {
     let name = cmd.command.trim();
-    if !ALLOWED_COMMANDS.iter().any(|c| *c == name) {
+    if !ALLOWED_COMMANDS.contains(&name) {
         return Err(format!(
             "command '{}' is not allowed (allowed: {})",
             name,
@@ -573,10 +561,10 @@ pub fn validate_command(cmd: &AiCommand) -> Result<(), String> {
             let _x = arg_i64(args, &["x"]).ok_or("break.args.x is required")?;
             let _y = arg_i64(args, &["y"]).ok_or("break.args.y is required")?;
             let _z = arg_i64(args, &["z"]).ok_or("break.args.z is required")?;
-            if let Some(t) = arg_f64(args, &["timeout"]) {
-                if !t.is_finite() || t <= 0.0 || t > 120.0 {
-                    return Err("break.args.timeout must be between 0 and 120".into());
-                }
+            if let Some(t) = arg_f64(args, &["timeout"])
+                && (!t.is_finite() || t <= 0.0 || t > 120.0)
+            {
+                return Err("break.args.timeout must be between 0 and 120".into());
             }
             Ok(())
         }
@@ -584,18 +572,18 @@ pub fn validate_command(cmd: &AiCommand) -> Result<(), String> {
             let _x = arg_i64(args, &["x"]).ok_or("place.args.x is required")?;
             let _y = arg_i64(args, &["y"]).ok_or("place.args.y is required")?;
             let _z = arg_i64(args, &["z"]).ok_or("place.args.z is required")?;
-            if let Some(item) = arg_str(args, &["item"]) {
-                if !is_safe_item_name(item) {
-                    return Err("place.args.item is not a valid item name".into());
-                }
+            if let Some(item) = arg_str(args, &["item"])
+                && !is_safe_item_name(item)
+            {
+                return Err("place.args.item is not a valid item name".into());
             }
             Ok(())
         }
         "use-item" => {
-            if let Some(hold) = arg_f64(args, &["hold", "seconds", "duration"]) {
-                if !hold.is_finite() || hold < 0.0 || hold > 30.0 {
-                    return Err("use-item.args.hold must be between 0 and 30".into());
-                }
+            if let Some(hold) = arg_f64(args, &["hold", "seconds", "duration"])
+                && (!hold.is_finite() || hold < 0.0 || hold > 30.0)
+            {
+                return Err("use-item.args.hold must be between 0 and 30".into());
             }
             Ok(())
         }
@@ -620,10 +608,10 @@ pub fn validate_command(cmd: &AiCommand) -> Result<(), String> {
 fn arg_str<'a>(args: &'a Value, keys: &[&str]) -> Option<&'a str> {
     let obj = args.as_object()?;
     for k in keys {
-        if let Some(v) = obj.get(*k) {
-            if let Some(s) = v.as_str() {
-                return Some(s.trim());
-            }
+        if let Some(v) = obj.get(*k)
+            && let Some(s) = v.as_str()
+        {
+            return Some(s.trim());
         }
     }
     // Some models put a bare value in "value"/"text"
@@ -637,10 +625,10 @@ fn arg_f64(args: &Value, keys: &[&str]) -> Option<f64> {
             if let Some(n) = v.as_f64() {
                 return Some(n);
             }
-            if let Some(s) = v.as_str() {
-                if let Ok(n) = s.trim().parse::<f64>() {
-                    return Some(n);
-                }
+            if let Some(s) = v.as_str()
+                && let Ok(n) = s.trim().parse::<f64>()
+            {
+                return Some(n);
             }
         }
     }
@@ -654,15 +642,16 @@ fn arg_i64(args: &Value, keys: &[&str]) -> Option<i64> {
             if let Some(n) = v.as_i64() {
                 return Some(n);
             }
-            if let Some(n) = v.as_f64() {
-                if n.is_finite() && n.fract() == 0.0 {
-                    return Some(n as i64);
-                }
+            if let Some(n) = v.as_f64()
+                && n.is_finite()
+                && n.fract() == 0.0
+            {
+                return Some(n as i64);
             }
-            if let Some(s) = v.as_str() {
-                if let Ok(n) = s.trim().parse::<i64>() {
-                    return Some(n);
-                }
+            if let Some(s) = v.as_str()
+                && let Ok(n) = s.trim().parse::<i64>()
+            {
+                return Some(n);
             }
         }
     }
@@ -737,11 +726,11 @@ pub fn command_to_line(cmd: &AiCommand) -> Result<String, String> {
             let y = arg_i64(args, &["y"]).unwrap_or(0);
             let z = arg_i64(args, &["z"]).unwrap_or(0);
             let mut out = format!("place {} {} {}", x, y, z);
-            if let Some(item) = arg_str(args, &["item"]) {
-                if !item.is_empty() {
-                    out.push_str(" --item ");
-                    out.push_str(item);
-                }
+            if let Some(item) = arg_str(args, &["item"])
+                && !item.is_empty()
+            {
+                out.push_str(" --item ");
+                out.push_str(item);
             }
             if arg_bool(args, &["sneak"]) {
                 out.push_str(" --sneak");
@@ -750,10 +739,10 @@ pub fn command_to_line(cmd: &AiCommand) -> Result<String, String> {
         }
         "use-item" => {
             let mut out = "use-item".to_owned();
-            if let Some(hold) = arg_f64(args, &["hold", "seconds", "duration"]) {
-                if hold > 0.0 {
-                    out.push_str(&format!(" --hold {}", format_f64(hold)));
-                }
+            if let Some(hold) = arg_f64(args, &["hold", "seconds", "duration"])
+                && hold > 0.0
+            {
+                out.push_str(&format!(" --hold {}", format_f64(hold)));
             }
             out
         }
@@ -836,9 +825,6 @@ pub fn anthropic_tools() -> Value {
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 #[serde(tag = "role", rename_all = "lowercase")]
 pub enum ChatMessage {
-    System {
-        content: String,
-    },
     User {
         content: String,
     },
@@ -881,9 +867,6 @@ pub fn build_openai_request(settings: &AiControlSettings, messages: &[ChatMessag
     out_messages.push(json!({"role":"system","content":system}));
     for m in messages {
         match m {
-            ChatMessage::System { content } => {
-                out_messages.push(json!({"role":"system","content":content}));
-            }
             ChatMessage::User { content } => {
                 out_messages.push(json!({"role":"user","content":content}));
             }
@@ -943,7 +926,6 @@ pub fn build_anthropic_request(settings: &AiControlSettings, messages: &[ChatMes
 
     for m in messages {
         match m {
-            ChatMessage::System { content } => system_parts.push(content.clone()),
             ChatMessage::User { content } => {
                 out_messages.push(json!({"role":"user","content":content}));
             }
@@ -1074,10 +1056,10 @@ fn plan_from_openai(text: &str, tool_calls: &[OpenAiToolCall]) -> Option<AiPlan>
     // Prefer tool calls named horizon_commands.
     for call in tool_calls {
         if call.name == "horizon_commands" || call.name == "run_commands" {
-            if let Ok(value) = serde_json::from_str::<Value>(&call.arguments) {
-                if let Ok(plan) = parse_plan_value(&value) {
-                    return Some(plan);
-                }
+            if let Ok(value) = serde_json::from_str::<Value>(&call.arguments)
+                && let Ok(plan) = parse_plan_value(&value)
+            {
+                return Some(plan);
             }
             if let Ok(plan) = parse_plan_json(&call.arguments) {
                 return Some(plan);
@@ -1086,10 +1068,10 @@ fn plan_from_openai(text: &str, tool_calls: &[OpenAiToolCall]) -> Option<AiPlan>
     }
     // Any tool call whose args look like a plan.
     for call in tool_calls {
-        if let Ok(value) = serde_json::from_str::<Value>(&call.arguments) {
-            if let Ok(plan) = parse_plan_value(&value) {
-                return Some(plan);
-            }
+        if let Ok(value) = serde_json::from_str::<Value>(&call.arguments)
+            && let Ok(plan) = parse_plan_value(&value)
+        {
+            return Some(plan);
         }
     }
     // JSON in text fallback.
@@ -1114,10 +1096,10 @@ pub fn parse_anthropic_response(body: &Value) -> Result<ModelReply, String> {
     for block in content {
         match block.get("type").and_then(Value::as_str) {
             Some("text") => {
-                if let Some(t) = block.get("text").and_then(Value::as_str) {
-                    if !t.is_empty() {
-                        text_parts.push(t.to_owned());
-                    }
+                if let Some(t) = block.get("text").and_then(Value::as_str)
+                    && !t.is_empty()
+                {
+                    text_parts.push(t.to_owned());
                 }
             }
             Some("tool_use") => {
@@ -1158,6 +1140,42 @@ pub fn parse_anthropic_response(body: &Value) -> Result<ModelReply, String> {
 // iOS runtime: settings storage, Keychain, worker, bridge execution.
 // ---------------------------------------------------------------------------
 
+/// Exact local grammar: never guess a game action from a chat question.
+#[cfg(any(target_os = "ios", test))]
+fn local_action(input: &str) -> Option<Value> {
+    let text = input.trim().to_lowercase();
+    let parts = text.split_whitespace().collect::<Vec<_>>();
+    let (dir, seconds) = match parts.as_slice() {
+        ["trạng", "thái"] | ["state"] => return Some(json!({"command":"state"})),
+        ["dừng" | "stop"] => return Some(json!({"command":"release"})),
+        ["look" | "nhìn", yaw, pitch] => {
+            let yaw = yaw.parse::<f64>().ok()?;
+            let pitch = pitch.parse::<f64>().ok()?;
+            if !yaw.is_finite() || !(-90.0..=90.0).contains(&pitch) {
+                return None;
+            }
+            return Some(json!({"command":"look","args":{"yaw":yaw,"pitch":pitch}}));
+        }
+        [dir] => (*dir, 1.),
+        [dir, sec] | [dir, sec, "s" | "giây"] => (*dir, sec.parse::<f64>().ok()?),
+        _ => return None,
+    };
+    if !(0.1..=10.).contains(&seconds) {
+        return None;
+    }
+    let direction = match dir {
+        "tiến" | "forward" | "chạy" | "run" | "nhảy" | "jump" => "forward",
+        "lùi" | "back" => "back",
+        "trái" | "left" => "left",
+        "phải" | "right" => "right",
+        _ => return None,
+    };
+    Some(
+        json!({"command":"move","args":{"direction":direction,"seconds":seconds,
+        "sprint":matches!(dir,"chạy"|"run"),"jump":matches!(dir,"nhảy"|"jump")}}),
+    )
+}
+
 #[cfg(target_os = "ios")]
 mod ios_runtime {
     use std::fs::{self, OpenOptions};
@@ -1184,6 +1202,7 @@ mod ios_runtime {
         step: u32,
         log: VecDeque<String>,
         log_bytes: usize,
+        answer: Option<String>,
         cancel: Option<Arc<AtomicBool>>,
     }
 
@@ -1195,8 +1214,10 @@ mod ios_runtime {
 
     fn manager() -> &'static Manager {
         MANAGER.get_or_init(|| {
-            let mut state = RuntimeState::default();
-            state.settings = load_settings_from_disk().unwrap_or_default().normalized();
+            let mut state = RuntimeState {
+                settings: load_settings_from_disk().unwrap_or_default().normalized(),
+                ..RuntimeState::default()
+            };
             let has_key = keychain_get().map(|v| !v.is_empty()).unwrap_or(false);
             state.has_api_key = has_key;
             state.api_key_masked = if has_key {
@@ -1308,7 +1329,11 @@ mod ios_runtime {
     fn push_log(state: &mut RuntimeState, line: impl Into<String>) {
         let mut line = line.into();
         if line.len() > 1000 {
-            line.truncate(1000);
+            let mut end = 1000;
+            while !line.is_char_boundary(end) {
+                end -= 1;
+            }
+            line.truncate(end);
             line.push_str("...");
         }
         append_log_file(&line);
@@ -1326,12 +1351,19 @@ mod ios_runtime {
     }
 
     fn status_snapshot_json(state: &RuntimeState) -> String {
+        let warnings = state.settings.warnings(state.has_api_key);
         let value = json!({
             "running": state.running,
             "goal": state.goal,
             "status": state.status,
             "last_error": state.last_error,
             "step": state.step,
+            "warnings": {
+                "http_lan": warnings.http_lan,
+                "missing_model": warnings.missing_model,
+                "missing_endpoint": warnings.missing_endpoint,
+                "missing_key": warnings.missing_key,
+            },
         });
         value.to_string()
     }
@@ -1401,6 +1433,9 @@ mod ios_runtime {
 
     pub fn log_text() -> String {
         let state = lock_state();
+        if let Some(answer) = &state.answer {
+            return answer.clone();
+        }
         state.log.iter().cloned().collect::<Vec<_>>().join("\n")
     }
 
@@ -1419,10 +1454,6 @@ mod ios_runtime {
             "release".to_owned(),
             Duration::from_millis(750),
         );
-    }
-
-    pub fn is_running() -> bool {
-        lock_state().running
     }
 
     fn build_http_agent(timeout: Duration) -> ureq::Agent {
@@ -1452,6 +1483,7 @@ mod ios_runtime {
         settings: &AiControlSettings,
         messages: &[ChatMessage],
         api_key: &str,
+        chat_only: bool,
     ) -> Result<ModelReply, String> {
         settings.validate().map_err(|e| e.to_string())?;
         let url = settings.endpoint_for_request();
@@ -1459,10 +1491,15 @@ mod ios_runtime {
             settings.timeout_seconds.clamp(5, MAX_TIMEOUT_SECS),
         ));
         let agent = build_http_agent(timeout);
-        let (body, is_anthropic) = match settings.api_format {
+        let (mut body, is_anthropic) = match settings.api_format {
             ApiFormat::OpenAiCompatible => (build_openai_request(settings, messages), false),
             ApiFormat::AnthropicMessages => (build_anthropic_request(settings, messages), true),
         };
+        if chat_only && let Some(obj) = body.as_object_mut() {
+            obj.remove("tools");
+            obj.remove("tool_choice");
+            obj.remove("temperature");
+        }
         let body_text =
             serde_json::to_string(&body).map_err(|e| format!("serialize request: {e}"))?;
         let mut req = agent.post(&url).set("content-type", "application/json");
@@ -1553,7 +1590,9 @@ mod ios_runtime {
                 let messages = vec![ChatMessage::User {
                     content: "Reply with a JSON object: {\"commands\":[],\"done\":true,\"note\":\"ok\"}. No other text.".to_owned(),
                 }];
-                let result = match provider_request(&test_settings, &messages, &key) {
+                let result = match provider_request(&test_settings, &messages, &key, false)
+                    .map_err(|e| redact_api_key(&e, &key))
+                {
                     Ok(reply) => {
                         let note = reply
                             .plan
@@ -1686,7 +1725,31 @@ mod ios_runtime {
                 "Goal is too long (max {MAX_GOAL_CHARS} characters)."
             ));
         }
-        let (settings, key) = {
+        let (mode, input) = if goal.starts_with('/') {
+            let (mode, input) = goal
+                .split_once(char::is_whitespace)
+                .ok_or("/ask, /offline, /hybrid, /cloud + text")?;
+            if !matches!(mode, "/ask" | "/offline" | "/hybrid" | "/cloud") {
+                return Err("Unknown AI mode".into());
+            }
+            (mode, input.trim())
+        } else {
+            ("/cloud", goal.as_str())
+        };
+        if matches!(mode, "/offline" | "/hybrid") {
+            if let Some(cmd) = local_action(input) {
+                return start_local(cmd.to_string(), "Offline");
+            }
+            if mode == "/offline" {
+                return Err(
+                    "Offline: tiến 2, lùi, trái, phải, chạy, nhảy, nhìn 90 0, trạng thái".into(),
+                );
+            }
+        }
+        let goal = input.to_owned();
+        let ask = mode == "/ask";
+        let hybrid = mode == "/hybrid";
+        let (mut settings, key) = {
             let state = lock_state();
             (state.settings.clone().normalized(), state.has_api_key)
         };
@@ -1706,23 +1769,57 @@ mod ios_runtime {
                 return Err("AI control is already running. Stop it first.".into());
             }
             state.running = true;
-            state.goal = goal.clone();
+            state.answer = None;
+            state.goal = if ask { "(chat)".into() } else { goal.clone() };
             state.status = "Starting...".to_owned();
             state.last_error = None;
             state.step = 0;
             state.cancel = Some(cancel.clone());
-            push_log(&mut state, format!("Goal: {}", goal));
+            if !ask {
+                push_log(&mut state, format!("Goal: {}", goal));
+            }
         }
 
         let state_arc = Arc::clone(&manager().state);
         std::thread::Builder::new()
             .name("horizon-ai-control".into())
-            .spawn(move || worker_loop(state_arc, settings, api_key, goal, cancel))
+            .spawn(move || {
+                if ask {
+                    // No game snapshot, command tools, execution or on-disk chat logs.
+                    settings.system_prompt =
+                        "Answer in the user’s language, briefly, in plain text. No game actions."
+                            .into();
+                    let messages = [ChatMessage::User { content: goal }];
+                    let reply = provider_request(&settings, &messages, &api_key, true);
+                    let mut state = lock_state_arc(&state_arc);
+                    state.running = false;
+                    state.cancel = None;
+                    if cancel.load(Ordering::Relaxed) {
+                        state.status = "Stopped.".into();
+                        return;
+                    }
+                    let text = match reply {
+                        Ok(r) => r.text,
+                        Err(e) => redact_api_key(&e, &api_key),
+                    };
+                    state.status = "Chat".into();
+                    state.answer = Some(text.chars().take(4096).collect());
+                    return;
+                }
+                if hybrid {
+                    settings.max_steps = 1;
+                }
+                worker_loop(state_arc, settings, api_key, goal, cancel);
+            })
             .map_err(|e| format!("failed to start AI worker: {e}"))?;
         Ok(())
     }
 
     pub fn start_json(json_text: String) -> Result<(), String> {
+        start_local(json_text, "Manual JSON")
+    }
+
+    fn start_local(json_text: String, label: &str) -> Result<(), String> {
         let plan = parse_plan_json(&json_text)?;
         if plan.commands.is_empty() {
             return Err("JSON contains no commands.".into());
@@ -1734,14 +1831,15 @@ mod ios_runtime {
                 return Err("AI control is already running. Stop it first.".into());
             }
             state.running = true;
-            state.goal = "(manual JSON)".to_owned();
+            state.answer = None;
+            state.goal = label.to_owned();
             state.status = "Running manual commands...".to_owned();
             state.last_error = None;
             state.step = 0;
             state.cancel = Some(cancel.clone());
             push_log(
                 &mut state,
-                format!("Manual JSON: {} command(s).", plan.commands.len()),
+                format!("{label}: {} command(s).", plan.commands.len()),
             );
         }
         let state_arc = Arc::clone(&manager().state);
@@ -1821,7 +1919,9 @@ mod ios_runtime {
                 s.status = format!("Thinking (step {step}/{max_steps})...");
             }
 
-            let reply = match provider_request(&settings, &messages, &api_key) {
+            let reply = match provider_request(&settings, &messages, &api_key, false)
+                .map_err(|e| redact_api_key(&e, &api_key))
+            {
                 Ok(r) => r,
                 Err(e) => {
                     final_status = "Provider error.".to_owned();
@@ -2085,6 +2185,23 @@ pub fn on_app_panic() {}
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn local_commands_are_bounded_and_validated() {
+        for line in [
+            "tiến 2 giây",
+            "trái",
+            "look 90 0",
+            "chạy 1",
+            "state",
+            "dừng",
+        ] {
+            assert!(parse_plan_value(&local_action(line).unwrap()).is_ok());
+        }
+        for line in ["tiến 100", "nhìn 0 91", "forward NaN", "what is left?"] {
+            assert!(local_action(line).is_none());
+        }
+    }
 
     #[test]
     fn parse_plan_accepts_full_schema() {

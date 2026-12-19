@@ -128,6 +128,14 @@ fn memory() -> Value {
             values.insert(key.into(), value.trim().into());
         }
     }
+    // Where no /proc names the memory (iOS), the probes say it instead: the heap the
+    // allocator holds and the headroom before the system ends the app.
+    if let Some(heap) = crate::system_stats::heap_now() {
+        values.insert("heapMiB".into(), (heap / (1 << 20)).into());
+    }
+    if let Some(headroom) = crate::system_stats::available_now() {
+        values.insert("headroomMiB".into(), (headroom / (1 << 20)).into());
+    }
     json!(values)
 }
 /// Frame-safe heartbeat: a busy diagnostic state skips this update rather than
@@ -207,7 +215,27 @@ pub fn summary(home: &Path) -> String {
         .ok()
         .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
     match previous {
-        Some(v) if v["clean_exit"] != true => format!("No completion record for the previous session; last phase: {}. Android may stop background apps without a completion record. This alone does not indicate a crash.", v["phase"].as_str().unwrap_or("unknown")),
+        Some(v) if v["clean_exit"] != true => {
+            let phase = v["phase"].as_str().unwrap_or("unknown");
+            let memory = v.get("memory");
+            let mib = |key: &str| {
+                memory
+                    .and_then(|m| m.get(key))
+                    .and_then(serde_json::Value::as_u64)
+            };
+            let mem = match (mib("heapMiB"), mib("headroomMiB")) {
+                (Some(heap), Some(room)) => format!(", heap {heap} MB, headroom {room} MB"),
+                (Some(heap), None) => format!(", heap {heap} MB"),
+                _ => String::new(),
+            };
+            if matches!(phase, "suspended" | "background" | "launcher_background") {
+                format!("The previous session ended in the background (last phase: {phase}{mem}); the system reclaims background apps without a completion record. This alone does not indicate a crash.")
+            } else if cfg!(target_os = "ios") {
+                format!("No completion record for the previous session; last phase: {phase}{mem}. iOS ends apps short of memory without a completion record: if the app closed itself while playing, lower the view distance or the RAM budget (Video Settings > Performance > Memory).")
+            } else {
+                format!("No completion record for the previous session; last phase: {phase}{mem}. Android may stop background apps without a completion record. This alone does not indicate a crash.")
+            }
+        }
         _ => "Export one diagnostic ZIP to send with your report. It includes local logs, Android exit history and retained performance recordings. Review before sharing.".into(),
     }
 }
@@ -216,7 +244,7 @@ pub fn redact(text: &str) -> String {
     static PRIVATE: OnceLock<regex::Regex> = OnceLock::new();
     static ADDRESS: OnceLock<regex::Regex> = OnceLock::new();
     static DOMAIN: OnceLock<regex::Regex> = OnceLock::new();
-    let private = PRIVATE.get_or_init(|| regex::Regex::new(r"(?i)access.?token|refresh.?token|authorization|bearer |password|client.?secret|xbl3\.0|chat message|connecting to|joining server|player name|username").unwrap());
+    let private = PRIVATE.get_or_init(|| regex::Regex::new(r"(?i)api.?key|access.?token|refresh.?token|authorization|bearer |password|client.?secret|xbl3\.0|chat message|connecting to|joining server|player name|username").unwrap());
     let address = ADDRESS.get_or_init(|| regex::Regex::new(r#"(?i)https?://[^\s\"<>]+|\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[0-9]+)?|/data/(?:user|user_de)/[^\s\"<>]+|/storage/emulated/[^\s\"<>]+|[a-z]:\\Users\\[^\\\s]+"#).unwrap());
     let domain = DOMAIN.get_or_init(|| {
         regex::Regex::new(r"(?i)\b(?:[a-z0-9_-]+\.)+[a-z]{2,}\b|\[[a-f0-9:]+\](?::[0-9]+)?")
@@ -304,6 +332,15 @@ pub(crate) fn export_from(home: &Path, player: &Path) -> Result<PathBuf, String>
                 }
             }
         }
+        let fa = player.join("logs/FA");
+        if fs::symlink_metadata(&fa).is_ok_and(|m| m.is_dir()) {
+            for name in ["animation.log", "previous.log"] {
+                let file = fa.join(name);
+                if fs::symlink_metadata(&file).is_ok_and(|m| m.is_file()) {
+                    files.push((file, format!("FA-{name}")));
+                }
+            }
+        }
         let launcher_logs = home.join("launcher/logs");
         for name in ["latest.log", "previous.log"] {
             let file = launcher_logs.join(name);
@@ -322,6 +359,7 @@ pub(crate) fn export_from(home: &Path, player: &Path) -> Result<PathBuf, String>
                 | "previous-run.log"
                 | "previous-error.txt"
                 | "launcher-latest.log"
+                | "FA-animation.log"
                 | "launcher-previous.log" => 1,
                 n if n.starts_with("horizon-performance-") => 2,
                 _ => 3,
@@ -482,6 +520,8 @@ mod tests {
             fs::create_dir_all(&logs).unwrap();
             fs::write(logs.join("latest.log"), text).unwrap();
         }
+        fs::create_dir_all(home.join("logs/FA")).unwrap();
+        fs::write(home.join("logs/FA/animation.log"), "hand=main").unwrap();
         fs::write(home.join("account.json"), b"secret-account").unwrap();
         fs::write(dir.join("account.json"), b"secret-account").unwrap();
         fs::write(
@@ -502,6 +542,7 @@ mod tests {
         assert!(zip.by_name("account.json").is_err());
         assert!(zip.by_name("exit-1.trace").is_err());
         for (name, expected) in [
+            ("FA-animation.log", "hand=main"),
             ("latest.log", "Game started"),
             ("launcher-latest.log", "Launcher opened"),
         ] {

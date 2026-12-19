@@ -4,6 +4,8 @@ name: etf-emf-check
 # tests run neither; this runs on every push that touches them, and on demand.
 on:
   push:
+    branches: ["**"]
+    tags-ignore: ["luros-bridge-**"]
     paths:
       - "crates/horizon-optifine/**"
       - "crates/horizon-client/src/mobs/random_textures.rs"

@@ -19,10 +19,10 @@ fn horizon_physics_shader(
         .strip_prefix(source)
         .and_then(|rest| sway::patch(rest, source))
         .map(|patched| format!("{source}{patched}"));
-    if let Some(patched) = patched {
-        if let Ok(module) = naga::front::wgsl::parse_str(&patched) {
-            return ::core::ops::ControlFlow::Break(Ok(module));
-        }
+    if let Some(patched) = patched
+        && let Ok(module) = naga::front::wgsl::parse_str(&patched)
+    {
+        return ::core::ops::ControlFlow::Break(Ok(module));
     }
     ::core::ops::ControlFlow::Break(
         naga::front::wgsl::parse_str(&text)

@@ -530,7 +530,10 @@ impl Game<'_> {
             31 => {
                 #[cfg(target_os = "android")]
                 crate::ha_launcher::back_to_launcher();
-                self.begin_closing_save(true)?;
+                self.begin_closing_save(!cfg!(target_os = "ios"))?;
+                #[cfg(target_os = "ios")]
+                crate::ha_launcher::SAVE_TO_LAUNCHER
+                    .store(true, std::sync::atomic::Ordering::Release);
             }
             id @ ADDED_PAGES.. => {
                 let page = usize::from(id - ADDED_PAGES);
@@ -568,7 +571,7 @@ impl Game<'_> {
             .chain(std::iter::once((MODS_ROW, MODS_ROW_ID)))
             .chain(added)
             .chain(
-                (cfg!(target_os = "android") && !self.options.split_guest)
+                (cfg!(any(target_os = "android", target_os = "ios")) && !self.options.split_guest)
                     .then_some((LAUNCHER, 31)),
             )
     }

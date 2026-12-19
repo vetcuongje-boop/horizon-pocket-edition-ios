@@ -1495,7 +1495,7 @@ fn affine_inverse(m: &[[f32; 4]; 4]) -> Option<[[f32; 4]; 4]> {
 /// model matrix `m` (column-major; the banner's, before its parts: model units of a sixteenth
 /// of a block, y down), at banner position `pos`, time `t` (seconds). The pole and the bar stay.
 pub fn banner_deform(verts: &mut [crate::mesher::Vertex], m: [[f32; 4]; 4], pos: [i32; 3], t: f64) {
-    if verts.len() % 4 != 0 || verts.is_empty() {
+    if !verts.len().is_multiple_of(4) || verts.is_empty() {
         return;
     }
     let Some(inv) = affine_inverse(&m) else {
@@ -1505,7 +1505,7 @@ pub fn banner_deform(verts: &mut [crate::mesher::Vertex], m: [[f32; 4]; 4], pos:
     // Which quads are the flag's: the flag lies in front of the pole (its back face at the
     // pole's front), the bar and the pole are narrow.
     let flag: Vec<bool> = verts
-        .chunks_exact(4)
+        .as_chunks::<4>().0.iter()
         .map(|q| {
             let l: Vec<[f32; 3]> = q.iter().map(|v| local(v.pos)).collect();
             let (x0, x1) = l.iter().fold((f32::MAX, f32::MIN), |a, p| (a.0.min(p[0]), a.1.max(p[0])));
@@ -1514,7 +1514,7 @@ pub fn banner_deform(verts: &mut [crate::mesher::Vertex], m: [[f32; 4]; 4], pos:
         })
         .collect();
     let (mut top, mut bottom) = (f32::MAX, f32::MIN);
-    for (q, f) in verts.chunks_exact(4).zip(&flag) {
+    for (q, f) in verts.as_chunks::<4>().0.iter().zip(&flag) {
         if *f {
             for v in q {
                 let y = local(v.pos)[1];
@@ -1532,13 +1532,13 @@ pub fn banner_deform(verts: &mut [crate::mesher::Vertex], m: [[f32; 4]; 4], pos:
     let nl = (n[0] * n[0] + n[2] * n[2]).sqrt().max(1e-6);
     // How hard the wind blows into the flag's face (its sign: which way it goes out).
     let into = (w[0] as f32 * n[0] / nl + w[1] as f32 * n[2] / nl) * w[2] as f32;
-    let seed = (pos[0] as f32 * 0.37 + pos[2] as f32 * 0.71 + pos[1] as f32 * 0.13).rem_euclid(1.0) * 6.28;
+    let seed = (pos[0] as f32 * 0.37 + pos[2] as f32 * 0.71 + pos[1] as f32 * 0.13).rem_euclid(1.0) * std::f32::consts::TAU;
     let time = t as f32;
     let gust = 0.75 + 0.25 * (time * 0.9 + seed).sin();
     let lift = (into * gust * 0.32).clamp(-1.05, 1.05);
     let strength = (w[2] as f32).clamp(0.2, 3.0);
     let (s, c) = lift.sin_cos();
-    for (q, f) in verts.chunks_exact_mut(4).zip(&flag) {
+    for (q, f) in verts.as_chunks_mut::<4>().0.iter_mut().zip(&flag) {
         if !*f {
             continue;
         }

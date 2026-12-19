@@ -42,8 +42,6 @@ const STARTED_TTL = 180;
 // The catalog's mods a build can take (the repository's packaging/ios/catalog-buildable.json, on
 // its main branch): read at most this often.
 const BUILDABLE_FRESH_MS = 10 * 60 * 1000;
-// A build GitHub found no machine for is started again by itself, this many times in all.
-const MOST_ATTEMPTS = 3;
 /// The lists read, by repository: { at, ids }.
 export const buildableLists = new Map();
 // Which releases the mod builder builds (packaging/ios/mod-builder.json): read at most this often,
@@ -372,23 +370,7 @@ export async function state(api, kv, key, plan = async () => null) {
     // mods can be built again at once.
     if (kv && (await kv.get(`c:${key}`)) === String(latest.id)) return { key, state: "none" };
     const why = await failure(api, latest.id);
-    // A build no machine took is started again, the same run: whoever asks next (the app that
-    // waits for it reads its state every little while) sets it going, a few times at most. A
-    // run someone cancelled by hand is left alone.
-    if (
-      kv &&
-      why.unstarted &&
-      latest.conclusion === "failure" &&
-      (latest.run_attempt ?? 1) < MOST_ATTEMPTS
-    ) {
-      // GitHub lists the run as queued a moment after it is asked to: meanwhile it is remembered.
-      if (await kv.get(`r:${key}`)) return { key, state: "queued" };
-      const again = await api(`/actions/runs/${latest.id}/rerun-failed-jobs`, { method: "POST" });
-      if (again.ok) {
-        await kv.put(`r:${key}`, "1", { expirationTtl: STARTED_TTL });
-        return { key, state: "queued" };
-      }
-    }
+    // Status polling must not enqueue builds.
     return { key, state: "failed", since: latest.updated_at, reason: why.reason };
   }
   // Asked for a moment ago, not listed yet.
@@ -582,17 +564,22 @@ async function start(request, env, s, api, fetcher, now) {
   const fast = await plan();
   let by = "o";
   let asked = null;
-  if (fast?.tags.has(tag) && !whole) {
+  if (!env.MOD_BUILD_REF && fast?.tags.has(tag) && !whole) {
     const ref = fast.fromTag.has(tag) ? tag : fast.ref;
     asked = await post(BUILDER, { ref, inputs: { tag, mods, key, serve: "true" } });
     if (asked.ok) by = "b";
     // The builder can't be started: the release builds itself, as before.
     else asked = null;
   }
-  // The workflow as the release itself has it, at the release's tag.
+  // Use current runner policy even for older tags. Never silently fall back to
+  // the saturated release runner if the configured workflow isn't deployed.
+  if (env.MOD_BUILD_REF) {
+    asked = await post(WORKFLOW, { ref: env.MOD_BUILD_REF, inputs: { mods, key, release_tag: tag } });
+    if (!asked.ok) return refuse(502, `Release builder unavailable (${asked.status}).`);
+  }
   if (!asked) asked = await post(WORKFLOW, { ref: tag, inputs: { mods, key } });
   if (asked.status === 404 || asked.status === 422) {
-    return refuse(400, "This app's version has no builds with mods.");
+    return refuse(400, `Release builder unavailable (${asked.status}). Check the mod-build workflow and release tag.`);
   }
   if (!asked.ok) return refuse(502, `GitHub did not start the build (${asked.status}).`);
   await Promise.all([

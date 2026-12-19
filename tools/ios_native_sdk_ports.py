@@ -2026,7 +2026,479 @@ def _normalize_text_newlines(files: dict[str, bytes]) -> dict[str, bytes]:
     return out
 
 
+def _adapt_cpm(files: dict[str, bytes]) -> None:
+    # The SDK exposes HUD visibility and event.corners.place, but not debug chart occupancy.
+    files['src/lib.rs'] = files['src/lib.rs'].replace(
+        b'!host.native_corner_shown(Corner::TopLeft)',
+        b'!matches!(host.hud_mode(), mod_api::HudMode::AllVisible)',
+    )
+
+
+# entity_set_velocity explicitly refuses players. The SDK's push path updates
+# server motion and sends SetEntityMotion; convert absolute targets to deltas.
+_ICE_PLAYER_MOTION = b'''
+fn ios_player_motion(host: &mut dyn mod_api::ServerHost, player: mod_api::PlayerRef, target: [f64; 3]) -> bool {
+    let entity = player.entity();
+    let Some(current) = entity.velocity(&*host) else { return false };
+    entity.push(host, std::array::from_fn(|i| target[i] - current[i]))
+}
+'''
+
+# No occlusion shapes in this SDK. Use a full block-local collision box rather
+# than treating all non-replaceable blocks (including fences) as solid cubes.
+_ICE_SHAPES = {
+    'src/creature/siren.rs': ('level', 'host', 'pos'),
+    'src/dragon/melee.rs': ('level', 'host', 'p'),
+    'src/ice_spikes.rs': ('level', '&*host', 'below'),
+    'src/world/myrmex_hive.rs': ('self.level', '&*self.host', 'pos'),
+}
+
+
+def _ice_motion_and_shapes(files: dict[str, bytes]) -> None:
+    import re
+    motion = re.compile(rb'\b(p|player)\.set_velocity\(host, ')
+    changed = False
+    for path, src in files.items():
+        if not path.startswith('src/') or not path.endswith('.rs'):
+            continue
+        src, count = motion.subn(rb'crate::ios_player_motion(host, \1, ', src)
+        changed |= count > 0
+        if path in _ICE_SHAPES:
+            level, host, pos = _ICE_SHAPES[path]
+            old = 'self.host' if level == 'self.level' else 'host'
+            src = src.replace(
+                f'{old}.block_states().is_solid_render(s)'.encode(),
+                (f'{level}.block_shape({host}, s, {pos}, mod_api::BlockShapeKind::Collision)'
+                 '.map(|boxes| boxes.iter().any(|b| *b == [0.0, 0.0, 0.0, 1.0, 1.0, 1.0]))').encode(),
+            )
+        files[path] = src.replace(b'GuiEntity::existing(', b'GuiEntity::Existing(')
+    if changed:
+        files['src/lib.rs'] += _ICE_PLAYER_MOTION
+
+
+def _adapt_ice_fire(files: dict[str, bytes]) -> None:
+    _ice_motion_and_shapes(files)
+    # The iOS SDK has path navigation but not direct MoveControl or transient AI pause.
+    # Stop navigation while paused: setting NoAI instead would persist across world saves
+    # and suppress the mod's own dragon tick. Resume leaves path selection to the brain.
+    replacements = {
+        b'.set_wanted_position(host, ': b'.move_to(host, ',
+        b'''if brain.ai_paused != paused {
+        let _ = mob.set_ai_paused(host, paused);''': b'''if paused { let _ = mob.stop(host); }
+    if brain.ai_paused != paused {''',
+        b'brain.ai_paused = mob.ai_paused(&*host).unwrap_or(false);': b'brain.ai_paused = false;',
+        b'''if brain.paused != Some(day) {
+        let _ = mob.set_ai_paused(host, day);''': b'''if day { let _ = mob.stop(host); }
+    if brain.paused != Some(day) {''',
+        b'mob.set_ai_paused(host, true)': b'mob.stop(host)',
+        # No damage-type tag lookup in this SDK. Match vanilla projectile damage IDs.
+        b'''host.registry_entry("minecraft:damage_type", damage_type)
+        .and_then(|e| host.registry_entry_in_tag(&e, "minecraft:is_projectile"))
+        .unwrap_or(false)''': b'''let _ = host;
+    matches!(damage_type.strip_prefix("minecraft:").unwrap_or(damage_type),
+        "arrow" | "trident" | "mob_projectile" | "fireworks" | "fireball" |
+        "unattributed_fireball" | "wither_skull" | "thrown" | "wind_charge")''',
+        b'draw.fill_gradient([0.0, 0.0, size[0], size[1]], 0xC010_1010, 0xD010_1010);': b'''for band in 0..17u32 {
+        let y = |i: u32| (size[1] * i as f32 / 17.0).round();
+        draw.fill([0.0, y(band), size[0], y(band + 1) - y(band)],
+            0xC010_1010 + (band << 24));
+    }''',
+    }
+    for name, source in files.items():
+        if name.startswith('src/') and name.endswith('.rs'):
+            for old, new in replacements.items():
+                source = source.replace(old, new)
+            files[name] = source
+
+
+def _adapt_building_generator(files: dict[str, bytes]) -> None:
+    path = 'src/client_ui.rs'
+    if b'"buildgen here"' not in files[path]:
+        files[path] = files[path].replace(b'"buildgen toggle",', b'"buildgen toggle", "buildgen here",').replace(
+            b'"" | "toggle" | "gui" | "menu" => {', b'''"here" => {
+            with_state(|st| {
+                st.world_select = WorldSelectMode::Inactive;
+                compute_origin_in_front(host, st);
+                st.dirty = true;
+            });
+            host.mod_screen_open(SCREEN_ID);
+        }
+        "" | "toggle" | "gui" | "menu" => {''')
+    files[path] = files[path].replace(
+        b'if need_world_blocks\n            && let Some(entries) = host.registry_entries("minecraft:block")\n        {',
+        b'if need_world_blocks {\n            let entries = host.block_keys();',
+    ).replace(b'for ident in entries {\n                if host.item_key(&ident)',
+              b'for key in entries {\n                let Ok(ident) = mod_api::Identifier::parse(&key.id(&*host)) else { continue };\n                if host.item_key(&ident)')
+
+
+_MUSICA_IOS = r'''
+#[derive(Clone)]
+struct RegisteredKeyBind {
+    owner: &'static str,
+    id: &'static str,
+    key: String,
+    modifiers: u32,
+}
+fn ios_bindings(host: &dyn ClientHost) -> Vec<RegisteredKeyBind> {
+    KEYS.iter().filter_map(|&(id, _)| {
+        let (key, modifiers) = host.mod_key(ID, id)?;
+        Some(RegisteredKeyBind {owner: ID, id, key, modifiers: modifiers.bits})
+    }).collect()
+}
+fn ios_gradient(draw: &mut dyn DrawContext, [x,y,w,h]: [f32;4], a:u32, b:u32) {
+    let n = h.ceil().clamp(1., 16.) as u32;
+    for i in 0..n {
+        let t = i as f32 / (n - 1).max(1) as f32;
+        let alpha = (a >> 24) as f32 * (1. - t) + (b >> 24) as f32 * t;
+        let band = h / n as f32;
+        draw.fill([x, y + i as f32 * band, w, band], ((alpha.round() as u32) << 24) | mix(a, b, t));
+    }
+}
+'''
+
+
+def _adapt_musica(files: dict[str, bytes]) -> None:
+    src = files['src/lib.rs'].decode()
+    if 'fn ios_bindings(' in src:
+        return
+
+    def span(start, stop, replacement):
+        nonlocal src
+        i = src.index(start)
+        j = src.index(stop, i)
+        src = src[:i] + replacement + src[j:]
+
+    # Only the game controls page can change mappings in this SDK. Do not claim
+    # success for unsupported photo capture or writes to the controls registry.
+    span('fn rebind_keys(', 'fn key(id:', '''fn rebind_keys(_: &mut dyn ClientHost, changes: &[(&'static str, String, u32)]) -> Option<String> {
+    (!changes.is_empty()).then(|| tr!("musica.ui.keys.failed").to_string())
+}
+
+''')
+    span('let msg = match host.request_screenshot()', 'lock(&self.player).toast(msg);',
+         'let msg = tr!("musica.ui.photo.failed");\n            ')
+    span('let corner = |r: bool| if r { mod_api::Corner::TopRight', '            }\n            let x = if right',
+         'hidden = !matches!(host.hud_mode(), HudMode::AllVisible);\n')
+    # No scissor stack: progress the highlighted word by character rather than
+    # drawing its whole highlight at the first syllable. Preview already fits pw.
+    span('let zw = ww * f.zoom;', '                    }\n                }\n                // Bounce:',
+         '''let count = (word.chars().count() as f32 * done).ceil() as usize;
+                        let prefix: String = word.chars().take(count).collect();
+                        paint_zoom(draw, &prefix, wx, wy, s, f.zoom, argb(f.rgb, line_alpha), true);
+''')
+    src = src.replace('let _ = draw.push_clip([px, py, pw, ph]);', '').replace('let _ = draw.pop_clip();', '')
+    src = src.replace('draw.blur_behind();', '').replace('draw.fill_gradient(', 'ios_gradient(draw, ')
+    src = src.replace('host.all_keybinds()', 'ios_bindings(host)')
+    src = src.replace('let mut right = host.setting_choice', 'let right = host.setting_choice')
+    src = src.replace('fn camera_roll(', 'fn camera_shake(').replace(
+        'event: &mut CameraRollEvent', "event: &mut CameraShakeEvent<'_>"
+    ).replace('event.roll += amp * swing;', 'event.shake.roll += amp * swing;')
+    # Keep upstream playlist, LRC rendering and menu. External mode uses a
+    # manually started lyric clock; it cannot read another app's playback.
+    src = src.replace('        for s in settings() {', '''        let _ = r.register_setting(SettingSpec::toggle("external_audio", "External music • LRC only", false)
+            .tooltip("Start lyrics manually alongside another app. No audio or automatic song detection."));
+        for s in settings() {''', 1)
+    src = src.replace('struct Playing {', 'struct Playing {\n    external: bool,', 1)
+    src = src.replace('        let sound = host.play_local_sound(&play, 0);', '''        let external = host.setting_bool("external_audio").unwrap_or(false);
+        let sound = if external { None } else { host.play_local_sound(&play, 0) };''')
+    src = src.replace('Playing { song, sound, fade_in: smooth,',
+                      'Playing { song, sound, external, start: external.then(|| host.millis()), fade_in: smooth && !external,')
+    src = src.replace('        match (paused, p.pause_at) {', '''        if p.external { return; }
+        match (paused, p.pause_at) {''')
+    src = src.replace('        let state = p.sound.and_then(|s| s.state(host));', '''        if p.external {
+            if p.song.duration.is_some_and(|end| p.ms(now) >= end) { self.stop(host); }
+            return;
+        }
+        let state = p.sound.and_then(|s| s.state(host));''')
+    src = src.replace('        player.tick(&*host);', '''        if ios_external_pause() && let Some(p) = player.now.as_mut().filter(|p| p.external) {
+            if let Some(at) = p.pause_at.take() {
+                p.paused += host.millis().saturating_sub(at);
+            } else { p.pause_at = Some(host.millis()); }
+        }
+        player.tick(&*host);''', 1)
+    files['src/lib.rs'] = (src + _MUSICA_IOS).encode()
+
+
+def _adapt_gliders(files):
+    # Reuse the typed codec on Starling's older per-player transport. Keep
+    # vanilla player/armor rendering where the SDK lacks equipment masking.
+    lib = files['src/lib.rs'].decode()
+    if 'mod horizon_pe_typed_payloads' in lib:
+        return
+    lib = lib.replace('use mod_api::*;', 'use mod_api::*;\nuse mod_api::{ToClient, ToServer};', 1)
+    lib = lib[:lib.index('    fn render_player_pre(')] + lib[lib.index('    fn render_hand('):]
+    files['src/lib.rs'] = lib.encode()
+    client = files['src/client.rs'].decode()
+    client = client[:client.index('/// The own pilot swings')] + client[client.index('/// In first person the hands'):]
+    client = client.replace('let _ = sound.set_position(window, at);', '''// Older SDK: the wind loop has no position setter.
+            let _ = (sound, at);''')
+    server = files['src/server.rs'].decode().replace('let _ = token.send_in_level(host, level, notice);', '''for peer in level.online_players(&*host).unwrap_or_default() {
+        let _ = token.send(host, peer, notice);
+    }''')
+    for name, text in [('client', client), ('server', server)]:
+        files[f'src/{name}.rs'] = text.replace('            || entity.is_under_water(plain).unwrap_or(false)\n', '').encode()
+    # This SDK exposes the component patch, not the newer ItemStack helpers.
+    stack = files['src/stack.rs'].decode()
+    stack = stack[:stack.index('    stack\n        .custom_model_data_strings()')] + '''    let Some(data) = stack.components() else { return GliderFlags::default() };
+    let patch = Tag::from(data.as_nbt());
+    let Some(Tag::List(values)) = patch.get("minecraft:custom_model_data").and_then(|v| v.get("strings"))
+        else { return GliderFlags::default() };
+    match values.first() {
+        Some(Tag::String(word)) => GliderFlags::read(&word.to_string().unwrap_or_default()),
+        _ => GliderFlags::default(),
+    }
+}
+
+''' + stack[stack.index('pub fn set_flags'):]
+    stack = stack[:stack.index('/// The words written')] + '''// Only literal text counts, never translation keys, style or hover data.
+fn literal(tag: &Tag, name: &mut String, depth: usize) {
+    if depth > 16 || name.len() > 1024 { return; }
+    match tag {
+        Tag::String(s) => name.push_str(&s.to_string().unwrap_or_default()),
+        Tag::List(parts) => for part in parts { literal(part, name, depth + 1); },
+        Tag::Compound(_) => for field in ["text", "extra"] {
+            if let Some(part) = tag.get(field) { literal(part, name, depth + 1); }
+        },
+        _ => (),
+    }
+}
+
+pub fn is_space(_: &dyn Host, stack: &ItemStack) -> bool {
+    let Some(data) = stack.components() else { return false };
+    let patch = Tag::from(data.as_nbt());
+    let Some(custom) = patch.get("minecraft:custom_name") else { return false };
+    let mut name = String::new();
+    literal(custom, &mut name, 0);
+    flight::is_space_name(&name)
+}
+
+''' + stack[stack.index('/// The paraglider in'):]
+    files['src/stack.rs'] = stack.encode()
+    render = files['src/render.rs'].decode()
+    for flag in ('true', 'false'):
+        render = render.replace('    if armor.glint {\n        draw.set_glint(' + flag + ');\n    }\n', '')
+    files['src/render.rs'] = render.encode()
+
+
+def _adapt_svc_client(files):
+    # /svc is local to the command hook; touch users need no V key.
+    h = files['src/horizon.rs'].decode()
+    if 'static IOS_MENU:' in h:
+        return
+    audio = files['src/audio.rs'].decode()
+    audio += '''
+#[cfg(target_os = "ios")]
+mod ios_mic {
+    use horizon_gamecontroller::voice::{self, Choice, Permission};
+    use std::sync::Mutex;
+    static USERS: Mutex<usize> = Mutex::new(0);
+    pub struct Session;
+    const PHONE: &str = "iPhone / iPad";
+    const CABLE: &str = "Headset / USB";
+    const BT: &str = "Bluetooth / AirPods";
+    pub fn choices() -> Vec<String> {
+        let mut names = vec![PHONE.to_string(), CABLE.to_string(), BT.to_string()];
+        for port in voice::inputs() {
+            if !port.name.is_empty() && !names.contains(&port.name) { names.push(port.name); }
+        }
+        names
+    }
+    pub fn acquire(name: &str) -> Result<Session, String> {
+        use horizon_gamecontroller::voice::InputKind;
+        match voice::mic_permission() {
+            Permission::Granted => (),
+            Permission::Unknown => {
+                voice::request_mic_permission();
+                return Err("Allow microphone access in iOS".into());
+            }
+            Permission::Denied => return Err("Microphone disabled in iOS Settings".into()),
+        }
+        let choice = match name {
+            PHONE => Choice::BuiltIn,
+            CABLE => Choice::Wired,
+            BT => Choice::Bluetooth,
+            _ => match voice::inputs().into_iter().find(|p| p.name == name).map(|p| p.kind) {
+                Some(InputKind::Wired) => Choice::Wired,
+                Some(InputKind::Bluetooth) => Choice::Bluetooth,
+                Some(InputKind::BuiltIn) => Choice::BuiltIn,
+                _ => Choice::Automatic,
+            },
+        };
+        let mut users = USERS.lock().unwrap_or_else(|e| e.into_inner());
+        voice::begin_recording(choice)?;
+        *users += 1;
+        Ok(Session)
+    }
+    impl Drop for Session {
+        fn drop(&mut self) {
+            let mut users = USERS.lock().unwrap_or_else(|e| e.into_inner());
+            *users -= 1;
+            if *users == 0 { voice::end_recording(); }
+        }
+    }
+}
+'''
+    audio = audio.replace('    names(&cpal::default_host(), input)', '''    #[cfg(target_os = "ios")]
+    if input { return ios_mic::choices(); }
+    names(&cpal::default_host(), input)''')
+    audio = audio.replace('                let open_mic = || {', '''                #[cfg(target_os = "ios")]
+                let mut session = None;
+                let mut open_mic = || {
+                    #[cfg(target_os = "ios")]
+                    if mic.is_some() {
+                        match ios_mic::acquire(&mic_name) {
+                            Ok(lease) => session = Some(lease),
+                            Err(e) => { report("message.voicechat.microphone_unavailable", e); return None; }
+                        }
+                    }''')
+    audio = audio.replace('    let default = if input { host.default_input_device()', '''    #[cfg(target_os = "ios")]
+    if input {
+        use horizon_gamecontroller::voice;
+        return Devices {
+            default: Some(format!("{:?}:{:?}", voice::mic_permission(), voice::route())),
+            all: ios_mic::choices(),
+        };
+    }
+    let default = if input { host.default_input_device()''')
+    audio = audio.replace('let change = should_change(&now, open, preferred);',
+                          'let change = (cfg!(target_os = "ios") && is_input && mic.is_some()) || should_change(&now, open, preferred);')
+    files['src/audio.rs'] = audio.encode()
+    h = h.replace('        let Some(index) = event.command.strip_prefix(OPEN_RECORDING)', '''        if event.command.trim() == "svc mute" {
+            IOS_MUTE.store(true, Relaxed);
+            return Flow::Cancel;
+        }
+        if event.command.trim().trim_start_matches('/') == "svc" {
+            IOS_MENU.store(true, Relaxed);
+            return Flow::Cancel;
+        }
+        let Some(index) = event.command.strip_prefix(OPEN_RECORDING)''')
+    h += '\nstatic IOS_MUTE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);\n'
+    h = h.replace('            c.config(host);\n            if !c.requested {', '''            c.config(host);
+            if IOS_MUTE.swap(false, Relaxed) { c.config(host).set_muted(true); }
+            if !c.requested {''')
+    h += '\nstatic IOS_MENU: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);\n'
+    h = h.replace('let onboarding = !c.config(host).onboarding_finished;', '''let ios_menu = IOS_MENU.swap(false, Relaxed);
+            let onboarding = !c.config(host).onboarding_finished;''', 1)
+    h = h.replace('if any && c.ui.is_none()', 'if (any || ios_menu) && c.ui.is_none()')
+    h = h.replace('if !host.consume_click(MOD_ID, id) {\n                    continue;', '''if !(ios_menu && !onboarding && id == "voice_chat") && !host.consume_click(MOD_ID, id) {
+                    continue;''')
+    h = h.replace('host.show_action_bar(', 'host.chat_line(').replace(
+        'host.set_keybind(MOD_ID, "push_to_talk", &key, 0);',
+        'let _ = host.chat_line(mod_api::Text::literal(format!("Bind {key} in Controls → Push to Talk")));')
+    files['src/horizon.rs'] = h.encode()
+    ui = files['src/screen.rs'].decode().replace('let clipped = draw.push_clip(area).is_ok();', '')
+    ui = ui.replace('if clipped {\n            let _ = draw.pop_clip();\n        }', '')
+    ui = ui.replace('r[1] > area[1] + area[3] || r[1] + r[3] < area[1]',
+                    'r[1] + r[3] > area[1] + area[3] || r[1] < area[1]')
+    start = ui.index("            // Vanilla's scrolling text:")
+    ui = ui[:start] + '''            let mut visible = String::new();
+            for ch in row.label.chars() {
+                visible.push(ch);
+                if draw.text_width(&visible) > room { visible.pop(); break; }
+            }
+            draw.text(&visible, [text_x, text_y], WHITE, false);
+''' + ui[ui.index('        } else {\n            draw.text(&row.label', start):]
+    files['src/screen.rs'] = ui.encode()
+
+
+# Queue local actions until the next client tick, after chat releases input.
+# No synthetic system keys or server commands. Keep desktop mappings intact.
+def _mobile_commands(files, key):
+    specs = {
+        ('musica', '1.16.0'): ('Musica', 'src/lib.rs', {
+            'lyrics': '"menu"', 'lyrics play': '"play"', 'lyrics next': '"next"',
+            'lyrics previous': '"previous"', 'lyrics list': '"playlist"', 'lyrics toggle': '"lyrics"',
+            'lyrics sooner': '"sooner"', 'lyrics later': '"later"', 'lyrics pause': 'external_pause'}),
+        ('cpm_horizon', '0.4.1'): ('Mod', 'src/lib.rs', {
+            'modelmenu': 'KEY_MENU', 'modelnext': 'KEY_NEXT', 'modelshow': 'KEY_SHOW'}),
+        ('gliders', '0.1.3'): ('GlidersMod', 'src/client.rs', {'glide': 'jump'}),
+        ('iceandfire_rust', '2.1.13-horizon.2'): ('Mod', 'src/dragon/controls.rs', {
+            'dragon fire': 'BREATH', 'dragon bite': 'BITE', 'dragon down': 'DOWN'}),
+    }
+    if key not in specs:
+        return
+    owner, path, actions = specs[key]
+    if path not in files or 'src/lib.rs' not in files:
+        return
+    lib = files['src/lib.rs'].decode()
+    anchor = ('impl mod_api::Hooks for ' if key[0] == 'cpm_horizon' else 'impl Hooks for ') + owner + ' {'
+    if anchor not in lib or 'static IOS_ACTION:' in lib:
+        return
+    cases = ''
+    body = files[path].decode()
+    for i, (cmd, binding) in enumerate(actions.items(), 1):
+        cases += f'            "{cmd}" => {i},\n'
+        if binding == 'external_pause':
+            body = body.replace('ios_external_pause()', f'ios_take({i})')
+        elif binding == 'jump':
+            body = body.replace('let pressed = held && !state.jump_down;',
+                                'let pressed = crate::ios_take(1) || (held && !state.jump_down);')
+        elif path == 'src/dragon/controls.rs':
+            body = body.replace('        for (name, flag) in MOVEMENT {',
+                                f'        if crate::ios_take({i}) {{ keys |= input::{binding}; }}\n        for (name, flag) in MOVEMENT {{')
+        else:
+            call = f'host.consume_click(ID, {binding})'
+            body = body.replace(call, f'(ios_take({i}) || {call})')
+    files[path] = body.encode()
+    lib = files['src/lib.rs'].decode().replace(anchor, anchor + '''
+    fn command(&self, _: &mut dyn mod_api::ClientHost, event: &mut mod_api::CommandEvent<'_>) -> mod_api::Flow {
+        let action = match event.command.trim() {
+''' + cases + '''            _ => return mod_api::Flow::Continue,
+        };
+        IOS_ACTION.store(action, std::sync::atomic::Ordering::Relaxed);
+        mod_api::Flow::Cancel
+    }
+''')
+    files['src/lib.rs'] = (lib + '''
+static IOS_ACTION: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+fn ios_take(action: u8) -> bool {
+    use std::sync::atomic::Ordering::Relaxed;
+    IOS_ACTION.compare_exchange(action, 0, Relaxed, Relaxed).is_ok()
+}
+''').encode()
+
+
+def _adapt_kitty(files):
+    # The iOS process survives leaving a world. Never retain a server's entity
+    # IDs or config verdict across a subsequent integrated-server startup.
+    src = files['src/lib.rs']
+    if b'fn server_stopping(' not in src:
+        anchor = b'impl Hooks for Mod {'
+        files['src/lib.rs'] = src.replace(anchor, anchor + b'''
+    fn register_configs(&self, _: HostSide, event: &mut mod_api::RegisterConfigsEvent<'_>) {
+        event.configs.push(mod_api::Config::new(config::MOD_ID, mod_api::ConfigKind::Server,
+            &config::example_file_contents()));
+    }
+    fn config_loading(&self, _: HostSide, event: &mut mod_api::ConfigLoadingEvent<'_>) {
+        if event.config.mod_id == config::MOD_ID && event.config.file == CONFIG_FILE_NAME {
+            let parsed = config::parse(&event.config.text);
+            let mut state = self.lock();
+            state.engine.set_config(parsed.config);
+            state.config_resolved = true;
+        }
+    }
+    fn config_reloading(&self, _: HostSide, event: &mut mod_api::ConfigReloadingEvent<'_>) {
+        if event.config.mod_id == config::MOD_ID && event.config.file == CONFIG_FILE_NAME {
+            let parsed = config::parse(&event.config.text);
+            let mut state = self.lock();
+            state.engine.set_config(parsed.config);
+            state.config_resolved = true;
+        }
+    }
+    fn server_stopping(&self, _: &mut dyn ServerHost, _: &mut mod_api::ServerStoppingEvent) {
+        *self.lock() = Shared::default();
+    }
+''', 1)
+
+
 ADAPTERS = {
+    ("kungfukitty", "0.0.3"): _adapt_kitty,
+    ("gliders", "0.1.3"): _adapt_gliders,
+    ("voicechat_client", "0.4.0"): _adapt_svc_client,
+    ("musica", "1.16.0"): _adapt_musica,
+    ("building_generator", "0.8.0"): _adapt_building_generator,
+    ("cpm_horizon", "0.4.1"): _adapt_cpm,
+    ("iceandfire_rust", "2.1.13-horizon.2"): _adapt_ice_fire,
     ("universal_viewer", "0.2.1"): _adapt_universal_viewer,
     ("freecam_plus", "2.0.1"): _adapt_freecam_plus,
     ("living_hands", "1.0.1"): _adapt_living_hands,
@@ -2049,6 +2521,7 @@ def adapt_for_ios(files: dict[str, bytes]) -> dict[str, bytes]:
     if adapter is not None:
         copied = dict(normalized)
         adapter(copied)
+        _mobile_commands(copied, key)
         _adapt_typed_payloads(copied)
         return copied
     copied = dict(normalized)

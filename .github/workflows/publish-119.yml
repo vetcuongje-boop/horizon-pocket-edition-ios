@@ -1,0 +1,52 @@
+name: Publish Starling 1.1.9 from tested IPA 307
+on:
+  push:
+    branches: [arena/c8fdcd7a-horizon-pocket-edition-ios]
+    paths: [.github/workflows/publish-119.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE: f0e4b5620b99b51b31f60491b0d81c199818d293
+      RUN_ID: '49676769565'
+    steps:
+      - name: Verify that only post-upload lint failed
+        run: |
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" | jq -e --arg sha "$SOURCE" '.head_sha==$sha and .run_number==307 and .workflow_id==430427242'
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" | jq -e '[.jobs[].steps[]? | select(.conclusion=="failure").name]==["Lint the game for iOS"]'
+      - name: Validate and publish original packages without modifying signatures
+        run: |
+          gh run download "$RUN_ID" -n horizon-pe-ios-307 -D unsigned
+          gh run download "$RUN_ID" -n horizon-pe-trollstore-307 -D signed
+          mkdir dist
+          mv unsigned/HorizonPE-iOS-unsigned.ipa dist/Starling-iOS-1.1.9-Mods-Unsigned.ipa
+          mv signed/HorizonPE-iOS-TrollStore.ipa dist/Starling-iOS-1.1.9-Mods-TrollStore.ipa
+          python3 - <<'PY'
+          import glob, plistlib, zipfile
+          for path in glob.glob('dist/*.ipa'):
+              with zipfile.ZipFile(path) as z:
+                  assert z.testzip() is None
+                  p = plistlib.loads(z.read('Payload/HorizonPE.app/Info.plist'))
+                  assert p['CFBundleIdentifier'] == 'starling.ios.vetcuongje'
+                  assert str(p['CFBundleVersion']) == '307', p['CFBundleVersion']
+          PY
+          (cd dist && sha256sum *.ipa > SHA256SUMS.txt)
+          cat > notes <<'NOTES'
+          **Starling iOS 1.1.9 · Shared Worlds + Mods · Minecraft 26.3**
+
+          Bản chính thức dùng nguyên IPA #307 đã thử nghiệm. Phiên bản trong ứng dụng vẫn là 1.1.8 (307), nên có thể hiện lại thông báo cập nhật. Nếu đã cài #307, không cần cài lại.
+
+          - Hỗ trợ nhập dữ liệu Smooth Player Animations và Punchy; bổ sung khớp tay, chân và thân.
+          - Thêm nhập con trỏ ANI/CUR và bộ ZIP. Bản này vẫn dùng giới hạn 2 MiB mỗi ảnh.
+          - Tải trước một phần dữ liệu, giảm hoạt động bộ đếm và điều chỉnh sử dụng bộ nhớ.
+          - Nhập gói dữ liệu/WASM tương thích; không thực thi mã native mới từ tệp.
+
+          Original #307 binaries, unchanged. Both packages uploaded before a Clippy-only failure. Use Unsigned for your own signing or TrollStore for compatible devices. Back up worlds before installing.
+          NOTES
+          gh release create v1.1.9-shared-worlds-mods dist/* --target "$SOURCE" --latest --title 'Starling iOS 1.1.9 — Mods' --notes-file notes

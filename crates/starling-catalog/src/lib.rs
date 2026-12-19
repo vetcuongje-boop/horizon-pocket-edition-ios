@@ -15,10 +15,10 @@ pub use launcher::browser;
 pub mod list;
 
 use browser::{
+    GAME, Kind, Project, Query, Source, SourceId, Support, Version,
     horizon::Registry,
     installed::{self, Entry, Installed},
     modrinth::Modrinth,
-    Kind, Project, Query, Source, SourceId, Support, Version, GAME,
 };
 use serde_json::Value;
 use std::collections::HashSet;
@@ -102,21 +102,23 @@ pub fn search(
             Ok(page)
         }
         Shelf::ShaderPacks => {
-            // The Java packs are the shelf. The registry's only come up when searched for, ahead
-            // of them, and the pages go on into Modrinth's. Its index being out of reach doesn't
-            // take Modrinth's away.
-            let own = if text.trim().is_empty() {
-                Vec::new()
-            } else {
+            // The iOS launcher and in-game shelf both show Horizon packs without a search.
+            let own = if cfg!(target_os = "ios") || !text.trim().is_empty() {
                 let mut query = Query::new(text, Kind::Shader);
                 query.limit = usize::MAX;
                 Registry.search(&query).unwrap_or_default()
+            } else {
+                Vec::new()
             };
             let mut page: Vec<Project> = own.iter().skip(offset).take(limit).cloned().collect();
             if page.len() < limit {
                 let rest = limit - page.len();
                 let past = offset.saturating_sub(own.len());
-                page.extend(modrinth_shader_packs(text, past, rest)?);
+                match modrinth_shader_packs(text, past, rest) {
+                    Ok(items) => page.extend(items),
+                    Err(e) if page.is_empty() => return Err(e),
+                    Err(_) => {} // A Modrinth outage must not hide the Horizon results.
+                }
             }
             Ok(page)
         }

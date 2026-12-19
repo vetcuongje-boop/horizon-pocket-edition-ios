@@ -4,6 +4,8 @@ name: tests-report
 # for where its logs can't be read. On demand, and when this file changes.
 on:
   push:
+    branches: ["**"]
+    tags-ignore: ["luros-bridge-**"]
     paths:
       - .github/workflows/tests-report.yml
   workflow_dispatch:

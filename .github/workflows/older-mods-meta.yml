@@ -6,6 +6,8 @@ name: older-mods-meta
 # (nothing in it is run). Each mod's line is a notice of this run: id, version, api. On demand, and when this file changes.
 on:
   push:
+    branches: ["**"]
+    tags-ignore: ["luros-bridge-**"]
     paths:
       - .github/workflows/older-mods-meta.yml
   workflow_dispatch:

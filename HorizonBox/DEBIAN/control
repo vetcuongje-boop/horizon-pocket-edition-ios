@@ -1,0 +1,8 @@
+Package: vn.starling.horizonbox
+Name: Horizon Box
+Version: 0.1.0
+Architecture: iphoneos-arm64e
+Maintainer: Horizon Studio
+Section: Utilities
+Description: Offline project snapshots and IPA inspection for Luros Terminal
+ Requires Python 3.9+ in the terminal PATH. Run hbox for help.

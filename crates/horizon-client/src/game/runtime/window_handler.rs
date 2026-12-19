@@ -325,8 +325,25 @@ impl Game<'_> {
             ));
             return;
         }
+        // Wait for the render deadline, not for input. UIKit can deliver touches,
+        // timers and Core Animation transactions even with a 10 FPS game cap.
+        #[cfg(target_os = "ios")]
+        if let Some(deadline) = self.ios_next_frame.filter(|d| *d > Instant::now()) {
+            event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
+            return;
+        }
+        // UIKit can coalesce request_redraw to one event per refresh. Drive one
+        // frame per event-loop turn while focused, yielding to touches between draws.
+        let direct_render = cfg!(target_os = "ios")
+            && self.gameplay_view()
+            && !self.settings.vsync
+            && !self.options.paced_by_split
+            && self
+                .renderer
+                .as_ref()
+                .is_some_and(|r| !r.detached && !r.suspended);
         if let Some(w) = &self.window {
-            if self.options.offscreen {
+            if self.options.offscreen || direct_render {
                 // Offscreen frames don't wait for the window to be drawn: an
                 // occluded window (a locked macOS session) gets no redraws.
                 let id = w.id();
@@ -506,6 +523,11 @@ impl ApplicationHandler for Game<'_> {
         // device, an occluded window) must still end after a server crash.
         self.exit_after_server_crash();
         self.idle(event_loop);
+    }
+    /// The system is short of memory (iOS's warning): shed a notch at once when the guard is
+    /// on. The app already gave the free pages back before this runs (`app.rs`).
+    fn memory_warning(&mut self, _event_loop: &ActiveEventLoop) {
+        self.jetsam_warning();
     }
     /// Android took the window away (the app went to the background, the screen went off): its
     /// surface goes now, the sound stops, and the world is saved unless losing the focus saved it

@@ -1,0 +1,7 @@
+[package]
+name = "starling-stellar"
+version = "0.13.0"
+edition = "2024"
+publish = false
+[lib]
+path = "lib.rs"

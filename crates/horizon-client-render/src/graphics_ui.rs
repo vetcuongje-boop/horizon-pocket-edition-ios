@@ -10,7 +10,7 @@ use crate::{
     graphics::{
         EntityCullingMode, FarDetail, FrameGeneration, GpuCullingMode, GraphicsApi, HdrMode,
         HdrSetup as Setup, LeafCullingMode, Overlay, Pacing, ParallelTickMode, ParticleCullingMode,
-        PresentMode, Preset, Upscaling,
+        PerfMode, PresentMode, Preset, RamBudget, Upscaling,
     },
     graphics_style::Cost,
     lang,
@@ -109,6 +109,18 @@ pub enum H {
     Pacing,
     Workers,
     ParallelTick,
+    StatsEdit,
+    StatsAnchor,
+    StatsSize,
+    StatsOpacity,
+    StatsInk,
+    StatsBg,
+    StatsChip,
+    StatsCpu,
+    StatsGpu,
+    StatsMemory,
+    StatsWorld,
+    StatsThermal,
     Overlay,
     ResolutionScale,
     DynamicResolution,
@@ -127,6 +139,8 @@ pub enum H {
     HdrUiBrightness,
     HdrLighting,
     BatteryMode,
+    #[cfg_attr(target_os = "ios", allow(dead_code))]
+    UnlockFps,
     ShadowCache,
     /// Opens the shader pack list (`options_ui::Page::ShaderPacks`).
     ShaderPacks,
@@ -142,6 +156,14 @@ pub enum H {
     PerfCalibrateNote,
     /// Opens the custom GPU drivers (`options_ui::Page::GpuDrivers`, #470). Android arm64 only.
     GpuDrivers,
+    /// The performance mode: Battery Saver, Balanced or Performance (`graphics::apply_perf_mode`).
+    PerfMode,
+    /// The RAM budget: Auto, Low, Standard or High (`graphics::apply_ram_budget`).
+    RamBudget,
+    /// The Jetsam guard: shed quality instead of being ended when memory runs short.
+    JetsamGuard,
+    /// The Memory row: the device's RAM, the heap and the headroom, to read.
+    MemoryStatus,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -543,11 +565,44 @@ pub fn rows() -> Vec<(Page, Vec<(&'static str, Vec<Setting>)>)> {
                 ),
                 (
                     "Power",
-                    vec![h(
-                        H::BatteryMode,
-                        None,
-                        "60 FPS cap (30 in menus or unfocused), half the workers: less power.",
-                    )],
+                    vec![
+                        h(
+                            H::BatteryMode,
+                            None,
+                            "60 FPS cap (30 in menus or unfocused), half the workers: less power.",
+                        ),
+                        #[cfg(not(target_os = "ios"))]
+                        h(
+                            H::UnlockFps,
+                            None,
+                            "No game or menu FPS cap. Requests VSync off when supported.",
+                        ),
+                    ],
+                ),
+                (
+                    "Memory",
+                    vec![
+                        h(
+                            H::PerfMode,
+                            None,
+                            "Battery Saver, Balanced or Performance: applies its frame cap, resolution, distances, particles and clouds.",
+                        ),
+                        h(
+                            H::RamBudget,
+                            None,
+                            "What the game's memory caches keep to. Auto reads the device's RAM.",
+                        ),
+                        h(
+                            H::JetsamGuard,
+                            None,
+                            "When memory runs short, sheds quality a notch at a time instead of being ended by the system.",
+                        ),
+                        h(
+                            H::MemoryStatus,
+                            None,
+                            "What the device has and the game holds: RAM, heap and headroom.",
+                        ),
+                    ],
                 ),
             ],
         ),
@@ -609,11 +664,25 @@ pub fn rows() -> Vec<(Page, Vec<(&'static str, Vec<Setting>)>)> {
                 ),
                 (
                     "Overlay",
-                    vec![h(
-                        H::Overlay,
-                        None,
-                        "Frame rate and frame times over the game, with a graph.",
-                    )],
+                    vec![
+                        h(
+                            H::Overlay,
+                            None,
+                            "Frame rate and frame times over the game, with a graph.",
+                        ),
+                        h(H::StatsEdit, None, "Full Stats: Chọn bộ đếm."),
+                        h(H::StatsAnchor, None, "Full Stats: Vị trí."),
+                        h(H::StatsSize, None, "Full Stats: Cỡ chữ."),
+                        h(H::StatsOpacity, None, "Full Stats: Độ hiện nền."),
+                        h(H::StatsInk, None, "Full Stats: Màu chữ."),
+                        h(H::StatsBg, None, "Full Stats: Màu nền."),
+                        h(H::StatsChip, None, "Show in Full Stats: Chip and renderer."),
+                        h(H::StatsCpu, None, "Show in Full Stats: CPU frame time."),
+                        h(H::StatsGpu, None, "Show in Full Stats: GPU frame time."),
+                        h(H::StatsMemory, None, "Show in Full Stats: Memory usage."),
+                        h(H::StatsWorld, None, "Show in Full Stats: Chunks and draws."),
+                        h(H::StatsThermal, None, "Show in Full Stats: Thermal status."),
+                    ],
                 ),
             ],
         ),
@@ -1071,6 +1140,20 @@ impl H {
             H::HdrBlackLevel => labelled("Black Level", format!("{:.2}", g.black_level_nits())),
             H::HdrLighting => labelled("HDR Lighting", on_off(g.hdr_lighting)),
             H::BatteryMode => labelled("Battery Mode", on_off(g.battery)),
+            H::UnlockFps => labelled(
+                if crate::lang::code() == "vi_vn" {
+                    "Mở khóa FPS"
+                } else {
+                    "Unlock FPS"
+                },
+                on_off(g.unlock_fps),
+            ),
+            H::PerfMode => labelled("Performance Mode", g.perf_mode.label()),
+            H::RamBudget => labelled("RAM Budget", g.ram_budget.label()),
+            H::JetsamGuard => labelled("Jetsam Guard", on_off(g.jetsam_guard)),
+            H::MemoryStatus => Text::literal(
+                crate::jetsam::memory_line().unwrap_or_else(|| lang::get("Memory: unknown")),
+            ),
             H::ShadowCache => labelled("Shadow Cache", on_off(g.shadow_cache)),
             // A press across the row, as Calibrate...: the list it opens shows the pick.
             H::ShaderPacks => Text::literal(lang::get("Shader Packs...")),
@@ -1089,6 +1172,58 @@ impl H {
                 "Smooth Gradients",
                 on_off(g.hdr_smooth_gradients && out.wide_frame_supported),
             ),
+            H::StatsEdit => labelled(
+                "Chọn bộ đếm",
+                ["FPS", "CPU", "GPU", "Thiết bị", "RAM", "Thế giới", "Nhiệt"]
+                    [g.stats_edit as usize],
+            ),
+            H::StatsAnchor if g.stats_style[g.stats_edit as usize][5] <= 100 => {
+                labelled("Vị trí", "Tự do")
+            }
+            H::StatsAnchor => labelled(
+                "Vị trí",
+                [
+                    "Trên trái",
+                    "Trên giữa",
+                    "Trên phải",
+                    "Giữa trái",
+                    "Giữa",
+                    "Giữa phải",
+                    "Dưới trái",
+                    "Dưới giữa",
+                    "Dưới phải",
+                ][g.stats_style[g.stats_edit as usize][0] as usize],
+            ),
+            H::StatsSize => {
+                labelled_percent("Cỡ chữ", g.stats_style[g.stats_edit as usize][1].into())
+            }
+            H::StatsOpacity => labelled_percent(
+                "Độ hiện nền",
+                g.stats_style[g.stats_edit as usize][2].into(),
+            ),
+            H::StatsInk | H::StatsBg => {
+                let ink = self == H::StatsInk;
+                let color = g.stats_style[g.stats_edit as usize][if ink { 3 } else { 4 }];
+                labelled(
+                    if ink { "Màu chữ" } else { "Màu nền" },
+                    [
+                        "Tự động",
+                        "Trắng",
+                        "Đen",
+                        "Xanh lá",
+                        "Lam",
+                        "Vàng",
+                        "Đỏ",
+                        "Tím",
+                    ][color as usize],
+                )
+            }
+            H::StatsChip => labelled("Chip and renderer", on_off(g.stats_mask & 1 != 0)),
+            H::StatsCpu => labelled("CPU frame time", on_off(g.stats_mask & 2 != 0)),
+            H::StatsGpu => labelled("GPU frame time", on_off(g.stats_mask & 4 != 0)),
+            H::StatsMemory => labelled("Memory usage", on_off(g.stats_mask & 8 != 0)),
+            H::StatsWorld => labelled("Chunks and draws", on_off(g.stats_mask & 16 != 0)),
+            H::StatsThermal => labelled("Thermal status", on_off(g.stats_mask & 32 != 0)),
             H::Overlay => labelled(
                 "Performance Overlay",
                 match g.overlay {
@@ -1220,6 +1355,16 @@ impl H {
             }
             H::HdrLighting => g.hdr_lighting = !g.hdr_lighting,
             H::BatteryMode => g.battery = !g.battery,
+            H::UnlockFps => g.unlock_fps = !g.unlock_fps,
+            H::PerfMode => {
+                let mode = step(&PerfMode::ALL, s.horizon.perf_mode, back);
+                crate::graphics::apply_perf_mode(mode, s);
+            }
+            H::RamBudget => {
+                let budget = step(&RamBudget::ALL, s.horizon.ram_budget, back);
+                crate::graphics::apply_ram_budget(budget, s);
+            }
+            H::JetsamGuard => g.jetsam_guard = !g.jetsam_guard,
             H::ShadowCache => g.shadow_cache = !g.shadow_cache,
             H::GraphicsApi => g.api = step(GraphicsApi::choices(), g.api, back),
             H::TranslucentBatching => g.translucent_batching = !g.translucent_batching,
@@ -1231,6 +1376,27 @@ impl H {
                     Pacing::Precise => Pacing::Efficient,
                 }
             }
+            H::StatsEdit => g.stats_edit = step(&[0, 1, 2, 3, 4, 5, 6], g.stats_edit, back),
+            H::StatsAnchor | H::StatsSize | H::StatsOpacity | H::StatsInk | H::StatsBg => {
+                let style = &mut g.stats_style[g.stats_edit as usize];
+                let (i, values): (usize, &[u8]) = match self {
+                    H::StatsAnchor => (0, &[0, 1, 2, 3, 4, 5, 6, 7, 8]),
+                    H::StatsSize => (1, &[60, 75, 90, 100, 110, 125, 150, 175, 200]),
+                    H::StatsOpacity => (2, &[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]),
+                    H::StatsInk => (3, &[0, 1, 2, 3, 4, 5, 6, 7]),
+                    _ => (4, &[0, 1, 2, 3, 4, 5, 6, 7]),
+                };
+                if i == 0 {
+                    style[5..].fill(255);
+                }
+                style[i] = step(values, style[i], back);
+            }
+            H::StatsChip => g.stats_mask ^= 1,
+            H::StatsCpu => g.stats_mask ^= 2,
+            H::StatsGpu => g.stats_mask ^= 4,
+            H::StatsMemory => g.stats_mask ^= 8,
+            H::StatsWorld => g.stats_mask ^= 16,
+            H::StatsThermal => g.stats_mask ^= 32,
             H::Overlay => {
                 g.overlay = step(
                     &[Overlay::Off, Overlay::Fps, Overlay::Graph, Overlay::Stats],
@@ -1324,6 +1490,7 @@ impl Item {
                         | H::PerfCalibrate
                         | H::PerfCalibrateNote
                         | H::GpuDrivers
+                        | H::MemoryStatus
                 )
             )
     }
@@ -1341,6 +1508,12 @@ impl Item {
             Item::Horizon(H::CacheChests) => g.cache_chests,
             Item::Horizon(H::CacheBanners) => g.cache_banners,
             Item::Horizon(H::CacheCopperGolemStatues) => g.cache_copper_golem_statues,
+            Item::Horizon(H::StatsChip) => g.stats_mask & 1 != 0,
+            Item::Horizon(H::StatsCpu) => g.stats_mask & 2 != 0,
+            Item::Horizon(H::StatsGpu) => g.stats_mask & 4 != 0,
+            Item::Horizon(H::StatsMemory) => g.stats_mask & 8 != 0,
+            Item::Horizon(H::StatsWorld) => g.stats_mask & 16 != 0,
+            Item::Horizon(H::StatsThermal) => g.stats_mask & 32 != 0,
             Item::Horizon(H::Sky) => g.sky,
             Item::Horizon(H::Fog) => g.fog,
             Item::Horizon(H::Weather) => g.weather,
@@ -1349,6 +1522,8 @@ impl Item {
             Item::Horizon(H::DitherCutoutMips) => g.dither_cutout_mips,
             Item::Horizon(H::HdrLighting) => g.hdr_lighting,
             Item::Horizon(H::BatteryMode) => g.battery,
+            Item::Horizon(H::UnlockFps) => g.unlock_fps,
+            Item::Horizon(H::JetsamGuard) => g.jetsam_guard,
             Item::Horizon(H::ShadowCache) => g.shadow_cache,
             Item::Horizon(H::TranslucentBatching) => {
                 g.translucent_batching && crate::graphics::translucent_batching_offered()
@@ -1447,6 +1622,18 @@ impl Item {
                     H::Preset
                         | H::BlueMapAutoDetect
                         | H::BlueMapRadius
+                        | H::StatsEdit
+                        | H::StatsAnchor
+                        | H::StatsSize
+                        | H::StatsOpacity
+                        | H::StatsInk
+                        | H::StatsBg
+                        | H::StatsChip
+                        | H::StatsCpu
+                        | H::StatsGpu
+                        | H::StatsMemory
+                        | H::StatsWorld
+                        | H::StatsThermal
                         | H::Overlay
                         | H::ScreenshotQuality
                         | H::Pacing
@@ -1455,11 +1642,14 @@ impl Item {
                         | H::ParallelTick
                         | H::FrameGeneration
                         | H::BatteryMode
+                        | H::UnlockFps
                         | H::ShadowCache
                         | H::GraphicsApi
                         | H::TranslucentBatching
                         | H::RayTracing
                         | H::HdrSmoothGradients
+                        | H::JetsamGuard
+                        | H::MemoryStatus
                 )
                 | Item::Vanilla(
                     Opt::GuiScale
@@ -1523,7 +1713,7 @@ fn row(setting: Setting, s: &Settings, out: &EffectiveOutput) -> Row<Item> {
     let (name, value) = parts(item, s, out);
     let value = match (item.switch(s, out), item.slider(s)) {
         // A line to read: the focus skips it and nothing presses it.
-        _ if item == Item::Horizon(H::PerfCalibrateNote) => Value::Note,
+        _ if matches!(item, Item::Horizon(H::PerfCalibrateNote | H::MemoryStatus)) => Value::Note,
         (Some(on), _) => Value::Switch(on),
         (None, Some(position)) => Value::Slider {
             position,
@@ -1818,6 +2008,17 @@ mod tests {
     }
     fn focus_on(ui: &mut Ui, item: Item) {
         ui.set_focus(Some(Target::Row(item)));
+    }
+
+    #[test]
+    fn stats_rows_persist_independently() {
+        let mut graphics = crate::graphics::Graphics::default();
+        assert_eq!(graphics.stats_mask, 63);
+        graphics.stats_mask = 37;
+        assert_eq!(
+            crate::graphics::Graphics::parse(&graphics.serialize()).stats_mask,
+            37
+        );
     }
 
     #[test]

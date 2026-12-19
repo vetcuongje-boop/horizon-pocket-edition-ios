@@ -178,7 +178,7 @@ const EARLIER_1_1_6: Earlier = Earlier {
         "New mods: Death Coordinates, Durability Notifier and Day Clock.",
         "Orbital Laser: 15 orbital strikes, the Uplink wheel and touch controls.",
         "Voice Chat in LAN, Shared Worlds, Earshot and Horizon Voice Chat.",
-        "LiteMiner, Punchy PE, Actions & Stuff PE, Bridging and Physics.",
+        "LiteMiner, Punchy PE, Bridging and Physics.",
         "Full 298-project Horizon Catalog, Resource Packs and Vietnamese UI.",
     ],
     fixed: &[
@@ -196,7 +196,32 @@ const EARLIER_1_1_5: Earlier = Earlier {
     fixed: FIXED_1_1_5,
 };
 
+pub const VI_118: Notes = Notes {
+    version: "1.1.8",
+    controls: &["Chọn ảnh PNG hoặc GIF làm con trỏ trong phần Điều khiển."],
+    new: &[
+        "Horizon Pocket Edition nay mang tên Starling iOS.",
+        "Có hai bản cài: tiêu chuẩn và tích hợp mod.",
+        "Tùy chỉnh bộ đếm FPS và hiệu ứng chuyển trang của trình khởi chạy.",
+    ],
+    fixed: &["Khôi phục các mod cũ trong Catalog."],
+    earlier: &[],
+    mods_list: false,
+};
+
 const NOTES: &[Notes] = &[
+    Notes {
+        version: "1.1.8",
+        controls: &["Pick a PNG or GIF cursor in Controls."],
+        new: &[
+            "Horizon Pocket Edition is now Starling iOS.",
+            "Choose the standard edition or the edition with bundled mods.",
+            "Customize the FPS counter and launcher transitions.",
+        ],
+        fixed: &["Restored older mods in the Catalog."],
+        earlier: &[],
+        mods_list: false,
+    },
     Notes {
         version: "1.1.7",
         // This fork's own release: the unlocked frame cap, the Rec button, the pause Mods row.
@@ -237,7 +262,7 @@ const NOTES: &[Notes] = &[
             "New mods: Death Coordinates, Durability Notifier and Day Clock.",
             "Orbital Laser: 15 orbital strikes, the Uplink wheel and touch controls.",
             "Voice Chat in LAN, Shared Worlds, Earshot and Horizon Voice Chat.",
-            "LiteMiner, Punchy PE, Actions & Stuff PE, Bridging and Physics.",
+            "LiteMiner, Punchy PE, Bridging and Physics.",
             "Full 298-project Horizon Catalog, Resource Packs and Vietnamese UI.",
         ],
         fixed: &[
@@ -347,6 +372,22 @@ pub fn notes(version: &str) -> Option<&'static Notes> {
 /// card's list. The authors' own summaries are the Catalog's; some say nothing on a phone or
 /// only name the mod. Every older-format mod a build of this release takes has its line (tested).
 const NEW_MODS_1_1_2: &[(&str, &str)] = &[
+    (
+        "punchy_pe",
+        "sword combos and tool-specific mining animations",
+    ),
+    ("baritone", "pathfinding and automated navigation"),
+    ("fast_trading", "quick villager trades"),
+    ("spotify_hud", "a music status overlay for Spotify"),
+    ("zoomify", "adjustable camera zoom"),
+    ("auto_tool", "pick a suitable tool from the hotbar"),
+    ("orbital", "orbital laser effects"),
+    (
+        "physics",
+        "block fragments, falling structures and rolling items",
+    ),
+    ("punchy", "first-person hand movements and camera animation"),
+    ("wrench", "rotate supported blocks with a stick"),
     ("appleskin", "how much hunger and saturation a food gives"),
     (
         "armor_status",
@@ -599,6 +640,9 @@ mod tests {
 
     #[test]
     fn the_notes_show_once_for_an_update_and_for_a_new_install() {
+        assert!(due("1.1.8", Some("1.1.7")).is_some());
+        assert!(due("1.1.8", Some("1.1.8")).is_none());
+        assert_eq!(VI_118.version, notes("1.1.8").unwrap().version);
         let notes = due("1.1.0", None).expect("a new install");
         assert_eq!(notes.version, "1.1.0");
         assert!(due("1.1.0", Some("1.0.0")).is_some(), "an update");

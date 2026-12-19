@@ -9,6 +9,10 @@
 //! entity's `var.*` / `varb.*`, which persist from frame to frame, the `global_var.*` /
 //! `global_varb.*` every entity shares, and `render.*`, which nothing reads back yet.
 
+#[path = "cem_anim_trace.rs"]
+mod trace;
+pub use trace::{hand_pose as trace_hand_pose, start as start_trace};
+
 use super::{Mob, Part, anim::Poses, anim::State};
 use horizon_core::use_animation::UseAnimation;
 use horizon_optifine::cem::expr::{Expr, compile};
@@ -56,13 +60,18 @@ params! {
     "height_above_ground" => HeightAboveGround, "fluid_depth" => FluidDepth,
     "fluid_depth_down" => FluidDepthDown, "fluid_depth_up" => FluidDepthUp,
     "is_aggressive" => Aggressive, "is_alive" => Alive, "is_burning" => Burning,
-    "is_child" => Child, "is_glowing" => Glowing, "is_hurt" => Hurt, "is_in_hand" => InHand,
+    "is_child" => Child, "is_gliding" => Gliding, "is_glowing" => Glowing,
+    "is_hurt" => Hurt, "is_in_hand" => InHand,
     "is_in_item_frame" => InItemFrame, "is_in_ground" => InGround, "is_in_gui" => InGui,
     "is_in_lava" => InLava, "is_in_water" => InWater, "is_invisible" => Invisible,
     "is_on_ground" => OnGround, "is_on_head" => OnHead, "is_on_shoulder" => OnShoulder,
     "is_ridden" => Ridden, "is_riding" => Riding, "is_sitting" => Sitting,
     "is_sneaking" => Sneaking, "is_sprinting" => Sprinting, "is_tamed" => Tamed,
     "is_wet" => Wet, "is_climbing" => Climbing, "is_blocking" => Blocking,
+    "is_flying" => Flying, "is_sleeping" => Sleeping,
+    "main_shield" => MainShield, "off_shield" => OffShield,
+    "main_spear" => MainSpear, "off_spear" => OffSpear,
+    "main_map" => MainMap, "off_map" => OffMap,
     "is_crawling" => Crawling, "is_jumping" => Jumping, "is_swimming" => Swimming,
     "is_right_handed" => RightHanded, "is_swinging_right_arm" => SwingingRight,
     "is_swinging_left_arm" => SwingingLeft, "is_first_person_hand" => FirstPersonHand,
@@ -124,7 +133,20 @@ pub fn set_frame(mut frame: Frame) {
     static LAST: Mutex<Option<std::time::Instant>> = Mutex::new(None);
     let now = std::time::Instant::now();
     let mut last = lock(&LAST);
-    frame.frame_time = last.map_or(0.0, |t| (now - t).as_secs_f32());
+    frame.frame_time = last.map_or(0.0, |t| now.saturating_duration_since(t).as_secs_f32());
+    if trace::enabled() && frame.frame_time > 0.05 && !frame.paused {
+        trace::frame_gap(frame.frame_time);
+    }
+    // FA integrates movement and arm drag using frame_time. Do not feed a
+    // resource reload or an iOS suspension to those integrators as one step.
+    #[cfg(target_os = "ios")]
+    {
+        frame.frame_time = if frame.paused {
+            0.0
+        } else {
+            frame.frame_time.min(0.05)
+        };
+    }
     *last = Some(now);
     let mut current = lock(&FRAME);
     frame.frame_counter = current.frame_counter.wrapping_add(1);
@@ -162,12 +184,14 @@ struct Bound {
 
 /// One compiled `target = expression`.
 struct Step {
+    jump_state: bool,
     slot: u32,
     expr: Expr,
 }
 
 /// The compiled `animations` of one model layer.
 pub struct Animation {
+    trace_vars: Vec<(String, u32)>,
     steps: Vec<Step>,
     parts: Vec<Bound>,
     /// The model's random-model rules, whose matching number feeds `rule_index`.
@@ -341,6 +365,25 @@ impl Layout<'_, '_> {
     }
 }
 
+// FA+Player infers the attacking hand by exact equality between a vanilla
+// fast-sine body yaw and EMF's sine. Use the actual hand instead. Keep the
+// original ramp, cooldown, pause and equipment logic, including while running.
+fn player_swing_gate(target: &str, src: &str) -> Option<String> {
+    let (gate, hand) = match target {
+        "var.rswinging" => (
+            "var.body_yaw==(sin(sqrt(swing_progress)*pi*2)*0.2)",
+            "is_swinging_right_arm",
+        ),
+        "var.lswinging" => (
+            "var.body_yaw==(-sin(sqrt(swing_progress)*pi*2)*0.2)",
+            "is_swinging_left_arm",
+        ),
+        _ => return None,
+    };
+    let compact: String = src.chars().filter(|c| !c.is_whitespace()).collect();
+    compact.contains(gate).then(|| compact.replace(gate, hand))
+}
+
 /// The most expressions one model's animations may have; the rest are left out.
 const MAX_EXPRESSIONS: usize = 4096;
 
@@ -381,9 +424,47 @@ pub(super) fn compile_animation(
             };
             // A name that is nothing reads 0, once named in a warning: the line keeps its
             // place, as EMF keeps it ("will treat the variable as zero").
-            let compiled = compile(src, &mut |name: &str| {
+            // Bridge the specific EMF player equipment predicates for which the
+            // client has synced state. Do not evaluate arbitrary NBT or regexes.
+            let resolved;
+            let src = if src.contains("nbt(") {
+                resolved = src
+                    .replace("nbt( abilities.flying, 1 )", "is_flying")
+                    .replace("nbt( abilities.flying, 0 )", "(!is_flying)")
+                    .replace("nbt( sleeping_pos, exists:true )", "is_sleeping")
+                    .replace("nbt( SleepingX, exists:true )", "is_sleeping")
+                    .replace(
+                        "nbt(Inventory, raw:iregex:.*Slot:-106b.*shield.*)",
+                        "off_shield",
+                    )
+                    .replace(
+                        "nbt(Inventory, raw:iregex:.*Slot:-106b.*filled_map.*)",
+                        "off_map",
+                    )
+                    .replace("nbt(SelectedItem.id, raw:iregex:.*shield.*)", "main_shield")
+                    .replace(
+                        "nbt(equipment.offhand, raw:iregex:.*shield.*)",
+                        "off_shield",
+                    )
+                    .replace("nbt(SelectedItem.id, raw:iregex:.*spear.*)", "main_spear")
+                    .replace("nbt(equipment.offhand, raw:iregex:.*spear.*)", "off_spear")
+                    .replace(
+                        "nbt(SelectedItem.id, raw:iregex:.*filled_map.*)",
+                        "main_map",
+                    )
+                    .replace(
+                        "nbt(equipment.offhand, raw:iregex:.*filled_map.*)",
+                        "off_map",
+                    );
+                resolved.as_str()
+            } else {
+                &src[..]
+            };
+            let swing = player_swing_gate(target, src);
+            let compiled = compile(swing.as_deref().unwrap_or(src), &mut |name: &str| {
                 layout.slot(name, this, part).or_else(|| {
                     if unknown.insert(name.to_owned()) {
+                        trace::compile_event(file, "UNKNOWN_INPUT", name);
                         log::warn!(
                             "Horizon: custom entity model {file}: unknown name {name} reads 0"
                         );
@@ -392,15 +473,60 @@ pub(super) fn compile_animation(
                 })
             });
             match compiled {
-                Ok(expr) => steps.push(Step { slot, expr }),
-                Err(e) => log::warn!("Horizon: custom entity model {file}: {target}: {e}"),
+                Ok(expr) => steps.push(Step {
+                    jump_state: matches!(
+                        &target[..],
+                        "varb.jumping"
+                            | "varb.falling"
+                            | "varb.isjmp"
+                            | "var.t_jump"
+                            | "var.t_land"
+                    ),
+                    slot,
+                    expr,
+                }),
+                Err(e) => {
+                    trace::compile_event(file, "BAD_EXPRESSION", target);
+                    log::warn!("Horizon: custom entity model {file}: {target}: {e}");
+                }
             }
         }
     }
     if steps.is_empty() {
         return None;
     }
+    if trace::enabled() {
+        trace::compile_event(file, "COMPILED", &format!("{}/{count}", steps.len()));
+    }
     Some(Animation {
+        trace_vars: layout
+            .vars
+            .iter()
+            .filter(|(name, _)| {
+                trace::enabled()
+                    && matches!(
+                        name.as_str(),
+                        "varb.jumping"
+                            | "varb.falling"
+                            | "varb.isjmp"
+                            | "var.t_jump"
+                            | "var.t_land"
+                            | "var.attA"
+                            | "var.ls"
+                            | "varb.fcc"
+                            | "var.body_yaw"
+                            | "varb.rswing"
+                            | "varb.lswing"
+                            | "var.rswinging"
+                            | "var.lswinging"
+                            | "var.rswingingA"
+                            | "var.lswingingA"
+                            | "var.rarm_rx"
+                            | "var.larm_rx"
+                    )
+            })
+            .cloned()
+            .collect(),
         steps,
         slots: layout.next as usize,
         parts: layout.parts,
@@ -429,6 +555,8 @@ fn flag(b: bool) -> f32 {
 impl Animation {
     /// Runs the animation for `m` over `poses`, which the vanilla animation has set.
     pub fn run(&self, m: &Mob, s: &State, poses: &mut Poses) {
+        #[cfg(target_os = "ios")]
+        poses.restore_for_cem();
         self.run_in(&frame(), m, s, poses);
     }
 
@@ -442,6 +570,9 @@ impl Animation {
             |slots| params(m, s, frame, rule_index, slots),
             poses,
         );
+        if trace::enabled() && m.extra.local_jump_input.is_some() && !IN_GUI.get() {
+            trace::sample(self, m, s, frame);
+        }
     }
 
     /// `run` for the entity `id` in the frame `counter`, whose parameters `fill` writes.
@@ -510,11 +641,24 @@ impl Animation {
                 }
                 vars = Some(v);
             }
-            for step in &self.steps {
+            // FA derives takeoff from height deltas even when is_jumping is false.
+            // Clear persisted state before any expression can read last frame's jump.
+            let flying = slots[Param::Flying as usize] != 0.;
+            if flying {
+                for step in self.steps.iter().filter(|s| s.jump_state) {
+                    slots[step.slot as usize] = 0.;
+                }
+            }
+            for (index, step) in self.steps.iter().enumerate() {
+                if flying && step.jump_state {
+                    continue;
+                }
                 let v = step.expr.eval(slots);
                 // A part keeps the pose vanilla gave it, a variable its last value.
                 if v.is_finite() {
                     slots[step.slot as usize] = v;
+                } else if !preview && id == 0 {
+                    trace::invalid(counter, index, step.slot);
                 }
             }
             if let Some(v) = vars
@@ -597,8 +741,13 @@ fn params(m: &Mob, s: &State, frame: &Frame, rule_index: f32, slots: &mut [f32])
         }
         _ => m.extra.pose == 3 || (m.species() == super::Species::Drowned && m.extra.flag),
     };
+    // Elytra flight, the same flag the vanilla humanoid animation poses from.
+    let glide_pose = m.extra.fall_flying;
     // The arm the current swing moves: the main arm unless the swing named its hand.
-    let swinging = m.ai.swinging || m.extra.swing_right_arm.is_some();
+    // Keep the arm active through the interpolated last attack frame.
+    let swinging = m.ai.swinging
+        || m.extra.swing_right_arm.is_some()
+        || (m.extra.local_jump_input.is_some() && s.swing > 0.0 && s.swing < 1.0);
     let swing_right = m.extra.swing_right_arm.unwrap_or(!m.main_arm_left());
     // `HumanoidArm`'s items: the main hand is on the main arm.
     let (right_hand, left_hand) = if m.main_arm_left() {
@@ -622,6 +771,21 @@ fn params(m: &Mob, s: &State, frame: &Frame, rule_index: f32, slots: &mut [f32])
             HurtTime => m.hurt_time.max(0) as f32,
             DeathTime => m.death_time.max(0) as f32,
             PosX => m.position.x as f32,
+            // FA+Player compares pos_y with var.pre_posy every render frame.
+            // A tick-only value looks like a levelling-off between physics ticks.
+            PosY if m.extra.local_jump_input.is_some()
+                && !glide_pose
+                && !m.extra.creative_flight
+                && !m.extra.passenger
+                && !m.on_ground =>
+            {
+                let dy = m.position.y - m.previous.y;
+                if dy.abs() <= 2.0 {
+                    (m.previous.y + dy * f64::from(s.partial.clamp(0., 1.))) as f32
+                } else {
+                    m.position.y as f32
+                }
+            }
             PosY => m.position.y as f32,
             PosZ => m.position.z as f32,
             // EMF's getEntityRX/RY: radians, lerped within the tick (`Mth.rotLerp`) from the
@@ -679,7 +843,47 @@ fn params(m: &Mob, s: &State, frame: &Frame, rule_index: f32, slots: &mut [f32])
             // `Entity.isVehicle`: SetPassengers names its first rider.
             Ridden => flag(m.extra.rider.is_some() || m.rider.is_some()),
             Climbing => flag(m.climbing),
-            Jumping => flag(!m.on_ground && m.velocity.y > 0.0),
+            Flying => flag(m.extra.creative_flight),
+            Sleeping => flag(m.extra.avatar_pose == crate::pose::Pose::Sleeping),
+            MainShield => flag(
+                m.extra
+                    .main_hand_id()
+                    .is_some_and(|id| id.contains("shield")),
+            ),
+            OffShield => flag(
+                m.extra
+                    .off_hand_id()
+                    .is_some_and(|id| id.contains("shield")),
+            ),
+            MainSpear => flag(
+                m.extra
+                    .main_hand_id()
+                    .is_some_and(|id| id.contains("spear")),
+            ),
+            OffSpear => flag(m.extra.off_hand_id().is_some_and(|id| id.contains("spear"))),
+            MainMap => flag(
+                m.extra
+                    .main_hand_id()
+                    .is_some_and(|id| id.contains("filled_map")),
+            ),
+            OffMap => flag(
+                m.extra
+                    .off_hand_id()
+                    .is_some_and(|id| id.contains("filled_map")),
+            ),
+            // Touch jump is a pulse, not a pose. Keep the legs in takeoff through
+            // ascent, but never restart the jump on descent with a held button.
+            Jumping => flag(
+                !glide_pose
+                    && !m.extra.creative_flight
+                    && !m.on_ground
+                    && m.velocity.y > 0.0
+                    && (m.extra.local_jump_input.is_none()
+                        || !(m.climbing
+                            || m.fluids.in_water
+                            || m.fluids.in_lava
+                            || m.extra.passenger)),
+            ),
             Paused => flag(frame.paused),
             InGui => flag(IN_GUI.get()),
             FirstPerson => flag(frame.first_person),
@@ -701,6 +905,7 @@ fn params(m: &Mob, s: &State, frame: &Frame, rule_index: f32, slots: &mut [f32])
             // `isVisuallyCrawling`: the swimming pose out of water.
             Crawling => flag(swim_pose && !m.fluids.in_water),
             Swimming => flag(swim_pose),
+            Gliding => flag(glide_pose),
             // DATA_LIVING_ENTITY_FLAGS' using bit (the client counts the ticks).
             UsingItem => flag(m.extra.using_item > 0),
             SwingingRight => flag(swinging && swing_right),
@@ -995,6 +1200,89 @@ mod tests {
     }
 
     #[test]
+    fn creative_flight_clears_pack_jump_state() {
+        let model = bone("root", vec![]);
+        let animation = animate(
+            &model,
+            &[
+                ("varb.jumping", "pos_y > 0"),
+                ("root.tx", "if(varb.jumping, 1, 0)"),
+            ],
+        );
+        let mut m = mob();
+        m.position.y = 12.;
+        for (frame_counter, flying, expected) in [(1, false, 1.), (2, true, 0.), (3, false, 1.)] {
+            m.extra.creative_flight = flying;
+            let mut poses = Poses::new(&model);
+            animation.run_in(
+                &Frame {
+                    frame_counter,
+                    ..Frame::default()
+                },
+                &m,
+                &still(),
+                &mut poses,
+            );
+            assert_eq!(poses.get("root")[0], expected);
+        }
+    }
+
+    #[test]
+    fn local_jump_height_changes_between_ticks() {
+        let model = bone("root", vec![]);
+        let animation = animate(&model, &[("root.tx", "pos_y")]);
+        let mut m = mob();
+        m.extra.local_jump_input = Some(false);
+        m.on_ground = false;
+        let mut state = still();
+        for (from, to, partial, height) in [
+            (1., 1.5, 0.25, 1.125),
+            (1., 1.5, 0.75, 1.375),
+            (1.5, 1., 0.75, 1.125),
+        ] {
+            m.previous.y = from;
+            m.position.y = to;
+            state.partial = partial;
+            let mut poses = Poses::new(&model);
+            animation.run_in(&Frame::default(), &m, &state, &mut poses);
+            assert_eq!(poses.get("root")[0], height);
+        }
+    }
+
+    #[test]
+    fn player_flight_and_landing_are_distinct() {
+        let model = bone("root", vec![]);
+        let animation = animate(
+            &model,
+            &[
+                ("root.tx", "nbt( abilities.flying, 1 )"),
+                ("root.ty", "nbt( abilities.flying, 0 )"),
+                ("root.tz", "is_jumping"),
+            ],
+        );
+        let mut m = mob();
+        m.velocity.y = 0.5;
+        m.extra.local_jump_input = Some(false);
+        for (flight, grounded, expected) in [
+            (true, false, [1., 0., 0.]),
+            (false, false, [0., 1., 1.]),
+            (false, true, [0., 1., 0.]),
+        ] {
+            m.extra.creative_flight = flight;
+            m.on_ground = grounded;
+            let mut poses = Poses::new(&model);
+            animation.run_in(&Frame::default(), &m, &still(), &mut poses);
+            assert_eq!(poses.get("root")[..3], expected);
+        }
+        m.extra.local_jump_input = Some(true);
+        m.on_ground = false;
+        m.velocity.y = -0.1;
+        let mut poses = Poses::new(&model);
+        animation.run_in(&Frame::default(), &m, &still(), &mut poses);
+        assert_eq!(poses.get("root")[2], 0.0);
+    }
+
+    #[test]
     fn the_flags_come_from_the_synced_mob_fields() {
         let mut m = mob();
         m.ai.aggressive = true;
@@ -1277,4 +1565,19 @@ mod tests {
         let c = counter();
         assert_eq!([b.wrapping_sub(a), c.wrapping_sub(b)], [1, 1]);
     }
+}
+
+#[test]
+fn fa_attack_uses_the_swinging_hand_not_body_rotation() {
+    let right = "varb.rswing && var.body_yaw==( sin(sqrt(swing_progress)*pi*2)*0.2 )";
+    let left = "varb.lswing && var.body_yaw==(-sin(sqrt(swing_progress)*pi*2)*0.2 )";
+    assert_eq!(
+        player_swing_gate("var.rswinging", right).as_deref(),
+        Some("varb.rswing&&is_swinging_right_arm")
+    );
+    assert_eq!(
+        player_swing_gate("var.lswinging", left).as_deref(),
+        Some("varb.lswing&&is_swinging_left_arm")
+    );
+    assert!(player_swing_gate("var.walk", right).is_none());
 }

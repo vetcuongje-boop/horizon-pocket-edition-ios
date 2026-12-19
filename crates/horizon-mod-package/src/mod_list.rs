@@ -44,7 +44,7 @@ pub const NOT_BUILT: &str =
 /// Mods page's top builds (game/pocket/native_builds_ios.rs, docs/ios.md).
 #[cfg(target_os = "ios")]
 pub const NOT_BUILT: &str =
-    "Installed, not in this app yet: Build, at the top of this page, makes the app with it.";
+    "Installed, not in this app yet: tap Build below to make the app with it.";
 /// [`NOT_BUILT`] in the player's language, as the Mods page's tooltip says it.
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub const NOT_BUILT_TIP: &str = "horizon.mods.not_built_tip";
@@ -55,6 +55,9 @@ pub const NOT_BUILT_TIP: &str = "starling.mods.native.not_built_tip_ios";
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ModList {
+    /// Compiled iOS entries with no installation in this instance. Their synthetic
+    /// disabled bits must not become explicit user choices on an unrelated save.
+    pub available_only: BTreeSet<String>,
     /// Ids of the mods the player turned on.
     pub enabled: BTreeSet<String>,
     /// Ids of the native mods the player turned off: they rest
@@ -420,9 +423,40 @@ impl ModList {
     }
 
     pub fn load(dir: &Path) -> Self {
-        fs::read_to_string(dir.join(FILE))
+        let list = fs::read_to_string(dir.join(FILE))
             .map(|t| Self::parse(&t))
-            .unwrap_or_default()
+            .unwrap_or_default();
+        #[cfg(target_os = "ios")]
+        let list = {
+            static IDS: std::sync::OnceLock<BTreeSet<String>> = std::sync::OnceLock::new();
+            let ids = IDS.get_or_init(|| {
+                let mut ids = BTreeSet::new();
+                if let Ok(exe) = std::env::current_exe() {
+                    for name in ["native-mods.json", "catalog-mods.json"] {
+                        let Ok(bytes) = fs::read(exe.with_file_name(name)) else { continue };
+                        let Ok(data) = serde_json::from_slice::<serde_json::Value>(&bytes) else { continue };
+                        for entry in data["mods"].as_array().into_iter().flatten() {
+                            if let Some(id) = entry["id"].as_str() { ids.insert(id.to_owned()); }
+                        }
+                    }
+                }
+                ids
+            });
+            let mut list = list;
+            for id in ids { list.offer_builtin(id); }
+            list
+        };
+        list
+    }
+    pub fn offer_builtin(&mut self, id: &str) {
+        if !self.enabled.contains(id) && !self.disabled.contains(id) {
+            self.uninstall_builtin(id);
+        }
+    }
+    pub fn uninstall_builtin(&mut self, id: &str) {
+        self.enabled.remove(id);
+        self.disabled.insert(id.to_owned());
+        self.available_only.insert(id.to_owned());
     }
     pub fn parse(text: &str) -> Self {
         let ids = |value: &str| -> BTreeSet<String> {
@@ -453,6 +487,7 @@ impl ModList {
             .filter_map(|(_, v)| v.trim().parse().ok())
             .rfind(|mib| (1..=crate::manifest::MAX_WASM_MEMORY_MIB).contains(mib));
         Self {
+            available_only: BTreeSet::new(),
             enabled,
             disabled,
             keys,
@@ -464,7 +499,7 @@ impl ModList {
     }
     pub fn serialize(&self) -> String {
         let on = self.enabled.iter().map(|id| format!("mod.{id}:true\n"));
-        let off = self.disabled.iter().map(|id| format!("mod.{id}:false\n"));
+        let off = self.disabled.difference(&self.available_only).map(|id| format!("mod.{id}:false\n"));
         let keys = self.keys.iter().flat_map(|(id, keys)| {
             keys.iter()
                 .map(move |(name, key)| format!("key.{id}.{name}:{key}\n"))
@@ -533,6 +568,7 @@ impl ModList {
         let Some(m) = self.installed.iter().find(|m| m.id == id && !m.dev) else {
             return;
         };
+        self.available_only.remove(&m.id);
         self.disabled.remove(&m.id);
         self.enabled.insert(m.id.clone());
     }
@@ -544,6 +580,7 @@ impl ModList {
             return;
         };
         if m.native.is_some() {
+            self.available_only.remove(&m.id);
             if self.disabled.remove(&m.id) {
                 self.enabled.insert(m.id.clone());
             } else {
@@ -621,6 +658,25 @@ mod tests {
         };
         only_cap.save(dir.path());
         assert_eq!(ModList::load(dir.path()).wasm_memory_cap(), 64);
+    }
+
+    #[test]
+    fn embedded_lifecycle_preserves_other_mods() {
+        let mut list = ModList::parse("mod.old:false\n");
+        list.offer_builtin("zoom");
+        assert!(list.disabled.contains("zoom"));
+        assert_eq!(list.serialize(), "mod.old:false\n");
+        list.available_only.remove("zoom");
+        list.disabled.remove("zoom");
+        list.enabled.insert("zoom".into());
+        assert!(ModList::parse(&list.serialize()).enabled.contains("zoom"));
+        list.enabled.remove("zoom");
+        list.disabled.insert("zoom".into());
+        let mut list = ModList::parse(&list.serialize());
+        list.offer_builtin("zoom");
+        assert!(!list.available_only.contains("zoom"));
+        list.uninstall_builtin("zoom");
+        assert_eq!(list.serialize(), "mod.old:false\n");
     }
 
     #[test]

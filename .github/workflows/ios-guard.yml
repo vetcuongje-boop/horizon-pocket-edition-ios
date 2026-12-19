@@ -5,6 +5,13 @@ name: ios-guard
 on:
   push:
     branches: [main]
+    # Root-level recordings and screenshots are references, not packaged assets.
+    paths-ignore:
+      - '*.[mM][pP]4'
+      - '*.[mM][oO][vV]'
+      - '*.[pP][nN][gG]'
+      - '*.[jJ][pP][gG]'
+      - '*.[jJ][pP][eE][gG]'
   workflow_dispatch:
 permissions:
   contents: read

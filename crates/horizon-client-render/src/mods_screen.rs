@@ -186,6 +186,7 @@ struct Geo {
     buttons: [[i32; 4]; 4],
     /// Open Mods Folder and Back.
     footer: [[i32; 4]; 2],
+    build: Option<[i32; 4]>,
 }
 
 fn hit(r: [i32; 4], x: f64, y: f64) -> bool {
@@ -273,6 +274,23 @@ pub struct ModsScreen {
 }
 
 impl ModsScreen {
+    pub(crate) fn update_toggle(&mut self, mods: &ModList, i: usize) {
+        let Some(row) = self.entries.iter_mut().find(|row| row.index == Some(i)) else {
+            return;
+        };
+        let Some(installed) = mods.installed.get(i) else {
+            return;
+        };
+        row.on = mods.is_on(i);
+        row.status = if let Some(problem) = &installed.problem {
+            Some(Text::literal(problem.clone()).with_color(RED))
+        } else if !row.on {
+            Some(tr("horizon.mods.screen.off").with_color(d::GRAY))
+        } else {
+            None
+        };
+    }
+
     /// `ModListScreen.init`: Minecraft, Horizon, then the installed mods.
     pub fn new(width: i32, height: i32, in_world: bool, mods: &ModList) -> Self {
         let mut icons = HashMap::new();
@@ -325,7 +343,11 @@ impl ModsScreen {
                     .is_some_and(|page| !page.settings.is_empty()),
                 on: mods.is_on(index),
                 switchable: !installed.dev,
-                buildable: false,
+                // Horizon PE: a mod the app was not built with opens the Build page from
+                // its own middle button (its red status names Build, and this screen has
+                // no top section to tap): a phone builds its own app.
+                buildable: cfg!(any(target_os = "android", target_os = "ios"))
+                    && installed.problem.as_deref() == Some(crate::mod_list::NOT_BUILT),
                 status,
                 note,
             });
@@ -364,8 +386,9 @@ impl ModsScreen {
         let button_w = PANEL_W / 4 - 1;
         let gap = ((PANEL_W + 2 * FRAME_PAD - 4 * button_w) / 5).max(1);
         let button_y = HEADER_H + view + (BUTTONS_H - CONTROL_H);
-        let footer_w = ((self.width - 4) / 2).clamp(1, 150);
-        let footer_x = (self.width - (2 * footer_w + 4)) / 2;
+        let count = if cfg!(target_os = "ios") { 3 } else { 2 };
+        let footer_w = ((self.width - 4 * (count - 1)) / count).clamp(1, 150);
+        let footer_x = (self.width - (count * (footer_w + 4) - 4)) / 2;
         let footer_y = self.height - FOOTER_H + 6 + 5;
         Geo {
             search: [left, top, SIDEBAR_W - SORT_W - 4, CONTROL_H],
@@ -385,7 +408,8 @@ impl ModsScreen {
                     CONTROL_H,
                 ]
             }),
-            footer: [0, 1].map(|i| [footer_x + i * (footer_w + 4), footer_y, footer_w, 20]),
+            footer: [0, count - 1].map(|i| [footer_x + i * (footer_w + 4), footer_y, footer_w, 20]),
+            build: (count == 3).then_some([footer_x + footer_w + 4, footer_y, footer_w, 20]),
         }
     }
     /// Puts the search box where the layout has it.
@@ -682,6 +706,10 @@ impl ModsScreen {
     pub fn click(&mut self, m: &Measure, x: f64, y: f64) -> (Action, bool) {
         self.place();
         let g = self.geo();
+        if g.build.is_some_and(|r| hit(r, x, y)) {
+            self.search.focused = false;
+            return (Action::BuildPage, true);
+        }
         for (i, r) in g.footer.into_iter().enumerate() {
             if hit(r, x, y) {
                 self.search.focused = false;
@@ -1048,6 +1076,23 @@ impl ModsScreen {
             );
         }
 
+        // Independent of selection and search; opening this page never submits a build.
+        if let Some([x, y, w, h]) = g.build {
+            let hover = d::inside(mouse, x, y, w, h);
+            crate::widgets::widget_cursor(hover, true);
+            d::button(
+                &mut out,
+                m,
+                &tr("horizon.mods.screen.build"),
+                x,
+                y,
+                w,
+                h,
+                true,
+                hover,
+                now_ms,
+            );
+        }
         // The footer.
         let labels = [tr("horizon.mods.open_folder"), tr("gui.back")];
         for (i, (r, label)) in g.footer.into_iter().zip(&labels).enumerate() {
@@ -1355,6 +1400,37 @@ mod tests {
     }
 
     #[test]
+    fn an_unbuilt_mod_opens_the_build_page_from_its_middle_button() {
+        let atlas = atlas();
+        let m = Measure(&atlas.font);
+        let (mut row, info) = installed("voice_chat", "Voice chat", Some(NativePage::default()));
+        row.problem = Some(crate::mod_list::NOT_BUILT.into());
+        let mut screen = ModsScreen::new(427, 240, false, &mods(&[(row, info)]));
+        let click_row = |screen: &mut ModsScreen, name: &str| {
+            let g = screen.geo();
+            let at = screen
+                .shown
+                .iter()
+                .position(|&i| screen.entries[i].name == name)
+                .unwrap();
+            let y = g.list[1] + 2 + at as i32 * ROW_H + ROW_H / 2;
+            screen.click(&m, f64::from(g.list[0] + 20), f64::from(y))
+        };
+        let press = |screen: &mut ModsScreen, button: usize| {
+            let (x, y) = centre(screen.geo().buttons[button]);
+            screen.click(&m, x, y)
+        };
+        click_row(&mut screen, "Voice chat");
+        // A phone builds its own app; elsewhere the Build page is not this screen's.
+        let expected = if cfg!(any(target_os = "android", target_os = "ios")) {
+            (Action::BuildPage, true)
+        } else {
+            (Action::None, false)
+        };
+        assert_eq!(press(&mut screen, 2), expected);
+    }
+
+    #[test]
     fn the_footer_asks_for_the_folder_and_the_way_back() {
         let atlas = atlas();
         let m = Measure(&atlas.font);
@@ -1380,6 +1456,10 @@ mod tests {
                 .geo()
                 .footer
         };
+        if cfg!(target_os = "ios") {
+            assert_eq!(footer(427, 240), [[1, 213, 139, 20], [287, 213, 139, 20]]);
+            return;
+        }
         assert_eq!(footer(427, 240), [[61, 213, 150, 20], [215, 213, 150, 20]]);
         // Too narrow for 150 px: (240 - 4) / 2 = 118 each, flush to the edges.
         assert_eq!(footer(240, 180), [[0, 153, 118, 20], [122, 153, 118, 20]]);

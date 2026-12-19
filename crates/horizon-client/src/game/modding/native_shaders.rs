@@ -110,7 +110,26 @@ impl Game<'_> {
         let Some(renderer) = &mut self.renderer else {
             return;
         };
-        let result = Pack::read(path).map_err(|e| vec![e]).and_then(|pack| {
+        let read = || {
+            if cfg!(target_os = "ios") {
+                let room = horizon_client::system_stats::available_now().map(|bytes| bytes >> 20);
+                log::info!("iOS shader before validation: {path:?} headroom={room:?} MiB");
+                if room.is_some_and(|mib| mib < 192) {
+                    return Err(vec![String::from("Low iOS memory before shader validation")]);
+                }
+            }
+            Pack::read(path).map_err(|e| vec![e])
+        };
+        let result = read().and_then(|mut pack| {
+            // Eclipse uses an optional entity pass that this renderer cannot draw.
+            // Keep vanilla entity shading and validate all remaining WGSL normally.
+            if cfg!(target_os = "ios")
+                && pack.manifest.id == "eclipse_horizon"
+                && pack.manifest.version == "0.6.0"
+                && pack.manifest.entity.take().is_some()
+            {
+                log::info!("Eclipse iOS: using vanilla entity lighting");
+            }
             if let Some(why) = not_drawn(&pack.manifest, linear_frame_switch()) {
                 return Err(vec![why]);
             }
@@ -157,6 +176,13 @@ impl Game<'_> {
                     }
                 }
             }
+            if cfg!(target_os = "ios") {
+                let room = horizon_client::system_stats::available_now().map(|bytes| bytes >> 20);
+                log::info!("iOS shader before GPU: {} {} headroom={room:?} MiB", pack.manifest.id, pack.manifest.version);
+                if room.is_some_and(|mib| mib < 192) {
+                    return Err(vec!["Low iOS memory after shader validation; skipping GPU allocation".into()]);
+                }
+            }
             let labels = renderer
                 .set_native_shader_pack(Some((report, constants, tags, materials, lights)))
                 .map_err(|e| vec![e])?;
@@ -166,6 +192,9 @@ impl Game<'_> {
         // The resources were loaded without a native pack, so without the resource packs'
         // LabPBR maps its material stage reads: load them once, now that one runs.
         if result.as_ref().is_ok_and(|(m, _, _)| m.material.is_some())
+            // Physics invalidates the shader stamp on sway changes. Never request
+            // maps that the iOS Patrix loader will immediately switch off again.
+            && !super::shader_packs::compact_materials(&self.settings)
             && !horizon_client::sprites::labpbr_maps()
         {
             horizon_client::sprites::set_labpbr_maps(true);
@@ -188,6 +217,17 @@ impl Game<'_> {
                 }
             }
             Err(problems) => {
+                if cfg!(target_os = "ios")
+                    && super::shader_packs::dev_pack().is_none()
+                    && !self.settings.horizon.shader_pack.is_empty()
+                    && (path.file_name() == Some(std::ffi::OsStr::new(&self.settings.horizon.shader_pack))
+                        || horizon_client::shader_pack_list::resolve(
+                            &Self::shader_packs_dir(), &self.settings.horizon.shader_pack,
+                        ).1 == path)
+                {
+                    self.settings.horizon.shader_pack.clear();
+                    self.settings.save(&Self::options_path());
+                }
                 log::warn!("shader pack {name} refused: {}", problems.join("; "));
                 self.system_message(Text::colored(format!("Shader pack {name} refused:"), RED));
                 for p in problems {
@@ -223,7 +263,8 @@ fn not_drawn(m: &Manifest, switch: bool) -> Option<String> {
 /// `HORIZON_HDR_FRAME=float`: shader API 0.2 packs are drawn, on a float frame where the
 /// renderer is made with one picked and not refused, as HDR without a pack is (`PickedPack::hdr_float`).
 pub(super) fn linear_frame_switch() -> bool {
-    std::env::var("HORIZON_HDR_FRAME").is_ok_and(|v| v == "float")
+    cfg!(target_os = "ios")
+        || std::env::var("HORIZON_HDR_FRAME").is_ok_and(|v| v == "float")
 }
 
 /// A hash of the names, sizes and modification times of the pack's files and of its saved

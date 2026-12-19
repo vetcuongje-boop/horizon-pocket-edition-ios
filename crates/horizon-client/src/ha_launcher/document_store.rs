@@ -168,7 +168,7 @@ fn row(home: &Path, id: &str) -> io::Result<Value> {
     } else {
         match doc.path.extension().and_then(|s| s.to_str()) {
             Some("jsonl") => "application/x-ndjson",
-            Some("zip" | "hmod" | "hshader") => "application/zip",
+            Some("zip" | "hmod" | "hnmod" | "dmod" | "hshader") => "application/zip",
             Some("png") => "image/png",
             Some("json") => "application/json",
             Some("txt" | "wgsl" | "glsl" | "fsh" | "vsh" | "toml") => "text/plain",
@@ -540,7 +540,7 @@ pub const FM_ROOT_DIRS: &[(&str, &str)] = &[
     ("horizon-mods", "Mods"),
     ("resourcepacks", "Packs"),
     ("shaderpacks", "Shaders"),
-    ("controls", "Controls"),
+    ("control", "Controls"),
     ("screenshots", "Shots"),
     ("performance", "Reports"),
 ];
@@ -583,6 +583,7 @@ pub fn is_protected_root_folder(rel_path: &str) -> bool {
                 | "horizon-mods"
                 | "resourcepacks"
                 | "shaderpacks"
+                | "control"
                 | "controls"
                 | "screenshots"
                 | "performance"
@@ -666,6 +667,28 @@ pub fn resolve_fm_path(home: &Path, profile_root: &Path, rel: &str) -> Result<Pa
     Ok(path)
 }
 
+/// Validate the entire selection before opening Files. Never silently export a subset.
+#[cfg(any(target_os = "ios", test))]
+pub fn export_selection(
+    home: &Path,
+    profile: &Path,
+    selected: &std::collections::BTreeSet<String>,
+) -> Result<Vec<PathBuf>, String> {
+    if !(1..=128).contains(&selected.len()) {
+        return Err("Select 1–128 files".into());
+    }
+    selected
+        .iter()
+        .map(|rel| {
+            let path = resolve_fm_path(home, profile, rel)?;
+            if !fs::symlink_metadata(&path).is_ok_and(|m| m.is_file()) {
+                return Err(format!("Select files only: {rel}"));
+            }
+            Ok(path)
+        })
+        .collect()
+}
+
 pub fn ensure_fm_dirs(home: &Path, profile_root: &Path) {
     let _ = fs::create_dir_all(profile_root);
     for (sub, _) in FM_ROOT_DIRS {
@@ -693,6 +716,7 @@ pub fn classify_entry_kind(path: &Path, is_dir: bool) -> String {
     {
         Some("hmod") => "Horizon Mod (.hmod)".into(),
         Some("hnmod") => "Native Mod (.hnmod)".into(),
+        Some("dmod") => "Diamond Mod (.dmod)".into(),
         Some("jar") => "Java Mod (.jar)".into(),
         Some("hshader") => "Horizon Shader (.hshader)".into(),
         Some("zip") => "Archive / Pack (.zip)".into(),
@@ -1227,4 +1251,18 @@ line2
 
         fs::remove_dir_all(home).unwrap();
     }
+}
+
+#[test]
+fn selection_rejects_traversal_and_directories() {
+    let home = std::env::temp_dir().join(format!("starling-selection-{}", std::process::id()));
+    fs::create_dir_all(&home).unwrap();
+    fs::write(home.join("a.txt"), "a").unwrap();
+    fs::write(home.join("b.txt"), "b").unwrap();
+    let mut selected = std::collections::BTreeSet::from(["a.txt".into(), "b.txt".into()]);
+    assert_eq!(export_selection(&home, &home, &selected).unwrap().len(), 2);
+    selected.insert("../a.txt".into());
+    assert!(export_selection(&home, &home, &selected).is_err());
+    assert!(export_selection(&home, &home, &[String::new()].into()).is_err());
+    fs::remove_dir_all(home).unwrap();
 }

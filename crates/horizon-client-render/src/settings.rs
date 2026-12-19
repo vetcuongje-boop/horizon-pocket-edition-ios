@@ -286,7 +286,7 @@ impl Default for Settings {
             // Vanilla's default, as for an options.txt without the key: a
             // capped frame rate leaves the cores idle when VSync is off.
             max_fps: 120,
-            vsync: true,
+            vsync: !cfg!(target_os = "ios"),
             fullscreen: false,
             smooth_lighting: true,
             clouds: "true".into(),

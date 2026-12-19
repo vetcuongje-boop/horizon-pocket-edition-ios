@@ -468,7 +468,7 @@ mod uikit {
         );
     }
 
-    pub fn safe_insets() -> Option<[u32; 4]> {
+    pub fn view_insets(housing_only: bool) -> Option<[u32; 4]> {
         let view = root_view()?;
         // SAFETY: properties of the live view, on the main thread.
         let (insets, scale) = unsafe {
@@ -477,13 +477,17 @@ mod uikit {
             (insets, scale)
         };
         let pixels = |points: f64| (points.max(0.0) * scale).round() as u32;
+        let edges = [
+            pixels(insets.left),
+            pixels(insets.top),
+            pixels(insets.right),
+            pixels(insets.bottom),
+        ];
+        if !housing_only {
+            return Some(edges);
+        }
         Some(super::housing_insets(
-            [
-                pixels(insets.left),
-                pixels(insets.top),
-                pixels(insets.right),
-                pixels(insets.bottom),
-            ],
+            edges,
             interface_rotation().unwrap_or(0),
             pixels(HOUSING_POINTS),
         ))
@@ -688,6 +692,72 @@ mod uikit {
     pub fn available_memory() -> u64 {
         // SAFETY: takes nothing (iOS 13+).
         unsafe { os_proc_available_memory() as u64 }
+    }
+
+    unsafe extern "C" {
+        static _dispatch_source_type_memorypressure: u8;
+        fn dispatch_get_global_queue(identifier: isize, flags: usize) -> *mut c_void;
+        fn dispatch_source_create(
+            type_: *const c_void,
+            handle: usize,
+            mask: usize,
+            queue: *mut c_void,
+        ) -> *mut c_void;
+        fn dispatch_set_context(object: *mut c_void, context: *mut c_void);
+        fn dispatch_source_set_event_handler_f(
+            source: *mut c_void,
+            handler: extern "C" fn(*mut c_void),
+        );
+        fn dispatch_source_get_data(source: *mut c_void) -> usize;
+        fn dispatch_resume(object: *mut c_void);
+    }
+
+    /// The last memory-pressure event: 0 normal (or unwatched), 1 warning, 2 critical.
+    static PRESSURE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+    static PRESSURE_WATCH: std::sync::Once = std::sync::Once::new();
+
+    extern "C" fn pressure_event(context: *mut c_void) {
+        // SAFETY: the context is the source this module created; reading its data is the
+        // handler's purpose. 0x02 is WARN, 0x04 CRITICAL, anything else normal.
+        let data = unsafe { dispatch_source_get_data(context) };
+        let level = if data & 0x04 != 0 {
+            2
+        } else if data & 0x02 != 0 {
+            1
+        } else {
+            0
+        };
+        PRESSURE.store(level, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// Watches the system's memory pressure on a queue of its own (libdispatch's memory
+    /// pressure source): unlike the event loop's warnings, its handler runs while the main
+    /// thread hitches. Once a process; the source lives as long as it.
+    pub fn watch_memory_pressure() {
+        PRESSURE_WATCH.call_once(|| {
+            // SAFETY: the global queue outlives the process; a null source is left
+            // unwatched; the source is leaked on purpose and the handler only stores a byte.
+            unsafe {
+                let queue = dispatch_get_global_queue(0, 0);
+                let source = dispatch_source_create(
+                    std::ptr::addr_of!(_dispatch_source_type_memorypressure).cast::<c_void>(),
+                    0,
+                    0x07,
+                    queue,
+                );
+                if source.is_null() {
+                    return;
+                }
+                dispatch_set_context(source, source);
+                dispatch_source_set_event_handler_f(source, pressure_event);
+                dispatch_resume(source);
+            }
+        });
+    }
+
+    /// The watched pressure: 0 normal, 1 warning, 2 critical.
+    pub fn memory_pressure() -> u8 {
+        PRESSURE.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     pub fn app_version() -> Option<String> {
@@ -1034,9 +1104,15 @@ pub fn housing_insets(insets: [u32; 4], rotation: i32, housing: u32) -> [u32; 4]
 /// the main thread and off iOS.
 pub fn safe_insets() -> [u32; 4] {
     #[cfg(target_os = "ios")]
-    return uikit::safe_insets().unwrap_or_default();
+    return uikit::view_insets(true).unwrap_or_default();
     #[cfg(not(target_os = "ios"))]
     [0; 4]
+}
+
+/// Full UIKit safe area, including both rounded corners and the home indicator.
+#[cfg(target_os = "ios")]
+pub fn overlay_insets() -> [u32; 4] {
+    uikit::view_insets(false).unwrap_or_default()
 }
 
 /// The software keyboard's top edge in the game view's pixels, or `None` while it is closed.
@@ -1163,6 +1239,21 @@ pub fn available_memory() -> Option<u64> {
     None
 }
 
+/// Starts the memory-pressure watch (iOS): the system grades its memory NORMAL, WARN and
+/// CRITICAL on a queue of its own. Elsewhere there is nothing to start.
+pub fn watch_memory_pressure() {
+    #[cfg(target_os = "ios")]
+    uikit::watch_memory_pressure();
+}
+
+/// The watched pressure: 0 normal, 1 warning, 2 critical. Elsewhere always 0.
+pub fn memory_pressure() -> u8 {
+    #[cfg(target_os = "ios")]
+    return uikit::memory_pressure();
+    #[cfg(not(target_os = "ios"))]
+    0
+}
+
 /// The app's version, its Info.plist's `CFBundleShortVersionString`.
 pub fn app_version() -> Option<String> {
     #[cfg(target_os = "ios")]
@@ -1264,5 +1355,256 @@ mod tests {
         // An iPad: its status bar is no housing.
         assert_eq!(housing_insets([0, 48, 0, 40], 1, 60), [0; 4]);
         assert_eq!(housing_insets([0, 48, 0, 40], 0, 60), [0; 4]);
+    }
+}
+
+#[cfg(target_os = "ios")]
+pub mod pocket {
+    use std::ffi::{CString, c_char};
+    unsafe extern "C" {
+        fn hp_provider(
+            endpoint: *const c_char,
+            model: *const c_char,
+            anthropic: i32,
+            saved: i32,
+            vi: i32,
+            save: unsafe extern "C" fn(*const c_char, *const c_char, *const c_char, i32) -> i32,
+        ) -> i32;
+        fn hp_track(token: u64, gain: f32);
+        fn hp_cursor(x: f32, y: f32, size: f32, hx: f32, hy: f32) -> i32;
+        fn hp_process_time() -> f64;
+        fn hp_support(address: *const c_char) -> i32;
+        fn hp_metrics(out: *mut u64);
+        fn hp_cores() -> i32;
+        fn hp_pack_transfer(delta: i32);
+        fn hp_system_version(out: *mut c_char, len: usize);
+        fn hp_machine(out: *mut c_char, len: usize);
+        fn hp_stats(data: *mut u8, poll: i32) -> i32;
+        fn hp_set_cursor_import(
+            callback: unsafe extern "C" fn(*const c_char, *const c_char) -> i32,
+        );
+        fn hp_ui(action: i32, path: *const c_char) -> i32;
+    }
+    type CursorImport = fn(&std::path::Path, &std::path::Path) -> bool;
+    static IMPORT: std::sync::OnceLock<CursorImport> = std::sync::OnceLock::new();
+    pub fn install_cursor_import(import: CursorImport) {
+        unsafe extern "C" fn copy(src: *const c_char, dst: *const c_char) -> i32 {
+            if src.is_null() || dst.is_null() {
+                return 0;
+            }
+            std::panic::catch_unwind(|| {
+                // SAFETY: both NSStrings live throughout this synchronous call.
+                let [a, b] =
+                    [src, dst].map(|p| unsafe { std::ffi::CStr::from_ptr(p) }.to_str().ok());
+                match (IMPORT.get(), a, b) {
+                    (Some(f), Some(a), Some(b)) => i32::from(f(a.as_ref(), b.as_ref())),
+                    _ => 0,
+                }
+            })
+            .unwrap_or(0)
+        }
+        let _ = IMPORT.set(import);
+        // SAFETY: static function, registered on the main thread before UIKit opens.
+        unsafe {
+            hp_set_cursor_import(copy);
+        }
+    }
+    type ProviderSave = fn(&str, &str, &str, i32) -> i32;
+    static SAVE: std::sync::OnceLock<ProviderSave> = std::sync::OnceLock::new();
+    unsafe extern "C" fn save_provider(
+        a: *const c_char,
+        b: *const c_char,
+        c: *const c_char,
+        mode: i32,
+    ) -> i32 {
+        if a.is_null() || b.is_null() || c.is_null() {
+            return 0;
+        }
+        std::panic::catch_unwind(|| {
+            // SAFETY: UIKit keeps the three NSString UTF8 buffers alive during this call.
+            let values = [a, b, c].map(|p| {
+                unsafe { std::ffi::CStr::from_ptr(p) }
+                    .to_str()
+                    .unwrap_or("")
+            });
+            SAVE.get()
+                .map_or(0, |save| save(values[0], values[1], values[2], mode))
+        })
+        .unwrap_or(0)
+    }
+    pub fn provider(
+        url: &str,
+        model: &str,
+        anthropic: bool,
+        saved: bool,
+        vi: bool,
+        save: ProviderSave,
+    ) -> bool {
+        let (Ok(url), Ok(model)) = (CString::new(url), CString::new(model)) else {
+            return false;
+        };
+        SAVE.get_or_init(|| save);
+        // SAFETY: hp_provider copies strings synchronously and retains only a static callback.
+        unsafe {
+            hp_provider(
+                url.as_ptr(),
+                model.as_ptr(),
+                anthropic as i32,
+                saved as i32,
+                vi as i32,
+                save_provider,
+            ) != 0
+        }
+    }
+    pub fn track(token: u64, gain: f32) {
+        // SAFETY: numeric identity only, never used as a pointer.
+        unsafe { hp_track(token, gain) }
+    }
+    pub fn cursor(x: f32, y: f32, size: f32, hotspot: [u8; 2]) -> bool {
+        let [a, b] = hotspot.map(|v| f32::from(v.min(100)) / 100.0);
+        // SAFETY: UIKit is guarded by a main-thread check; all arguments are values.
+        unsafe { hp_cursor(x, y, size, a, b) != 0 }
+    }
+    pub fn process_sample() -> (f64, i32) {
+        // SAFETY: both native calls return scalar snapshots and take no pointers.
+        unsafe { (hp_process_time(), hp_cores()) }
+    }
+    pub fn pack_transfer(start: bool) {
+        // SAFETY: only a scalar crosses FFI; UIKit work is dispatched to the main thread.
+        unsafe { hp_pack_transfer(if start { 1 } else { -1 }) };
+    }
+    pub fn system_version() -> &'static str {
+        static OS: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        OS.get_or_init(|| {
+            let mut buf = [0u8; 64];
+            // SAFETY: called from launcher UI; native copy is bounded by buf.len().
+            unsafe { hp_system_version(buf.as_mut_ptr().cast(), buf.len()) };
+            String::from_utf8_lossy(&buf)
+                .trim_end_matches('\0')
+                .to_owned()
+        })
+    }
+    pub fn hardware() -> &'static str {
+        static INFO: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        INFO.get_or_init(|| {
+            let mut buf = [0u8; 128];
+            // SAFETY: hp_machine bounds the copy to the supplied writable buffer.
+            unsafe { hp_machine(buf.as_mut_ptr().cast(), buf.len()) };
+            let id =
+                std::str::from_utf8(&buf[..buf.iter().position(|b| *b == 0).unwrap_or(buf.len())])
+                    .unwrap_or("?");
+            let model = match id {
+                "iPhone9,1" | "iPhone9,3" => "7 · A10",
+                "iPhone9,2" | "iPhone9,4" => "7 Plus · A10",
+                "iPhone10,1" | "iPhone10,4" => "8 · A11",
+                "iPhone10,2" | "iPhone10,5" => "8 Plus · A11",
+                "iPhone10,3" | "iPhone10,6" => "X · A11",
+                "iPhone11,2" => "XS · A12",
+                "iPhone11,4" | "iPhone11,6" => "XS Max · A12 Bionic",
+                "iPhone11,8" => "XR · A12",
+                "iPhone12,1" => "11 · A13",
+                "iPhone12,3" => "11 Pro · A13",
+                "iPhone12,5" => "11 Pro Max · A13",
+                "iPhone12,8" => "SE 2 · A13",
+                "iPhone13,1" => "12 mini · A14",
+                "iPhone13,2" => "12 · A14",
+                "iPhone13,3" => "12 Pro · A14",
+                "iPhone13,4" => "12 Pro Max · A14",
+                "iPhone14,2" => "13 Pro · A15",
+                "iPhone14,3" => "13 Pro Max · A15",
+                "iPhone14,4" => "13 mini · A15",
+                "iPhone14,5" => "13 · A15",
+                "iPhone14,6" => "SE 3 · A15",
+                "iPhone14,7" => "14 · A15",
+                "iPhone14,8" => "14 Plus · A15",
+                "iPhone15,2" => "14 Pro · A16",
+                "iPhone15,3" => "14 Pro Max · A16",
+                "iPhone15,4" => "15 · A16",
+                "iPhone15,5" => "15 Plus · A16",
+                "iPhone16,1" => "15 Pro · A17 Pro",
+                "iPhone16,2" => "15 Pro Max · A17 Pro",
+                "iPhone17,1" => "16 Pro · A18 Pro",
+                "iPhone17,2" => "16 Pro Max · A18 Pro",
+                "iPhone17,3" => "16 · A18",
+                "iPhone17,4" => "16 Plus · A18",
+                "iPhone17,5" => "16e · A18",
+                "iPhone18,1" => "17 Pro · A19 Pro",
+                "iPhone18,2" => "17 Pro Max · A19 Pro",
+                "iPhone18,3" => "17 · A19",
+                "iPhone18,4" => "Air · A19 Pro",
+                "iPhone18,5" => "17e · A19",
+                _ => return id.to_owned(),
+            };
+            format!("iPhone {model} ({id})")
+        })
+    }
+    pub fn open_support(address: &str) -> bool {
+        let Ok(address) = CString::new(address) else {
+            return false;
+        };
+        // SAFETY: UIKit entry checks the main thread and copies the live string synchronously.
+        unsafe { hp_support(address.as_ptr()) != 0 }
+    }
+    pub fn metal_metrics() -> [u64; 5] {
+        let mut values = [u64::MAX; 5];
+        // SAFETY: hp_metrics writes at most five uint64_t values synchronously.
+        unsafe { hp_metrics(values.as_mut_ptr()) };
+        values
+    }
+    pub fn stats(data: &mut [u8; 50], poll: bool) -> bool {
+        // SAFETY: hp_stats copies exactly 50 bytes synchronously on the main thread.
+        unsafe { hp_stats(data.as_mut_ptr(), i32::from(poll)) != 0 }
+    }
+    pub fn ui(action: i32, path: Option<&std::path::Path>) -> i32 {
+        let path = path.and_then(|p| CString::new(p.as_os_str().as_encoded_bytes()).ok());
+        // SAFETY: the C string lives through the call and is copied before returning.
+        unsafe {
+            hp_ui(
+                action,
+                path.as_ref().map_or(std::ptr::null(), |p| p.as_ptr()),
+            )
+        }
+    }
+}
+
+/// Experimental, bundled interpreter only. No user JAR entry points.
+#[cfg(target_os = "ios")]
+pub fn jvm_probe(start: bool) -> i32 {
+    #[cfg(not(starling_jvm))]
+    {
+        let _ = start;
+        -5
+    }
+    #[cfg(starling_jvm)]
+    {
+        use std::sync::atomic::{AtomicI32, Ordering};
+        static STATE: AtomicI32 = AtomicI32::new(0);
+        if start
+            && STATE
+                .compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire)
+                .is_ok()
+        {
+            if available_memory().is_none_or(|n| n < 1024 << 20) {
+                STATE.store(0, Ordering::Release);
+                return -6;
+            }
+            if std::thread::Builder::new()
+                .name("Java probe".into())
+                .stack_size(4 << 20)
+                .spawn(|| {
+                    unsafe extern "C" {
+                        fn hp_probe_jvm() -> i32;
+                    }
+                    // SAFETY: one process-wide invocation on a dedicated thread.
+                    let result = unsafe { hp_probe_jvm() };
+                    log::info!("JVM probe result: {result}");
+                    STATE.store(result, Ordering::Release);
+                })
+                .is_err()
+            {
+                STATE.store(-7, Ordering::Release);
+            }
+        }
+        STATE.load(Ordering::Acquire)
     }
 }

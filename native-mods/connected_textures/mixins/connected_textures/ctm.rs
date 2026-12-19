@@ -337,11 +337,11 @@ pub struct V {
 /// when nothing changed. `at` gives the block state at a section-relative cell (the border of
 /// two blocks round the section included).
 pub fn process(r: &Rules, src: &[V], at: &dyn Fn(i32, i32, i32) -> u32) -> Option<Vec<V>> {
-    if src.len() % 4 != 0 || r.is_empty() {
+    if !src.len().is_multiple_of(4) || r.is_empty() {
         return None;
     }
     let mut out: Option<Vec<V>> = None;
-    for (qi, q) in src.chunks_exact(4).enumerate() {
+    for (qi, q) in src.as_chunks::<4>().0.iter().enumerate() {
         let quad = [q[0], q[1], q[2], q[3]];
         let done = if r.has_tile(q[0].layer) { connect(r, &quad, at) } else { None };
         match done {

@@ -44,8 +44,10 @@ import zipfile
 from pathlib import Path
 
 try:
+    import ios_community
     from ios_native_sdk_ports import adapt_for_ios
 except ImportError:  # pragma: no cover - imported as `tools.ios_native_sdk`
+    from tools import ios_community
     from tools.ios_native_sdk_ports import adapt_for_ios
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -340,6 +342,9 @@ def package_manifest(p: dict) -> str:
     lines = ["[package]", f'name = "hmod-{p["id"]}"', f'version = "0.0.0"', f'edition = "{p["edition"]}"',
              "publish = false", "", "[lib]", f'name = "hmod_{p["id"]}"', 'path = "src/lib.rs"', "",
              "[dependencies]"]
+    if (p["id"], p.get("version")) == ("voicechat_client", "0.4.0"):
+        controller = (ROOT / "crates/horizon-gamecontroller").as_posix()
+        lines.append(f'horizon-gamecontroller = {{ path = "{controller}" }}')
     for name, spec in p["dependencies"]:
         if spec is None:
             package = "" if name == API else f'package = "{API}", '
@@ -547,6 +552,21 @@ def content(index: Path, report: Path) -> None:
     print(f"{runs} of {len(rows)} content mods are content alone")
 
 
+def package_bytes(index: Path, mod_id: str, version: str) -> bytes:
+    # Only the committed catalog can name a local file, never the remote index.
+    local = ROOT / "mods/horizon"
+    for entry in json.loads((local / "catalog.json").read_text()):
+        if entry["route"] != "sdk" or (entry["id"], entry["version"]) != (mod_id, version):
+            continue
+        if (mod_id, version) in projects(index)[1] or (mod_id, version) in projects(BUNDLED_INDEX)[1]:
+            raise Refused(f"{mod_id} {version}: revoked")
+        data = (local / entry["file"]).read_bytes()
+        if len(data) != entry["size"] or hashlib.sha256(data).hexdigest() != entry["sha256"]:
+            raise Refused(f"{mod_id}: local package checksum mismatch")
+        return data
+    return fetch(find(index, mod_id, version))
+
+
 def add(index: Path, out: Path, wanted: list[str]) -> None:
     asked = []
     for item in wanted:
@@ -566,7 +586,13 @@ def add(index: Path, out: Path, wanted: list[str]) -> None:
     plans = []
     for mod_id, version in sorted(asked):
         try:
-            raw_files = rebase_manifest_root(members(fetch(find(index, mod_id, version))))
+            key = f"{mod_id}@{version}"
+            if key in ios_community.PINS:
+                if any((mod_id, version) in projects(path)[1] for path in (index, BUNDLED_INDEX)):
+                    raise Refused(f"{key}: revoked")
+                raw_files = ios_community.sdk_files(key, members)
+            else:
+                raw_files = rebase_manifest_root(members(package_bytes(index, mod_id, version)))
             build_files = adapt_for_ios(raw_files)
             p = plan(build_files)
             if (p["id"], p["version"]) != (mod_id, version):

@@ -28,7 +28,7 @@ impl Game<'_> {
             Action::Quit if self.options.split_guest => {}
             Action::Quit => event_loop.exit(),
             Action::Launcher => {
-                #[cfg(target_os = "android")]
+                #[cfg(any(target_os = "android", target_os = "ios"))]
                 crate::ha_launcher::back_to_launcher();
                 event_loop.exit();
             }
@@ -131,11 +131,18 @@ impl Game<'_> {
                 }
                 world_content::Entry::Missing(missing) => {
                     // Not opened (a save would turn their blocks into air): the title says why.
-                    let message = format!(
-                        "This world plays with {}, which did not load. Put it back in the mods \
+                    let message = if horizon_client::lang::code() == "vi_vn" {
+                        format!(
+                            "Thiếu mod: {}. Hãy cài lại hoặc bật trong Tùy chọn > Mod, rồi mở lại thế giới.",
+                            world_content::names(&missing)
+                        )
+                    } else {
+                        format!(
+                            "This world plays with {}, which did not load. Put it back in the mods \
                          folder or turn it on in Options > Mods, then open the world again.",
-                        world_content::names(&missing)
-                    );
+                            world_content::names(&missing)
+                        )
+                    };
                     log::warn!("Horizon: {folder}: {message}");
                     let saves = std::env::current_dir()?.join("saves");
                     let title = self.title.get_or_insert_with(|| {

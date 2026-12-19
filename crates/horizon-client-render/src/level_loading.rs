@@ -443,7 +443,9 @@ pub fn draw_loading_overlay(
     let (w, h) = (batch.width, batch.height);
     batch.fill(atlas, 0.0, 0.0, w, h, brand_background(dark));
     let (x, y, half_width, logo_height) = logo_layout(w, h);
-    if let Some(r) = atlas.sprites.get(MOJANG_STUDIOS_LOGO).copied() {
+    if !cfg!(target_os = "ios")
+        && let Some(r) = atlas.sprites.get(MOJANG_STUDIOS_LOGO).copied()
+    {
         // blit(.., u, v, width, height, 120, 60, 120, 120): the left half
         // samples the texture's top half from u = -0.0625, the right half its
         // bottom half from u = 0.0625 (clamped, as the logo's sampler is).

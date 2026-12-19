@@ -1,0 +1,1191 @@
+{
+ "schema": 1,
+ "projects": [
+  {
+   "id": "ans_beyond",
+   "kind": "native-mod",
+   "name": "Actions & Beyond",
+   "authors": [
+    "bartekchomik26-dotcom"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/bartekchomik26-dotcom/ActionsAndRust",
+   "summary": "Native runtime. Requires your own compatible content pack.",
+   "summary_vi": "Cần gói tài nguyên tương thích của bạn.",
+   "description": "Native runtime. Requires your own compatible content pack.",
+   "description_vi": "Cần gói tài nguyên tương thích của bạn.",
+   "tags": [
+    "community",
+    "native-mod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/9f42064c11efe7ef3e5ed2baad7ddc2a3b36eea0/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "game": "26.3",
+     "file": {
+      "name": "ans_beyond-1.0.0.hnmod",
+      "size": 387146,
+      "sha256": "ffa524c120b096493772ae54038c40e32e946972291bbccb7f8a9418ce4f2515",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/ans_beyond-1.0.0.hnmod"
+     }
+    }
+   ]
+  },
+  {
+   "id": "gui_tween",
+   "kind": "native-mod",
+   "name": "GUI Tween Mobile",
+   "authors": [
+    "sivorytks"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/sivorytks/gui-tween-horizon",
+   "summary": "Touch-safe window fades.",
+   "summary_vi": "Hiệu ứng chuyển cửa sổ cho cảm ứng.",
+   "description": "Touch-safe window fades.",
+   "description_vi": "Hiệu ứng chuyển cửa sổ cho cảm ứng.",
+   "tags": [
+    "community",
+    "native-mod"
+   ],
+   "versions": [
+    {
+     "version": "0.1.2-ios",
+     "api": "native-1/11cd4438f756aa5ed1fb90802dfde0cf7a9e38be/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "game": "26.3",
+     "file": {
+      "name": "gui_tween-0.1.2-ios.hnmod",
+      "size": 71634,
+      "sha256": "ef473599f22cb9434c5b5d3de6a90e9665338a42b60c2ae021b8ae4adca29c7b",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/gui_tween-0.1.2-ios.hnmod"
+     }
+    }
+   ]
+  },
+  {
+   "id": "shooting_star",
+   "kind": "native-mod",
+   "name": "The Shooting Star • Mobile FX",
+   "authors": [
+    "Oxyg1"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/Oxyg1/shooting-star-horizon",
+   "summary": "Visual effects only. Choose a skill from Settings.",
+   "summary_vi": "Chỉ có hiệu ứng hình ảnh. Chọn kỹ năng trong Cài đặt.",
+   "description": "Visual effects only. Choose a skill from Settings.",
+   "description_vi": "Chỉ có hiệu ứng hình ảnh. Chọn kỹ năng trong Cài đặt.",
+   "tags": [
+    "community",
+    "native-mod"
+   ],
+   "versions": [
+    {
+     "version": "0.13.0-ios",
+     "api": "native-1/66f3981f522b24c250b21523a70080965b940424/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "game": "26.3",
+     "file": {
+      "name": "shooting_star-0.13.0-ios.hnmod",
+      "size": 78729,
+      "sha256": "4cdff07802af64ef6ccfad5d660d123c4261e87cd98192022e9321089bbfd160",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/shooting_star-0.13.0-ios.hnmod"
+     }
+    }
+   ]
+  },
+  {
+   "id": "punchy",
+   "kind": "native-mod",
+   "name": "Punchy",
+   "authors": [
+    "MoonFvv"
+   ],
+   "license": "All rights reserved",
+   "source": "https://github.com/MoonFvv/punchy-horizon",
+   "summary": "Personal use only. Alternative to Actions & Beyond.",
+   "summary_vi": "Chỉ dùng cá nhân, không bật cùng Actions & Beyond.",
+   "description": "Personal use only. Alternative to Actions & Beyond.",
+   "description_vi": "Chỉ dùng cá nhân, không bật cùng Actions & Beyond.",
+   "tags": [
+    "community",
+    "native-mod"
+   ],
+   "versions": [
+    {
+     "version": "0.1.8",
+     "api": "native-1/66f3981f522b24c250b21523a70080965b940424/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "url": "https://github.com/MoonFvv/punchy-horizon/releases/download/v0.1.8/punchy-rust-preview-0.1.8.hnmod",
+      "size": 382737,
+      "sha256": "50099d91c6d2839d43fc62a6010197a921b880ef4ab79821403504f2de98e014",
+      "name": "punchy-rust-preview-0.1.8.hnmod"
+     }
+    }
+   ]
+  },
+  {
+   "id": "musica",
+   "kind": "native-mod",
+   "name": "Show the Lyrics Horizon",
+   "authors": [
+    "redere1234"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/redere1234/show-the-lyrics-horizon",
+   "summary": "Play your own songs inside Minecraft with their lyrics floating in time. J opens the menu, M plays, N next, B previous, K lyrics, comma and period shift this song's lyrics, O takes a photo. Your own playlists: in the menu (J), Lists tab; Y switches the playlist that plays. Songs go in the Mi Música resource pack. Every key can be changed in the menu's Keys tab or in Options > Controls. The text follows the game's language (English, Spanish).",
+   "summary_vi": "Nhạc và lời bài hát đồng bộ",
+   "description": "Play your own songs inside Minecraft with their lyrics floating in time. J opens the menu, M plays, N next, B previous, K lyrics, comma and period shift this song's lyrics, O takes a photo. Your own playlists: in the menu (J), Lists tab; Y switches the playlist that plays. Songs go in the Mi Música resource pack. Every key can be changed in the menu's Keys tab or in Options > Controls. The text follows the game's language (English, Spanish).",
+   "description_vi": "Nhạc và lời bài hát đồng bộ",
+   "tags": [
+    "community",
+    "native-mod"
+   ],
+   "versions": [
+    {
+     "version": "1.16.0",
+     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "game": "26.3",
+     "file": {
+      "url": "https://github.com/redere1234/show-the-lyrics-horizon/releases/download/v1.16.0/musica-1.16.0.hmod",
+      "size": 4570322,
+      "sha256": "28a563fa5696af78ece8e5f92f58052fb5e0cb14f4715c47f1ecccff8a4d0cfb",
+      "name": "musica-1.16.0.hmod"
+     }
+    }
+   ]
+  },
+  {
+   "id": "building_generator",
+   "kind": "native-mod",
+   "name": "Building Generator",
+   "authors": [
+    "scomicon"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/scomicon/building-generator",
+   "summary": "Client-only stealth procedural architecture previewer (EN/RU): invisible to servers (side = client, zero network channels), 4-tab F8 UI with 1s tooltips, live 3D hologram + Y-layer slicing, local Pin/Undo/Redo (5), collision highlights, style-tied 2-point roads, client biome auto-style, 73 themes, 88 presets, and Survival BOM inventory readiness.",
+   "summary_vi": "Tạo công trình tự động",
+   "description": "Client-only stealth procedural architecture previewer (EN/RU): invisible to servers (side = client, zero network channels), 4-tab F8 UI with 1s tooltips, live 3D hologram + Y-layer slicing, local Pin/Undo/Redo (5), collision highlights, style-tied 2-point roads, client biome auto-style, 73 themes, 88 presets, and Survival BOM inventory readiness.",
+   "description_vi": "Tạo công trình tự động",
+   "tags": [
+    "community",
+    "native-mod"
+   ],
+   "versions": [
+    {
+     "version": "0.8.0",
+     "api": "native-1/8f83e5c85ae3b9a117f742e8d91170c5c9080a06/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "game": "26.3",
+     "file": {
+      "url": "https://github.com/scomicon/building-generator/releases/download/v0.8.0/building_generator-0.8.0.hmod",
+      "size": 597035,
+      "sha256": "29941b7f125ee64c0454e31385c25aac38377569edcccb9162a6bfa8d2ea4a38",
+      "name": "building_generator-0.8.0.hmod"
+     }
+    }
+   ]
+  },
+  {
+   "id": "cpm_horizon",
+   "kind": "native-mod",
+   "name": "Customizable Player Models (Horizon)",
+   "authors": [
+    "Zeropainter2386"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/Zeropainter2386/cpm-horizon",
+   "summary": "Custom player models from .cpmmodel files, and other players' models on servers with the CPM plugin (unofficial). Customizable Player Models by tom5454; Rust model reader by Scrapper1824; Horizon mod API port by Zeropainter2386.",
+   "summary_vi": "Mô hình người chơi tùy chỉnh",
+   "description": "Custom player models from .cpmmodel files, and other players' models on servers with the CPM plugin (unofficial). Customizable Player Models by tom5454; Rust model reader by Scrapper1824; Horizon mod API port by Zeropainter2386.",
+   "description_vi": "Mô hình người chơi tùy chỉnh",
+   "tags": [
+    "community",
+    "native-mod"
+   ],
+   "versions": [
+    {
+     "version": "0.4.1",
+     "api": "native-1/8c402229c92778294e2a729623355f8427372a3c/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "game": "26.3",
+     "file": {
+      "url": "https://github.com/Zeropainter2386/cpm-horizon/releases/download/0.4.1/cpm_horizon-0.4.1.hmod",
+      "size": 197722,
+      "sha256": "41bcff2fee3a960bc7b0052994763a3445cdf3973940d9dbe50ea685e88686da",
+      "name": "cpm_horizon-0.4.1.hmod"
+     }
+    }
+   ]
+  },
+  {
+   "id": "iceandfire_rust",
+   "kind": "native-mod",
+   "name": "Ice and Fire",
+   "authors": [
+    "naqezis"
+   ],
+   "license": "LicenseRef-IceAndFire-Custom-Library-License AND LGPL-3.0-or-later",
+   "source": "https://github.com/naqezis/iceandfire_rust",
+   "summary": "Ice and Fire 2.1.13 (Raptorfarian, Alexthe666) rewritten for Horizon: dragons, mythical creatures, their gear and their world.",
+   "summary_vi": "Rồng và sinh vật huyền thoại",
+   "description": "Ice and Fire 2.1.13 (Raptorfarian, Alexthe666) rewritten for Horizon: dragons, mythical creatures, their gear and their world.",
+   "description_vi": "Rồng và sinh vật huyền thoại",
+   "tags": [
+    "community",
+    "native-mod"
+   ],
+   "versions": [
+    {
+     "version": "2.1.13-horizon.2",
+     "api": "native-1/11cd4438f756aa5ed1fb90802dfde0cf7a9e38be/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "game": "26.3",
+     "file": {
+      "url": "https://github.com/naqezis/iceandfire_rust/releases/download/v2.1.13-horizon.2/iceandfire_rust.hmod",
+      "size": 13617661,
+      "sha256": "d8dc0c0b7be951edbcc702892953fedd0b3a30dcd2067eb5063b7a3f819a9b57",
+      "name": "iceandfire_rust.hmod"
+     }
+    }
+   ]
+  },
+  {
+   "id": "gliders",
+   "kind": "native-mod",
+   "name": "Gliders",
+   "authors": [
+    "OrangeRosee"
+   ],
+   "license": "GPL-3.0-or-later",
+   "source": "https://github.com/OrangeRosee/gliders",
+   "summary": "Craft a paraglider, jump off a cliff and press jump to glide down. Campfires, fire and magma lift you up. A Horizon port of Gliders by Jeryn99 and contributors.",
+   "summary_vi": "Dù lượn: mặc ở ô giáp ngực, nhấn nhảy khi đang rơi.",
+   "description": "Craft a paraglider, jump off a cliff and press jump to glide down. Campfires, fire and magma lift you up. A Horizon port of Gliders by Jeryn99 and contributors.",
+   "description_vi": "Dù lượn: mặc ở ô giáp ngực, nhấn nhảy khi đang rơi.",
+   "tags": [
+    "community",
+    "native-mod"
+   ],
+   "versions": [
+    {
+     "version": "0.1.3",
+     "api": "native-1/8c402229c92778294e2a729623355f8427372a3c/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "game": "26.3",
+     "file": {
+      "url": "https://github.com/OrangeRosee/gliders/releases/download/v0.1.3/gliders-0.1.3.hmod",
+      "size": 287353,
+      "sha256": "d4bc8fa86e568522d1a34f01d008ebb30fee2fc295e1d6ac543e9fb418fe5bcb",
+      "name": "gliders-0.1.3.hmod"
+     }
+    }
+   ]
+  },
+  {
+   "id": "voicechat_client",
+   "kind": "native-mod",
+   "name": "Simple Voice Chat",
+   "authors": [
+    "v1nx0"
+   ],
+   "license": "NOASSERTION",
+   "source": "https://github.com/v1nx0/horizon-simple-voice-port",
+   "summary": "Proximity voice chat client for Horizon. Talks to any server running Simple Voice Chat 2.4 to 2.7 (compatibility versions 17 to 21) or this port's server mod.",
+   "summary_vi": "Trò chuyện theo khoảng cách trên máy chủ Simple Voice Chat. Nhập /svc để mở cài đặt.",
+   "description": "Proximity voice chat client for Horizon. Talks to any server running Simple Voice Chat 2.4 to 2.7 (compatibility versions 17 to 21) or this port's server mod.",
+   "description_vi": "Trò chuyện theo khoảng cách trên máy chủ Simple Voice Chat. Nhập /svc để mở cài đặt.",
+   "tags": [
+    "community",
+    "native-mod"
+   ],
+   "versions": [
+    {
+     "version": "0.4.0",
+     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/4b21053b491513f3991272cca1898e39889de06c",
+     "game": "26.3",
+     "file": {
+      "url": "https://github.com/v1nx0/horizon-simple-voice-port/releases/download/v0.4.0/voicechat_client.hmod",
+      "size": 360929,
+      "sha256": "611a1b6f8d3b6dc58a2629ec923728a5dbdeb360b153336a08f545802bf90ec6",
+      "name": "voicechat_client.hmod"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kungfukitty",
+   "kind": "native-mod",
+   "name": "Kung Fu Kitty",
+   "authors": [
+    "All The Vibes contributors"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/blob/222ca60627b60f135d15ba88e61c17b4d528fceb/kungfukitty-0.0.3.hmod",
+   "summary": "Cats retaliate and can protect or assist their owner.",
+   "summary_vi": "Mèo phản đòn, bảo vệ và hỗ trợ chủ nhân.",
+   "description": "Cats retaliate and can protect or assist their owner.",
+   "description_vi": "Mèo phản đòn, bảo vệ và hỗ trợ chủ nhân.",
+   "tags": [
+    "community",
+    "native-mod"
+   ],
+   "versions": [
+    {
+     "version": "0.0.3",
+     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "game": "26.3",
+     "file": {
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/kungfukitty-0.0.3.hmod",
+      "size": 23673,
+      "sha256": "c3351d1ddaf3560ac7975106c6289602af9edf1c2fbd640a1940300170ddb0d7",
+      "name": "kungfukitty-0.0.3.hmod"
+     }
+    }
+   ]
+  },
+  {
+   "id": "eclipse_horizon",
+   "kind": "shader",
+   "name": "Eclipse Native",
+   "authors": [
+    "DolinTools"
+   ],
+   "license": "See upstream license",
+   "source": "https://github.com/DolinTools/Eclipse-Shader-Horizon-Rust",
+   "summary": "WGSL sky, lighting and water.",
+   "summary_vi": "Bầu trời, ánh sáng và nước WGSL.",
+   "description": "WGSL sky, lighting and water.",
+   "description_vi": "Bầu trời, ánh sáng và nước WGSL.",
+   "tags": [
+    "community",
+    "shader"
+   ],
+   "versions": [
+    {
+     "version": "0.6.0",
+     "api": "0.2",
+     "game": "26.3",
+     "file": {
+      "url": "https://github.com/DolinTools/Eclipse-Shader-Horizon-Rust/releases/download/v0.6.0/eclipse_horizon-0.6.0.hshader",
+      "size": 4757869,
+      "sha256": "cfa38bc5bbdcd3530b0b8fe10b9ce811b39a0bdcfeac910231f7ff7c8079ceab",
+      "name": "eclipse_horizon-0.6.0.hshader"
+     }
+    }
+   ]
+  },
+  {
+   "id": "eclipse_fidelity",
+   "kind": "shaderpack",
+   "name": "Eclipse Fidelity",
+   "authors": [
+    "DolinTools"
+   ],
+   "license": "See upstream license",
+   "source": "https://github.com/DolinTools/Eclipse-Shader-Horizon-Rust",
+   "summary": "GLSL edition. Experimental on iOS.",
+   "summary_vi": "Bản GLSL thử nghiệm trên iOS.",
+   "description": "GLSL edition. Experimental on iOS.",
+   "description_vi": "Bản GLSL thử nghiệm trên iOS.",
+   "tags": [
+    "community",
+    "shaderpack"
+   ],
+   "versions": [
+    {
+     "version": "0.6.0",
+     "api": "",
+     "game": "26.3",
+     "file": {
+      "url": "https://github.com/DolinTools/Eclipse-Shader-Horizon-Rust/releases/download/v0.6.0/Eclipse-Horizon-Fidelity-0.6.0.zip",
+      "size": 47015904,
+      "sha256": "0980d8ec601d8aa2d3929eec6c185eee6d86053f88cdcb608d9e570b29c2c69b",
+      "name": "Eclipse-Horizon-Fidelity-0.6.0.zip"
+     }
+    }
+   ]
+  },
+  {
+   "id": "eclipse_grass",
+   "kind": "resourcepack",
+   "name": "Eclipse Grass",
+   "authors": [
+    "DolinTools"
+   ],
+   "license": "See upstream license",
+   "source": "https://github.com/DolinTools/Eclipse-Shader-Horizon-Rust",
+   "summary": "Optional grass for Eclipse Native.",
+   "summary_vi": "Cỏ chuyển động cho Eclipse Native.",
+   "description": "Optional grass for Eclipse Native.",
+   "description_vi": "Cỏ chuyển động cho Eclipse Native.",
+   "tags": [
+    "community",
+    "resourcepack"
+   ],
+   "versions": [
+    {
+     "version": "0.3.0",
+     "api": "97.1",
+     "game": "26.3",
+     "file": {
+      "url": "https://github.com/DolinTools/Eclipse-Shader-Horizon-Rust/releases/download/v0.6.0/eclipse-grass-0.3.0.zip",
+      "size": 7001,
+      "sha256": "a274acd2ca4a24c3935aa34565d2c826016a1998fef160200af2573057fdd210",
+      "name": "eclipse-grass-0.3.0.zip"
+     }
+    }
+   ]
+  },
+  {
+   "id": "ans_animation_resources",
+   "kind": "resourcepack",
+   "name": "Actions & Beyond • Assets 1.2.0",
+   "authors": [
+    "bartekchomik26-dotcom"
+   ],
+   "license": "See upstream license",
+   "source": "https://github.com/bartekchomik26-dotcom/ActionsAndRust",
+   "summary": "Animation assets only. Enable alongside the Actions & Beyond runtime.",
+   "summary_vi": "Chỉ tài nguyên hoạt ảnh. Bật cùng mod Actions & Beyond.",
+   "description": "Animation assets only. Enable alongside the Actions & Beyond runtime.",
+   "description_vi": "Chỉ tài nguyên hoạt ảnh. Bật cùng mod Actions & Beyond.",
+   "tags": [
+    "community",
+    "resourcepack"
+   ],
+   "versions": [
+    {
+     "version": "1.2.0",
+     "api": "97.1",
+     "game": "26.3",
+     "file": {
+      "url": "https://github.com/bartekchomik26-dotcom/ActionsAndRust/releases/download/mod2/ans_beyond-1.2.0.hmod",
+      "size": 37579297,
+      "sha256": "93b67a61f0a717a092fb5d40088387b2a6b7c3276ae57a07c10319e1683ff956",
+      "name": "ans-resources-1.2.0.zip"
+     }
+    }
+   ]
+  },
+  {
+   "id": "alvorada",
+   "kind": "shader",
+   "name": "Alvorada",
+   "summary": "Shardpack for minecraft Horizon",
+   "description": "Crisp, colorful shader pack: sharp shadows, warm sun against blue shade, textured blocks, living water, a painted End sky and reworked portals.",
+   "authors": [
+    "Fooyer"
+   ],
+   "owners": [
+    "Fooyer"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/Fooyer/alvorada",
+   "icon": "https://raw.githubusercontent.com/GoodDay360/horizon-mods/7bee5c59aad6110a34093fa4e84f0d723becf4e5/icons/alvorada.png",
+   "categories": [
+    "vanilla-like",
+    "shadows",
+    "high"
+   ],
+   "tags": [
+    "shader"
+   ],
+   "key": "RWR9INqf+nJYTvHSpb6KDMKuZnJwSuwkHUe6oaWisCX8AOss2rBnJG9F",
+   "versions": [
+    {
+     "version": "1.6.3",
+     "published": "2026-11-23",
+     "changelog": "Shardpack for minecraft Horizon.",
+     "api": "0.2",
+     "game": "26.3",
+     "file": {
+      "name": "alvorada-1.6.3.hshader",
+      "url": "https://github.com/Fooyer/alvorada/releases/download/v1.6.3/alvorada-1.6.3.hshader",
+      "size": 132686,
+      "sha256": "3e578f5b16437479b17f162497e48ee04b92b956e0b06f75e5dbe7a1b4c63bbf",
+      "signature": "untrusted comment: signature from minisign secret key\r\nRUR9INqf+nJYTlKEzasQ9T6lgI5fRMY+2EZnXldqh60yHj6e1jxXjrocAKPHQu39DRcU2mh8+8RTUYWaA/DSSpdeegpsuAQ50As=\r\ntrusted comment: timestamp:1795395810\tfile:alvorada-1.6.3.hshader\thashed\r\n2QZ0WFi6PA0vT42YDqFOqpfPz72ID/CMTutBQahiZE/1AWWXcjo2R3DTx5jBGWDZENrQzt96mvyYsv3SUiukBg=="
+     }
+    }
+   ],
+   "downloads": 2256
+  },
+  {
+   "id": "daybreak",
+   "kind": "shader",
+   "name": "Daybreak",
+   "summary": "Sun shadows, reflective water, waving plants, coloured light, sun rays and bloom, built to cost as little GPU time as possible.",
+   "description": "Daybreak is a shader pack in Horizon's own format. It runs inside Horizon's renderer, so Horizon's culling, batching and LOD stay in charge, and it adds as little GPU time as it can.\n\n- Sun and moon shadows with smooth edges\n- Warm sunlight, blue sky light in the shade, a dim blue night\n- Coloured block light: soul fire blue, redstone red, copper green, froglights\n- Light from torches in your hand (turn on Horizon's Dynamic lights in Extras)\n- Waving leaves, grass, flowers and crops\n- Water with waves, reflections, refraction and the sun's glint\n- A deeper sky with warm sunsets, sun rays, sun glare and haze\n- Mobs take the sun's shadow; the Nether and the End get their own light\n- Linear light and HDR on Horizon's final shader API 0.2\n\nEvery effect can be changed or turned off in the game: Options > Horizon Settings > Shader Packs > Shader Options. The quality is yours to pick there too: turn shadows off for the least GPU time, or choose the shadow map's detail (1024 to 4096) and distance (48 to 160 blocks). The defaults are soft shadows over 64 blocks with screen-space water reflections; the full water mirror is one switch away.\n\n## Which version do I take?\n\n- **0.4.0** is for Horizon Nightly 2026-11-18 or newer (the final shader API 0.2).\n- **0.3.0** is for older builds that still serve shader API 0.1. The Nightly no longer loads it.\nThe launcher offers the one your game can run.\n\nOriginal code, no Minecraft assets. Source: https://github.com/hildlabs/horizon-shaders",
+   "authors": [
+    "hildlabs"
+   ],
+   "owners": [
+    "hildlabs"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/hildlabs/horizon-shaders",
+   "icon": "https://raw.githubusercontent.com/GoodDay360/horizon-mods/7bee5c59aad6110a34093fa4e84f0d723becf4e5/icons/daybreak.png",
+   "categories": [
+    "semi-realistic",
+    "shadows",
+    "medium"
+   ],
+   "tags": [
+    "shadows",
+    "water",
+    "reflections",
+    "waving-plants",
+    "sun-rays",
+    "bloom",
+    "lightweight"
+   ],
+   "screenshots": [
+    "https://ludovic111.github.io/horizon-mods/screenshots/daybreak/1.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/daybreak/2.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/daybreak/3.jpg"
+   ],
+   "versions": [
+    {
+     "version": "0.4.1",
+     "published": "2026-11-23",
+     "changelog": "Daybreak 0.4.1 is a water update for Horizon's shader API 0.2 (the Horizon Nightly of 2026-11-18 and newer).\n\n- **No more checkerboard.** The waves are three swells in directions that follow neither the block grid nor each other, and the fine ripple is smooth noise instead of crossed sine waves, so wide water no longer tiles into a grid. After a pull request by ertugrulahmett.\n- **Far water stays calm.** Each wave and ripple fades out where a pixel is too coarse to show it, the sun's glint widens with distance instead of sparkling, and the screen-space reflection no longer adds per-pixel noise. By Bl4ckspell7.\n- **Flowing water on slopes.** Sloped water reflected and glinted as if it lay flat, which drew bright streaks on streams and at the foot of waterfalls. Its waves now ride on the slope.\n\nRelease notes: https://github.com/hildlabs/horizon-shaders/releases/tag/v0.4.1",
+     "api": "0.2",
+     "game": "26.3",
+     "file": {
+      "name": "daybreak-0.4.1.hshader",
+      "url": "https://github.com/hildlabs/horizon-shaders/releases/download/v0.4.1/daybreak-0.4.1.hshader",
+      "size": 272932,
+      "sha256": "4dd10beb85dd64afdd405a9a855fd116579e275ebfe3bdff1a6a84fd56c51bb7"
+     }
+    }
+   ],
+   "downloads": 7510,
+   "stars": 6
+  },
+  {
+   "id": "ender_undertow_focus",
+   "kind": "shader",
+   "name": "Ender Undertow Focus",
+   "summary": "Optional teleport blur and warble for Ender Undertow Cinematic. Your sight clears from the center outward.",
+   "description": "Focus adds a brief screen effect to the Ender Undertow teleport. The cave wavers, then sharpens from the center out. Outside the encounter it passes the scene through unchanged. [Watch the animated effect on a still cave scene](https://github.com/Fnux8890/ender-undertow/blob/23b193cc5d7c5e100919fe6612bdd8e7e4854fc4/media/listings/focus-recovery.gif).\n\nThe targeted Horizon 26.3 Nightly lets you select one shader pack at a time. Select Focus for this effect, or keep your usual shader selected to play the encounter with its camera turn, hand motion and color fade.\n\n**Installing Ender Undertow on Horizon 26.3**\n\n- [Ender Undertow](https://playhorizon.dev/mods/ender_undertow) — World data pack for the mining and teleport encounter. It works on its own.\n- [Cinematic](https://playhorizon.dev/mods/ender_undertow_cinematic) — Native mod for the camera turn, lowered hands and color fade. Install on the host and each participating client, then opt in with `/trigger eu.scene set 1`.\n- [Resources](https://playhorizon.dev/mods/ender_undertow_resources) — Client resource pack for the Gentleman’s voice and wardrobe and the lingering portal sound. Enable it in Resource Packs.\n- **Focus** (this listing) — Optional client shader for blur and warble during the cinematic. Select it in Shader Packs.\n\n[Download all four in one ZIP and see installation instructions](https://michado.dk/projects/ender-undertow/#install).",
+   "authors": [
+    "Fnux8890"
+   ],
+   "owners": [
+    "Fnux8890"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/Fnux8890/ender-undertow/tree/2c5491918c87dcce0e9e8ae3527d238beb14da5f",
+   "icon": "https://raw.githubusercontent.com/GoodDay360/horizon-mods/7bee5c59aad6110a34093fa4e84f0d723becf4e5/icons/ender_undertow_focus.png",
+   "categories": [
+    "atmosphere"
+   ],
+   "tags": [
+    "enderman",
+    "mining",
+    "survival",
+    "teleportation"
+   ],
+   "screenshots": [
+    "https://ludovic111.github.io/horizon-mods/screenshots/ender_undertow_focus/recovery.jpg"
+   ],
+   "key": "RWTXlLLUSOJS7XRVRqmgOEH3c0rwDY/1CqXd64/Debkiy6bJOe0mzt4K",
+   "versions": [
+    {
+     "version": "0.1.1",
+     "published": "2026-11-21",
+     "changelog": "Cinematic beta with the full MIT notice in this standalone download.",
+     "api": "0.2",
+     "game": "26.3",
+     "file": {
+      "name": "ender_undertow_focus.hshader",
+      "url": "https://github.com/Fnux8890/ender-undertow/releases/download/horizon-26.3-beta.2/ender_undertow_focus.hshader",
+      "size": 1617,
+      "sha256": "a222505a3d39ceca10e8aee107e40c60196afa6cceab6cf8bdbcbf4ecb200024",
+      "signature": "untrusted comment: signature from minisign secret key\nRUTXlLLUSOJS7QJU6zAkaxerMFyYIN/IGZUj02JtbL6+zqfAeq+/A5nSKZpSokYpSbiQvBnTUQvM02cFBmTJr/F5A+3xU+mlbQk=\ntrusted comment: timestamp:1795292611\tfile:ender_undertow_focus.hshader\thashed\nJFbd/9ciHCjRtJh5aJhLL9I1UqaZY/OHSbOLmXX3/TBI/Tul7TM5vbDfvRFPHUoXqUJakw9kaEu+/TohYbzOAg==\n"
+     }
+    }
+   ],
+   "downloads": 2629
+  },
+  {
+   "id": "fluxxy_shader",
+   "kind": "shaderpack",
+   "name": "Fluxxy Shader (Chocapic13' Shaders edit)",
+   "summary": "An edit of Bliss where every dimension has its own look: a violet End with auroras and a nebula, a scorched Nether with embers.",
+   "description": "An edit of [Bliss](https://github.com/X0nk/Bliss-Shader) by X0nk, itself an edit of\n[Chocapic13' Shaders](https://www.curseforge.com/minecraft/customization/chocapic13-shaders) by Chocapic13, for Iris-format\nshader packs.\n\n- **The End**: violet light, auroras, a nebula, twinkling stars, a slow void pulse.\n- **The Nether**: a scorched look with heat haze and rising embers.\n- **The Overworld**: a warmer look, AgX tonemapping, contrast adaptive sharpening and light fog.\n- **End Awakening's Dawn**: pastel light with pink and gold auroras, when that mod is installed.\n\nOptions are under the \"Fluxxy Shader\" screen.\n\nAll credit for the base shader goes to Chocapic13 and to the Bliss contributors listed in the pack's CREDITS.txt. The\nOverworld and Nether look is inspired by the Iteration shader pack and written from scratch: no code of Iteration is in\nthe pack. This edit is shared under Chocapic13's rules, copied in its LICENSE.md: no monetizing links, Chocapic13\nclearly credited, the same rules for any further edit.\n",
+   "authors": [
+    "fluxxy33",
+    "X0nk",
+    "Chocapic13"
+   ],
+   "owners": [
+    "fluxxy33"
+   ],
+   "license": "LicenseRef-Chocapic13-Shaders",
+   "source": "https://github.com/fluxxy33/fluxxy-shader",
+   "icon": "https://raw.githubusercontent.com/GoodDay360/horizon-mods/7bee5c59aad6110a34093fa4e84f0d723becf4e5/icons/fluxxy_shader.png",
+   "categories": [
+    "fantasy",
+    "atmosphere",
+    "shadows"
+   ],
+   "tags": [
+    "end",
+    "nether",
+    "aurora",
+    "bliss",
+    "chocapic13",
+    "iris"
+   ],
+   "key": "RWQnIFtA7/srIncsnAajOFynZXh4zjq4YeCe/WPETz7FaDl6TzCVvf55",
+   "versions": [
+    {
+     "version": "1.0.0",
+     "published": "2026-11-22",
+     "changelog": "First version.",
+     "api": "",
+     "game": "26.3",
+     "file": {
+      "name": "fluxxy_shader-1.0.0.zip",
+      "url": "https://github.com/fluxxy33/fluxxy-shader/releases/download/1.0.0/fluxxy_shader-1.0.0.zip",
+      "size": 1813836,
+      "sha256": "43d6274fc89004adeed2f92fafa1b270fc6c41bf1150534b8e2863acbf34ea6b",
+      "signature": "untrusted comment: signature from minisign secret key\nRUQnIFtA7/srIgqZOE2OSpspAXZTT3myTpLhGGEdrO8sUqhmnPd4aYE5CyvY4P56hjaM9izfmfNEE/tJK21DjKOHlYyc8DSqbQQ=\ntrusted comment: timestamp:1795359854\tfile:fluxxy_shader-1.0.0.zip\thashed\nzIz6LiMAlTzwW0LL+59SgvXeY73nSI2qQw+5lmIkS6asefXqIuim1Df6dLiifRUyQu9AcDzLeGO2gtHcSrYtAQ=="
+     }
+    }
+   ],
+   "downloads": 2598,
+   "stars": 2
+  },
+  {
+   "id": "galaxy_sky",
+   "kind": "shader",
+   "name": "Hipped´s Galaxie Shader",
+   "summary": "A galaxy night sky with turning planets, volumetric clouds, sun shafts, rainbows, puddles, water waves and glowing Nether and End skies.",
+   "description": "A shader pack for Horizon (shader API 0.2) that turns the sky into a galaxy and brings weather, light and water to life.\n\n**Sky**\n- Night: a painted galaxy with glowing nebulae, a blue gas giant with four turning moons, twinkling stars, rare shooting stars and an aurora in cold biomes.\n- The moon: a round, cratered moon with dark seas and real phases (full, half, crescent, new) instead of Minecraft's square one, with a soft terminator and earthshine.\n- Now and then a great comet that stays for several nights: a bright head in a green coma, a broad curved dust tail with striations and a faint blue ion tail.\n- Day: a deep blue scattered-light sky with volumetric clouds. Some days are clear, some overcast; clouds cast shadows and let sun shafts through their gaps.\n- After rain: rainbows (sometimes a double one), fog bows on damp mornings, rare solar and lunar eclipses with a corona.\n\n**World**\n- Sun and moon shadows; torches and other light sources fill the shadows around them.\n- Coloured block light (lava orange, soul fire blue, redstone red) and light from held torches with Horizon's Dynamic lights.\n- Leaves, grass and flowers sway in the wind; sunlight shines through leaves.\n- Rain darkens the ground and leaves reflecting puddles that dry over a few minutes; rain rings and sheet lightning in storms.\n- Water with waves, refraction, depth colour, foam, caustics and a mirror; light shafts and floating specks under water.\n- Bloom, biome-tinted haze, auto exposure and a filmic tone curve; optional depth of field, motion blur and chromatic aberration.\n\n**Nether and End**\n- The Nether glows in each biome's colour, lit from below by the lava sea, with heat shimmer, rising embers and an animated portal.\n- The End gets a black hole with a glowing accretion disc over a drifting violet nebula.\n\nEvery effect has its own option on the pack's options page. Needs a Horizon build that serves shader API 0.2; it is made for a strong GPU (tested on an RTX 4060 Ti).\n\nAll textures are painted by the pack's own generator (skygen, in the source repository); nothing comes from Minecraft.",
+   "authors": [
+    "HippedPainter68"
+   ],
+   "owners": [
+    "HippedPainter68"
+   ],
+   "license": "CC-BY-NC-SA-4.0",
+   "source": "https://github.com/HippedPainter68/hippeds-galaxie-shader",
+   "icon": "https://raw.githubusercontent.com/GoodDay360/horizon-mods/7bee5c59aad6110a34093fa4e84f0d723becf4e5/icons/galaxy_sky.png",
+   "categories": [
+    "fantasy",
+    "atmosphere",
+    "high"
+   ],
+   "tags": [
+    "galaxy",
+    "sky",
+    "clouds",
+    "planets",
+    "stars",
+    "water",
+    "rain",
+    "weather",
+    "nether",
+    "end"
+   ],
+   "screenshots": [
+    "https://ludovic111.github.io/horizon-mods/screenshots/galaxy_sky/1.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/galaxy_sky/2.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/galaxy_sky/3.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/galaxy_sky/4.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/galaxy_sky/5.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/galaxy_sky/6.jpg"
+   ],
+   "versions": [
+    {
+     "version": "1.1.0",
+     "published": "2026-11-22",
+     "changelog": "- A round, cratered moon with real phases instead of Minecraft's square moon, with a soft terminator and earthshine.\n- A fuller comet: a broad, curved dust tail with striations, a green coma and a faint blue ion tail.",
+     "api": "0.2",
+     "game": "26.3",
+     "file": {
+      "name": "galaxy_sky-1.1.0.hshader",
+      "url": "https://github.com/HippedPainter68/hippeds-galaxie-shader/releases/download/v1.1.0/galaxy_sky-1.1.0.hshader",
+      "size": 2873712,
+      "sha256": "2ef6c01f0bc508aba4aec90b81b43efe25c94451ed644dbb18407ac9dc97f084"
+     }
+    }
+   ],
+   "downloads": 24524
+  },
+  {
+   "id": "lumina",
+   "kind": "shader",
+   "name": "Lumina",
+   "summary": "High performance with real-time shadows, physical water, roof overhang occlusion, volumetric 3D clouds, and sharp anti-aliasing",
+   "description": "Native shaders designed for high frame rates and clean, balanced visuals without post-processing blur. All options are fully configurable directly in the shader settings menu.\n\n**Lighting & Overhang Shading**\n- Balanced daytime lighting with warm sun and clean azure shadows.\n- Directional sky dome occlusion: accurate contrast between ground, walls, and ceilings.\n- Non-linear ambient occlusion under house roofs, eaves, porches, and balconies.\n- Selective midtone vibrance on grass and foliage without clipping bright highlights.\n- Foliage subsurface scattering and sun-facing rim lighting.\n\n**Shadows**\n- Real-time sun and moon shadow maps with distortion-aware filtering.\n- Acne-free shadows on terrain, blocks, and thin grass at any distance.\n- Selectable shadow map resolution: 512, 1024, 1536, or 2048.\n\n**Clarity Anti-Aliasing (FXAA)**\n- Edge-selective geometric smoothing on block silhouettes, roofs, and stairs.\n- Flat surfaces, textures, wood, stone, and UI remain 100% sharp with zero blurring.\n- Modes: Sharp, Smooth, or Off.\n\n**Water & Underwater**\n- High-speed Screen Space Reflections (SSR) combined with planar mirror reflections.\n- Physics-based Beer-Lambert light absorption with depth-dependent color transition.\n- Snell's window when looking up from underwater with total internal reflection.\n- Animated seabed caustics, wave refraction, and underwater depth fog.\n\n**Clouds & Atmosphere**\n- Raymarched procedural 3D cumulus clouds with Fast, Balanced, and Cinematic presets.\n- Volumetric god rays through terrain and trees.\n- Procedural rain puddles on grass and dirt with raindrop impact ripples.\n- Custom weather rendering for rain and snow particles.\n- Native block emission and dynamic colored lighting support.\n\n**Setup Note:**\nSet Clouds to OFF in your video settings to let the custom 3D clouds render properly.",
+   "authors": [
+    "cosmo-jar"
+   ],
+   "owners": [
+    "cosmo-jar"
+   ],
+   "license": "GPL-3.0",
+   "source": "https://github.com/cosmo-jar/Lumina-Shader-Pack-for-Horizon-Minecraft-on-Rust",
+   "icon": "https://raw.githubusercontent.com/GoodDay360/horizon-mods/7bee5c59aad6110a34093fa4e84f0d723becf4e5/icons/lumina.png",
+   "categories": [
+    "atmosphere",
+    "shadows",
+    "semi-realistic"
+   ],
+   "tags": [
+    "shadows",
+    "water",
+    "reflections",
+    "volumetric",
+    "clouds",
+    "atmosphere",
+    "optimized",
+    "lighting",
+    "god",
+    "rays"
+   ],
+   "screenshots": [
+    "https://ludovic111.github.io/horizon-mods/screenshots/lumina/1.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/lumina/2.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/lumina/3.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/lumina/4.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/lumina/5.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/lumina/6.jpg"
+   ],
+   "versions": [
+    {
+     "version": "1.1.0",
+     "published": "2026-11-21",
+     "api": "0.2",
+     "game": "26.3",
+     "file": {
+      "name": "lumina-1.1.0.hshader",
+      "url": "https://github.com/cosmo-jar/Lumina-Shader-Pack-for-Horizon-Minecraft-on-Rust/releases/download/v1.1.0/lumina-1.1.0.hshader",
+      "size": 43217,
+      "sha256": "bfcdf31a12913bc97b0440391a7f37774a2467e7c7b4b3f2efad9f5a04e02837"
+     }
+    }
+   ],
+   "downloads": 8127,
+   "stars": 9
+  },
+  {
+   "id": "montarc",
+   "kind": "shader",
+   "name": "Montarc",
+   "summary": "Bright, colorful shader pack: soft shadows, colored light, living water, wind, and own look for the Nether and the End.",
+   "description": "Bright, colorful shader pack for Horizon. Horizon had no shaders on the registry, so I made one. Style is close to Complementary Reimagined, but the code is mine, written from scratch in WGSL.\n\n## What you get\n\n- **Soft shadows.** Sun and moon cast them. Water and stained glass tint the light that goes through.\n- **Sky and fog match.** Blue day, orange sunsets, dark blue night. Far terrain fades into the sky, no hard line at the horizon.\n- **Colored light.** Torches are warm, soul fire is blue, redstone is red, sea lanterns are cyan, amethyst is purple.\n- **Water that looks like water.** Waves, depth color, reflections, sun glitter and foam on the shore.\n- **Wind.** Grass, flowers, crops and leaves move. Rain makes it stronger.\n- **Nether and End look different.** Nether is hot and hazy, with heat shimmer. End is cold and purple.\n- **29 options.** Everything can be tuned or turned off in game.\n\n## Which version do I take?\n\n- **1.7.1** is for Horizon Nightly 2026-11-18 or newer (the final shader API 0.2).\n- **1.6.1** is for older builds that still serve shader API 0.1. The Nightly no longer loads it.\nThe launcher offers the one your game can run.\n\n## Slow? Try this\n\n- Shadow quality: Low\n- Shadow map size: 1024 or 512\n- Shadow distance: 64\n- Water reflections: off\n- Bloom: off\n- Shadows: off. Biggest gain.\n\n## Known problems\n\n- Horizon's shader API is experimental and can change.\n- Entities, block entities and particles are not shaded yet. There is no stage for them.\n- Nether and End sky is vanilla. The sky stage only draws in the Overworld.\n- Shadow bias may need tuning on some GPUs. If you see stripes on surfaces, change `Shadow bias`.\n",
+   "authors": [
+    "Muurrcc"
+   ],
+   "owners": [
+    "Muurrcc"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/Muurrcc/montarc",
+   "icon": "https://raw.githubusercontent.com/GoodDay360/horizon-mods/7bee5c59aad6110a34093fa4e84f0d723becf4e5/icons/montarc.png",
+   "categories": [
+    "semi-realistic",
+    "colored-lighting",
+    "shadows"
+   ],
+   "tags": [
+    "colorful",
+    "shadows",
+    "water",
+    "wind",
+    "bloom",
+    "fxaa",
+    "rain",
+    "puddles",
+    "caustics",
+    "sunbeams"
+   ],
+   "screenshots": [
+    "https://ludovic111.github.io/horizon-mods/screenshots/montarc/1.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/montarc/2.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/montarc/3.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/montarc/4.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/montarc/5.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/montarc/6.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/montarc/7.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/montarc/8.jpg"
+   ],
+   "versions": [
+    {
+     "version": "1.7.1",
+     "published": "2026-11-18",
+     "changelog": "- Final shader API 0.2 (Horizon Nightly 2026-11-18 or newer). It reads the terrain's shaded_tint, fogs with [frame] fog = \"pack\" and uses fog_environment and fog_render. The look is the same as 1.6.1, with the clearer underwater fog.\n- Needs no extra switch in the game. Shader API 0.1 is retired, so 1.6.1 no longer loads in the Nightly.\n- Everything from 1.6.1: portals with coloured light, shadow size and distance options, own rain and snow, puddles, optional sunbeams, seabed light patterns.\n- Screenshots added. Release v1.7.1 of the repository.\n",
+     "api": "0.2",
+     "game": "26.3",
+     "file": {
+      "name": "montarc-1.7.1.hshader",
+      "url": "https://github.com/Muurrcc/montarc/releases/download/v1.7.1/montarc-1.7.1.hshader",
+      "size": 26409,
+      "sha256": "16c3260987a2ef5794924b6de4ba3c51b9df4f968d130b52f2a7b64cb30f8518"
+     }
+    }
+   ],
+   "downloads": 21101,
+   "stars": 1
+  },
+  {
+   "id": "nocturne",
+   "kind": "shader",
+   "name": "Nocturne",
+   "summary": "Dark fantasy & gothic horror shader pack with Blood Moon skies, thick rolling mist, eerie lantern halation, wet reflections, and AgX filmic grading.",
+   "description": "**Nocturne** transforms Minecraft `26.3` into a brooding dark fantasy and gothic horror world built natively from scratch on **Horizon Shader API `0.2`**. Inspired by classic atmospheric horror shaders, every daytime sky becomes an overcast, mist-shrouded vale while nightfall awakens a towering **Crimson Blood Moon** with abyssal starfields and creeping dread fog.\n\n### Key Features\n- **Overcast Gothic Daylight & Crimson Blood Moon**: Veiled pale sun, ominous storm-lit horizons, blood-tinted lunar corona, and subtle horror sky pulse.\n- **Rolling Multi-Layer Dread Mist & Volumetric Shafts**: Swirling noise-driven valley mist, claustrophobic distance fog, and shadowed crepuscular rays.\n- **Flickering Sanctuary Lanterns & Spectral Soul-Fire**: Warm 1950K torch/lantern flicker contrasted against cold cyan soul-fire and glowing cursed ores/eyes.\n- **Dark Mirror Water & Rain-Slicked Reflections**: Deep obsidian-teal water with Gerstner waves, Fresnel sky/SSR reflections, and storm rain ripples.\n- **Gothic Cinema Lens & AgX Tonemapping**: Soft eerie halation bloom, gothic SSAO, subtle chromatic fringe, organic 35mm film grain, FXAA, and bleach-bypass AgX color grading.\n- **39 In-Game Options**: Customize Blood Moon intensity, fog density, lantern warmth, water darkness, film grain, vignette, and horror effects live in Horizon's shader settings.",
+   "authors": [
+    "Mikolaj Labuda"
+   ],
+   "owners": [
+    "mikolajlabuda17-lang"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/mikolajlabuda17-lang/nocturne",
+   "icon": "https://raw.githubusercontent.com/GoodDay360/horizon-mods/7bee5c59aad6110a34093fa4e84f0d723becf4e5/icons/nocturne.png",
+   "categories": [
+    "fantasy",
+    "atmosphere",
+    "colored-lighting"
+   ],
+   "tags": [
+    "horror",
+    "dark-fantasy",
+    "blood-moon",
+    "fog",
+    "shadows",
+    "volumetric-clouds",
+    "reflections",
+    "pbr",
+    "spooky",
+    "gothic"
+   ],
+   "screenshots": [
+    "https://ludovic111.github.io/horizon-mods/screenshots/nocturne/1.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/nocturne/2.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/nocturne/3.jpg"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "published": "2026-11-23",
+     "changelog": "Initial release for Horizon Shader API 0.2 (26.3).",
+     "api": "0.2",
+     "game": "26.3",
+     "file": {
+      "name": "nocturne-1.0.0.hshader",
+      "url": "https://github.com/mikolajlabuda17-lang/nocturne/releases/download/v1.0.0/nocturne-1.0.0.hshader",
+      "size": 116252,
+      "sha256": "312aeec10dceecc5df27bcd69356ab2b1e1824dd8812823a705d28c80af4f133"
+     }
+    }
+   ],
+   "downloads": 800
+  },
+  {
+   "id": "petalveil",
+   "kind": "shader",
+   "name": "Petalveil",
+   "summary": "Vanilla's light kept whole: shadows only shade the sky's, so caves, torches and night stay vanilla. Pastel sky, waves, caustics, wind in the leaves, glow.",
+   "description": "Petalveil is a shader pack in Horizon's own format, and its rule is that vanilla's light stays whole: a surface is lit by `albedo * tint * lightmap` first, and the pack only adds to it. The sun and the moon add light, and the shadow map takes back a bounded share of what comes from the sky, so a cave, a cellar, torchlight and the night keep the brightness and the colours vanilla gives them.\n\nWhat it adds:\n- Sun and moon shadows, soft to very soft, 1024 to 4096 texels over 64 to 160 blocks.\n- A pastel sky veil that fades into vanilla's fog colour at the horizon, a rainbow while the rain dries, and a cooler night with its brightness kept.\n- Broad cloud shadows drifting over the land, on their own pattern.\n- Water of its own: a swell and a fine chop on the surface, rain rings, the world mirrored by fresnel, its own refraction so the bed bends with the wave, sun glitter, and caustics on the blocks under the water.\n- Leaves, grass and flowers waving in a gust, the same in the shadow pass so their shadows move with them.\n- Sun rays and moon rays, a soft glow, cloud edge softening, and a gentle colour grade.\n\nEvery effect can be turned off or brought to a neutral value: 59 options on five pages (Lighting, Water, Nature, Sky, Camera) in Options > Horizon Settings > Shader Packs > Shader Options. Shadows off is the cheapest setting; the water's own surface detail has a switch for each part.\n\nThe pack costs about 3.8 ms of GPU time at 2560x1440 with the default settings (budget 3.0 ms). No Minecraft assets, original code.\n\nSource: https://github.com/Givemegitpls/Petalveil — built for shader API 0.2, so it needs a Horizon Nightly from 2026-11-16 or newer.",
+   "authors": [
+    "BarmaleyVIP"
+   ],
+   "owners": [
+    "Givemegitpls"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/Givemegitpls/Petalveil",
+   "icon": "https://raw.githubusercontent.com/GoodDay360/horizon-mods/7bee5c59aad6110a34093fa4e84f0d723becf4e5/icons/petalveil.png",
+   "categories": [
+    "vanilla-like",
+    "atmosphere",
+    "medium"
+   ],
+   "tags": [
+    "pastel",
+    "shadows",
+    "water",
+    "reflections",
+    "caustics",
+    "waving-plants",
+    "sun-rays",
+    "bloom"
+   ],
+   "screenshots": [
+    "https://ludovic111.github.io/horizon-mods/screenshots/petalveil/1.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/petalveil/2.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/petalveil/3.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/petalveil/4.jpg"
+   ],
+   "versions": [
+    {
+     "version": "2.0.0",
+     "published": "2026-11-18",
+     "changelog": "Ported to shader API 0.2. The look is the same as 1.29.0: every stage converts at its doors (the engine's own `horizon_encode`/`horizon_decode` powers), so the values the pack's maths was tuned at are untouched, and the options keep their meaning and their defaults.\n\n- Needs a Horizon Nightly from 2026-11-16 or newer (it reads `MaterialInput.shaded_tint`, which arrived that day).\n- Nothing moved on the options pages; all 59 options keep their ids, so saved settings carry over.\n- Full-bright blocks follow the new `emission`: the block's light level over 15 rather than a brightness class, so lamps in the dark are a touch dimmer than in 1.x.\n- No change to the pack's cost on the GPU.",
+     "api": "0.2",
+     "game": "26.3",
+     "file": {
+      "name": "petalveil-2.0.0.hshader",
+      "url": "https://github.com/Givemegitpls/Petalveil/releases/download/v2.0.0/petalveil-2.0.0.hshader",
+      "size": 30334,
+      "sha256": "ce89265f785143b87498963e31f6a5be736734c10ab1eed086df4b388ab637e0"
+     }
+    }
+   ],
+   "downloads": 7712
+  },
+  {
+   "id": "solis_pbr",
+   "kind": "shader",
+   "name": "Solis PBR",
+   "summary": "Realistic PBR shader pack: physical sky, 3D clouds, Total Solar Eclipse (5800), coloured shadows, water caustics, puddles & AgX.",
+   "description": "Realistic, physically-based WGSL shader pack built from scratch for Horizon's final **Shader API 0.2** (linear HDR pipeline).\n\n## Features\n\n- **Physical Sky & Celestial Bodies:** Rayleigh/Mie atmospheric scattering, HDR sun with limb darkening, cratered 3D moon with phases & earthshine, rotating starfield, Milky Way and cold-biome Aurora Borealis.\n- **Total Solar Eclipse at `5800`:** Run `/time set 5800` for a 20-second Total Solar Eclipse with magnetic coronal streamers, H-alpha prominences, Diamond Ring flash, 360° twilight horizon and daytime stars.\n- **The End & Relativistic \"Gargantua\" Black Hole:** Full End dimension overhaul featuring curved-spacetime Schwarzschild gravitational lensing, pitch-black Event Horizon, Photon Ring, Doppler-beamed golden Keplerian accretion disk, Einstein-lensed starfield, IMAX anamorphic flare, water reflections and directional GGX End lighting.\n- **3D Volumetric Clouds:** Perlin-Worley cumulus clouds with Beer-Powder multi-scattering, temporal reprojection and high-altitude cirrus.\n- **Lighting & Shadows:** Soft rotated Vogel-disk PCF shadows, stained-glass & water coloured shadows, normal-aware SSAO, coloured block lights, dynamic hand/particle lights and glowing mineral ore veins.\n- **Water & Rain:** Multi-wave Gerstner normals, depth-checked refraction, Beer-Lambert spectral absorption, Voronoi seabed caustics, shore foam, planar water mirror, wet porous darkening, rain puddles with ripples and Screen-Space Reflections (SSR).\n- **LabPBR & Camera:** LabPBR normal/specular/emission support with geometric relief, foliage wind, volumetric god rays, Karis HDR bloom, FXAA and AgX / ACES / Neutral tonemapping (48 in-game options).\n\n## GPU Requirements\n\n*No hardware Ray Tracing (RTX) required — runs on Vulkan 1.2 / DirectX 12 / Metal.*\n\n- **Minimum (1080p ~60 FPS, 1024 shadows, Fast clouds):** GTX 1050 Ti / RX 560 / Intel Iris Xe / Radeon 680M / Apple M1 / Steam Deck (2 GB+ VRAM)\n- **Recommended (1080p 90+ FPS / 1440p 60+ FPS):** GTX 1660 Super / RTX 2060 / RX 6600 / Intel Arc A580 / Apple M2+ (4–6 GB VRAM)\n- **Ultra / 4K (4096 shadows):** RTX 3060 Ti / RTX 4060 / RX 6700 XT or higher (8 GB+ VRAM)",
+   "authors": [
+    "mikolajlabuda17-lang"
+   ],
+   "owners": [
+    "mikolajlabuda17-lang"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/mikolajlabuda17-lang/solis-pbr",
+   "icon": "https://raw.githubusercontent.com/GoodDay360/horizon-mods/7bee5c59aad6110a34093fa4e84f0d723becf4e5/icons/solis_pbr.png",
+   "categories": [
+    "realistic",
+    "pbr",
+    "atmosphere"
+   ],
+   "screenshots": [
+    "https://ludovic111.github.io/horizon-mods/screenshots/solis_pbr/1.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/solis_pbr/2.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/solis_pbr/3.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/solis_pbr/8.jpg"
+   ],
+   "versions": [
+    {
+     "version": "1.1.5",
+     "published": "2026-11-23",
+     "changelog": "Solis PBR 1.1.5 — Astronomical & Volcanic Nether Update:\n- Morning 22-deg Ice-Crystal Halo, Twin Sundogs (Parhelia), Parhelic Circle & Circumzenithal Arc (/time set 1200)\n- Great Comet C/Solis with C2 emerald coma, curved golden Mie dust tail & straight blue CO+ ion tail (/time set 13200)\n- Galactic Supernova, Hubble V838 / SN 1987A Light-Echo Nebula & Perseid meteor shower (/time set 15500)\n- Total Lunar Eclipse Copper-Red Blood Supermoon with Earth umbra & Chappuis turquoise ozone rim (/time set 18000)\n- Extreme G5 Geomagnetic Storm with crimson SAR & emerald magnetic-zenith corona aurora (/time set 20500)\n- Post-rain 42/51-deg Double Rainbow & Alexander's Dark Band + intracloud storm sheet-lightning\n- Full Volcanic Nether PBR Overhaul (Pahoehoe basalt-crusted molten lava, 3D volumetric biome fog, GGX specular & thermal heat mirage)\n- Fixed Gargantua photon-sphere capture at small black hole scales and opaque convective magma when submerged in lava",
+     "api": "0.2",
+     "game": "26.3",
+     "file": {
+      "name": "solis_pbr-1.1.5.hshader",
+      "url": "https://github.com/mikolajlabuda17-lang/solis-pbr/releases/download/v1.1.5/solis_pbr-1.1.5.hshader",
+      "size": 155416,
+      "sha256": "90d8458fa8d2d299bf9c93dc1284b5dd93a256ddd3ca746419df23ce106c78a2"
+     }
+    }
+   ],
+   "downloads": 1500
+  },
+  {
+   "id": "vanilla_horizon",
+   "kind": "shader",
+   "name": "Vanilla Horizon",
+   "summary": "Vanilla Minecraft's light, plus real sunrises and sunsets, water and rain.",
+   "description": "Vanilla's own light is the base: the sun and the moon cast shadows on top of it, the blocks the low sun reaches turn warm, rays spill across the horizon, and the air near the ground takes the hour's colour. The water, the rain and the glowing blocks are the pack's own.",
+   "authors": [
+    "PureEvilValera"
+   ],
+   "owners": [
+    "PureEvilValera"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/PureEvilValera/vanilla-horizon-shader",
+   "icon": "https://raw.githubusercontent.com/GoodDay360/horizon-mods/7bee5c59aad6110a34093fa4e84f0d723becf4e5/icons/vanilla_horizon.png",
+   "categories": [
+    "vanilla-like",
+    "atmosphere",
+    "shadows"
+   ],
+   "screenshots": [
+    "https://ludovic111.github.io/horizon-mods/screenshots/vanilla_horizon/1.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/vanilla_horizon/2.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/vanilla_horizon/3.png",
+    "https://ludovic111.github.io/horizon-mods/screenshots/vanilla_horizon/4.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/vanilla_horizon/5.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/vanilla_horizon/6.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/vanilla_horizon/7.jpg"
+   ],
+   "versions": [
+    {
+     "version": "2.11.1",
+     "published": "2026-11-19",
+     "changelog": "Sunlight and shadows read again: the direct light and the shade share were converted to linear light\none power too low, so the sun barely showed on the ground and a shadow was a few percent of shade.\nSkyline haze now follows the edge of the loaded terrain instead of the configured render distance, so\na server with a shorter view distance no longer draws the haze beyond the real edge; it mixes toward\nthe sky's colour too, so dusk and night no longer darken the last chunks.\nDefaults retuned to the hand-tuned profile: fog off by default, Shadow edges Sharp, Shadow depth 1.50,\nBlock light colour 0.65, Water transparency 0.70, Far water 0.40 at 124 blocks, Night mist 1.20 and\nMidnight mist 0.25, Wind 0.45.\n",
+     "api": "0.2",
+     "game": "26.3",
+     "file": {
+      "name": "vanilla_horizon-2.11.1.hshader",
+      "url": "https://github.com/PureEvilValera/vanilla-horizon-shader/releases/download/v2.11.1/vanilla_horizon-2.11.1.hshader",
+      "size": 31346,
+      "sha256": "a502e6cf3584b732f7e49dec74300b5fcbe051596ee604d387abddce85c7b1e3"
+     }
+    }
+   ],
+   "downloads": 18228
+  },
+  {
+   "id": "vivid_horizon",
+   "kind": "shader",
+   "name": "Vivid Horizon",
+   "summary": "Vivid colours, volumetric clouds, clear water with gentle waves, rain that soaks the ground and warm torch-lit nights.",
+   "description": "An original shader pack in the spirit of the classic vibrant shaders: a soft blue sky with volumetric clouds and the Milky Way, warm sunlight and cool blue shadows, ambient occlusion, god rays, coloured block light, turquoise water with soft reflections, gentle waves and caustics, raindrop rings and wet ground that reflects the world, depth of field and lens flare.\n\nEvery effect can be tuned or turned off in Shader Options (Colour, Light, Sky, Water and plants). About 4.5 ms of GPU at 1440p on an RTX 5070 Ti; on a slower GPU, lower Shadows, Volumetric clouds and Wet ground reflections first.",
+   "authors": [
+    "Evan-lhm"
+   ],
+   "owners": [
+    "Evan-lhm"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/Evan-lhm/vivid-horizon",
+   "icon": "https://raw.githubusercontent.com/GoodDay360/horizon-mods/7bee5c59aad6110a34093fa4e84f0d723becf4e5/icons/vivid_horizon.png",
+   "categories": [
+    "semi-realistic",
+    "atmosphere",
+    "reflections"
+   ],
+   "tags": [
+    "vibrant",
+    "volumetric-clouds",
+    "water",
+    "rain",
+    "milky-way"
+   ],
+   "screenshots": [
+    "https://ludovic111.github.io/horizon-mods/screenshots/vivid_horizon/1.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/vivid_horizon/2.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/vivid_horizon/3.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/vivid_horizon/4.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/vivid_horizon/5.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/vivid_horizon/6.jpg"
+   ],
+   "versions": [
+    {
+     "version": "1.2.2",
+     "published": "2026-11-18",
+     "changelog": "Ported to shader API 0.2 (vanilla fog now comes from the pack). Fixes the black picture on 0.2. Much thinner distance haze (no more white film), bluer sky, a more vivid grade, softer water reflections (physical Fresnel) with the gentle animated waves kept, rain and wet ground that fade across biome borders.",
+     "api": "0.2",
+     "game": "26.3",
+     "file": {
+      "name": "vivid_horizon-1.2.2.hshader",
+      "url": "https://github.com/Evan-lhm/vivid-horizon/releases/download/v1.2.2/vivid_horizon-1.2.2.hshader",
+      "size": 115832,
+      "sha256": "731461533405d0dc65800e43e9bd1b514e392217c5aa72c7c41972a27e9a319d"
+     }
+    }
+   ],
+   "downloads": 13273,
+   "stars": 1
+  },
+  {
+   "id": "vivid_horizon_raytracing",
+   "kind": "shader",
+   "name": "Vivid Horizon Raytracing",
+   "summary": "Ray-traced light for Horizon: soft indirect light, sun shadows, light shafts, physical water, painted sky and cubic clouds, vibrant style. Beta.",
+   "description": "**Beta.** A ray-traced shader pack for Horizon's shader API 0.2, written from scratch in WGSL. It is the vibrant-colour style on top of a physically based ray-traced lighting base.\n\n- **Ray-traced indirect light**: two bounces of diffuse light from the sun, the sky and glowing blocks, denoised over time and space. Caves and shade pick up colour from what is around them.\n- **Soft sun shadows** and light shafts through trees, and underwater beams.\n- **Water**: colour follows depth (light loses red first, then green), the seabed shows through in the shallows, waves fade with distance, with sun glitter.\n- **Sky**: a painted gradient with Rayleigh and Mie scattering, stars, a Milky Way, and a moon with its phase.\n- **Clouds**: soft-edged cubic clouds, lit by the sun and shaded underneath.\n- **Image**: glare, bloom, edge anti-aliasing and a tone curve.\n\nEach departure from physics is named in the source comments. For the non-ray-traced vibrant pack, see Vivid Horizon.\n\n## Needs\n\n- Horizon with shader API 0.2 and **ray tracing turned on** (it is opt-in), on a GPU with hardware ray queries.\n- HDR frame format set to float.\n\n## Performance\n\nAbout 150 frames per second in a forest at 1440p on an RTX 5070 Ti (measured by the author, one machine only).\n\n## Known issues\n\n- Vanilla particles (torch smoke, rain splashes) do not get the pack's light and fog fully.\n- Lamps follow the game's light level and cast no shadow of their own yet.\n- Swamp and mangrove water has had little testing.\n- Some flicker remains in caves and on block edges.\n- Water caustics stop on sharp block edges.\n- The cubic clouds are made of rather small cubes.\n",
+   "authors": [
+    "Evan-lhm"
+   ],
+   "owners": [
+    "Evan-lhm"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/Evan-lhm/vivid-horizon-raytracing",
+   "icon": "https://raw.githubusercontent.com/GoodDay360/horizon-mods/7bee5c59aad6110a34093fa4e84f0d723becf4e5/icons/vivid_horizon_raytracing.png",
+   "categories": [
+    "path-tracing",
+    "semi-realistic",
+    "atmosphere"
+   ],
+   "tags": [
+    "shaders",
+    "ray-tracing",
+    "global-illumination",
+    "water",
+    "sky",
+    "clouds",
+    "vibrant",
+    "beta"
+   ],
+   "screenshots": [
+    "https://ludovic111.github.io/horizon-mods/screenshots/vivid_horizon_raytracing/1.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/vivid_horizon_raytracing/2.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/vivid_horizon_raytracing/3.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/vivid_horizon_raytracing/4.jpg"
+   ],
+   "versions": [
+    {
+     "version": "0.9.1",
+     "published": "2026-11-21",
+     "changelog": "Fixes streaked, stretched bands when the resolution scale is below 100 percent. Water keeps its waves, sky and sun mirror and depth when ray tracing is off (a GPU without ray queries, or a game not restarted after picking the pack).",
+     "api": "0.2",
+     "game": "26.3",
+     "file": {
+      "name": "vivid_horizon_raytracing-0.9.1.hshader",
+      "url": "https://github.com/Evan-lhm/vivid-horizon-raytracing/releases/download/v0.9.1/vivid_horizon_raytracing-0.9.1.hshader",
+      "size": 61609,
+      "sha256": "18df11a11e8d7856358657f9ba772a64d9716322ae19ebc1c6c66ebde5a6fad1"
+     }
+    }
+   ],
+   "downloads": 19353,
+   "stars": 1
+  },
+  {
+   "id": "zenith",
+   "kind": "shader",
+   "name": "Zenith",
+   "summary": "Clean-room PBR shader pack for Horizon 0.2 with PCSS shadows, volumetric light, custom skies, water refraction, GTAO, and AgX tone mapping.",
+   "description": "**Zenith** is a clean-room, MIT-licensed PBR shader pack built natively for **Horizon** (Shader API `0.2`, `schema = 1`).\n\n### Features\n- **Physically-Based Materials:** LabPBR 1.3 support with per-sprite detection and procedural PBR fallback, parallax occlusion mapping (POM) paired with native vertex displacement, copper oxidation finishes, amethyst scatter, foliage subsurface scattering, and rain wetness/puddles.\n- **Lighting & Shadows:** Variable-penumbra PCSS shadows, translucent colored shadows through stained glass, cloud shadows, multi-bounce GTAO, directional interior lamp shading, and colored voxel & dynamic particle lighting.\n- **Water & Underwater Optics:** Multi-swell animated water waves with distance shimmer fade, planar & sky-LUT reflections, depth-aware screen-space refraction, dispersive RGB caustics, cellular rain ripples, Snell-refracted underwater light shafts, and calibrated underwater visibility.\n- **Atmosphere & Weather:** 64x33 Hillaire sky-view LUT with biome climate adaptation, volumetric cumulus and high cirrus clouds, night stars, Milky Way, and northern aurora, 3D domain-warped dawn mist, snowstorms, and powder-snow immersion.\n- **The End & The Nether:** Custom cosmic nebula, dual-scale starfield, and End Warp Rift portal in The End; volcanic ash haze and lava underglow in The Nether.\n- **Post-Processing:** Screen-space reflections (SSR), multi-level bloom pyramid, AgX-inspired HDR tone mapping, log-luminance histogram auto-exposure, FXAA and morphological anti-aliasing, and optional cinematic optics (depth of field, motion blur, lens flare, color moods).\n\n### Performance & Presets\nIncludes **Performance**, **Balanced** (default), and **Quality** presets plus 61 configurable options organized by category in Horizon's shader settings.\n\n### Requirements & Source\n- Built for **Horizon Shader API 0.2** (`schema = 1`, Horizon `nightly-2026-11-21` / `8f83e5c` or compatible builds).\n- Full source code, optional **Zenith RT** hardware ray-tracing overlay (`variants/zenith-rt`), and algorithm citations (`PROVENANCE.md`) are available in the GitHub repository.",
+   "authors": [
+    "Zenith Contributors"
+   ],
+   "owners": [
+    "scomicon"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/scomicon/Zenith",
+   "icon": "https://raw.githubusercontent.com/GoodDay360/horizon-mods/7bee5c59aad6110a34093fa4e84f0d723becf4e5/icons/zenith.png",
+   "categories": [
+    "realistic",
+    "pbr",
+    "atmosphere"
+   ],
+   "tags": [
+    "pbr",
+    "shadows",
+    "reflections",
+    "volumetric",
+    "atmosphere",
+    "water",
+    "agx",
+    "gtao"
+   ],
+   "screenshots": [
+    "https://ludovic111.github.io/horizon-mods/screenshots/zenith/1.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/zenith/2.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/zenith/3.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/zenith/4.jpg",
+    "https://ludovic111.github.io/horizon-mods/screenshots/zenith/5.jpg"
+   ],
+   "versions": [
+    {
+     "version": "0.2.0",
+     "published": "2026-11-24",
+     "changelog": "Zenith 0.2.0:\n- New Ultra quality mode: the most samples everywhere (GTAO, SSR, subsurface scattering, contact shadows, light shafts, clouds) and full-resolution clouds; shadow map up to 8192 texels and 384 / 512 blocks\n- Physically based atmosphere: one haze medium (air, aerosol haze, valley fog) for aerial perspective, the horizon and the sun shafts; distant terrain and LODs fade into the horizon colour, valley fog at dawn, in rain and in humid biomes\n- Volumetric cumulus clouds with a 3D billow detail and self-shadowing, steps by quality mode\n- Glossy screen-space reflections with roughness and contact-hardening blur, Hi-Z accelerated\n- Subsurface scattering for skin, wax, snow, ice and other LabPBR subsurface materials\n- Faster: clouds baked at half resolution in a separate pass (sky with clouds 7-13 ms -> 3-4.5 ms on Quality), Hi-Z depth 1.24 -> 0.24 ms\n- Fixed: clouds jumping with view bob; looking at the sun washing out half the screen (sun shafts were about 5x too bright, the default Volumetric light 0.6 now looks like the old 0.1); dark flickering dots in the haze on leaves",
+     "api": "0.2",
+     "game": "26.3",
+     "file": {
+      "name": "zenith-0.2.0.hshader",
+      "url": "https://github.com/scomicon/Zenith/releases/download/v0.2.0/zenith-0.2.0.hshader",
+      "size": 133259,
+      "sha256": "25d02d9388c8d6789b8136b08e925da98830cdac89009a18d56a4dd581f27df3"
+     }
+    }
+   ],
+   "downloads": 2196
+  }
+ ]
+}

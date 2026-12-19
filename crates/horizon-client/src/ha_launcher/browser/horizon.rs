@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// Where the registry publishes its index (GitHub Pages of horizon-rust/horizon-mods).
-pub const INDEX_URL: &str = "https://horizon-rust.github.io/horizon-mods/index.json";
+pub const INDEX_URL: &str = horizon_client::mod_registry::INDEX_URL;
 /// The registry's pages on the website, `<SITE>/<id>`.
 const SITE: &str = "https://playhorizon.dev/mods";
 /// The report form of a project.
@@ -28,7 +28,7 @@ const FRESH: Duration = Duration::from_secs(600);
 /// Larger than any index should be.
 const MAX_INDEX: u64 = 16 << 20;
 /// The last index fetched, kept in the game folder for when the registry can't be reached.
-const CACHE: &str = "mod-browser/horizon-index.json";
+const CACHE: &str = horizon_client::mod_registry::CACHE;
 /// Players' ratings of every project (the registry service, crates/horizon-mod-registry).
 const RATINGS_URL: &str = "https://playhorizon.dev/api/mods/ratings";
 /// Where a player rates a project: the site's GitHub sign-in, which comes back to its page.
@@ -69,6 +69,13 @@ pub fn is_native_mod(id: &str) -> bool {
         .unwrap_or(false)
 }
 
+pub(crate) fn expire_index() {
+    // Keep the last known index for metadata and revocation checks during refresh.
+    if let Some((stamp, _)) = LOADED.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+        *stamp = Instant::now().checked_sub(FRESH).unwrap_or(*stamp);
+    }
+}
+
 /// The index: the one fetched in the last ten minutes, else fetched again (and kept in the game
 /// folder), else the copy kept last time.
 #[allow(clippy::collapsible_if)] // Shared with the edition-2021 desktop launcher.
@@ -91,7 +98,11 @@ pub fn index() -> Result<Arc<Index>, String> {
             let kept = fs::read_to_string(&cache).map_err(|_| e.clone())?;
             match local() {
                 true => Index::parse_local(&kept),
-                false => Index::parse(&kept),
+                false => {
+                    #[cfg(target_os = "ios")]
+                    let kept = with_extra(kept);
+                    Index::parse(&kept)
+                }
             }
             .map_err(|_| e)?
         }
@@ -107,7 +118,7 @@ pub fn index() -> Result<Arc<Index>, String> {
 /// every download is still checked against). On the branch this app was built from.
 fn fallback_location() -> String {
     let repo =
-        option_env!("HORIZON_IOS_REPO").unwrap_or("shopifygav222/horizon-pocket-edition-ios");
+        option_env!("HORIZON_IOS_REPO").unwrap_or("vetcuongje-boop/horizon-pocket-edition-ios");
     let branch = option_env!("HORIZON_IOS_BRANCH").unwrap_or("main");
     format!("https://raw.githubusercontent.com/{repo}/{branch}/packaging/ios/registry/index.json")
 }
@@ -121,6 +132,48 @@ fn fetch_index() -> Result<(Index, String), String> {
         }
         fetch_index_at(&fallback_location()).map_err(|_| e)
     })
+}
+
+#[cfg(target_os = "ios")]
+fn with_extra(text: String) -> String {
+    let Ok(extra) =
+        serde_json::from_str::<serde_json::Value>(&horizon_client::mod_builds::phone_catalog())
+    else {
+        return text;
+    };
+    let Some(add) = extra["projects"].as_array() else {
+        return text;
+    };
+    let Ok(mut index) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return text;
+    };
+    let Some(projects) = index["projects"].as_array_mut() else {
+        return text;
+    };
+    let have: std::collections::HashSet<String> = projects
+        .iter()
+        .filter_map(|p| p["id"].as_str().map(str::to_owned))
+        .collect();
+    // Keep the release's SDK version, not the registry's newest. Never restore
+    // a missing or revoked remote package from an older index.
+    if let Some(pins) = extra["sdk_versions"].as_object() {
+        projects.retain_mut(|project| {
+            let Some(pin) = project["id"].as_str().and_then(|id| pins.get(id)) else {
+                return true;
+            };
+            let Some(versions) = project["versions"].as_array_mut() else {
+                return false;
+            };
+            versions.retain(|v| &v["version"] == pin);
+            !versions.is_empty()
+        });
+    }
+    projects.extend(
+        add.iter()
+            .filter(|p| p["id"].as_str().is_some_and(|id| !have.contains(id)))
+            .cloned(),
+    );
+    index.to_string()
 }
 
 fn fetch_index_at(at: &str) -> Result<(Index, String), String> {
@@ -142,7 +195,13 @@ fn fetch_index_at(at: &str) -> Result<(Index, String), String> {
     };
     let index = match local() {
         true => Index::parse_local(&text)?,
-        false => Index::parse(&text)?,
+        false => {
+            #[cfg(target_os = "ios")]
+            let read = with_extra(text.clone());
+            #[cfg(not(target_os = "ios"))]
+            let read = &text;
+            Index::parse(&read)?
+        }
     };
     Ok((index, text))
 }
@@ -322,8 +381,10 @@ fn project_of(p: &index::Project) -> Option<Project> {
         game_versions,
         loaders: {
             let mut loaders = vec![LOADER.into()];
-            if cfg!(target_os = "android") && p.kind == index::Kind::NativeMod {
-                // Keep source-only mods visible, without implying Android can
+            if cfg!(any(target_os = "android", target_os = "ios"))
+                && p.kind == index::Kind::NativeMod
+            {
+                // Keep source-only mods visible, without implying the phone can
                 // install a source bundle into its already-built game library.
                 loaders.push("hnmod".into());
             }
@@ -385,11 +446,38 @@ fn matches(p: &index::Project, text: &str) -> bool {
 /// The projects of the query's kind whose words match, for this game unless `everything`: the
 /// most downloaded first.
 fn search(index: &Index, query: &Query) -> Vec<Project> {
+    #[cfg(target_os = "ios")]
+    let compatible = if query.kind == Kind::Mod && !local() {
+        use horizon_client::mod_builds;
+        Some((mod_builds::buildable(), mod_builds::runnable_content()))
+    } else {
+        None
+    };
     let mut found: Vec<Project> = index
         .projects
         .iter()
+        .filter(|p| !cfg!(target_os = "ios") || p.id != "block_debris")
         .filter(|p| kind_of(&p.kind) == Some(query.kind) && matches(p, &query.text))
         .filter(|p| query.everything || p.versions.iter().any(|v| v.game == GAME))
+        .filter(|p| {
+            #[cfg(target_os = "ios")]
+            if let Some((native, content)) = &compatible {
+                use horizon_client::mod_builds;
+                return match p.kind {
+                    index::Kind::NativeMod => {
+                        p.id != "punchy_pe"
+                            && (mod_builds::community_native().any(|(id, _)| id == p.id)
+                            || native.contains(&p.id) && mod_builds::sdk_version(&p.id).is_some()
+                            || mod_builds::older().contains_key(&p.id))
+                            && newest(index, p, None).is_ok()
+                    }
+                    index::Kind::Mod => content.is_none_or(|ids| ids.contains(&p.id)),
+                    _ => true,
+                };
+            }
+            let _ = p;
+            true
+        })
         .filter_map(project_of)
         .collect();
     found.sort_by_key(|p| std::cmp::Reverse(p.downloads));
@@ -596,8 +684,28 @@ fn newest<'a>(
     p: &'a index::Project,
     level: Option<u32>,
 ) -> Result<&'a index::Version, String> {
+    // Native packages are compiled against this IPA's release catalog, not HEAD.
+    #[cfg(target_os = "ios")]
+    let pin = if p.kind == index::Kind::NativeMod {
+        use horizon_client::mod_builds;
+        Some(
+            mod_builds::community_native()
+                .find_map(|(id, version)| (id == p.id).then_some(version))
+                .or_else(|| mod_builds::sdk_version(&p.id))
+                .or_else(|| mod_builds::older().get(&p.id).map(|m| m.version.as_str()))
+                .ok_or_else(|| {
+                    format!("{}: bản iOS này chưa hỗ trợ build mod native này", p.name)
+                })?,
+        )
+    } else {
+        None
+    };
     let (mut taken_down, mut too_new) = (None, false);
     for v in p.versions.iter().filter(|v| v.game == GAME) {
+        #[cfg(target_os = "ios")]
+        if pin.is_some_and(|wanted| wanted != v.version.as_str()) {
+            continue;
+        }
         if let Some(r) = index.revoked(&p.id, &v.file.sha256) {
             taken_down.get_or_insert(r);
         } else if needs_newer(v, level) {
@@ -637,15 +745,38 @@ fn install_version(
         return Err(format!("{} was taken down: {}", p.name, r.reason));
     }
     let native = p.kind == index::Kind::NativeMod;
+    #[cfg(target_os = "ios")]
+    if native {
+        return Err(format!(
+            "{}: cần bản tích hợp iOS. Không cài mã nguồn vào thư mục mod.",
+            p.id
+        ));
+    }
     let relative = match native {
-        true => format!("{}/{}.hnmod", native_mods_dir(), p.id),
+        true => {
+            let ext = if v.file.name.ends_with(".hnmod") {
+                "hnmod"
+            } else {
+                "hmod"
+            };
+            format!("{}/{}.{ext}", native_mods_dir(), p.id)
+        }
         false => relative(project.kind, &p.id, &v.file.name)?,
     };
     let mut list = installed::Installed::load(home);
     let ours = |e: &installed::Entry| e.source == SourceId::Horizon && e.project == p.id;
     let old = list.entries.iter().find(|e| ours(e)).cloned();
-    if old.as_ref().is_some_and(|o| o.version == v.version) {
-        return Ok(old.expect("checked"));
+    if let Some(entry) = old
+        .as_ref()
+        .filter(|o| o.version == v.version && o.file == relative)
+        && index::check_file(index, p, v, &home.join(&relative)).is_ok()
+    {
+        if project.kind == Kind::Mod {
+            #[cfg(target_os = "ios")]
+            horizon_mod_package::Package::check_direct_content(&home.join(&relative), &p.id)?;
+            java::set_enabled(home, &p.id, true)?;
+        }
+        return Ok(entry.clone());
     }
     let target = home.join(&relative);
     let taken_by = list.entries.iter().find(|e| !ours(e) && e.file == relative);
@@ -674,10 +805,15 @@ fn install_version(
     let checked = index::check_file(index, p, v, &path).and_then(|trust| {
         // Only Rust and TOML sources, for the mod the index names: nothing in it runs here.
         match native {
-            true => index::native::Bundle::read(&path).and_then(|b| match b.manifest.id == p.id {
+            true => index::native::Any::read(&path).and_then(|b| match b.id() == p.id.as_str() {
                 true => Ok(trust),
-                false => Err(format!("it is {}, not {}", b.manifest.id, p.id)),
+                false => Err(format!("it is {}, not {}", b.id(), p.id)),
             }),
+            #[cfg(target_os = "ios")]
+            false if p.kind == index::Kind::Mod => {
+                horizon_mod_package::Package::check_direct_content(&path, &p.id)?;
+                Ok(trust)
+            }
             false => Ok(trust),
         }
     });
@@ -720,11 +856,11 @@ fn install_version(
 }
 
 fn native_mods_dir() -> &'static str {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         "horizon-native-mods"
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         crate::ha_launcher::native_mods::INSTALLED
     }
@@ -734,14 +870,17 @@ fn native_mods_dir() -> &'static str {
 /// keeps its `.hmod` until the player builds the game with the new version. The game runs it
 /// meanwhile and skips it once the native one is built in; removing the mod removes both.
 fn stays(native: bool, old: &str) -> bool {
-    native && old.ends_with(".hmod")
+    native && old.starts_with("horizon-mods/") && old.ends_with(".hmod")
 }
 
 /// The mod id of an installed mod (`horizon-mods/<id>`, `horizon-mods/<id>.hmod` or
 /// `horizon-native-mods/<id>.hnmod`).
 pub fn mod_id(entry: &installed::Entry) -> Option<&str> {
     if let Some(rest) = entry.file.strip_prefix(native_mods_dir()) {
-        return rest.strip_prefix('/')?.strip_suffix(".hnmod");
+        let name = rest.strip_prefix('/')?;
+        return name
+            .strip_suffix(".hnmod")
+            .or_else(|| name.strip_suffix(".hmod"));
     }
     let rest = entry.file.strip_prefix(java::MODS_DIR)?.strip_prefix('/')?;
     Some(rest.strip_suffix(".hmod").unwrap_or(rest))

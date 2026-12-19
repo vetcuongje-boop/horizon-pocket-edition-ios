@@ -123,6 +123,21 @@ impl Game<'_> {
             return false;
         }
         let held = self.carried.clone();
+        if let Some(bits) = self.settings.extras.diamond_mouse {
+            let flag = if right {
+                1
+            } else if held.is_some() {
+                4
+            } else {
+                8
+            };
+            if bits & flag == 0 {
+                return false;
+            }
+            if bits & 128 != 0 {
+                log::debug!("Diamond Mouse Tweaks: press slot={slot} right={right} shift={shift}");
+            }
+        }
         if right {
             // A result slot takes nothing: its press stays vanilla's.
             if shift || held.is_none() || self.tweak_result(slot) {
@@ -225,10 +240,32 @@ impl Game<'_> {
             self.tweaks.wheel = 0.0;
             return false;
         };
+        let flags = self.settings.extras.diamond_mouse;
+        if !delta.is_finite() {
+            self.tweaks.wheel = 0.0;
+            return false;
+        }
+        // With the player inventory below the container, down pulls into it.
+        let reverse = flags.is_some_and(|bits| bits & 32 != 0)
+            && slot < 36
+            && (self.craft_size == 3 || self.slots().into_iter().any(|s| (300..500).contains(&s)));
+        let delta = if reverse { -delta } else { delta };
+        if flags.is_some() && self.tweaks.wheel * delta < 0.0 {
+            self.tweaks.wheel = 0.;
+        }
         self.tweaks.wheel += delta;
         let steps = self.tweaks.wheel.trunc();
         self.tweaks.wheel -= steps;
-        for _ in 0..steps.abs() as u32 {
+        let limit = match flags {
+            None => u32::MAX,
+            Some(bits) if bits & 64 != 0 => 1,
+            Some(_) => 16,
+        };
+        let count = (steps.abs() as u32).min(limit);
+        if count > 0 && flags.is_some_and(|bits| bits & 128 != 0) {
+            log::debug!("Diamond Mouse Tweaks: wheel slot={slot} steps={steps} count={count}");
+        }
+        for _ in 0..count {
             if steps < 0.0 {
                 self.tweak_push(slot);
             } else {
@@ -326,7 +363,14 @@ impl Game<'_> {
             return;
         }
         let mut source = None;
-        for s in self.other_side(slot) {
+        let mut sources = self.other_side(slot);
+        if let Some(bits) = self.settings.extras.diamond_mouse {
+            sources.sort_unstable();
+            if bits & 16 != 0 {
+                sources.reverse();
+            }
+        }
+        for s in sources {
             if let Some(v) = self.slot_view(s)
                 && v.same_item_same_components(&stack)
                 && !self.tweak_result(s)

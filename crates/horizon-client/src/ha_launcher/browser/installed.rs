@@ -148,6 +148,48 @@ fn add(
                 source.id().label()
             )
         })?;
+        // Horizon reads emf/cem and ETF textures natively. Never download Java
+        // code into resourcepacks or waive unrelated dependencies.
+        // OptiFine CTM rules are loaded automatically by connected.rs.
+        if cfg!(target_os = "ios")
+            && project.kind == Kind::ResourcePack
+            && needed.kind == Kind::Mod
+            && needed.source == SourceId::Modrinth
+            && (matches!(needed.id.as_str(), "4I1XuqiY" | "BVzZfTc1" | "1IjD5062")
+                || matches!(
+                    needed.slug.as_str(),
+                    "entity-model-features" | "entitytexturefeatures" | "continuity"
+                ))
+        {
+            log::info!(
+                "{}: using native pack support instead of {}",
+                project.title,
+                needed.title
+            );
+            continue;
+        }
+        if cfg!(target_os = "ios")
+            && project.kind == Kind::ResourcePack
+            && needed.kind == Kind::Mod
+            && needed.source == SourceId::Modrinth
+        {
+            // Keep Java packages out of resourcepacks. The port checker below
+            // must approve their data before the resource pack is installed.
+            if !steps.iter().any(|step| step.project.id == needed.id) {
+                let versions = source.versions(&needed)?;
+                let version = pick(Kind::Mod, &versions, everything)
+                    .cloned()
+                    .ok_or_else(|| {
+                        format!("{} needs a compatible {}", project.title, needed.title)
+                    })?;
+                steps.push(Step {
+                    project: needed,
+                    version,
+                    dependency: true,
+                });
+            }
+            continue;
+        }
         if needed.kind.folder().is_none() {
             return Err(format!("{} needs {}.", project.title, needed.title));
         }
@@ -176,14 +218,18 @@ pub fn install(
     if project.kind == Kind::Mod {
         return super::java::install(source, project, everything, home, progress);
     }
-    let steps = plan(source, project, everything)?;
-    put(
+    let (mods, files): (Vec<_>, Vec<_>) = plan(source, project, everything)?
+        .into_iter()
+        .partition(|s| s.project.kind == Kind::Mod);
+    let mut done = super::java::pack_dependencies(source, &mods, everything, home, progress)?;
+    done.extend(put(
         source,
-        steps,
+        files,
         home,
-        &|kind| kind.folder().expect("plan keeps folder kinds"),
+        &|kind| kind.folder().expect("folder kind"),
         progress,
-    )
+    )?);
+    Ok(done)
 }
 
 /// Downloads each step's file into `home`, in the folder `folder` names for its kind, and lists
@@ -317,7 +363,7 @@ pub fn fetch_modpack(
 }
 
 /// A data pack installed into a world.
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub struct DataPackInstall {
     pub pack: crate::ha_launcher::datapacks::DataPack,
     /// Its version's number.
@@ -329,7 +375,7 @@ pub struct DataPackInstall {
 /// Downloads a project's data pack (checksum checked) into the world folder `world`, under a
 /// free name. Refused when nothing in it runs in Horizon yet. It isn't recorded with the
 /// browser's installs: the world's data pack list (Home, `worlds datapack-list`) has it.
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub fn install_datapack(
     source: &dyn Source,
     project: &Project,

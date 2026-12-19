@@ -10,6 +10,7 @@ mod reconnect;
 mod sorting;
 
 use super::{Dim, Game, Screen};
+use horizon_client::extras::local as ios_tools;
 use horizon_client::{
     extras::{Corner, Cps, FpsCounter, fov_target},
     extras_hud::{self, Corners},
@@ -22,6 +23,10 @@ use winit::event::MouseButton;
 
 #[derive(Default)]
 pub(super) struct ExtrasState {
+    #[cfg(target_os = "ios")]
+    pub(super) mined_blocks: u64,
+    #[cfg(target_os = "ios")]
+    pub(super) right_step: bool,
     fps: FpsCounter,
     /// Left and right mouse buttons: held, and their clicks.
     mouse: [bool; 2],
@@ -115,7 +120,18 @@ impl Game<'_> {
     }
     /// The minimap shown: a native mod's (`native_minimap`).
     fn minimap_wanted(&self) -> Option<mod_api::Minimap> {
-        self.native_minimap_now()
+        self.native_minimap_now().or_else(|| {
+            let e = &self.settings.extras;
+            (cfg!(target_os = "ios") && e.local_tools & ios_tools::WAYMAP != 0).then_some(
+                mod_api::Minimap {
+                    corner: e.minimap_corner,
+                    size: f32::from(e.minimap_size),
+                    blocks_per_pixel: e.minimap_zoom,
+                    rotate: e.minimap_rotate,
+                    round: e.minimap_round,
+                },
+            )
+        })
     }
     /// Refresh the minimap's tiles within the frame budget, recompose its
     /// image when the view or a tile changed, and queue the upload.
@@ -172,6 +188,23 @@ impl Game<'_> {
     /// A mod's zoom in effect (`native_zoom`): (factor, smooth, turning
     /// scale); none is 1.
     fn zoom_now(&self) -> (f32, bool, f64) {
+        #[cfg(target_os = "ios")]
+        if self.settings.extras.local_tools & ios_tools::ZOOM != 0
+            && self.mobile.controls.zoom_held()
+            && self.screen == Screen::Playing
+            && self.focused
+            && !self.pause
+            && self.title.is_none()
+            && self.mobile.controls.editor.is_none()
+            && self.native_zoom_now().is_none()
+        {
+            let factor = f32::from(self.settings.extras.zoom_level.clamp(2, 10));
+            return (
+                factor,
+                self.settings.extras.zoom_smooth,
+                1.0 / f64::from(factor),
+            );
+        }
         self.native_zoom_now().map_or((1.0, true, 1.0), |z| {
             (z.factor, z.smooth, f64::from(z.turn))
         })
@@ -219,6 +252,252 @@ impl Game<'_> {
                 north,
             };
             extras_hud::draw_minimap(batch, atlas, &mut corners, &look);
+        }
+        #[cfg(target_os = "ios")]
+        if let Some(player) = &self.player
+            && !self.debug
+            && self.settings.extras.local_tools
+                & (ios_tools::COORDS_HUD
+                    | ios_tools::DAY_CLOCK
+                    | ios_tools::FPS_HUD
+                    | ios_tools::LOW_HEALTH_ALERT
+                    | ios_tools::DURABILITY_NOTIFIER
+                    | ios_tools::APPLESKIN
+                    | ios_tools::BLOCK_COUNTER
+                    | ios_tools::JADE
+                    | ios_tools::DEATH_COORDS
+                    | ios_tools::BIOMECOMPASS
+                    | ios_tools::LIGHT_OVERLAY
+                    | ios_tools::SPEEDOMETER
+                    | ios_tools::COMPASS_HUD
+                    | ios_tools::CHUNK_HUD
+                    | ios_tools::PORTAL_COORDS
+                    | ios_tools::HEALTH_HUD
+                    | ios_tools::MOON_CLOCK)
+                != 0
+        {
+            let flags = self.settings.extras.local_tools;
+            let mut line = |text: String| {
+                extras_hud::draw_lines(
+                    batch,
+                    atlas,
+                    &mut corners,
+                    Corner::TopLeft,
+                    &[(&text, u32::MAX)],
+                )
+            };
+            if flags & ios_tools::SPEEDOMETER != 0 {
+                let v = player.velocity;
+                line(format!("Speed ~{:.1} m/s", v.x.hypot(v.z) * 20.0));
+            }
+            if flags & ios_tools::HEALTH_HUD != 0 && !player.spectator {
+                let hp = player.health.health();
+                let badge = crate::ha_launcher::launcher::live_badge(true, hp.ceil() as i32);
+                line(format!("HP {hp:.1}{badge}"));
+            }
+            if flags & ios_tools::MOON_CLOCK != 0 {
+                let tick = self.view_day_time().rem_euclid(24000);
+                let (phase, left) = if tick < 12000 {
+                    ("Sunset", 12000 - tick)
+                } else {
+                    ("Dawn", 24000 - tick)
+                };
+                let secs = (left + 19) / 20;
+                line(format!("{phase} ~{}:{:02}", secs / 60, secs % 60));
+            }
+            if !self.reduced_debug_info() {
+                if flags & ios_tools::COMPASS_HUD != 0 {
+                    let index = ((player.yaw + 22.5).rem_euclid(360.0) / 45.0) as usize % 8;
+                    line(format!(
+                        "Facing {}",
+                        ["S", "SW", "W", "NW", "N", "NE", "E", "SE"][index]
+                    ));
+                }
+                let p = player.position;
+                if flags & ios_tools::CHUNK_HUD != 0 {
+                    let (x, z) = (p.x.floor() as i32, p.z.floor() as i32);
+                    line(format!(
+                        "Chunk {} {} · {} {}",
+                        x >> 4,
+                        z >> 4,
+                        x & 15,
+                        z & 15
+                    ));
+                }
+                if flags & ios_tools::PORTAL_COORDS != 0 {
+                    line(format!(
+                        "XZ /8: {:.0} {:.0}",
+                        (p.x / 8.0).floor(),
+                        (p.z / 8.0).floor()
+                    ));
+                    line(format!(
+                        "XZ x8: {:.0} {:.0}",
+                        (p.x * 8.0).floor(),
+                        (p.z * 8.0).floor()
+                    ));
+                }
+            }
+            if flags & ios_tools::DEATH_COORDS != 0
+                && !self.reduced_debug_info()
+                && let Some((dimension, [x, y, z])) = &self.level.last_death
+            {
+                let dim = dimension.strip_prefix("minecraft:").unwrap_or(dimension);
+                line(format!("Death · {dim} {x} {y} {z}"));
+            }
+            if flags & (ios_tools::BIOMECOMPASS | ios_tools::LIGHT_OVERLAY) != 0
+                && !self.reduced_debug_info()
+            {
+                let p = player.position;
+                let [x, y, z] = [p.x, p.y, p.z].map(|n| n.floor() as i32);
+                if y >= self.world.bottom_y()
+                    && y < self.world.top_y()
+                    && let Some(chunk) = self.world.chunks.get(&(x >> 4, z >> 4))
+                {
+                    if flags & ios_tools::BIOMECOMPASS != 0
+                        && let Some(biome) =
+                            self.res.biomes().list.get(chunk.biome(x, y, z) as usize)
+                    {
+                        line(format!("Biome: {}", biome.name));
+                    }
+                    if flags & ios_tools::LIGHT_OVERLAY != 0 {
+                        let light = self.world.light(x, y, z);
+                        line(format!("Sky {} · Block {}", light >> 4, light & 15));
+                    }
+                }
+            }
+            if flags & ios_tools::BLOCK_COUNTER != 0 {
+                line(format!("Blocks: {}", self.extras.mined_blocks));
+            }
+            if flags & ios_tools::JADE != 0
+                && self.screen == Screen::Playing
+                && !self.reduced_debug_info()
+                && !self.entity_targeted()
+                && let Some(hit) = self.pick()
+            {
+                let [x, y, z] = hit.pos;
+                let block = self.res.facts().get(self.world.block(x, y, z));
+                let id: &str = &block.name;
+                let name = id
+                    .strip_prefix("minecraft:")
+                    .unwrap_or(id)
+                    .replace('_', " ");
+                line(format!("{name} · {x} {y} {z}"));
+            }
+            if flags & ios_tools::COORDS_HUD != 0 && !self.reduced_debug_info() {
+                let p = player.position;
+                line(format!(
+                    "XYZ: {:.0}  {:.0}  {:.0}",
+                    p.x.floor(),
+                    p.y.floor(),
+                    p.z.floor()
+                ));
+            }
+            if flags & ios_tools::DAY_CLOCK != 0 {
+                let time = self.view_day_time();
+                let minutes = (time.rem_euclid(24000) * 60 / 1000 + 360) % 1440;
+                line(format!(
+                    "Day {} · {:02}:{:02}",
+                    time.div_euclid(24000),
+                    minutes / 60,
+                    minutes % 60
+                ));
+            }
+            if flags & ios_tools::FPS_HUD != 0 {
+                let fps = self.frame_reading().0;
+                let badge = crate::ha_launcher::launcher::live_badge(false, fps as i32);
+                line(format!("{fps} FPS{badge}"));
+            }
+            if !self.creative && !player.spectator {
+                if flags & ios_tools::APPLESKIN != 0 {
+                    let food = &player.health.food;
+                    line(format!(
+                        "Food {}/20 · Sat {:.1}",
+                        food.food, food.saturation
+                    ));
+                }
+                if flags & ios_tools::LOW_HEALTH_ALERT != 0 {
+                    let hp = player.health.health();
+                    if hp > 0.0 && hp <= 6.0 {
+                        let warning = format!("! HP {hp:.1}");
+                        extras_hud::draw_lines(
+                            batch,
+                            atlas,
+                            &mut corners,
+                            Corner::TopLeft,
+                            &[(&warning, 0xffff5555)],
+                        );
+                    }
+                }
+                if flags & ios_tools::DURABILITY_NOTIFIER != 0 {
+                    let items = self.items();
+                    let equipment = [self.held(), self.offhand.as_ref()]
+                        .into_iter()
+                        .chain(self.armor.iter().map(Option::as_ref));
+                    for stack in equipment.flatten() {
+                        let max = items.stack_max_damage(stack);
+                        let left = max.saturating_sub(stack.damage);
+                        if max != 0 && left <= max / 10 {
+                            let name = stack.item.strip_prefix("minecraft:").unwrap_or(&stack.item);
+                            let warning = format!("! {name} {left}/{max}");
+                            extras_hud::draw_lines(
+                                batch,
+                                atlas,
+                                &mut corners,
+                                Corner::TopLeft,
+                                &[(&warning, 0xffffaa00)],
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        #[cfg(target_os = "ios")]
+        if !self.debug
+            && let Some(player) = &self.player
+        {
+            use crate::ha_launcher::launcher::{Reading, live_widgets};
+            for widget in live_widgets() {
+                let survival = !player.spectator && !self.creative;
+                let value = match widget.source {
+                    Reading::Hp if survival => player.health.health().ceil() as i32,
+                    Reading::Food if survival => player.health.food.food as i32,
+                    Reading::Saturation if survival => player.health.food.saturation.ceil() as i32,
+                    Reading::Speed => {
+                        (player.velocity.x.hypot(player.velocity.z) * 20.0).round() as i32
+                    }
+                    Reading::Fps => self.frame_reading().0 as i32,
+                    Reading::Day => self.view_day_time().div_euclid(24000) as i32,
+                    Reading::Clock => {
+                        ((self.view_day_time().rem_euclid(24000) * 60 / 1000 + 360) % 1440) as i32
+                    }
+                    Reading::Sunset | Reading::Dawn => {
+                        let tick = self.view_day_time().rem_euclid(24000) as i32;
+                        let target = if matches!(widget.source, Reading::Sunset) {
+                            12000
+                        } else {
+                            24000
+                        };
+                        ((target - tick).rem_euclid(24000) + 19) / 20
+                    }
+                    _ => continue,
+                };
+                let Some(color) = widget.tint(value) else {
+                    continue;
+                };
+                let label = &widget.label;
+                let text = match widget.source {
+                    Reading::Clock | Reading::Dawn | Reading::Sunset => {
+                        format!("{label} {:02}:{:02}", value / 60, value % 60)
+                    }
+                    _ => format!("{label} {value}"),
+                };
+                let corner = if widget.right {
+                    Corner::TopRight
+                } else {
+                    Corner::TopLeft
+                };
+                extras_hud::draw_lines(batch, atlas, &mut corners, corner, &[(&text, color)]);
+            }
         }
         self.draw_pvp_hud(batch, &mut corners);
         self.native_render_gui_post(batch, &mut corners);

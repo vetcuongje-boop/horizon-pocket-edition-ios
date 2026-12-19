@@ -132,6 +132,14 @@ impl Game<'_> {
     }
 
     pub(super) fn apply_settings(&mut self) {
+        #[cfg(target_os = "ios")]
+        if horizon_client_render::jetsam::limit_small_view(
+            &mut self.settings,
+            horizon_client_render::system_stats::device_ram(),
+            horizon_client_render::system_stats::available_now(),
+        ) {
+            log::warn!("Horizon: limited view, simulation and resolution for iOS memory pressure");
+        }
         #[cfg(target_os = "android")]
         crate::android::apply_display_settings(&self.settings);
         self.bind_mod_mappings();
@@ -278,6 +286,129 @@ impl Game<'_> {
             renderer.clear_sections(self.world.layout());
         }
         self.streaming.reload_sections(&mut self.world);
+    }
+}
+
+impl Game<'_> {
+    /// The Jetsam guard's tick (from the particle tick, as the thermal relief's): while the
+    /// guard is on and the platform says the headroom, a headroom below a floor sheds
+    /// quality a notch at a time (the chat says what went) instead of the system ending the
+    /// app. Normally one notch every ten seconds, faster below 256 MiB, at once on a critical pressure; nothing is
+    /// saved, so a calmer start restores the player's file.
+    pub(crate) fn tick_jetsam_guard(&mut self) {
+        use horizon_client_render::{jetsam, system_stats};
+        let Some(headroom) = system_stats::available_now() else {
+            return;
+        };
+        // The watched pressure (iOS) grades the same shortage NORMAL, WARN and CRITICAL on
+        // a queue of its own: a warning sheds at least a notch, a critical sheds at once,
+        // whatever the ten seconds say. Elsewhere it is always 0 and changes nothing.
+        let pressure = horizon_gamecontroller::memory_pressure();
+        // Start reducing producer pressure before sacrificing viewing distance.
+        // Hysteresis avoids repeatedly dropping the recycling pool at the threshold.
+        #[cfg(target_os = "ios")]
+        if pressure > 0 || headroom < 512 << 20 {
+            self.streaming.constrain_mesh_queue(true);
+        } else if headroom >= 704 << 20 {
+            self.streaming.constrain_mesh_queue(false);
+        }
+        // Queue backpressure protects allocations even when the player opts
+        // out of automatic quality changes.
+        if !self.settings.horizon.jetsam_guard {
+            self.jetsam.level = 0;
+            return;
+        }
+        let want = jetsam::level_for(headroom, jetsam::floors(self.settings.horizon.ram_budget))
+            .max(if pressure >= 2 { 3 } else { pressure });
+        if want == 0 {
+            self.jetsam.level = 0;
+            return;
+        }
+        if want < self.jetsam.level {
+            // Headroom recovered (a world closed): the levels rest, but shed settings stay
+            // shed — raising them again is the player's choice, said in the chat then.
+            self.jetsam.level = want;
+            return;
+        }
+        // At the level or below a deeper floor: shed another notch when one is due, at once
+        // on a critical pressure.
+        let now = std::time::Instant::now();
+        let delay_ms = if headroom < 128 << 20 {
+            1000
+        } else if headroom < 256 << 20 {
+            3000
+        } else {
+            10000
+        };
+        let due = !self
+            .jetsam
+            .last_step
+            .is_some_and(|at| now - at < std::time::Duration::from_millis(delay_ms));
+        // Do not repeat expensive purges every tick while the OS pressure
+        // flag stays critical. Escalating to critical still reacts immediately.
+        if !due && (pressure < 2 || self.jetsam.level == 3) {
+            return;
+        }
+        #[cfg(target_os = "ios")]
+        if let Some(renderer) = &mut self.renderer {
+            renderer.release_idle_frame_target();
+        }
+        horizon_threads::release_free_memory();
+        let shed = if cfg!(target_os = "ios")
+            && jetsam::limit_small_view(&mut self.settings, system_stats::device_ram(), Some(headroom))
+        {
+            Some("limited view, simulation and resolution".to_owned())
+        } else {
+            jetsam::shed_step(&mut self.settings)
+        };
+        self.jetsam.level = want;
+        self.jetsam.last_step = Some(now);
+        if let Some(what) = shed {
+            self.apply_settings();
+            log::warn!("Horizon: shed for memory: {what}");
+        }
+    }
+
+    /// The system warned that memory runs short (the app already gave the free pages back):
+    /// shed a notch at once when the guard is on, else only say what the headroom is.
+    pub(crate) fn jetsam_warning(&mut self) {
+        use horizon_client_render::{jetsam, system_stats};
+        let mib =
+            |b: Option<u64>| b.map_or_else(|| "?".to_owned(), |b| format!("{} MB", b / (1 << 20)));
+        log::warn!(
+            "Horizon: the system is short of memory (heap {}, headroom {})",
+            mib(system_stats::heap_now()),
+            mib(system_stats::available_now())
+        );
+        #[cfg(target_os = "ios")]
+        {
+            self.streaming.constrain_mesh_queue(true);
+            if let Some(r) = &mut self.renderer {
+                r.release_idle_frame_target();
+            }
+        }
+        if !self.settings.horizon.jetsam_guard {
+            return;
+        }
+        // UIKit can deliver a burst for one pressure event. Avoid repeating
+        // renderer changes before the first release is reflected in headroom.
+        #[cfg(target_os = "ios")]
+        if self
+            .jetsam
+            .last_step
+            .is_some_and(|t| t.elapsed() < std::time::Duration::from_millis(750))
+            && system_stats::available_now().is_some_and(|bytes| bytes >= 192 << 20)
+        {
+            return;
+        }
+        // Critical pressure still sheds at once.
+        self.jetsam.last_step = None;
+        if let Some(what) = jetsam::shed_step(&mut self.settings) {
+            self.jetsam.level = self.jetsam.level.max(1);
+            self.jetsam.last_step = Some(std::time::Instant::now());
+            self.apply_settings();
+            log::warn!("Horizon: shed for memory: {what}");
+        }
     }
 }
 

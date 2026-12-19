@@ -617,6 +617,8 @@ pub struct Streaming {
     /// Finished meshes the renderer has not taken yet (the game's pending
     /// uploads): they count against the meshing room as the jobs do.
     pub upload_backlog: usize,
+    #[cfg(target_os = "ios")]
+    memory_constrained: bool,
     /// Dimension flags: sky light, Nether face shading.
     pub sky_light: bool,
     pub nether_shading: bool,
@@ -1247,6 +1249,8 @@ impl Streaming {
             mod_tickets: ModTickets::default(),
             paused: false,
             upload_backlog: 0,
+            #[cfg(target_os = "ios")]
+            memory_constrained: false,
             sky_light: true,
             nether_shading: false,
             shader_pack_lighting: false,
@@ -1363,6 +1367,19 @@ impl Streaming {
             }
         }
     }
+    /// Trim only recycled geometry, never live sections or pending world edits.
+    #[cfg(target_os = "ios")]
+    pub fn constrain_mesh_queue(&mut self, constrained: bool) {
+        if self.memory_constrained == constrained {
+            return;
+        }
+        self.memory_constrained = constrained;
+        if constrained {
+            let pool = std::mem::take(&mut *self.shared.meshes.lock().unwrap());
+            drop(pool);
+        }
+    }
+
     /// Give back meshes the renderer has copied: a worker frees them, ahead of
     /// other jobs, as vanilla's compile task closes its mesh data on its own
     /// thread once copied (`SectionRenderDispatcher.RenderSection.CompileTask.doTask`).
@@ -2301,14 +2318,33 @@ impl Streaming {
         // Meshes waiting for upload count too: when uploads fall behind (a
         // low frame rate at a wide distance), meshing on held gigabytes of
         // them until the system swapped.
-        let room = (self.workers * 32).saturating_sub(self.meshing.len() + self.upload_backlog);
+        let capacity = self.workers * 32;
+        #[cfg(target_os = "ios")]
+        let capacity = if self.memory_constrained {
+            self.workers * 8
+        } else {
+            capacity
+        };
+        let room = capacity.saturating_sub(self.meshing.len() + self.upload_backlog);
         nearest_first(&mut candidates, room);
+        // Candidates are columns, but each section holds a separate mesh job.
+        // On iOS charge every job, not just the first one in each column.
+        let mut remaining = if cfg!(target_os = "ios") { room } else { usize::MAX };
         for (_, x, z, sections) in candidates.drain(..) {
+            if remaining == 0 {
+                break;
+            }
             let Some(region) = Self::region(world, x, z) else {
                 continue;
             };
             world.dirty_sections.take_column(x, z);
             for sy in sections.iter().map(|sy| sy as i32) {
+                if remaining == 0 {
+                    // take_column removed these too. Retry them on a later frame.
+                    world.dirty_sections.insert((x, sy, z));
+                    continue;
+                }
+                remaining -= 1;
                 let first = self.meshed.insert((x, z));
                 self.sequence += 1;
                 self.meshing.insert((x, sy, z), self.sequence);

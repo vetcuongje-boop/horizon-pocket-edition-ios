@@ -68,6 +68,16 @@ pub(super) struct ControlFace {
 /// Whether the keyboard is wanted after a tap on `context`'s screen: `on` says whether the tap
 /// was on the text box (None where its place is not known), `below_line` that it was below the
 /// chat's line, `was_context` and `was_wanted` the state before it.
+#[cfg(any(target_os = "ios", test))]
+fn ios_field_tap(context: &str, hit: Option<bool>, chat_line: bool) -> bool {
+    if context == "chat" {
+        chat_line
+    } else {
+        hit == Some(true)
+    }
+}
+
+#[cfg(any(not(target_os = "ios"), test))]
 pub(super) fn keyboard_wanted_after_tap(
     context: &str,
     on: Option<bool>,
@@ -148,6 +158,8 @@ pub(super) struct Touch {
     /// iOS AI panel touch owner; keep consuming its drag/release even outside its hitbox.
     #[cfg(target_os = "ios")]
     ai_panel_finger: Option<u64>,
+    #[cfg(target_os = "ios")]
+    catalog_drag: bool,
     /// Horizon PE: the part of a chat line a finger's drag has scrolled so far (`chat_scroll`).
     pub(in crate::game) chat_lines: f32,
     /// The finger on a slot and the stack it picked (slots.rs).
@@ -834,6 +846,34 @@ impl Game<'_> {
     fn title_cards_pointer(&mut self, event: &WindowEvent) -> bool {
         let open = self.title_card_open();
         match event {
+            WindowEvent::CursorMoved { position, .. } if self.catalog_open() => {
+                let batch = self.interface_batch(self.touch_size());
+                self.cursor =
+                    self.interface_point([position.x as f32, position.y as f32], batch.scale);
+                if !self.touch.catalog_drag {
+                    return false;
+                }
+                self.catalog_touch(&winit::event::Touch {
+                    device_id: winit::event::DeviceId::dummy(),
+                    phase: TouchPhase::Moved,
+                    location: *position,
+                    force: None,
+                    id: POINTER_FINGER,
+                });
+                // Continue normal cursor tracking even while the list owns the drag.
+                false
+            }
+            WindowEvent::Focused(false) if self.touch.catalog_drag => {
+                self.touch.catalog_drag = false;
+                self.catalog_touch(&winit::event::Touch {
+                    device_id: winit::event::DeviceId::dummy(),
+                    phase: TouchPhase::Cancelled,
+                    location: winit::dpi::PhysicalPosition::new(0., 0.),
+                    force: None,
+                    id: POINTER_FINGER,
+                });
+                false
+            }
             WindowEvent::MouseInput { state, button, .. } => {
                 if *button != winit::event::MouseButton::Left {
                     return open;
@@ -851,6 +891,7 @@ impl Game<'_> {
                     force: None,
                     id: POINTER_FINGER,
                 };
+                self.touch.catalog_drag = self.catalog_open() && *state == ElementState::Pressed;
                 self.title_cards_touch(&tap) || open
             }
             WindowEvent::MouseWheel { delta, .. } if open => {
@@ -885,20 +926,6 @@ impl Game<'_> {
         let WindowEvent::Touch(t) = event else {
             return false;
         };
-        // Every finger down and up, before anything can take it: a report of "nothing is
-        // tappable" then says whether touches still arrive, which card swallowed them, and
-        // which touch the game stopped on (the last line before a freeze).
-        if matches!(
-            t.phase,
-            winit::event::TouchPhase::Started | winit::event::TouchPhase::Ended
-        ) {
-            log::info!(
-                "Horizon: touch {:?} at {:.0},{:.0}",
-                t.phase,
-                t.location.x,
-                t.location.y
-            );
-        }
         // Calibrate... holds the camera: no finger moves it until it ends (Back stops it).
         if self.perf_calibrating() {
             return true;
@@ -911,6 +938,25 @@ impl Game<'_> {
         // iOS: the prompt of a newer release and the catalog (its folder needs no offer, and
         // its native builds are the Mods page's). Horizon PE: not the virtual mouse's fingers,
         // which move its pointer: its taps come to them as clicks (`title_cards_pointer`).
+        #[cfg(target_os = "ios")]
+        if self.catalog_open()
+            && !self.mobile.ui.virtual_mouse
+            && self.mobile_controls_enabled()
+            && self.mobile.controls.in_menu
+            && !self.ui.hide_gui
+        {
+            let [w, h] = self.touch_size();
+            let n = [
+                t.location.x as f32 / w.max(1) as f32,
+                t.location.y as f32 / h.max(1) as f32,
+            ];
+            if self.mobile.controls.owns_pointer(t.id)
+                || (t.phase == TouchPhase::Started && self.mobile.controls.control_at_point(n))
+            {
+                self.mobile_touch(t, event_loop, id);
+                return true;
+            }
+        }
         #[cfg(target_os = "ios")]
         if !self.mobile.ui.virtual_mouse && self.title_cards_touch(t) {
             return true;
@@ -1211,10 +1257,11 @@ impl Game<'_> {
         let context = self.text_context();
         if context != self.touch.context {
             self.touch.context = context;
-            self.touch.wanted = matches!(
-                context,
-                Some("chat" | "sign" | "book" | "command" | "mod" | "catalog")
-            );
+            self.touch.wanted = !cfg!(target_os = "ios")
+                && matches!(
+                    context,
+                    Some("chat" | "sign" | "book" | "command" | "mod" | "catalog")
+                );
             // The finger that opened it lifts on the new screen: that is not a tap beside its field.
             if self.touch.wanted {
                 self.touch.tap_from = None;
@@ -1234,7 +1281,9 @@ impl Game<'_> {
         // iOS: the window's own keyboard, for the control system's fields too (its preset names,
         // a custom button's text), which type through key events there.
         #[cfg(target_os = "ios")]
-        let keyboard = keyboard || (self.mobile_keyboard_active() && self.focused);
+        let keyboard = keyboard
+            || (self.focused
+                && (self.mobile_keyboard_active() || (self.catalog_typing() && self.touch.wanted)));
         // On Android the keyboard's editor shows it (text_mirror.rs).
         #[cfg(target_os = "android")]
         if self.window.is_some() {
@@ -1285,6 +1334,9 @@ impl Game<'_> {
         let on = self.on_text_field();
         self.cursor = cursor;
         let lift = self.keyboard_height() as f32 / batch.scale;
+        #[cfg(target_os = "ios")]
+        let wanted = ios_field_tap(context, on, gui.1 + lift >= batch.height - 16.0);
+        #[cfg(not(target_os = "ios"))]
         let wanted = keyboard_wanted_after_tap(
             context,
             on,
@@ -1416,7 +1468,15 @@ impl Game<'_> {
         let inside = |r: [f32; 4]| {
             cursor.0 >= r[0] && cursor.0 < r[0] + r[2] && cursor.1 >= r[1] && cursor.1 < r[1] + r[3]
         };
-        match self.text_context()? {
+        let context = self.text_context()?;
+        #[cfg(target_os = "ios")]
+        if matches!(
+            context,
+            "mod" | "catalog" | "recipe" | "native-field" | "world" | "dialog"
+        ) {
+            return Some(self.touch.focused_field.is_some_and(inside));
+        }
+        match context {
             "title" => self.title.as_mut().map(|t| t.text_field_at(cursor, size)),
             "options" => Some(self.ui.options.text_field_at(cursor.0, cursor.1)),
             // The tap's click focused the box under it, or none.
@@ -1438,6 +1498,13 @@ impl Game<'_> {
         let batch = self.interface_batch(self.touch_size());
         let w = batch.width;
         match context {
+            #[cfg(target_os = "ios")]
+            "chat" => Some([
+                0.,
+                batch.height - 16. - self.keyboard_height() as f32 / batch.scale,
+                w,
+                16.,
+            ]),
             // SignEditScreen and HangingSignEditScreen's board, around (w / 2, 90..125).
             "sign" => Some([w / 2.0 - 50.0, 60.0, 100.0, 110.0]),
             // BookEditScreen's page text, inside the 192x192 book at (w / 2 - 96, 2).
@@ -2379,6 +2446,17 @@ impl Game<'_> {
 
 #[cfg(test)]
 mod keyboard_tap_tests {
+    #[test]
+    fn ios_focus_is_not_a_field_tap() {
+        for context in ["catalog", "manual", "recipe", "mod", "title", "sign"] {
+            assert!(!super::ios_field_tap(context, None, true));
+            assert!(!super::ios_field_tap(context, Some(false), false));
+            assert!(super::ios_field_tap(context, Some(true), false));
+        }
+        assert!(!super::ios_field_tap("chat", None, false));
+        assert!(super::ios_field_tap("chat", None, true));
+    }
+
     use super::keyboard_wanted_after_tap as wanted;
 
     #[test]

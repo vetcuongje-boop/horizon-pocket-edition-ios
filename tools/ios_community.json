@@ -1,0 +1,43 @@
+{
+  "musica@1.16.0": {
+    "repo": "redere1234/show-the-lyrics-horizon",
+    "commit": "35b1f86f7d0d8a0cf6ce6d8706b3be5aa43a51bf",
+    "size": 1154251,
+    "sha256": "65f51d57f5a9d6b7330de7367fc4cce6772f6b755606db0cc1248c7c60900f38"
+  },
+  "building_generator@0.8.0": {
+    "repo": "scomicon/building-generator",
+    "commit": "7bae69917c4851f25239b7708eb792a72453608b",
+    "size": 610675,
+    "sha256": "ab68aacc02f8e9163ad567ffd6c97a21e650ab51687179015da2406c3b8bb30e"
+  },
+  "cpm_horizon@0.4.1": {
+    "repo": "Zeropainter2386/cpm-horizon",
+    "commit": "39cd1e6e697c4b2d00333bf154133b3e1dcb156b",
+    "size": 1233594,
+    "sha256": "4ca55c9a13438e903f741e9bdfc0210df0e6531472a4c74520b21553f83775c4"
+  },
+  "iceandfire_rust@2.1.13-horizon.2": {
+    "repo": "naqezis/iceandfire_rust",
+    "commit": "f0b7e1866f0efa12c7609e98616e4324c8a47e4c",
+    "size": 14357459,
+    "sha256": "dcc7f4c972da0bd5584cea57cb719f095b4086f0e1f96c956248d911beeb3fd8"
+  },
+  "gliders@0.1.3": {
+    "repo": "OrangeRosee/gliders",
+    "commit": "a5bf30acbbef982c0663c7e6f2dfd1b5392b733c",
+    "size": 296218,
+    "sha256": "61bdefdce3cba662cb19720346aa85a8f9802ad415d103ef97ce54f1b19e7754"
+  },
+  "voicechat_client@0.4.0": {
+    "repo": "v1nx0/horizon-simple-voice-port",
+    "commit": "9b71dc7f4ab5e218e971c31dc8094a1ec88a3498",
+    "size": 470154,
+    "sha256": "9173aa72eddb1fbf933ae9deb05b47a8def2f689b27910077be829b3317d4095"
+  },
+  "kungfukitty@0.0.3": {
+    "local": "mods/horizon/kungfukitty-0.0.3.hmod",
+    "size": 23673,
+    "sha256": "c3351d1ddaf3560ac7975106c6289602af9edf1c2fbd640a1940300170ddb0d7"
+  }
+}

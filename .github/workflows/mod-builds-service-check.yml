@@ -4,6 +4,8 @@ name: mod-builds-service-check
 # its token: a build's state for a key nobody asked for is `none`. Starts no build.
 on:
   push:
+    branches: ["**"]
+    tags-ignore: ["luros-bridge-**"]
     paths:
       - .github/workflows/mod-builds-service-check.yml
   workflow_dispatch:

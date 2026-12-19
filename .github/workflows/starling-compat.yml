@@ -1,0 +1,55 @@
+name: Starling iOS compatibility
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/starling-compat.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    uses: ./.github/workflows/ios.yml
+    with:
+      runner: stage-only
+      deliver: false
+      edition: shared-worlds-mods
+      mods: connected_textures footsteps freecam freelook bridgingmod_pe horizon_physics zoom treefall vein_miner rightharvest liteminer accurate_block_placement wrench orbital gui_tween shooting_star ans_beyond
+  check:
+    needs: stage
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    env:
+      IOS_TARGET: aarch64-apple-ios
+      IPHONEOS_DEPLOYMENT_TARGET: '16.0'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: bash tools/ci/rustup_install.sh --profile minimal --target "$IOS_TARGET"
+      - name: Exercise cat combat and cleanup logic
+        run: |
+          unzip -q mods/horizon/kungfukitty-0.0.3.hmod 'src/config.rs' 'src/retaliation.rs' -d "$RUNNER_TEMP/kitty"
+          cp tools/test_kitty.rs "$RUNNER_TEMP/kitty/src/tests.rs"
+          rustc --edition 2024 -Awarnings --test "$RUNNER_TEMP/kitty/src/tests.rs" -o "$RUNNER_TEMP/kitty-tests"
+          "$RUNNER_TEMP/kitty-tests"
+      - uses: actions/download-artifact@v4
+        with:
+          name: staged-source
+          path: ${{ runner.temp }}/staged
+      - name: Check release pins and prepare SDK sources
+        run: |
+          python3 tools/sync_community_catalog.py --check
+          python3 -m unittest tools.test_ios_community
+          mkdir "$RUNNER_TEMP/integration"
+          tar -xzf "$RUNNER_TEMP/staged/staged-source.tar.gz" -C "$RUNNER_TEMP/integration"
+          cd "$RUNNER_TEMP/integration"
+          python3 tools/ios_native_sdk.py add packaging/ios/registry/index.json "$RUNNER_TEMP/catalog" $(python3 -c 'import json; print(*json.load(open("tools/ios_community.json")))')
+      - name: Type-check integrated iPhone game and mod crates without building an IPA
+        run: |
+          set -o pipefail
+          cd "$RUNNER_TEMP/integration"
+          export HORIZON_GAME_BUILD_ID="$GITHUB_SHA" HORIZON_IOS_BUILD_COMMIT="$GITHUB_SHA"
+          cargo check --target "$IOS_TARGET" --keep-going --message-format short -p horizon-ios-game -p 'hmod-*' 2>&1 | tee "$RUNNER_TEMP/check.log" || {
+            grep -E 'error|panicked|failed' "$RUNNER_TEMP/check.log" | awk 'NR <= 45 {print "::error::" substr($0,1,800)}'
+            exit 1
+          }

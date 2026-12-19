@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "radius": 12,
+  "slide": 10,
+  "margin": 16,
+  "dark": {"background": "#101B22", "accent": "#5BE4CC", "on_accent": "#062824"},
+  "light": {"background": "#EEF9F7", "accent": "#006B60", "on_accent": "#FFFFFF"}
+}

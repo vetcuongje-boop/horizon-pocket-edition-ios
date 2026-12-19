@@ -1,0 +1,11 @@
+*
+!package*.json
+!bot.js
+!core.js
+
+!profile.js
+!luros-*.png
+!commands.js
+!community.js
+!dashboard.js
+!slash.js

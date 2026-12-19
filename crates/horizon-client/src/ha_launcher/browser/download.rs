@@ -38,6 +38,57 @@ pub fn github_release_asset(url: &str) -> bool {
         if [owner, repo, tag, name].iter().all(|p| plain(p)))
 }
 
+/// Horizon PE: a file of the older-format mods the iOS port keeps for its Catalog
+/// (`packaging/ios/older-bundles/`, written by its tools/older_catalog.py), in that repository at
+/// any of its branches or tags (`{ref}`: the one the app was built from). They are the Shared
+/// Worlds + Mods edition's own mods, which have no release of their author's to come from. Only
+/// that folder of that repository on GitHub's file host is vouched for, nothing else there; the
+/// index's SHA-256 pins the bytes, as for a release asset.
+///
+/// Horizon PE: that repository, or the one the app was built from (`HORIZON_IOS_REPO`, ios.yml's:
+/// a fork keeps its own files, which its Catalog names).
+pub fn ios_older_bundle(url: &str) -> bool {
+    const REPOSITORY: &str =
+        "https://raw.githubusercontent.com/shopifygav222/horizon-pocket-edition-ios/";
+    const FOLDER: &str = "/packaging/ios/older-bundles/";
+    let own = option_env!("HORIZON_IOS_REPO")
+        .filter(|repo| {
+            let parts: Vec<&str> = repo.split('/').collect();
+            parts.len() == 2
+                && parts.iter().all(|p| {
+                    !p.is_empty()
+                        && p.bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+                        && !p.starts_with('.')
+                })
+        })
+        .map(|repo| format!("https://raw.githubusercontent.com/{repo}/"));
+    let Some(rest) = url
+        .strip_prefix(REPOSITORY)
+        .or_else(|| own.as_deref().and_then(|own| url.strip_prefix(own)))
+    else {
+        return false;
+    };
+    let (at, name) = if let Some(pair) = rest.rsplit_once(FOLDER) {
+        pair
+    } else if let Some((at, name)) = rest.rsplit_once("/mods/horizon/") {
+        (at, name)
+    } else {
+        return false;
+    };
+    let plain = |p: &str| {
+        !p.is_empty()
+            && p != "."
+            && p != ".."
+            && p.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'+'))
+    };
+    at.split('/').all(plain)
+        && plain(name)
+        && (name.ends_with(".hnmod")
+            || (rest.contains("/mods/horizon/") && name.ends_with(".hmod")))
+}
+
 /// Bigger than any pack these sources serve (Modrinth caps uploads at 500 MiB).
 const MAX: u64 = 1 << 30;
 
@@ -55,7 +106,9 @@ pub(super) fn agent(url: &str) -> ureq::Agent {
                 crate::ha_launcher::backend::VERSION
             ))
             .timeout_connect(std::time::Duration::from_secs(15))
-            .timeout_read(std::time::Duration::from_secs(60));
+            // Big packs (a 32x overhaul is hundreds of megabytes) stall on slow links: five
+            // minutes a read, and `fetch` retries an interrupted one.
+            .timeout_read(std::time::Duration::from_secs(300));
         match proxy {
             Some(proxy) => builder.proxy(proxy).build(),
             None => builder.build(),
@@ -65,7 +118,10 @@ pub(super) fn agent(url: &str) -> ureq::Agent {
 
 /// Why a file can't be downloaded at all, before any byte is read.
 pub fn refuse(file: &FileRef) -> Option<String> {
-    if !HOSTS.iter().any(|h| file.url.starts_with(h)) && !github_release_asset(&file.url) {
+    if !HOSTS.iter().any(|h| file.url.starts_with(h))
+        && !github_release_asset(&file.url)
+        && !(cfg!(target_os = "ios") && file.sha256.is_some() && ios_older_bundle(&file.url))
+    {
         return Some(format!(
             "{} isn't on Modrinth's, CurseForge's or Horizon's file servers, or a GitHub release.",
             file.url
@@ -152,7 +208,7 @@ pub(super) fn save_from_anywhere(
     let result = (|| {
         let mut out = fs::File::create(&part).map_err(|e| format!("{}: {e}", part.display()))?;
         let mut hasher = Hasher::for_file(file);
-        let (mut done, mut buf) = (0u64, vec![0u8; 1 << 16]);
+        let (mut done, mut buf) = (0u64, vec![0u8; 256 * 1024]);
         loop {
             let n = reader
                 .read(&mut buf)
@@ -188,17 +244,48 @@ pub(super) fn save_from_anywhere(
     result.map(|()| target)
 }
 
-/// Downloads `file` into `folder`, checked as [`save`] does.
+/// Downloads `file` into `folder`, checked as [`save`] does; an interrupted download is
+/// tried again (three attempts), since big packs die on flaky links otherwise.
 pub fn fetch(file: &FileRef, folder: &Path, progress: &dyn Fn(f32)) -> Result<PathBuf, String> {
     if let Some(why) = refuse(file) {
         return Err(why);
     }
+    let mut last = String::new();
+    for _ in 0..3 {
+        match try_fetch(file, folder, progress) {
+            Ok(path) => return Ok(path),
+            Err(fail) => {
+                last = fail.message;
+                if !fail.retryable {
+                    break;
+                }
+            }
+        }
+    }
+    Err(last)
+}
+
+struct FetchFail {
+    message: String,
+    retryable: bool,
+}
+
+fn try_fetch(file: &FileRef, folder: &Path, progress: &dyn Fn(f32)) -> Result<PathBuf, FetchFail> {
     let response = agent(&file.url)
         .get(&file.url)
         .call()
         .map_err(|e| match e {
-            ureq::Error::Status(code, _) => format!("{} answered {code}.", file.url),
-            ureq::Error::Transport(t) => format!("No connection: {t}"),
+            ureq::Error::Status(code, _) => FetchFail {
+                message: format!("{} answered {code}.", file.url),
+                retryable: code == 429 || code >= 500,
+            },
+            ureq::Error::Transport(t) => FetchFail {
+                message: format!("No connection: {t}"),
+                retryable: true,
+            },
         })?;
-    save(file, response.into_reader(), folder, progress)
+    save(file, response.into_reader(), folder, progress).map_err(|message| FetchFail {
+        retryable: message.starts_with("Download interrupted") || message.starts_with("Got "),
+        message,
+    })
 }

@@ -3,6 +3,7 @@
 //! native (docs/modding/src/how-to/native-mods.md).
 pub mod content;
 pub mod dependencies;
+pub mod diamond;
 pub mod enabled;
 pub mod fetch;
 pub mod game_identity;
@@ -17,6 +18,7 @@ pub mod index;
 pub mod install_lock;
 pub mod internals;
 pub mod layouts;
+pub mod live_layout;
 #[cfg(all(
     feature = "runtime-process",
     any(target_os = "linux", target_os = "macos", windows)

@@ -1491,6 +1491,14 @@ impl SoundEngine {
         (id, self.play(id, backend))
     }
     fn play_inner(&mut self, id: InstanceId, backend: &mut impl Backend) -> PlayResult {
+        #[cfg(target_os = "ios")]
+        if self
+            .instances
+            .get(&id)
+            .is_some_and(|sound| sound.relative && sound.identifier == "minecraft:ui.button.click")
+        {
+            return PlayResult::NotStarted;
+        }
         if !self.instances.contains_key(&id) || !self.play_sound_allowed(id) || !self.loaded {
             return PlayResult::NotStarted;
         }

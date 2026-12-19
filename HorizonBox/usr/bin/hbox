@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Horizon Box: local-only Luros project tools. No install hooks or network."""
+import hashlib
+import os
+import plistlib
+import re
+import stat
+import sys
+import tempfile
+import zipfile
+from datetime import datetime
+from pathlib import Path
+
+
+def info(path):
+    with zipfile.ZipFile(path) as z:
+        entries = [i for i in z.infolist() if re.fullmatch(r'Payload/[^/]+\.app/Info\.plist', i.filename)]
+        if len(entries) != 1 or entries[0].file_size > 2**20:
+            raise ValueError('Không nhận ra IPA')
+        p = plistlib.loads(z.read(entries[0]))
+        if not isinstance(p, dict):
+            raise ValueError('Info.plist lỗi')
+        print(path.name, '· %.1f MiB' % (path.stat().st_size / 2**20))
+        for key in ('CFBundleDisplayName','CFBundleIdentifier','CFBundleShortVersionString','CFBundleVersion','MinimumOSVersion'):
+            print(' ', key, ':', repr(p.get(key, '—'))[:120])
+
+
+def verify(path):
+    with zipfile.ZipFile(path) as z:
+        if sum(i.file_size for i in z.infolist()) > 2**31:
+            raise ValueError('Quá giới hạn 2 GiB giải nén')
+        bad = z.testzip()
+        if bad:
+            raise ValueError('CRC lỗi: '+repr(bad))
+    h = hashlib.sha256()
+    with path.open('rb') as f:
+        for chunk in iter(lambda:f.read(262144), b''):
+            h.update(chunk)
+    print('CRC OK · không xác minh chữ ký\nSHA256:', h.hexdigest())
+
+
+def backup():
+    root = Path.cwd()
+    if root.parent.name != 'Projects':
+        raise ValueError('Mở thư mục gốc của một dự án Luros trong Projects')
+    dest = root/'HorizonBackups'
+    if dest.is_symlink():
+        raise ValueError('Không dùng liên kết làm nơi sao lưu')
+    dest.mkdir(mode=0o700, exist_ok=True)
+    skip = {'.git','target','build','node_modules','__pycache__','.venv','HorizonBackups','.ssh'}
+    def fail(err):
+        raise err
+    count = total = 0
+    name = datetime.now().strftime('Source-%Y%m%d-%H%M%S-%f.zip')
+    with tempfile.TemporaryDirectory(dir=dest) as tmp:
+        path = Path(tmp)/name
+        with zipfile.ZipFile(path,'x',zipfile.ZIP_DEFLATED,compresslevel=1,strict_timestamps=False) as z:
+            for folder, dirs, files in os.walk(root, onerror=fail):
+                d = Path(folder)
+                dirs[:] = [n for n in dirs if n not in skip and not (d/n).is_symlink() and not n.endswith('.app')]
+                for n in files:
+                    f = d/n
+                    if n.startswith('.env') or f.suffix.lower() in {'.ipa','.deb','.zip','.p12','.pem','.key','.mobileprovision','.log'}:
+                        continue
+                    st = f.lstat()
+                    if not stat.S_ISREG(st.st_mode):
+                        continue
+                    count += 1
+                    total += st.st_size
+                    if count > 20000 or total > 512*1024**2:
+                        raise ValueError('Dự án vượt 512 MiB hoặc 20.000 file. Đã hủy.')
+                    z.write(f, str(f.relative_to(root)))
+        if not count:
+            raise ValueError('Không có mã nguồn để lưu')
+        verify(path)
+        path.rename(dest/name)
+    print(count, 'file · HorizonBackups/'+name)
+    print('Chỉ lưu mã nguồn. Giữ ZIP riêng tư, có thể chứa thông tin nhạy cảm.')
+
+
+def main(args):
+    if args == ['backup']:
+        backup()
+    elif len(args) == 2 and args[0] in ('info','check'):
+        (info if args[0]=='info' else verify)(Path(args[1]))
+    elif not args:
+        print('HORIZON BOX 0.1 · Offline\n  hbox info App.ipa    Xem phiên bản và ID\n  hbox check App.ipa   CRC + SHA256 (IPA/ZIP)\n  hbox backup          Sao lưu source, bỏ qua app, ZIP, DEB và build')
+        for p in sorted(Path.cwd().glob('*.ipa')):
+            try:
+                info(p)
+            except (OSError,ValueError,KeyError,zipfile.BadZipFile,plistlib.InvalidFileException,RuntimeError) as err:
+                print(p.name, str(err))
+    else:
+        raise ValueError('Gõ hbox để xem hướng dẫn')
+
+
+if __name__=='__main__':
+    try:
+        main(sys.argv[1:])
+    except (OSError,ValueError,KeyError,zipfile.BadZipFile,plistlib.InvalidFileException,RuntimeError) as err:
+        sys.exit('Horizon Box: '+str(err))

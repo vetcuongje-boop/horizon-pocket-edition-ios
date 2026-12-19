@@ -22,7 +22,14 @@ pub fn source_only_mod(project: &Project) -> bool {
 /// into `horizon-native-mods/` as the in-game catalog does, then the game's Options > Mods Compile
 /// takes its library from Compile v2's store.
 pub fn native_unsupported(project: &Project) -> bool {
-    source_only_mod(project) && !native_mods_load()
+    #[cfg(target_os = "ios")]
+    {
+        source_only_mod(project) && !super::portable::available(&project.id)
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
+        source_only_mod(project) && !native_mods_load()
+    }
 }
 
 /// Whether this game's code is a set of Rust libraries that native mod libraries open beside: the
@@ -81,6 +88,13 @@ impl RendererMode {
 #[serde(default)]
 pub struct Config {
     pub profile: u32,
+    #[serde(default)]
+    pub desktop_shell: bool,
+    pub client_mode: bool,
+    // The inactive layout. Existing launcher controls always edit the active one.
+    pub alternate_style: Option<ClientStyle>,
+    #[serde(default)]
+    pub show_ai_button: bool,
     /// Starling: the app opens straight into this instance, past the launcher; the Launcher
     /// button of the title screen and the pause menu comes back here.
     #[serde(default)]
@@ -105,6 +119,7 @@ pub struct Config {
     pub cache_budget_mib: u32,
     #[serde(flatten)]
     pub device: crate::ha_launcher::device_preferences::Settings,
+    pub pack_source: crate::ha_launcher::shader_catalog::Origin,
     pub shader_source: crate::ha_launcher::shader_catalog::Origin,
     pub mod_source: crate::ha_launcher::shader_catalog::Origin,
     #[serde(default)]
@@ -125,6 +140,11 @@ pub struct Config {
     pub disable_launcher_animations: bool,
     #[serde(default)]
     pub disable_game_animations: bool,
+    pub hand_motion: bool,
+    pub metal_hud: bool,
+    pub camera_damping: u8,
+    pub simple_fps: bool,
+    pub freeze_textures: bool,
     #[serde(default)]
     pub last_name_changed: String,
     #[serde(default)]
@@ -196,7 +216,37 @@ impl Orientation {
         }
     }
 }
+#[derive(Clone, Serialize, Deserialize)]
+pub struct ClientStyle {
+    theme: crate::ha_launcher::client::ui_theme::LauncherThemeConfig,
+    desktop: bool,
+    reduced_motion: bool,
+    scale: u32,
+}
+
 impl Config {
+    pub fn switch_client(&mut self) {
+        let previous = ClientStyle {
+            theme: self.theme.clone(),
+            desktop: self.desktop_shell,
+            reduced_motion: self.disable_launcher_animations,
+            scale: self.ui_scale_percent,
+        };
+        let mut next = self.alternate_style.take().unwrap_or_else(|| {
+            use crate::ha_launcher::client::ui_theme::{LauncherThemeConfig, ThemePreset};
+            let mut theme = LauncherThemeConfig::default();
+            theme.apply_preset(ThemePreset::CyberCyan);
+            ClientStyle { theme, desktop: true, reduced_motion: false, scale: 100 }
+        });
+        next.theme.sanitize();
+        self.theme = next.theme;
+        self.desktop_shell = next.desktop;
+        self.disable_launcher_animations = next.reduced_motion;
+        self.ui_scale_percent = next.scale;
+        self.alternate_style = Some(previous);
+        self.client_mode = !self.client_mode;
+    }
+
     pub fn game_settings(&self, home: &Path) -> crate::ha_launcher::client::settings::Settings {
         crate::ha_launcher::client::settings::Settings::load(
             &self.game_home(home).join("options.txt"),
@@ -238,6 +288,10 @@ impl Config {
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
         let mut config: Self = serde_json::from_value(value.clone()).unwrap_or_default();
+        #[cfg(target_os = "ios")]
+        if value.get("fast_chunk_upload").is_none() {
+            config.fast_chunk_upload = true;
+        }
         if cfg!(target_pointer_width = "32") && value.get("renderer").is_none() {
             config.renderer = RendererMode::VulkanCompatibility;
         }
@@ -350,6 +404,51 @@ impl Config {
         crate::ha_launcher::client::ui_theme::motion::set_game_animations_disabled(
             self.disable_game_animations,
         );
+        #[cfg(target_os = "ios")]
+        {
+            use crate::ha_launcher::client::graphics::Overlay;
+            // Only undo launcher overrides; leave manually chosen HUD modes alone.
+            let backup = game.join(".starling-extra.json");
+            type Previous = (Option<u8>, Option<bool>, Option<(f32, bool, i32)>);
+            let mut old: Previous = std::fs::read(&backup)
+                .ok()
+                .and_then(|b| serde_json::from_slice(&b).ok())
+                .unwrap_or_default();
+            let modes = [Overlay::Off, Overlay::Fps, Overlay::Graph, Overlay::Stats];
+            if self.simple_fps {
+                old.0.get_or_insert(
+                    modes
+                        .iter()
+                        .position(|m| *m == settings.horizon.overlay)
+                        .unwrap_or(0) as u8,
+                );
+                settings.horizon.overlay = Overlay::Fps;
+            } else if let Some(n) = old.0.take()
+                && settings.horizon.overlay == Overlay::Fps
+            {
+                settings.horizon.overlay = modes.get(n as usize).copied().unwrap_or_default();
+            }
+            if self.freeze_textures || self.disable_game_animations {
+                old.1.get_or_insert(settings.horizon.animated_textures);
+                settings.horizon.animated_textures = false;
+            } else if let Some(value) = old.1.take() {
+                settings.horizon.animated_textures = value;
+            }
+            if self.disable_game_animations {
+                old.2.get_or_insert((
+                    settings.chunk_fade,
+                    settings.view_bobbing,
+                    settings.menu_blur,
+                ));
+            } else if let Some((fade, bob, blur)) = old.2.take() {
+                settings.chunk_fade = fade;
+                settings.view_bobbing = bob;
+                settings.menu_blur = blur;
+            }
+            if let Ok(bytes) = serde_json::to_vec(&old) {
+                let _ = std::fs::write(backup, bytes);
+            }
+        }
         if self.disable_game_animations {
             settings.horizon.animated_textures = false;
             settings.chunk_fade = 0.0;
@@ -370,13 +469,16 @@ impl Config {
         } else if self.battery_perf_mode {
             settings.render_distance = settings.render_distance.min(8);
             settings.simulation_distance = settings.simulation_distance.min(5);
-            settings.max_fps = 60;
+            settings.max_fps = settings.max_fps.min(60);
             settings.vsync = true;
             settings.menu_blur = 0;
-        } else if self.max_fps_mode {
+        } else if !cfg!(target_os = "ios") && self.max_fps_mode {
             settings.max_fps = 260;
             settings.vsync = false;
         }
+        // iOS uses the saved switch for frame pacing instead. Never raise a
+        // player's upload limit or silently bypass the automatic time budget.
+        #[cfg(not(target_os = "ios"))]
         if self.fast_chunk_upload {
             settings.horizon.upload_budget_kib = settings.horizon.upload_budget_kib.max(4096);
         }
@@ -447,6 +549,8 @@ impl Page {
     }
 }
 enum Reply {
+    #[cfg(target_os = "ios")]
+    LibraryUpdated(String),
     Done(String, crate::ha_launcher::client::content_files::Kind),
 }
 
@@ -456,6 +560,7 @@ pub enum SettingsCategory {
     Overview,
     Video,
     Launcher,
+    Client,
     Theme,
     Controls,
     Experimental,
@@ -468,6 +573,7 @@ impl SettingsCategory {
             Self::Overview => "Settings",
             Self::Video => "Video Settings",
             Self::Launcher => "Launcher Settings",
+            Self::Client => "Starling Client",
             Self::Theme => "Theme Customization",
             Self::Controls => "Controls & HUD Layout",
             Self::Experimental => "Experimental Stuff",
@@ -681,9 +787,16 @@ pub fn format_file_size(bytes: u64) -> String {
     }
 }
 
+#[cfg(target_os = "ios")]
+#[path = "pack_queue.rs"]
+mod pack_queue;
+
 pub struct Catalog {
+    #[cfg(target_os = "ios")]
+    transfer_home: PathBuf,
     pub local: Vec<LocalItem>,
     pub bundled_enabled: std::collections::BTreeSet<String>,
+    pub available_only: std::collections::BTreeSet<String>,
     pub sections: [bool; 3],
     pub pending_delete: Option<LocalItem>,
     pub installed_sub_tab: InstalledSubTab,
@@ -751,6 +864,7 @@ fn package_mod_id(path: &Path, file_name: &str) -> String {
     let stem = file_name
         .strip_suffix(".hmod")
         .or_else(|| file_name.strip_suffix(".hnmod"))
+        .or_else(|| file_name.strip_suffix(".dmod"))
         .or_else(|| file_name.strip_suffix(".jar"))
         .unwrap_or(file_name);
     let manifest = || -> Option<String> {
@@ -775,7 +889,10 @@ impl Catalog {
     pub fn new(home: &Path) -> Self {
         let config = Config::load(home);
         let mut result = Self {
+            #[cfg(target_os = "ios")]
+            transfer_home: config.game_home(home),
             local: vec![],
+            available_only: Default::default(),
             bundled_enabled: Default::default(),
             sections: [true, true, true],
             pending_delete: None,
@@ -851,6 +968,10 @@ impl Catalog {
     }
     pub fn refresh(&mut self, home: &Path) {
         let game = self.config.game_home(home);
+        #[cfg(target_os = "ios")]
+        {
+            self.transfer_home = game.clone();
+        }
         let installed = Installed::load(&game);
         self.downloaded = installed
             .entries
@@ -859,9 +980,15 @@ impl Catalog {
             .map(|e| (e.source, e.project.clone()))
             .collect();
         let on = crate::ha_launcher::client::mod_list::ModList::load(&game);
+        self.available_only.clone_from(&on.available_only);
         self.bundled_enabled = on.enabled.difference(&on.disabled).cloned().collect();
         let settings =
             crate::ha_launcher::client::settings::Settings::load(&game.join("options.txt"));
+        let active_shader = horizon_client_render::shader_pack_list::resolve(
+            &game.join("shaderpacks"),
+            &settings.horizon.shader_pack,
+        )
+        .1;
         self.local.clear();
         for kind in crate::ha_launcher::client::content_files::Kind::ALL {
             let dir = game.join(kind.folder());
@@ -890,7 +1017,7 @@ impl Catalog {
                         settings.resource_packs.contains(&format!("file/{name}"))
                     }
                     crate::ha_launcher::client::content_files::Kind::Shaders => {
-                        settings.horizon.shader_pack == name
+                        !settings.horizon.shader_pack.is_empty() && active_shader == entry.path()
                     }
                     crate::ha_launcher::client::content_files::Kind::Mods => {
                         on.enabled.contains(&mod_id) && !on.disabled.contains(&mod_id)
@@ -902,8 +1029,10 @@ impl Catalog {
                     crate::ha_launcher::client::content_files::Kind::Packs => "PACK",
                     crate::ha_launcher::client::content_files::Kind::Shaders => "SHADER",
                 };
-                let ext_tag = if name.ends_with(".hmod") {
-                    "Horizon Mod (.hmod)"
+                let ext_tag = if kind == crate::ha_launcher::client::content_files::Kind::Mods
+                    && kind.accepts(&name)
+                {
+                    "Horizon Mod"
                 } else if name.ends_with(".jar") {
                     "Java Mod (.jar)"
                 } else if name.ends_with(".hshader") {
@@ -916,6 +1045,8 @@ impl Catalog {
                 let subtitle = format!("{ext_tag}  •  {}  •  {name}", format_file_size(size_bytes));
                 let clean_title = name
                     .strip_suffix(".hmod")
+                    .or_else(|| name.strip_suffix(".hnmod"))
+                    .or_else(|| name.strip_suffix(".dmod"))
                     .or_else(|| name.strip_suffix(".jar"))
                     .or_else(|| name.strip_suffix(".hshader"))
                     .or_else(|| name.strip_suffix(".zip"))
@@ -959,7 +1090,12 @@ impl Catalog {
             );
             let size_bytes = std::fs::metadata(&full_path).map(|m| m.len()).unwrap_or(0);
             let subtitle = format!(
-                "Mod Package ({})  •  {}  •  {}",
+                "{} ({})  •  {}  •  {}",
+                if cfg!(target_os = "ios") && e.file.starts_with("horizon-native-mods/") {
+                    "Gói native · cần chức năng tương thích"
+                } else {
+                    "Mod Package"
+                },
                 e.number,
                 format_file_size(size_bytes),
                 file_name
@@ -1021,6 +1157,86 @@ impl Catalog {
                 });
             }
         }
+        #[cfg(target_os = "ios")]
+        {
+            use super::portable::{ADAPTERS, bundled, switches};
+            let extras = crate::extras::Extras::load(&game);
+            let bits = extras.local_tools;
+            if extras.diamond_mouse.is_some() {
+                self.local.push(LocalItem {
+                    kind: crate::ha_launcher::client::content_files::Kind::Mods,
+                    file: "diamond:mouse_tweaks".into(),
+                    title: "Mouse Tweaks".into(),
+                    enabled: extras.mouse_tweaks,
+                    size_bytes: 0,
+                    badge: "DMOD",
+                    subtitle: "Diamond · iOS".into(),
+                    mod_id: "mouse_tweaks".into(),
+                });
+            }
+            for &(key, _, _) in super::portable::EXTRAS {
+                if super::portable::extra_enabled(&extras, key) == Some(true) {
+                    self.bundled_enabled.insert(key.to_owned());
+                } else {
+                    self.bundled_enabled.remove(key);
+                }
+            }
+            for &(id, mask, _) in super::portable::BUILTIN_HUD {
+                if bits & mask != 0 {
+                    self.bundled_enabled.insert(id.to_owned());
+                } else {
+                    self.bundled_enabled.remove(id);
+                }
+            }
+            for &(id, _, mask) in ADAPTERS {
+                if super::portable::fallback(id).is_none() {
+                    continue;
+                }
+                if bits & mask != 0 {
+                    self.bundled_enabled.insert(id.to_owned());
+                } else {
+                    self.bundled_enabled.remove(id);
+                }
+            }
+            for (id, version) in bundled() {
+                if on.available_only.contains(id) { continue; }
+                let enabled = !on.disabled.contains(id);
+                if enabled {
+                    self.bundled_enabled.insert(id.clone());
+                }
+                if let Some(row) = self.local.iter_mut().find(|row| row.mod_id == *id) {
+                    row.enabled = enabled;
+                    row.subtitle = format!("Horizon · {version} · Tích hợp");
+                    continue;
+                }
+                self.local.push(LocalItem {
+                    kind: crate::ha_launcher::client::content_files::Kind::Mods,
+                    file: format!("builtin:{id}"),
+                    title: id.replace('_', " "),
+                    enabled,
+                    size_bytes: 0,
+                    badge: "iOS",
+                    subtitle: format!("Horizon · {version} · Tích hợp"),
+                    mod_id: id.clone(),
+                });
+            }
+            for (id, mask, vi) in switches().chain(super::portable::BUILTIN_HUD.iter().copied()) {
+                if (extras.installed_tools | bits) & mask == 0 {
+                    continue;
+                }
+                self.local.push(LocalItem {
+                    kind: crate::ha_launcher::client::content_files::Kind::Mods,
+                    file: format!("adapter:{id}"),
+                    title: id.replace('_', " "),
+                    enabled: bits & mask != 0,
+                    size_bytes: 0,
+                    badge: "iOS",
+                    subtitle: format!("{vi} · Tiện ích tương đương"),
+                    mod_id: id.into(),
+                });
+            }
+        }
+        #[cfg(not(target_os = "ios"))]
         // Include enabled built-in Horizon mods (ANDROID_BUNDLED) in Installed > Mods.
         for &(b_id, b_title, b_desc) in &crate::ha_launcher::client::mod_list::ANDROID_BUNDLED {
             if on.enabled.contains(b_id) && !on.disabled.contains(b_id) {
@@ -1263,6 +1479,11 @@ impl Catalog {
             }
         }
     }
+    #[cfg(target_os = "ios")]
+    pub fn changing_home_during_download(&self, home: &Path) -> bool {
+        self.config.game_home(home) != home && pack_queue::running()
+    }
+
     pub fn busy(&self) -> bool {
         self.worker.is_some()
     }
@@ -1293,6 +1514,18 @@ impl Catalog {
         self.status = "Download cancelled.".into();
     }
     pub fn download_label(&self, project: &Project) -> Option<String> {
+        #[cfg(target_os = "ios")]
+        if let Some(label) = pack_queue::label(&self.transfer_home, project) {
+            return Some(label);
+        }
+        #[cfg(target_os = "ios")]
+        if source_only_mod(project) && super::portable::available(&project.id) {
+            return self
+                .local
+                .iter()
+                .any(|row| row.enabled && row.mod_id == project.id)
+                .then(|| "Enabled".into());
+        }
         if native_unsupported(project) {
             return Some("Unsupported".into());
         }
@@ -1339,6 +1572,67 @@ impl Catalog {
             "Install"
         }
     }
+    #[cfg(target_os = "ios")]
+    pub fn install_community_pack(&mut self, home: &Path, id: &str) {
+        use crate::ha_launcher::client::content_files::{Kind as Pack, plain_name, validate};
+        let Some(project) = horizon_client::mod_builds::community_projects().iter()
+            .find(|p| p["id"].as_str() == Some(id)) else { return };
+        let kind = match project["kind"].as_str() {
+            Some("shader" | "shaderpack") => Pack::Shaders,
+            Some("resourcepack") => Pack::Packs,
+            _ => return,
+        };
+        let game = self.config.game_home(home);
+        self.job("Horizon · Downloading…", move || {
+            let asset = &project["versions"][0]["file"];
+            let name = asset["name"].as_str().ok_or("Missing package name")?;
+            let digest = asset["sha256"].as_str().ok_or("Missing SHA-256")?;
+            let url = asset["url"].as_str().ok_or("Missing URL")?;
+            let size = asset["size"].as_u64().ok_or("Missing package size")?;
+            if !plain_name(name) || !url.starts_with("https://github.com/") || size == 0
+                || digest.len() != 64 || !digest.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return Err("Invalid community package metadata".into());
+            }
+            let file = browser::FileRef {
+                url: url.into(), name: name.into(), size, sha512: None,
+                sha256: Some(digest.into()), sha1: None, primary: true,
+            };
+            let dir = game.join(kind.folder());
+            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+            if dir.is_symlink() {
+                return Err("Horizon: refusing a linked folder".into());
+            }
+            let target = dir.join(name);
+            if target.exists() {
+                return Err(format!("{name} already exists"));
+            }
+            let stamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos();
+            let tmp = dir.join(format!(".community-{stamp}"));
+            std::fs::create_dir(&tmp).map_err(|e| e.to_string())?;
+            let result = (|| {
+                let path = browser::download::fetch(&file, &tmp, &|_| {})?;
+                let path = if project["id"] == "ans_animation_resources" {
+                    let output = tmp.join("resources.zip");
+                    crate::ha_launcher::client::content_files::animation_resources(&path, &output)
+                        .map_err(|e| e.to_string())?;
+                    output
+                } else { path };
+                let native = validate(&path, kind, name, || false).map_err(|e| e.to_string())?;
+                if project["kind"] == "shader" && !native {
+                    return Err("Expected a native Horizon shader".to_string());
+                }
+                // Commit only verified files, without replacing a concurrent import.
+                std::fs::hard_link(path, &target).map_err(|e| e.to_string())?;
+                Ok(Reply::LibraryUpdated(format!("Installed {name}")))
+            })();
+            let _ = std::fs::remove_dir_all(tmp);
+            result
+        });
+    }
+
     fn job(&mut self, status: &str, job: impl FnOnce() -> Result<Reply, String> + Send + 'static) {
         if self.busy() {
             return;
@@ -1351,10 +1645,17 @@ impl Catalog {
         let (tx, rx) = mpsc::channel();
         self.worker = Some(rx);
         std::thread::spawn(move || {
+            #[cfg(target_os = "ios")]
+            let _guard = pack_queue::commit_lock();
             let _ = tx.send(job());
         });
     }
     pub fn poll(&mut self, home: &Path) {
+        #[cfg(target_os = "ios")]
+        if let Some(message) = pack_queue::poll(&self.transfer_home) {
+            self.status = message;
+            self.refresh(home);
+        }
         if let Some(rx) = &self.icon_worker {
             while let Ok((key, w, h, rgba, summary)) = rx.try_recv() {
                 self.icons.insert(key.clone(), (w, h, rgba));
@@ -1435,6 +1736,8 @@ impl Catalog {
                 self.failed = downloading;
             }
             match reply {
+                #[cfg(target_os = "ios")]
+                Ok(Reply::LibraryUpdated(s)) => self.status = s,
                 Ok(Reply::Done(s, kind)) => {
                     self.status = s;
                     self.show_installed(Some(kind));
@@ -1535,7 +1838,7 @@ impl Catalog {
             .unwrap_or_else(|| project.summary.clone());
         let initial_versions = vec![browser::Version {
             id: format!("{}-latest", project.id),
-            number: "26.3-latest".into(),
+            number: format!("{}-latest", browser::GAME),
             published: "2026".into(),
             game_versions: vec![browser::GAME.into()],
             loaders: if project.loaders.is_empty() {
@@ -1716,17 +2019,20 @@ impl Catalog {
                 self.import_native(home);
             } else {
                 self.results.clear();
-                self.status = "Press Import .hmod to download this HTTPS link".into();
+                self.status = "Import HTTPS · HMOD / HNMOD / DMOD / SPA / Punchy".into();
             }
             return;
         }
         self.scroll = 0.0;
         let source = match self.page {
-            Page::Packs => browser::SourceId::Modrinth,
+            Page::Packs => self.config.pack_source.source(),
             Page::Shaders => self.config.shader_source.source(),
             Page::Mods => self.config.mod_source.source(),
             _ => browser::SourceId::Horizon,
         };
+        if refresh && source == browser::SourceId::Horizon {
+            browser::horizon::expire_index();
+        }
         let key = (self.page, source, self.query.trim().to_owned(), self.offset);
         if let Some(items) = self.searches.request(key, refresh) {
             self.show_results(items);
@@ -1783,8 +2089,8 @@ impl Catalog {
             let result = if page == Page::Shaders && source == browser::SourceId::Modrinth {
                 query.everything = true;
                 browser::modrinth::search_shader_packs(&query)
-            } else if page == Page::Packs
-                || (page == Page::Mods && source == browser::SourceId::Modrinth)
+            } else if matches!(page, Page::Packs | Page::Mods)
+                && source == browser::SourceId::Modrinth
             {
                 query.everything = true;
                 browser::modrinth::Modrinth.search(&query)
@@ -1809,19 +2115,23 @@ impl Catalog {
         });
     }
     pub fn import_native(&mut self, home: &Path) {
+        if self.busy() {
+            return;
+        }
         let url = self.query.trim().to_owned();
         let game = self.config.game_home(home);
         self.downloading = Some((browser::SourceId::Horizon, "https-import".into()));
-        self.downloading_title = "Custom .hmod Package".into();
-        self.downloading_size_mib = 2.4;
+        self.downloading_title = "Horizon · HTTPS".into();
+        self.downloading_size_mib = 0.0;
         self.paused.store(false, Ordering::Relaxed);
         self.cancelled.store(false, Ordering::Relaxed);
         *self.progress.lock().unwrap_or_else(|e| e.into_inner()) = 0.15;
         let progress = self.progress.clone();
-        self.job("Downloading sandboxed .hmod over HTTPS...", move || {
+        let cancelled = self.cancelled.clone();
+        let paused = self.paused.clone();
+        self.job("Downloading mod over HTTPS…", move || {
             use std::io::Read;
-            let mut bytes = Vec::new();
-            ureq::AgentBuilder::new()
+            let mut reader = ureq::AgentBuilder::new()
                 .https_only(true)
                 .timeout_connect(std::time::Duration::from_secs(20))
                 .timeout_read(std::time::Duration::from_secs(90))
@@ -1830,25 +2140,68 @@ impl Catalog {
                 .call()
                 .map_err(|e| e.to_string())?
                 .into_reader()
-                .take(32 * 1024 * 1024 + 1)
-                .read_to_end(&mut bytes)
-                .map_err(|e| e.to_string())?;
-            if bytes.len() > 32 * 1024 * 1024 {
-                return Err("Horizon mod exceeds 32 MiB".into());
-            }
-            *progress.lock().unwrap_or_else(|e| e.into_inner()) = 0.85;
+                .take(32 * 1024 * 1024 + 1);
             let dir = game.join("horizon-mods");
             std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
             let stage = dir.join("import.partial");
-            std::fs::write(&stage, bytes).map_err(|e| e.to_string())?;
             let result = (|| {
+                // Stream to the private staging file, not a second archive-sized allocation.
+                use std::io::Write;
+                let _ = std::fs::remove_file(&stage);
+                let mut out = std::fs::File::create_new(&stage).map_err(|e|e.to_string())?;
+                let mut buf = vec![0; 65536];
+                let mut size = 0;
+                loop {
+                    while paused.load(Ordering::Relaxed) && !cancelled.load(Ordering::Relaxed) {
+                        std::thread::sleep(Duration::from_millis(50));
+                    }
+                    if cancelled.load(Ordering::Relaxed) { return Err("Download cancelled".into()); }
+                    let n = reader.read(&mut buf).map_err(|e|e.to_string())?;
+                    if n == 0 { break; }
+                    size += n;
+                    out.write_all(&buf[..n]).map_err(|e|e.to_string())?;
+                }
+                if cancelled.load(Ordering::Relaxed) { return Err("Download cancelled".into()); }
+                drop(out);
+                if size > 32 * 1024 * 1024 {return Err("Horizon mod exceeds 32 MiB".into());}
+                *progress.lock().unwrap_or_else(|e| e.into_inner()) = 0.85;
+                #[cfg(target_os = "ios")]
+                {
+                    if super::portable::diamond(&stage, &game)? {
+                        *progress.lock().unwrap_or_else(|e| e.into_inner()) = 1.0;
+                        return Ok(Reply::Done("Mouse Tweaks · Đã cài và bật · Play".into(),
+                            crate::ha_launcher::client::content_files::Kind::Mods));
+                    }
+                    super::portable::prepare(&stage)?;
+                    if let Some(status) = super::portable::native_file(&stage,&game)? {
+                        *progress.lock().unwrap_or_else(|e| e.into_inner()) = 1.0;
+                        let msg = if status == 3 { "Punchy · Đã cài chuyển động tay. Mở lại ứng dụng." } else if status == 8 { "Đã bật mod tích hợp" } else { "Đã bật tiện ích iOS tương đương" };
+                        return Ok(Reply::Done(msg.into(),crate::ha_launcher::client::content_files::Kind::Mods));
+                    }
+                    if super::portable::validate_content(&stage).is_err() {
+                        let spa = crate::mobs::spa::valid_archive(&stage);
+                        if (spa || crate::mobs::punchy_motion::valid_archive(&stage))
+                            && super::portable::import_motion(&game,&stage,spa) {
+                            *progress.lock().unwrap_or_else(|e|e.into_inner()) = 1.0;
+                            let msg = if spa { "SPA · Đã tải dữ liệu chuyển động. Mở lại ứng dụng." }
+                                else { "Punchy · Bật chuyển động tay và mở lại ứng dụng." };
+                            return Ok(Reply::Done(msg.into(),crate::ha_launcher::client::content_files::Kind::Mods));
+                        }
+                        return Err("Không nhận ra gói nội dung hoặc dữ liệu chuyển động được hỗ trợ.".into());
+                    }
+                }
                 let package = horizon_mod_package::Package::read(&stage)?;
                 let destination = dir.join(format!("{}.hmod", package.manifest.id));
                 if destination.exists() {
                     std::fs::copy(&destination, destination.with_extension("hmod.previous"))
                         .map_err(|e| e.to_string())?;
                 }
-                std::fs::rename(&stage, destination).map_err(|e| e.to_string())?;
+                std::fs::rename(&stage, &destination).map_err(|e| e.to_string())?;
+                #[cfg(target_os="ios")]
+                if super::portable::enable_content(&destination)? {
+                    *progress.lock().unwrap_or_else(|e|e.into_inner()) = 1.0;
+                    return Ok(Reply::Done("Đã cài và bật gói nội dung · Play".into(),crate::ha_launcher::client::content_files::Kind::Mods));
+                }
                 *progress.lock().unwrap_or_else(|e| e.into_inner()) = 1.0;
                 Ok(Reply::Done(
                     format!(
@@ -1868,7 +2221,20 @@ impl Catalog {
         };
 
         if native_unsupported(&project) {
-            self.status = "Native .hnmod mods are temporarily unsupported on Android. Built-in mods remain available.".into();
+            self.status = "Chưa có chức năng tương thích trên iOS.".into();
+            return;
+        }
+        #[cfg(target_os = "ios")]
+        if !self.busy() && (source_only_mod(&project)
+            || (project.kind == Kind::Mod && project.source == browser::SourceId::Horizon
+                && super::portable::bundled().iter().any(|(id, _)| *id == project.id))) {
+            let game = self.config.game_home(home);
+            self.status = match super::portable::activate(&game, &project.id, None) {
+                Ok(8) => "Đã bật mod tích hợp · Play".into(),
+                Ok(_) => "Đã bật tiện ích iOS tương đương · Play".into(),
+                Err(e) => e,
+            };
+            self.refresh(home);
             return;
         }
         if self.busy() || self.download_label(&project).is_some() {
@@ -1876,6 +2242,11 @@ impl Catalog {
         }
         let game = self.config.game_home(home);
         if !matches!(project.kind, Kind::ResourcePack | Kind::Shader | Kind::Mod) {
+            return;
+        }
+        #[cfg(target_os = "ios")]
+        if matches!(project.kind, Kind::ResourcePack | Kind::Shader) {
+            self.status = pack_queue::enqueue(game, project);
             return;
         }
         self.downloading = Some((project.source, project.id.clone()));
@@ -1934,6 +2305,7 @@ impl Catalog {
                             .any(|e| e.file.starts_with("horizon-native-mods"));
                         entries.len()
                     }
+                    #[cfg(not(target_os = "ios"))]
                     Err(first_err)
                         if project.kind == Kind::Mod
                             && project.source == browser::SourceId::Modrinth =>
@@ -1950,7 +2322,17 @@ impl Catalog {
                 return Err("Download cancelled".into());
             }
             Ok(Reply::Done(
-                if native {
+                if native && cfg!(target_os = "ios") {
+                    format!(
+                        "{}: gói nguồn không tự chạy. Kiểm tra trạng thái trong Horizon Mods.",
+                        project.title
+                    )
+                } else if cfg!(target_os = "ios") && project.kind == Kind::Mod && !native {
+                    format!(
+                        "{}: đã cài · Play. Mod thêm khối, vật phẩm hoặc địa hình cần mở lại game.",
+                        project.title
+                    )
+                } else if native {
                     format!(
                         "Installed {count} item(s). In the game, Options > Mods > Compile plays \
                          the native mod."
@@ -1971,6 +2353,22 @@ impl Catalog {
             return;
         };
         let game = self.config.game_home(home);
+        #[cfg(target_os = "ios")]
+        if item.file == "diamond:mouse_tweaks" {
+            self.status = super::portable::mouse_change(&game, Some((0, !item.enabled)))
+                .map_or_else(|e| e, |()| "Đã lưu · Play".into());
+            self.refresh(home);
+            return;
+        }
+        #[cfg(target_os = "ios")]
+        if let Some(id) = item.file.strip_prefix("adapter:") {
+            if let Some(mask) = super::portable::fallback(id) {
+                self.status = super::portable::set_tool(&game, mask, !item.enabled)
+                    .map_or_else(|e| e, |()| "Đã lưu · Play".into());
+                self.refresh(home);
+            }
+            return;
+        }
         let path = game.join("options.txt");
         let mut settings = crate::ha_launcher::client::settings::Settings::load(&path);
         match item.kind {
@@ -2006,9 +2404,8 @@ impl Catalog {
             }
             crate::ha_launcher::client::content_files::Kind::Packs => {
                 let id = format!("file/{}", item.file);
-                if item.enabled {
-                    settings.resource_packs.retain(|p| p != &id);
-                } else {
+                settings.resource_packs.retain(|p| p != &id);
+                if !item.enabled {
                     settings.resource_packs.push(id);
                 }
                 settings.save(&path);
@@ -2026,15 +2423,33 @@ impl Catalog {
         self.refresh(home);
     }
     pub fn remove_local(&mut self, home: &Path) {
+        #[cfg(target_os = "ios")]
+        let _guard = pack_queue::commit_lock();
         let Some(item) = self.pending_delete.take() else {
             return;
         };
         let game = self.config.game_home(home);
         let result = (|| -> Result<(), String> {
+            #[cfg(target_os = "ios")]
+            if item.file == "diamond:mouse_tweaks" {
+                return super::portable::mouse_change(&game, None);
+            }
+            #[cfg(target_os = "ios")]
+            if let Some(id) = item.file.strip_prefix("adapter:") {
+                if let Some(mask) = super::portable::fallback(id) {
+                    super::portable::uninstall(&game, mask)?;
+                }
+                return Ok(());
+            }
             if let Some(bid) = item.file.strip_prefix("builtin:") {
                 let mut on = crate::ha_launcher::client::mod_list::ModList::load(&game);
-                on.enabled.remove(bid);
-                on.disabled.insert(bid.to_owned());
+                #[cfg(target_os = "ios")]
+                on.uninstall_builtin(bid);
+                #[cfg(not(target_os = "ios"))]
+                {
+                    on.enabled.remove(bid);
+                    on.disabled.insert(bid.to_owned());
+                }
                 on.save(&game);
                 return Ok(());
             }
@@ -2063,6 +2478,7 @@ impl Catalog {
                 let id = id
                     .strip_suffix(".hmod")
                     .or_else(|| id.strip_suffix(".hnmod"))
+                    .or_else(|| id.strip_suffix(".dmod"))
                     .or_else(|| id.strip_suffix(".jar"))
                     .unwrap_or(id);
                 on.enabled.remove(id);
@@ -2099,8 +2515,7 @@ impl Catalog {
                     .resource_packs
                     .retain(|p| p != &format!("file/{}", item.file));
             }
-            if item.kind == crate::ha_launcher::client::content_files::Kind::Shaders
-                && settings.horizon.shader_pack == item.file
+            if item.kind == crate::ha_launcher::client::content_files::Kind::Shaders && item.enabled
             {
                 settings.horizon.shader_pack.clear();
             }
@@ -2110,6 +2525,8 @@ impl Catalog {
                 if let Some(id) = item
                     .file
                     .strip_suffix(".hmod")
+                    .or_else(|| item.file.strip_suffix(".hnmod"))
+                    .or_else(|| item.file.strip_suffix(".dmod"))
                     .or_else(|| item.file.strip_suffix(".jar"))
                 {
                     on.enabled.remove(id);
@@ -2257,7 +2674,7 @@ impl Catalog {
                         };
                         let _ = touch.save_new_preset(&game_home, &final_name, &desc);
                         self.status = format!(
-                            "Saved new {} preset '{}' (controls/{}/{}.json).",
+                            "Saved new {} preset '{}' ({}/{}.json).",
                             touch.control_style.label(),
                             touch.preset_name,
                             touch.control_style.storage_subdir(),
@@ -2288,8 +2705,9 @@ impl Catalog {
     }
 }
 
+#[cfg(not(target_os = "ios"))]
 fn install_modrinth_jar_fallback(
-    source: &dyn Source,
+    source: &dyn browser::Source,
     project: &Project,
     home: &Path,
     progress: &dyn Fn(&str, f32),
@@ -2442,5 +2860,28 @@ mod package_id_tests {
         std::fs::write(&jar, b"not a zip").unwrap();
         assert_eq!(package_mod_id(&jar, "sodium.jar"), "sodium");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod client_style_tests {
+    use super::Config;
+    use crate::ha_launcher::client::ui_theme::ThemePreset;
+
+    #[test]
+    fn separate_client_style_survives_reload() {
+        let mut c = Config::default();
+        c.theme.apply_preset(ThemePreset::SolarGold);
+        c.switch_client();
+        assert!(c.client_mode && c.desktop_shell && c.theme.preset == ThemePreset::CyberCyan);
+        c.theme.apply_preset(ThemePreset::CrimsonEmber);
+        c.ui_scale_percent = 90;
+        c.disable_launcher_animations = true;
+        let mut c: Config = serde_json::from_slice(&serde_json::to_vec(&c).unwrap()).unwrap();
+        c.switch_client();
+        assert!(!c.client_mode && !c.desktop_shell && c.theme.preset == ThemePreset::SolarGold);
+        c.switch_client();
+        assert!(c.disable_launcher_animations && c.theme.preset == ThemePreset::CrimsonEmber);
+        assert_eq!(c.ui_scale_percent, 90);
     }
 }

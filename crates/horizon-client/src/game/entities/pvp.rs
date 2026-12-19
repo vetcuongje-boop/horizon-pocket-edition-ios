@@ -1,6 +1,7 @@
 //! The PvP & HUD page's options in the game (`horizon_client::pvp`, `docs/pvp.md`). Each
 //! does nothing while it is off.
 use crate::game::{Dim, Game};
+use horizon_client::extras::local as ios_tools;
 use horizon_client::{
     extras::Corner,
     extras_hud::Corners,
@@ -302,11 +303,17 @@ impl Game<'_> {
     /// Whether the effects widget replaces vanilla's effect icons (`Hud.extractEffects`).
     pub(in crate::game) fn pvp_effects_shown(&self) -> bool {
         self.settings.extras.pvp.hud.effects
+            || (cfg!(target_os = "ios")
+                && self.settings.extras.local_tools & ios_tools::STATUS_EFFECT_HUD != 0)
     }
     /// The HUD widgets that are on, after the minimap and before mods' boxes. Each rebuilds its
     /// lines only when what it shows changed.
     pub(in crate::game) fn draw_pvp_hud(&mut self, batch: &mut HudBatch, corners: &mut Corners) {
-        let hud = self.settings.extras.pvp.hud;
+        let mut hud = self.settings.extras.pvp.hud;
+        // Merge into existing cached widgets, never draw a second copy.
+        hud.effects = self.pvp_effects_shown();
+        hud.armour |= cfg!(target_os = "ios")
+            && self.settings.extras.local_tools & ios_tools::ARMOR_STATUS != 0;
         if self.player.is_none() || !hud.any() {
             // The editor frames only what was drawn.
             self.pvp.boxes.clear();

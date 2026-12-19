@@ -5,6 +5,7 @@
 //! Extra desktop keys, a touch keyboard and menu scrolling on Android.
 use super::input_trace::InputOrigin;
 use super::*;
+use horizon_client::extras::local as ios_tools;
 use horizon_client::{
     android_control_keyboard::Output,
     android_control_ui::{Action, Gesture},
@@ -30,6 +31,10 @@ pub(super) struct MobileControls {
     pub touch_shield: bool,
     pub touch_aim: Option<[f32; 2]>,
     pub loaded: bool,
+    #[cfg(target_os = "ios")]
+    hid_sample: Option<(Instant, bool, bool)>,
+    #[cfg(target_os = "ios")]
+    hub_refresh: Option<Instant>,
     frame_at: Option<Instant>,
     was_in_menu: Option<bool>,
     /// The options changed the touch settings since they were last written (`mobile_options_apply`).
@@ -222,8 +227,11 @@ impl Game<'_> {
             || self.mobile.custom_keys.contains(&KeyCode::ControlLeft)
             || self.mobile.custom_keys.contains(&KeyCode::ControlRight)
     }
-    fn mobile_click_feedback(&mut self) {
-        if std::mem::take(&mut self.mobile.controls.clicked) {
+    fn mobile_click_feedback(&mut self, phase: TouchPhase) {
+        // Drain on every event, even when a swipe activated a custom binding.
+        if std::mem::take(&mut self.mobile.controls.clicked)
+            && (!cfg!(target_os = "ios") || phase == TouchPhase::Started)
+        {
             self.audio.play_button_click();
             self.android_touch_haptic(10);
         }
@@ -495,15 +503,15 @@ impl Game<'_> {
             return;
         }
         self.mobile.loaded = true;
+        self.mobile.controls.local_sprint = cfg!(target_os = "ios")
+            && self.settings.extras.local_tools & ios_tools::TOGGLE_SPRINT != 0;
         self.input_used(self.input_mode);
         if let Some(w) = &self.window {
             horizon_client::android_control_theme::set_android_dpi(w.scale_factor() as f32);
         }
         self.mobile.controls.settings = self.settings.touch.clone();
         self.mobile.controls.sync_drawer();
-        self.settings.touch.virtual_mouse_hidden = true;
-        self.mobile.controls.settings.virtual_mouse_hidden = true;
-        self.mobile.ui.menu_direct_pointer = true;
+        self.mobile.ui.menu_direct_pointer = self.settings.touch.virtual_mouse_hidden;
         self.mobile.ui.goy_in_game_mouse = false;
         self.mobile
             .ui
@@ -520,6 +528,104 @@ impl Game<'_> {
     }
     pub(in crate::game) fn mobile_frame(&mut self, events: &dyn super::event_loop::EventLoopCtl) {
         self.mobile_init();
+        #[cfg(target_os = "ios")]
+        {
+            use std::sync::atomic::Ordering;
+            if self.mobile.ui.floating_menu
+                && self.mobile.ui.hub_tab == 1
+                && self
+                    .mobile
+                    .hub_refresh
+                    .is_none_or(|at| at.elapsed().as_millis() >= 200)
+            {
+                self.mobile.hub_refresh = Some(Instant::now());
+                self.refresh_hub_shortcuts();
+            }
+            if self.title.is_some()
+                && self.pending_save.is_none()
+                && crate::ha_launcher::SAVE_TO_LAUNCHER.swap(false, Ordering::AcqRel)
+            {
+                crate::ha_launcher::back_to_launcher();
+            }
+            if crate::ha_launcher::RETURNED.swap(false, Ordering::AcqRel) {
+                let path = Self::game_dir().join("horizon-touch.json");
+                self.settings.touch = horizon_client::android_controls::Settings::load_from(&path);
+                self.mobile.controls.settings = self.settings.touch.clone();
+                self.mobile.ui.menu_direct_pointer = self.settings.touch.virtual_mouse_hidden;
+                self.mobile.controls.sync_drawer();
+                // A parked renderer resumes without reading options.txt again.
+                // Import launcher choices before the next game-side settings save.
+                let saved = horizon_client::settings::Settings::load(&Self::options_path());
+                let changed = self.settings.resource_packs != saved.resource_packs;
+                self.settings.resource_packs = saved.resource_packs;
+                self.settings.allow_cursor_changes = saved.allow_cursor_changes;
+                self.settings.max_fps = saved.max_fps;
+                self.settings.vsync = saved.vsync;
+                self.settings.horizon = saved.horizon;
+                // Saved selections have no runtime rows, dependency notices or mod panels.
+                // Do not replace the live inventory with an empty parsed ModList.
+                self.settings.mods.enabled = saved.mods.enabled;
+                self.settings.mods.disabled = saved.mods.disabled;
+                self.settings.mods.keys = saved.mods.keys;
+                self.settings.mods.wasm_memory_cap_mib = saved.mods.wasm_memory_cap_mib;
+                self.settings.extras = saved.extras;
+                self.mobile.controls.local_sprint =
+                    self.settings.extras.local_tools & ios_tools::TOGGLE_SPRINT != 0;
+                // Play can resume an existing game. Discover new content and invalidate
+                // deleted/replaced live files before comparing the saved selection.
+                self.start_mods();
+                let previous_reload = self.mods.live;
+                self.switch_mods(true);
+                let content_reload = previous_reload != self.mods.live;
+                log::info!(
+                    "[Mods] stage=resume disabled={} adapters={:#x} content_reload={content_reload}",
+                    self.settings.mods.disabled.len(),
+                    self.settings.extras.local_tools
+                );
+                self.apply_ui_settings();
+                if changed && !content_reload {
+                    log::info!(
+                        "Launcher return: reloading {} selected packs",
+                        self.settings.resource_packs.len()
+                    );
+                    self.reload_packs();
+                }
+            }
+            // GameController reports wired and wireless HID through the same API.
+            // Recover touch controls after an adapter is removed, even without a key-up.
+            let now = Instant::now();
+            if self.mobile.hid_sample.is_none_or(|(at, _, _)| {
+                now.duration_since(at) >= std::time::Duration::from_millis(400)
+            }) {
+                let mouse = horizon_gamecontroller::mouse_connected();
+                let keyboard = horizon_gamecontroller::keyboard_connected();
+                if let Some((_, old_mouse, old_keyboard)) = self.mobile.hid_sample {
+                    if old_mouse && !mouse && self.captured {
+                        self.capture(false);
+                    }
+                    if old_keyboard && !keyboard {
+                        for key in std::mem::take(&mut self.mobile.hardware_keys) {
+                            self.android_key_up(key);
+                        }
+                    }
+                    if (old_mouse || old_keyboard)
+                        && !mouse
+                        && !keyboard
+                        && self.input_mode == horizon_client::input_mode::InputMode::KeyboardMouse
+                    {
+                        self.input_used(horizon_client::input_mode::InputMode::Touch);
+                    }
+                }
+                self.mobile.hid_sample = Some((now, mouse, keyboard));
+            }
+            if !self.pad_in_menu()
+                || !self.mobile.ui.virtual_mouse
+                || self.ui.hide_gui
+                || !self.has_touch()
+            {
+                horizon_gamecontroller::pocket::cursor(0., 0., 0., [0; 2]);
+            }
+        }
         self.mobile.ui.hub_visible = self.mobile.controls.settings.show_control_hub;
         self.mobile.ui.pause_in_background = self.settings.file.bool("pauseOnLostFocus");
         self.mobile.ui.utility_offset_y = if self.screen == Screen::Playing
@@ -542,7 +648,7 @@ impl Game<'_> {
             .frame_at
             .replace(now)
             .map_or(0., |at| now.duration_since(at).as_secs_f32().min(0.2));
-        let in_menu = self.pad_in_menu();
+        let in_menu = self.pad_in_menu() || (cfg!(target_os = "ios") && self.catalog_open());
         // The F3+F4 switcher opens while F3 is held and picks the mode when F3 is let go: going
         // into it lets go of nothing, else the cancelled F3 closed it the next frame (#461).
         if self
@@ -572,7 +678,12 @@ impl Game<'_> {
         // The mods' buttons (game/pocket/mod_keys.rs): in the editor while a mod they are for is
         // in the app, and there while one is on.
         use super::mod_keys::{ADD_WAYPOINT, PUSH_TO_TALK, VOICE_MENU, VOICE_MUTE, ZOOM};
-        let zoom_mod = (self.mod_button_built(&ZOOM), self.mod_button_ready(&ZOOM));
+        let local_zoom =
+            cfg!(target_os = "ios") && self.settings.extras.local_tools & ios_tools::ZOOM != 0;
+        let zoom_mod = (
+            local_zoom || self.mod_button_built(&ZOOM),
+            local_zoom || self.mod_button_ready(&ZOOM),
+        );
         let voice_menu_mod = (
             self.mod_button_built(&VOICE_MENU),
             self.mod_button_ready(&VOICE_MENU),
@@ -749,11 +860,26 @@ impl Game<'_> {
     /// aimed at their buttons.
     #[cfg(target_os = "ios")]
     pub(in crate::game) fn draw_pointer_over_cards(&self, b: &mut HudBatch) {
-        if !self.mobile.ui.virtual_mouse
-            || !self.has_touch()
-            || self.ui.hide_gui
-            || !self.title_card_open()
+        if !self.title_card_open() {
+            return;
+        }
+        // The full-screen catalog covers the ordinary HUD pass.
+        if self.catalog_open()
+            && self.has_touch()
+            && !self.ui.hide_gui
+            && self.mobile.controls.in_menu
+            && self.mobile.controls.editor.is_none()
         {
+            self.mobile.controls.draw(b, &self.gui.atlas);
+        }
+        if self.input_mode == horizon_client::input_mode::InputMode::KeyboardMouse {
+            self.draw_ios_pointer(b);
+            return;
+        }
+        if !self.mobile.ui.virtual_mouse || !self.has_touch() {
+            return;
+        }
+        if self.native_pointer(b) {
             return;
         }
         let [x, y] = self.interface_origin();
@@ -762,7 +888,21 @@ impl Game<'_> {
             &self.gui.atlas,
             (self.cursor.0 + x, self.cursor.1 + y),
             self.mobile.controls.settings.virtual_mouse_pointer_scale,
+            self.mobile.controls.settings.pointer_hotspot,
         );
+    }
+
+    #[cfg(target_os = "ios")]
+    fn native_pointer(&self, b: &HudBatch) -> bool {
+        let [x, y] = self.interface_origin();
+        let cfg = &self.mobile.controls.settings;
+        let size = (b.height * 0.052).clamp(12., 15.5) * cfg.virtual_mouse_pointer_scale;
+        horizon_gamecontroller::pocket::cursor(
+            (self.cursor.0 + x) / b.width.max(1.),
+            (self.cursor.1 + y) / b.height.max(1.),
+            size / b.height.max(1.),
+            cfg.pointer_hotspot,
+        )
     }
 
     pub(in crate::game) fn mobile_draw(&self, b: &mut HudBatch) {
@@ -833,11 +973,16 @@ impl Game<'_> {
         self.mobile.ui.draw_keyboard(b, &self.gui.atlas);
         if self.mobile.ui.virtual_mouse {
             let [x, y] = self.interface_origin();
+            #[cfg(target_os = "ios")]
+            if self.native_pointer(b) {
+                return;
+            }
             ui::draw_pointer(
                 b,
                 &self.gui.atlas,
                 (self.cursor.0 + x, self.cursor.1 + y),
                 tc.settings.virtual_mouse_pointer_scale,
+                tc.settings.pointer_hotspot,
             );
         }
     }
@@ -848,6 +993,11 @@ impl Game<'_> {
         id: WindowId,
     ) {
         self.mobile_init();
+        // A previous finger may have left via an early return or a screen switch.
+        #[cfg(target_os = "ios")]
+        {
+            self.mobile.controls.clicked = false;
+        }
         let [w, h] = self.touch_size();
         if self.touch_menu_owns(t.id) {
             self.android_menu_touch(t, events, id);
@@ -888,7 +1038,7 @@ impl Game<'_> {
                 matches!(t.phase, TouchPhase::Ended | TouchPhase::Cancelled),
             );
             self.settings.touch = self.mobile.controls.settings.clone();
-            self.mobile_click_feedback();
+            self.mobile_click_feedback(t.phase);
             return;
         }
         if t.phase == TouchPhase::Started
@@ -905,13 +1055,13 @@ impl Game<'_> {
                 Ok(true) => {
                     // Horizon PE: which touch this ate (the reports say "clicks but nothing
                     // opens": a tap this consumes never reaches the menu behind it).
-                    log::info!(
+                    log::debug!(
                         "Horizon: touch {:?} at ({:.0},{:.0}) eaten by aux controls",
                         t.phase,
                         t.location.x,
                         t.location.y
                     );
-                    self.mobile_click_feedback();
+                    self.mobile_click_feedback(t.phase);
                     return;
                 }
                 Err(e) => {
@@ -930,7 +1080,7 @@ impl Game<'_> {
             self.android_touch_haptic(10);
             return;
         }
-        let in_menu = self.pad_in_menu();
+        let in_menu = self.pad_in_menu() || (cfg!(target_os = "ios") && self.catalog_open());
         self.mobile.controls.in_menu =
             in_menu && !(self.screen == Screen::Options && self.options_waiting_for_key());
         let in_inventory = matches!(self.screen, Screen::Inventory | Screen::Creative);
@@ -973,10 +1123,16 @@ impl Game<'_> {
             let _ = self.pad_back();
             return;
         }
+        #[cfg(target_os = "ios")]
+        let catalog_button = self.catalog_open()
+            && t.phase == TouchPhase::Started
+            && self.mobile.controls.control_at_point(n);
+        #[cfg(not(target_os = "ios"))]
+        let catalog_button = false;
         let menu_custom = in_menu
             && (self.mobile.controls.owns_pointer(t.id)
                 || (t.phase == TouchPhase::Started && self.mobile.controls.custom_at(n).is_some()));
-        if (menu_custom || inventory_control)
+        if (menu_custom || inventory_control || catalog_button)
             && self.mobile.controls.menu_update(
                 t.id,
                 n,
@@ -985,7 +1141,7 @@ impl Game<'_> {
             )
         {
             self.android_custom_events();
-            self.mobile_click_feedback();
+            self.mobile_click_feedback(t.phase);
             return;
         }
         if inventory_control
@@ -1071,6 +1227,8 @@ impl Game<'_> {
             t.phase == TouchPhase::Started,
             matches!(t.phase, TouchPhase::Ended | TouchPhase::Cancelled),
         );
+        #[cfg(target_os = "ios")]
+        self.mobile_click_feedback(t.phase);
         let turn = horizon_client::android_controls::camera_delta_with_mouse(
             delta,
             w,
@@ -1433,7 +1591,7 @@ impl Game<'_> {
             if let Err(error) = result {
                 log::warn!("Custom touch action: {error}");
             }
-            if down && self.screen == Screen::Chat {
+            if !cfg!(target_os = "ios") && down && self.screen == Screen::Chat {
                 self.android_show_keyboard();
             }
             return;
@@ -1480,6 +1638,8 @@ impl Game<'_> {
                 }
                 if self.pad_in_menu() {
                     self.mobile.controls.settings.virtual_mouse_hidden ^= true;
+                    self.settings.touch.virtual_mouse_hidden =
+                        self.mobile.controls.settings.virtual_mouse_hidden;
                     self.mobile.ui.menu_direct_pointer =
                         self.mobile.controls.settings.virtual_mouse_hidden;
                     self.settings.touch = self.mobile.controls.settings.clone();
@@ -1663,7 +1823,11 @@ impl Game<'_> {
                 }
             }
         }
-        if down && matches!(key, KeyCode::KeyT | KeyCode::Slash) && self.screen == Screen::Chat {
+        if !cfg!(target_os = "ios")
+            && down
+            && matches!(key, KeyCode::KeyT | KeyCode::Slash)
+            && self.screen == Screen::Chat
+        {
             self.android_show_keyboard();
         }
     }
@@ -1689,11 +1853,27 @@ impl Game<'_> {
                 };
                 let _ = self.android_custom_mouse(button, false);
             }
+            self.mobile.ui.saved_virtual_cursor = Some(self.cursor);
             self.mobile.ui.virtual_mouse = false;
             return;
         }
         self.mobile.ui.virtual_mouse = true;
+        if let Some(position) = self.mobile.ui.saved_virtual_cursor.take() {
+            self.cursor = position;
+        } else {
+            self.mobile.ui.cursor_initialized = false;
+        }
         self.mobile.ui.mouse_buttons_pos = self.mobile.controls.settings.mouse_buttons_pos;
+        self.sync_mobile_viewport();
+    }
+
+    fn sync_mobile_viewport(&mut self) {
+        #[cfg(target_os = "ios")]
+        if let Some(r) = self.renderer.as_ref() {
+            let size = [r.config.width, r.config.height];
+            self.sync_interface_cursor(size);
+        }
+        #[cfg(not(target_os = "ios"))]
         if let Some(b) = self.gui_batch() {
             self.mobile
                 .ui
@@ -1704,11 +1884,9 @@ impl Game<'_> {
     /// State-driven Virtual Mouse visibility synchronization across MCPE and GoyControl.
     pub(super) fn android_sync_pointer(&mut self) {
         self.mobile.ui.pointer_off = !self.mobile.controls.settings.virtual_mouse_enabled;
-        let in_menu = self.pad_in_menu();
-        if let Some(b) = self.gui_batch() {
-            self.mobile
-                .ui
-                .sync_viewport_cursor(&mut self.cursor, [b.width, b.height]);
+        let in_menu = self.pad_in_menu() || (cfg!(target_os = "ios") && self.catalog_open());
+        if self.mobile.ui.virtual_mouse {
+            self.sync_mobile_viewport();
         }
         let want = self.mobile.ui.compute_virtual_mouse_visibility(
             &self.mobile.controls,
@@ -1931,7 +2109,7 @@ impl Game<'_> {
                 self.mobile.controls.consume_ignored(t.id, true);
             }
             if moved || ended {
-                self.settings.touch = self.mobile.controls.settings.clone();
+                self.settings.touch.mouse_buttons_pos = pos;
             }
             if ended {
                 let _ = self.mobile.controls.settings.save();
@@ -2167,6 +2345,8 @@ impl Game<'_> {
                         !self.mobile.controls.settings.gyroscope;
                     let _ = self.mobile.controls.settings.save();
                 }
+                #[cfg(target_os = "ios")]
+                InGameMenuAction::HubQuick(i) => self.hub_shortcut(i),
                 InGameMenuAction::ToggleVirtualMouse => {
                     let next = !self.mobile.controls.settings.virtual_mouse_enabled;
                     self.mobile.controls.settings.virtual_mouse_enabled = next;
@@ -2213,6 +2393,27 @@ impl Game<'_> {
                             .clamp(0.10, 3.0);
                     let _ = self.mobile.controls.settings.save();
                 }
+                InGameMenuAction::ToggleHudMenus => {
+                    self.mobile.controls.settings.toggle_all_menus();
+                    let _ = self.mobile.controls.settings.save();
+                }
+                InGameMenuAction::CycleHudOpacity => {
+                    let settings = &mut self.mobile.controls.settings;
+                    let current = settings.layouts[0][0].opacity;
+                    let next = [0.2, 0.4, 0.6, 0.8, 1.0]
+                        .into_iter()
+                        .find(|v| *v > current + 0.001)
+                        .unwrap_or(0.2);
+                    for p in settings.layouts.iter_mut().flatten().chain(
+                        settings
+                            .custom_buttons
+                            .iter_mut()
+                            .flat_map(|b| &mut b.layouts),
+                    ) {
+                        p.opacity = next;
+                    }
+                    let _ = settings.save();
+                }
                 InGameMenuAction::SetButtonScale(val) => {
                     self.mobile.controls.settings.button_scale = val.clamp(0.50, 2.00);
                     let _ = self.mobile.controls.settings.save();
@@ -2244,7 +2445,9 @@ impl Game<'_> {
                         self.key_pressed(key, key)?;
                     }
                     self.debug_key(key, KeyAction::Release);
-                    if matches!(key, KeyCode::KeyT | KeyCode::Slash) && self.screen == Screen::Chat
+                    if !cfg!(target_os = "ios")
+                        && matches!(key, KeyCode::KeyT | KeyCode::Slash)
+                        && self.screen == Screen::Chat
                     {
                         self.android_show_keyboard();
                     }
@@ -2262,9 +2465,14 @@ impl Game<'_> {
                     #[cfg(target_os = "android")]
                     crate::ha_launcher::back_to_launcher();
                     if self.title.is_some() || self.player.is_none() {
+                        #[cfg(target_os = "ios")]
+                        crate::ha_launcher::back_to_launcher();
                         events.exit();
                     } else {
-                        self.begin_closing_save(true)?;
+                        self.begin_closing_save(!cfg!(target_os = "ios"))?;
+                        #[cfg(target_os = "ios")]
+                        crate::ha_launcher::SAVE_TO_LAUNCHER
+                            .store(true, std::sync::atomic::Ordering::Release);
                     }
                 }
                 InGameMenuAction::OpenLogs => {
@@ -2414,21 +2622,6 @@ impl Game<'_> {
                         self.android_sync_pointer();
                     }
                     Action::More => self.mobile.ui.expanded = !self.mobile.ui.expanded,
-                    // Horizon PE: the Rec button. In-world with the buttons up it hides
-                    // them; they are gone then, so the arm is reached again over a menu
-                    // (where the buttons still show to be usable) or on a fresh press:
-                    // everything comes back.
-                    Action::RecordingHide => {
-                        let hide = !self.mobile.ui.recording_hidden;
-                        self.mobile.ui.recording_hidden = hide;
-                        self.mobile.controls.recording_hidden = hide;
-                        if hide {
-                            self.mobile.ui.expanded = false;
-                            self.mobile.ui.floating_menu = false;
-                        }
-                        self.audio.play_button_click();
-                        self.android_touch_haptic(10);
-                    }
                     Action::Keyboard => {
                         if mobile_platform::active() {
                             mobile_platform::hide();
@@ -2471,7 +2664,8 @@ impl Game<'_> {
                             if !self.debug_key(key, KeyAction::Press) {
                                 self.key_pressed(key, key)?;
                             }
-                            if matches!(key, KeyCode::KeyT | KeyCode::Slash)
+                            if !cfg!(target_os = "ios")
+                                && matches!(key, KeyCode::KeyT | KeyCode::Slash)
                                 && self.screen == Screen::Chat
                             {
                                 self.android_show_keyboard();
@@ -2558,7 +2752,9 @@ impl Game<'_> {
     fn android_menu_touch_release(&mut self, phase: TouchPhase) {
         if matches!(phase, TouchPhase::Ended | TouchPhase::Cancelled) {
             self.ui.options.release_touch_focus();
-            self.cursor = (-1., -1.);
+            if !self.mobile.ui.virtual_mouse {
+                self.cursor = (-1., -1.);
+            }
         }
     }
     pub(super) fn android_menu_touch(
@@ -2703,7 +2899,7 @@ impl Game<'_> {
                 }
                 // A tap that opened a screen did not tap its focused box (Create New World's name).
                 let opened = self.keyboard_after_tap(t, [t.location.x as f32, t.location.y as f32]);
-                if (field && !opened) || self.sign_edit.is_some() {
+                if (field && !opened) || (!cfg!(target_os = "ios") && self.sign_edit.is_some()) {
                     self.android_show_keyboard();
                 }
             }
@@ -2743,11 +2939,19 @@ impl Game<'_> {
         // Its steps are the direct touch's: 18 GUI pixels a wheel step.
         let at = [t.location.x as f32 / b.scale, t.location.y as f32 / b.scale];
         if let Some(moved) = self.mobile.ui.relative_scroll(t.id, at, t.phase) {
-            let steps = moved / 18.0;
+            #[cfg(target_os = "ios")]
+            horizon_gamecontroller::pocket::track(0, 1.0);
+            let gain = self
+                .mobile
+                .controls
+                .settings
+                .two_finger_scroll
+                .clamp(0.5, 12.0);
+            let steps = moved * gain / 18.0;
             if steps == 0.0 {
                 return;
             }
-            if self.screen == Screen::Options {
+            if self.screen == Screen::Options && !self.catalog_open() {
                 let size = (b.width, b.height);
                 self.ui
                     .options
@@ -2770,6 +2974,8 @@ impl Game<'_> {
             );
             return;
         }
+        // Keep the existing catalog tap fallback for layouts without PRI/SEC.
+        let clicks = !self.mobile.controls.settings.pointer_pri_only || self.catalog_open();
         let position = self.mobile.ui.relative_touch(
             t.id,
             at,
@@ -2777,9 +2983,25 @@ impl Game<'_> {
             [self.cursor.0, self.cursor.1],
             [b.width, b.height],
             self.mobile.controls.settings.virtual_mouse_sensitivity,
-            !self.mobile.ui.mouse_held(),
+            !self.mobile.ui.mouse_held() && clicks,
         );
+        #[cfg(target_os = "ios")]
+        horizon_gamecontroller::pocket::track(
+            self.mobile.ui.preview_finger(),
+            self.mobile.controls.settings.virtual_mouse_sensitivity,
+        );
+        // Do not run menu hover/layout again for stationary events. Release still
+        // delivers the click below, even if the finger never moved.
+        let unchanged = self.cursor == (position[0], position[1]);
+        if cfg!(target_os = "ios") && unchanged && t.phase == TouchPhase::Moved {
+            return;
+        }
         self.cursor = (position[0], position[1]);
+        // Submit on the touch callback, not just when the next world frame is drawn.
+        #[cfg(target_os = "ios")]
+        if !self.ui.hide_gui {
+            self.native_pointer(&b);
+        }
         self.handle_window_event(
             events,
             id,
@@ -2792,7 +3014,7 @@ impl Game<'_> {
         if t.phase == TouchPhase::Ended {
             // Horizon PE: in the chat a tap decides the keyboard with the virtual mouse too, by
             // where the finger tapped: off the chat's line puts it away, as without the mouse.
-            if self.screen == Screen::Chat {
+            if !cfg!(target_os = "ios") && self.screen == Screen::Chat {
                 self.keyboard_after_tap(t, [t.location.x as f32, t.location.y as f32]);
             }
             self.android_virtual_mouse_clicks(events);
@@ -2816,7 +3038,8 @@ impl Game<'_> {
         if !self.pad_in_menu() {
             return;
         }
-        let Some(right) = self.mobile.ui.relative_click(true) else {
+        let clicks = !self.mobile.controls.settings.pointer_pri_only || self.catalog_open();
+        let Some(right) = self.mobile.ui.relative_click(clicks) else {
             return;
         };
         let button = if right {
@@ -2980,14 +3203,213 @@ mod controls_drawn_tests {
 /// phone with a camera cutout after sync 7, with no cause found in the code. Each side logs once
 /// per change, so the log shows what differs between the two.
 fn note_hub_layout(side: &'static str, scale: f32, insets: [f32; 4], width: f32, offset: f32) {
-    static LAST: std::sync::Mutex<[Option<String>; 2]> = std::sync::Mutex::new([None, None]);
-    let line = format!("scale {scale} insets {insets:?} width {width} utility offset {offset}");
+    // Hit testing can run several times between draws. Compare raw geometry
+    // before allocating any diagnostic strings; each UI thread owns its layout.
+    thread_local! {
+        static LAST: std::cell::Cell<[Option<[f32; 7]>; 2]> = const { std::cell::Cell::new([None; 2]) };
+    }
     let slot = usize::from(side == "hit");
-    let mut last = LAST
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if last[slot].as_deref() != Some(line.as_str()) {
-        log::info!("Horizon: touch hub {side}: {line}");
-        last[slot] = Some(line);
+    let current = [
+        scale, insets[0], insets[1], insets[2], insets[3], width, offset,
+    ];
+    LAST.with(|last| {
+        let mut entries = last.get();
+        if entries[slot] != Some(current) {
+            entries[slot] = Some(current);
+            last.set(entries);
+            log::info!("Horizon: touch hub {side}: scale {scale} insets {insets:?} width {width} utility offset {offset}");
+        }
+    });
+}
+
+#[cfg(target_os = "ios")]
+impl Game<'_> {
+    fn save_hub_flags(&self) {
+        use crate::ha_launcher::{HAND_MOTION, HUB_FOLDER, METAL_HUD, SHOW_AI, catalog::Config};
+        use std::sync::atomic::Ordering::Relaxed;
+        if let Some(dir) = HUB_FOLDER.get() {
+            let mut c = Config::load(dir);
+            c.metal_hud = METAL_HUD.load(Relaxed);
+            c.show_ai_button = SHOW_AI.load(Relaxed);
+            c.hand_motion = HAND_MOTION.load(Relaxed);
+            c.camera_damping = crate::ha_launcher::CAMERA_DAMPING.load(Relaxed);
+            c.simple_fps = self.settings.horizon.overlay == horizon_client::graphics::Overlay::Fps;
+            if let Err(e) = c.save(dir) {
+                log::warn!("Hub settings: {e}");
+            }
+        }
+    }
+
+    fn refresh_hub_shortcuts(&mut self) {
+        use crate::ha_launcher::{HAND_MOTION, METAL_HUD, SHOW_AI};
+        use horizon_gamecontroller::pocket;
+        use std::sync::atomic::Ordering::Relaxed;
+        let saved = pocket::ui(13, None);
+        if saved > 0 {
+            let n = saved - 1;
+            self.mobile.controls.settings.pointer_hotspot = [(n % 101) as u8, (n / 101) as u8];
+            let _ = self.mobile.controls.settings.save();
+        }
+        let mut data = [0u8; 50];
+        if pocket::stats(&mut data, true) {
+            let g = &mut self.settings.horizon;
+            g.stats_mask = data[49] & 63;
+            for (row, bytes) in g.stats_style.iter_mut().zip(data.as_chunks::<7>().0) {
+                *row = *bytes;
+            }
+            g.overlay = horizon_client::graphics::Overlay::Stats;
+            g.save(&Self::game_dir());
+            METAL_HUD.store(false, Relaxed);
+            self.save_hub_flags();
+        }
+        let vi = self.settings.language == "vi_vn";
+        let tr = |a: &'static str, b: &'static str| if vi { a } else { b };
+        let flag = |v| {
+            if v {
+                tr("Bật", "On")
+            } else {
+                tr("Tắt", "Off")
+            }
+        };
+        let t = &self.mobile.controls.settings;
+        let overlay = match self.settings.horizon.overlay {
+            horizon_client::graphics::Overlay::Fps => "FPS",
+            horizon_client::graphics::Overlay::Stats => "Stats",
+            horizon_client::graphics::Overlay::Graph => "Graph",
+            _ => flag(false),
+        };
+        self.mobile.ui.quick_labels = [
+            format!("Metal HUD · {}", flag(METAL_HUD.load(Relaxed))),
+            format!("AI · {}", flag(SHOW_AI.load(Relaxed))),
+            format!("{} · {overlay}", tr("Bộ đếm", "Counters")),
+            tr("Chỉnh HUD ›", "Edit HUD ›").into(),
+            tr("Nhập PNG/GIF ›", "Import PNG/GIF ›").into(),
+            tr("Thư viện chuột ›", "Cursor gallery ›").into(),
+            tr("Chỉnh điểm bấm ›", "Edit hotspot ›").into(),
+            format!(
+                "{} · {}",
+                tr("Đổi kiểu chuột", "Context cursor"),
+                flag(self.settings.allow_cursor_changes)
+            ),
+            format!("Hitbox +{}", t.pointer_padding),
+            format!(
+                "{} · {}",
+                tr("Ngưỡng kéo", "Drag threshold"),
+                3 + t.pointer_slop.min(9)
+            ),
+            format!(
+                "{} · {}",
+                tr("Hoạt ảnh tay", "Hand motion"),
+                flag(HAND_MOTION.load(Relaxed))
+            ),
+            format!(
+                "{} · {}",
+                tr("Âm bấm", "Click sound"),
+                ["1", "2", "3", "4", "5", flag(false)][(pocket::ui(1, None) as usize).min(5)]
+            ),
+            format!(
+                "{} · {}",
+                tr("Lắc camera", "Walk bob"),
+                ["100%", "65%", "35%", "0%"]
+                    [usize::from(crate::ha_launcher::CAMERA_DAMPING.load(Relaxed).min(3))]
+            ),
+            format!(
+                "{} · {}",
+                tr("Hiệu ứng menu", "Menu motion"),
+                ["1×", "1.7×", "0.6×", flag(false)][(pocket::ui(2, None) as usize).min(3)]
+            ),
+        ];
+    }
+
+    fn hub_shortcut(&mut self, i: usize) {
+        use crate::ha_launcher::{HAND_MOTION, METAL_HUD, SHOW_AI};
+        use horizon_client::graphics::Overlay;
+        use horizon_gamecontroller::pocket;
+        use std::sync::atomic::Ordering::Relaxed;
+        let home = horizon_client::logging::private_home();
+        match i {
+            0 => {
+                METAL_HUD.fetch_xor(true, Relaxed);
+            }
+            1 => {
+                if SHOW_AI.fetch_xor(true, Relaxed) {
+                    self.ai_panel.open = false;
+                }
+            }
+            2 => {
+                METAL_HUD.store(false, Relaxed);
+                let g = &mut self.settings.horizon;
+                g.overlay = match g.overlay {
+                    Overlay::Off => Overlay::Fps,
+                    Overlay::Fps => Overlay::Graph,
+                    Overlay::Graph => Overlay::Stats,
+                    _ => Overlay::Off,
+                };
+                g.save(&Self::game_dir());
+            }
+            3 => {
+                let mut data = [0u8; 50];
+                let g = &self.settings.horizon;
+                for (row, bytes) in g.stats_style.iter().zip(data.as_chunks_mut::<7>().0) {
+                    *bytes = *row;
+                }
+                data[49] = g.stats_mask;
+                pocket::stats(&mut data, false);
+            }
+            4 => {
+                horizon_gamecontroller::pick(
+                    horizon_gamecontroller::Pick::Files,
+                    Box::new(|paths| {
+                        for path in paths.iter().take(32) {
+                            let _ = horizon_client::hud::custom_cursor::import(path);
+                        }
+                        pocket::ui(6, None);
+                    }),
+                );
+            }
+            5 => {
+                pocket::ui(5, Some(&home));
+            }
+            6 => {
+                let [x, y] = self
+                    .mobile
+                    .controls
+                    .settings
+                    .pointer_hotspot
+                    .map(|v| i32::from(v.min(100)));
+                pocket::ui(1000 + x + 101 * y, Some(&home));
+            }
+            7 => {
+                self.settings.allow_cursor_changes ^= true;
+                self.settings.save(&Self::options_path());
+            }
+            8 | 9 => {
+                let t = &mut self.mobile.controls.settings;
+                if i == 8 {
+                    t.pointer_padding = (t.pointer_padding.min(12) + 2) % 14;
+                } else {
+                    t.pointer_slop = (t.pointer_slop.min(9) + 1) % 10;
+                }
+                let _ = t.save();
+            }
+            10 => {
+                HAND_MOTION.fetch_xor(true, Relaxed);
+            }
+            11 => {
+                pocket::ui(3, None);
+            }
+            12 => {
+                let damping = &crate::ha_launcher::CAMERA_DAMPING;
+                damping.store((damping.load(Relaxed) + 1) % 4, Relaxed);
+            }
+            13 => {
+                pocket::ui(4, None);
+            }
+            _ => {}
+        }
+        self.mobile.hub_refresh = None;
+        if matches!(i, 0..=2 | 10 | 12) {
+            self.save_hub_flags();
+        }
     }
 }

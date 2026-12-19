@@ -17,8 +17,19 @@ run-name: iOS · ${{ inputs.artifact || github.sha }}
 on:
   push:
     branches: [main]
+    # Root-level recordings and screenshots are references, not packaged assets.
+    paths-ignore:
+      - '*.[mM][pP]4'
+      - '*.[mM][oO][vV]'
+      - '*.[pP][nN][gG]'
+      - '*.[jJ][pP][gG]'
+      - '*.[jJ][pP][eE][gG]'
   workflow_dispatch:
     inputs:
+      after_run:
+        description: For experimental-26.4 only, wait for this iOS run to finish
+        type: string
+        default: ''
       deliver:
         description: Make and keep the unsigned .ipa
         type: boolean
@@ -49,6 +60,15 @@ on:
         default: macos-26
   workflow_call:
     inputs:
+      runner:
+        type: string
+        default: ""
+      source_sha:
+        type: string
+        default: ""
+      release_tag:
+        type: string
+        default: ""
       deliver:
         type: boolean
         default: true
@@ -86,7 +106,7 @@ concurrency:
   # wait for the first. (A called workflow's `inputs` are not all there when this is read: two
   # builds once stopped each other.) A direct dispatch with mods gets a group of its own by run id:
   # the mods list makes the composed group too long to start.
-  group: ${{ github.workflow == 'ios' && (inputs.mods && format('ios-direct-{0}', github.run_id) || format('ios-{0}-{1}-{2}', github.ref, inputs.mods, inputs.catalog_mods)) || format('ios-called-{0}', github.run_id) }}
+  group: ${{ inputs.edition == 'experimental-26.4' && format('engine264-{0}', github.run_id) || github.workflow == 'ios' && (inputs.mods && format('ios-direct-{0}', github.run_id) || format('ios-{0}-{1}-{2}', github.ref, inputs.mods, inputs.catalog_mods)) || format('ios-called-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.workflow == 'ios' }}
 env:
   HORIZON_TELEMETRY_URL: "off"
@@ -100,14 +120,14 @@ env:
   # Where the app builds itself again with native mods (game/native_builds_ios.rs): this
   # repository's ios workflow, on this branch.
   HORIZON_IOS_REPO: ${{ github.repository }}
-  HORIZON_IOS_BRANCH: ${{ github.ref_name }}
+  HORIZON_IOS_BRANCH: ${{ inputs.release_tag || github.ref_name }}
   # The mod builds service the app asks for a build with catalog mods (a repository variable:
   # packaging/mod-builds-worker/README.md). Without it the app says it has none.
   HORIZON_MOD_BUILDS_URL: ${{ vars.HORIZON_MOD_BUILDS_URL }}
   # The edition the app is (crates/horizon-client/src/ios_releases.rs): by the tag it is built at,
   # `v1.1.6-shared-worlds` being the plain build (no mods built in) and `-shared-worlds-mods` the
   # Mods one; at a branch, the branch's own. A mod build the app asks for is made at its tag.
-  HORIZON_IOS_EDITION: ${{ inputs.edition || (endsWith(github.ref_name, '-shared-worlds') && 'shared-worlds') || (endsWith(github.ref_name, '-shared-worlds-mods') && 'shared-worlds-mods') || '' }}
+  HORIZON_IOS_EDITION: ${{ inputs.edition || (endsWith(inputs.release_tag || github.ref_name, '-shared-worlds') && 'shared-worlds') || (endsWith(inputs.release_tag || github.ref_name, '-shared-worlds-mods') && 'shared-worlds-mods') || '' }}
 
 jobs:
   # The older-format native mods (the Mods edition's fifteen) applied to the source, once, on
@@ -115,7 +135,9 @@ jobs:
   # repository at a pinned commit: here it comes from this repository's cache, else from what
   # native-tool-keep.yml kept of it, so a build does not need that repository to be there.
   stage:
-    if: ${{ inputs.mods }}
+    # A manually delivered Mods IPA must not silently ship with zero native mods.
+    # Explicit lists and builds requested by the service keep their own selection.
+    if: ${{ inputs.mods || (github.event_name == 'workflow_dispatch' && inputs.deliver && inputs.edition == 'shared-worlds-mods' && !inputs.catalog_mods && !inputs.artifact && inputs.runner != 'compile-check') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -124,11 +146,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.source_sha || github.sha }}
           persist-credentials: false
       # First, so a mod id that isn't one stops the run in seconds.
       - name: Fetch and check the native mods
         env:
-          MODS: ${{ inputs.mods }}
+          MODS: ${{ inputs.mods || 'connected_textures footsteps freecam freelook bridgingmod_pe horizon_physics zoom treefall vein_miner rightharvest liteminer accurate_block_placement wrench orbital' }}
         run: |
           set -euo pipefail -f
           # The registry is asked only for a mod that is not in native-mods/: without it, those are all there are.
@@ -145,7 +168,15 @@ jobs:
           json.dump(index, open(index_path, 'w', encoding='utf-8'))
           PY
           python3 tools/ios_native_mods.py fetch "$RUNNER_TEMP/index.json" "$RUNNER_TEMP/native" ${MODS//,/ }
-          python3 tools/ios_native_mods.py info "$RUNNER_TEMP/native" "$GITHUB_SHA" > "$RUNNER_TEMP/native-mods.json"
+          python3 tools/ios_native_mods.py info "$RUNNER_TEMP/native" "${{ inputs.source_sha || github.sha }}" > "$RUNNER_TEMP/native-mods.json"
+          if [[ " ${MODS//,/ } " == *" viahorizon "* ]]; then
+            python3 - "$RUNNER_TEMP/native-mods.json" <<'PY'
+          import json, sys
+          mods = json.load(open(sys.argv[1]))['mods']
+          if not any(m['id'] == 'viahorizon' and m['version'] == '0.8.8-dev' for m in mods):
+              sys.exit('Required ViaHorizon 0.8.8-dev missing from native stage')
+          PY
+          fi
       - name: Install Rust
         run: bash tools/ci/rustup_install.sh --profile minimal
       - uses: Swatinem/rust-cache@v2
@@ -269,10 +300,12 @@ jobs:
   ipa:
     # After the stage when there is one (a build without those mods has none).
     needs: stage
-    if: ${{ !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && inputs.runner != 'compile-check' }}
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    if: ${{ inputs.edition != 'experimental-26.4' && !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && inputs.runner != 'compile-check' && inputs.runner != 'stage-only' }}
+    # Player builds use the Intel pool; preserve normal iOS dispatch defaults.
+    runs-on: ${{ inputs.runner || (startsWith(inputs.artifact, 'mod-build-') && (vars.MOD_BUILD_RUNNER || 'macos-15-intel')) || 'macos-26' }}
     timeout-minutes: 240
     env:
+      STARLING_SUPPORT_URL: ${{ vars.STARLING_SUPPORT_URL }}
       IOS_TARGET: aarch64-apple-ios
     defaults:
       run:
@@ -280,6 +313,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.source_sha || github.sha }}
           persist-credentials: false
       - name: Check the Apple toolchain
         run: bash tools/ci/ios-toolchain.sh
@@ -294,15 +328,15 @@ jobs:
           # Keep what compiled even when the game itself did not, so the next run starts there.
           cache-on-failure: true
           # A build with mods reads the plain build's cache and keeps none of its own.
-          save-if: ${{ !inputs.mods && !inputs.catalog_mods }}
+          save-if: ${{ needs.stage.result == 'skipped' && !inputs.catalog_mods }}
       # The source with the older-format native mods applied, as the `stage` job left it.
       - uses: actions/download-artifact@v4
-        if: ${{ inputs.mods }}
+        if: ${{ needs.stage.result == 'success' }}
         with:
           name: staged-source
           path: ${{ runner.temp }}/staged
       - name: Take the source with the native mods applied
-        if: ${{ inputs.mods }}
+        if: ${{ needs.stage.result == 'success' }}
         run: |
           set -euo pipefail
           # Every file of the checkout goes first: the stage moves and drops some.
@@ -322,6 +356,11 @@ jobs:
             || cp packaging/ios/registry/index.json "$RUNNER_TEMP/catalog-index.json"
           python3 tools/ios_native_sdk.py add "$RUNNER_TEMP/catalog-index.json" "$RUNNER_TEMP/catalog" ${CATALOG_MODS//,/ } \
             | tee "$RUNNER_TEMP/catalog-mods.json"
+      - name: Normalize machine-fixable mixin diagnostics before compiling
+        if: ${{ needs.stage.result == 'success' && !inputs.mods && !inputs.catalog_mods && !inputs.artifact }}
+        run: |
+          cargo clippy --fix --allow-dirty --allow-staged --target "$IOS_TARGET" \
+            -p horizon-ios-game -- -W clippy::collapsible_if
       # --keep-going: every crate that can be built is, so one run reports every error.
       - name: Build the game
         id: build
@@ -331,14 +370,18 @@ jobs:
           # The Microsoft sign-in app (shared/account.rs): a repository variable, else the built-in one.
           HORIZON_MSA_CLIENT_ID: ${{ vars.HORIZON_MSA_CLIENT_ID }}
         run: |
-          export HORIZON_IOS_BUILD_COMMIT="$GITHUB_SHA"
+          export HORIZON_IOS_BUILD_COMMIT="${{ inputs.source_sha || github.sha }}"
           # --message-format short: a failure's errors are surfaced as annotations (the job log
           # itself is on a host this repo's tooling cannot read back).
           set -o pipefail
           cargo build --release --keep-going --target "$IOS_TARGET" -p horizon-ios-game \
             --message-format short 2>&1 | tee build.log || failed=1
           grep -E '^[^ ].*\.rs:[0-9]+:[0-9]+: error|^error(\[|:| )|panicked at|linking with|could not compile' \
-            build.log | head -40 | while IFS= read -r line; do echo "::error::$line"; done || true
+            build.log | awk 'NR <= 80 {
+              gsub(/%/, "%25"); gsub(/\r/, "%0D");
+              group = group (group ? "%0A" : "") substr($0, 1, 450);
+              if (NR % 10 == 0) { print "::error::" group; group = "" }
+            } END { if (group) print "::error::" group }' || true
           # `set -e` would abort here when grep finds nothing (a clean build): only cargo's
           # own failure fails the step.
           if [ "${failed:-0}" = 1 ]; then
@@ -485,38 +528,56 @@ jobs:
           retention-days: ${{ inputs.retention || 30 }}
           if-no-files-found: error
 
-  # This port's code and Starling's must be warning-free on iOS; the vendored UIKit backend and
-  # registry crates are shown, not failed on. On a Mac of its own beside the build: clippy compiles
-  # in its own (check) mode and reuses none of the build's, so the .ipa waited 18 minutes for it
-  # in the same job and now does not; the run still fails on what it finds.
-  lint:
-    needs: stage
-    if: ${{ !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && !inputs.mods && !inputs.catalog_mods }}
-    runs-on: ${{ inputs.runner || 'macos-26' }}
-    timeout-minutes: 120
-    env:
-      IOS_TARGET: aarch64-apple-ios
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Check the Apple toolchain
-        run: bash tools/ci/ios-toolchain.sh
-      - name: Install Rust and its iOS standard library
+      # Keep the unsigned IPA byte-for-byte for regular sideloading and mod builds.
+      - name: Prepare a separate memory-entitled IPA for TrollStore and jailbreak installs
+        if: ${{ inputs.deliver && !inputs.artifact }}
         run: |
-          bash tools/ci/rustup_install.sh --profile minimal --component clippy --target "$IOS_TARGET"
-          rustc --version
-      - uses: Swatinem/rust-cache@v2
+          set -euo pipefail
+          app=game/Payload/HorizonPE.app
+          # Only the ad-hoc TrollStore build uses this stable private access group.
+          # Normal signing must use the provisioning profile's App ID prefix.
+          python3 - "$app/Info.plist" "$RUNNER_TEMP/trollstore.plist" <<'PY'
+          import plistlib, sys
+          with open(sys.argv[1], 'rb') as f:
+              bundle = plistlib.load(f)['CFBundleIdentifier']
+          with open('packaging/ios/HorizonPE.entitlements', 'rb') as f:
+              ent = plistlib.load(f)
+          identity = 'STARLING18.' + bundle
+          ent['application-identifier'] = identity
+          ent['keychain-access-groups'] = [identity]
+          with open(sys.argv[2], 'wb') as f:
+              plistlib.dump(ent, f)
+          PY
+          codesign --force --sign - --timestamp=none --entitlements "$RUNNER_TEMP/trollstore.plist" "$app"
+          codesign --verify --strict "$app"
+          codesign -d --entitlements :- "$app" > "$RUNNER_TEMP/memory.plist"
+          python3 - "$RUNNER_TEMP/memory.plist" <<'PY'
+          import plistlib, sys
+          with open(sys.argv[1], 'rb') as f:
+              signed = plistlib.load(f)
+          expected = 'STARLING18.starling.ios.vetcuongje'
+          if signed.get('application-identifier') != expected or signed.get('keychain-access-groups') != [expected]:
+              raise SystemExit('Missing or incorrect TrollStore Keychain identity')
+          for key in ('increased-memory-limit', 'extended-virtual-addressing'):
+              if signed.get('com.apple.developer.kernel.' + key) is not True:
+                  raise SystemExit('Missing memory entitlement: ' + key)
+          PY
+          (cd game && zip -qry ../HorizonPE-iOS-TrollStore.ipa Payload)
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.deliver && !inputs.artifact }}
         with:
-          shared-key: ios-lint-${{ env.IOS_TARGET }}
-          cache-on-failure: true
+          name: horizon-pe-trollstore-${{ github.run_number }}
+          path: HorizonPE-iOS-TrollStore.ipa
+          retention-days: ${{ inputs.retention || 30 }}
+          if-no-files-found: error
+
+      # Reuse the IPA runner and its Clippy toolchain after artifact upload.
       - name: Lint the game for iOS
+        if: ${{ !inputs.mods && !inputs.catalog_mods && !inputs.artifact }}
         run: |
+          status=0
           cargo clippy --keep-going --target "$IOS_TARGET" -p horizon-ios-game \
-            --message-format short 2>&1 | tee clippy.log || true
+            --message-format short 2>&1 | tee clippy.log || status=$?
           issues=$(grep -E '^(crates|launcher)/[^:]+:[0-9]+:[0-9]+: (warning|error)' clippy.log || true)
           if [ -n "$issues" ]; then
             while IFS= read -r line; do
@@ -525,11 +586,12 @@ jobs:
             echo '::error::clippy found the problems above in the game'
             exit 1
           fi
+          exit "$status"
 
   simulator:
     needs: stage
     # Not for the mod builds service's builds (mod-build.yml), which a player waits on.
-    if: ${{ !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && (inputs.simulator || (github.event_name != 'workflow_dispatch' && !inputs.artifact)) && inputs.runner != 'compile-check' }}
+    if: ${{ inputs.edition != 'experimental-26.4' && !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && (inputs.simulator || (github.event_name != 'workflow_dispatch' && !inputs.artifact)) && inputs.runner != 'compile-check' && inputs.runner != 'stage-only' }}
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 180
     env:
@@ -548,15 +610,15 @@ jobs:
         with:
           shared-key: ios-${{ env.IOS_TARGET }}
           cache-on-failure: true
-          save-if: ${{ !inputs.mods && !inputs.catalog_mods }}
+          save-if: ${{ needs.stage.result == 'skipped' && !inputs.catalog_mods }}
       # The source with the older-format native mods applied, as the `stage` job left it.
       - uses: actions/download-artifact@v4
-        if: ${{ inputs.mods }}
+        if: ${{ needs.stage.result == 'success' }}
         with:
           name: staged-source
           path: ${{ runner.temp }}/staged
       - name: Take the source with the native mods applied
-        if: ${{ inputs.mods }}
+        if: ${{ needs.stage.result == 'success' }}
         run: |
           set -euo pipefail
           # Every file of the checkout goes first: the stage moves and drops some.
@@ -609,3 +671,75 @@ jobs:
         env:
           CATALOG_MODS: ${{ inputs.catalog_mods }}
         run: bash tools/ci/ios_simulator_smoke.sh build-sim/HorizonPE.app "$CATALOG_MODS"
+
+  wait264:
+    if: github.event_name == 'workflow_dispatch' && inputs.edition == 'experimental-26.4'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Wait for the requested stable build without cancelling it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ inputs.after_run }}
+        run: |
+          set -eu
+          if [[ -z "$PREVIOUS" ]]; then exit 0; fi
+          [[ "$PREVIOUS" =~ ^[0-9]+$ && "$PREVIOUS" != "$GITHUB_RUN_ID" ]]
+          while [[ $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIOUS" --jq .status) != completed ]]; do
+            sleep 45
+          done
+
+  rust264:
+    needs: wait264
+    runs-on: macos-15-intel
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin engine and check version boundaries
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add aarch64-apple-ios
+          python3 tools/experimental264/runtime.py audit
+          python3 tools/experimental264/test_runtime.py
+      - name: Read a 26.4 chunk with the Rust engine
+        run: python3 tools/experimental264/runtime.py smoke
+      - name: Compile world and protocol for ARM64 iOS
+        if: ${{ !cancelled() }}
+        run: python3 tools/experimental264/runtime.py ios-core
+      - name: Compile renderer and game libraries for ARM64 iOS
+        if: ${{ !cancelled() }}
+        run: python3 tools/experimental264/runtime.py ios-client
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: rust-264-arm64-${{ github.run_number }}
+          path: .local/engine264-*/.local/starling264/target/aarch64-apple-ios/release/libhorizon_*.rlib
+          if-no-files-found: warn
+          retention-days: 7
+
+  tables264:
+    needs: wait264
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Generate and verify iOS 26.4 engine tables
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          python3 tools/experimental264/runtime.py prepare --java-home "$JAVA_HOME"
