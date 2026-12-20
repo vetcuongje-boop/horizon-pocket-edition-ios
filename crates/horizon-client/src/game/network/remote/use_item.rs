@@ -13,7 +13,7 @@ impl Game<'_> {
         if self.spectator() {
             return false;
         }
-        let Some(held) = self.with_hand(hand, |g| g.held().cloned()) else {
+        let Some(held) = self.held_for(hand).cloned() else {
             return false;
         };
         // Client-owned input items use mod_use_start instead of server item use.

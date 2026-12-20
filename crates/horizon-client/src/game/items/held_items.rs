@@ -9,6 +9,14 @@ impl Game<'_> {
         self.stack_in(self.held_slot())
     }
 
+    /// The stack in an explicitly named hand, without temporarily mutating the acting hand.
+    pub(super) fn held_for(&self, hand: Hand) -> Option<&ItemStack> {
+        self.stack_in(match hand {
+            Hand::Main => self.selected,
+            Hand::Off => shield::OFFHAND_SLOT,
+        })
+    }
+
     pub(super) fn held_mut(&mut self) -> &mut Option<ItemStack> {
         self.stack_in_mut(self.held_slot())
     }

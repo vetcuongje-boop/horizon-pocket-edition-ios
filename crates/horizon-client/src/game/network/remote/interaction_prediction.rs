@@ -11,10 +11,10 @@ impl Game<'_> {
 
     fn predict_remote_use_entity(&mut self, hand: Hand) -> bool {
         // A menu this use opens (a chest minecart's) is no clicked block's.
+        let sneaking = self.remote_shift_down();
         if let Some(r) = self.remote.as_mut() {
             r.use_target = None;
         }
-        let sneaking = self.remote_shift_down();
         // A boat, minecart, item frame, armor stand or painting nearer than
         // any mob: the server uses it (AbstractBoat.interact boards it).
         if let Some(hit) = self.remote_object_hit(false)
@@ -29,7 +29,7 @@ impl Game<'_> {
             // boats sneaked at or out of control, carts that pass) leave each hand's
             // turn to its item: a crossbow aimed at it shoots.
             let is_painting = self.paintings.iter().any(|p| p.id as i32 == hit.id);
-            let held = self.with_hand(hand, |g| g.held().cloned());
+            let held = self.held_for(hand).cloned();
             let frame_passes = self
                 .item_frames
                 .iter()
@@ -161,7 +161,7 @@ impl Game<'_> {
     }
 
     fn predict_remote_use_item_on(&mut self, hand: Hand) -> bool {
-        let held = self.with_hand(hand, |g| g.held().cloned());
+        let held = self.held_for(hand).cloned();
         let held_block = held
             .as_ref()
             .and_then(|h| self.items().get(&h.item))
