@@ -231,6 +231,9 @@ pub(super) fn finish_renderer(
     filtering: (i32, i32),
     present: (bool, horizon_client::graphics::PresentMode),
 ) -> Result<()> {
+    if let Ok(game_dir) = std::env::current_dir() {
+        renderer.set_pack_marker(game_dir.join(horizon_client::graphics::PACK_MARKER));
+    }
     let atlas = &gui.atlas;
     // The new renderer's atlas texture starts from `HudAtlas.pixels`, which
     // holds the textures but never a glyph rasterized at run time. The font's

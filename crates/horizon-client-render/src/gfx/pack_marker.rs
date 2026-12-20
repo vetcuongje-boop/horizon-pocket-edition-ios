@@ -17,7 +17,7 @@ impl Renderer {
     /// not a menu. The marker is written as the pack loads, and goes once it has drawn long
     /// enough, or is not in use: the world or the pack is left, or the app is in the background.
     pub(super) fn watch_pack(&mut self, in_world: bool) {
-        let using = if !in_world || self.suspended {
+        let using = if !in_world || self.suspended || self.surface.is_none() {
             PackUse::Idle
         } else if self.pack_loading.is_some() {
             PackUse::Loading

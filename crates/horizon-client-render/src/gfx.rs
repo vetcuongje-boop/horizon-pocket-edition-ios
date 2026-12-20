@@ -1702,6 +1702,10 @@ pub struct Renderer {
     /// The marker file of an HDR output that has not presented a frame yet
     /// (`graphics::HDR_MARKER`).
     hdr_marker: Option<std::path::PathBuf>,
+    /// The marker file for a shader pack in use in a world (`graphics::PACK_MARKER`).
+    pack_marker: Option<std::path::PathBuf>,
+    /// Tracks a shader pack's first minute of drawing before trusting it.
+    pack_watch: crate::graphics::PackWatch,
     /// The window's graphics driver (`hdr_start`); `None` offscreen.
     hdr_driver: Option<String>,
     /// The HDR Lighting setting, kept for the HDR output made when HDR turns on.
@@ -5725,6 +5729,8 @@ impl Renderer {
             output: output::resolve_output(settings, output_caps, display, frame, false),
             frame_kept_logged: false,
             hdr_marker: None,
+            pack_marker: None,
+            pack_watch: Default::default(),
             hdr_driver,
             // The start goes on in this renderer: the loading screen's is replaced by the
             // world's before it presents a frame when the game opens a world at once
@@ -5997,6 +6003,7 @@ impl Renderer {
     /// as the spare (`release_surface`): `resume` would take it back, on a window that is gone,
     /// and draw to nothing (a black screen on the way back from the browser or the file picker).
     pub fn suspend(&mut self) {
+        self.drop_pack_marker();
         #[cfg(target_os = "ios")]
         self.release_idle_frame_target();
         self.surface = None;
@@ -8624,6 +8631,7 @@ impl Renderer {
         if self.device_lost() {
             return Err("the graphics device was lost".into());
         }
+        self.watch_pack(!frame.title);
         if let Some(request) = self.capture.take() {
             let result = self.write_capture(&request, frame);
             self.capture_result = Some(result.map_err(|e| e.to_string()));
