@@ -541,7 +541,12 @@ pub(super) fn compile_animation(
     })
 }
 
-thread_local!(pub(super) static SLOTS: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) });
+thread_local!(static SLOTS: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) });
+
+/// Reads the animation slots without exposing the thread-local outside this module family.
+fn with_slots<R>(f: impl FnOnce(&[f32]) -> R) -> R {
+    SLOTS.with_borrow(|slots| f(slots))
+}
 
 /// Past this many entities, an animation forgets those it hasn't drawn for `STALE` frames,
 /// and starts over at twice as many.

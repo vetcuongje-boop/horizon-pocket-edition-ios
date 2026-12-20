@@ -1,5 +1,5 @@
 //! Optional, local-only player trace. Never block the render thread on disk I/O.
-use super::{Animation, Frame, Mob, SLOTS, State};
+use super::{Animation, Frame, Mob, State};
 use std::{
     cell::Cell,
     io::Write,
@@ -148,7 +148,7 @@ pub(super) fn sample(anim: &Animation, m: &Mob, s: &State, frame: &Frame) {
         s.speed,
         s.swing
     );
-    SLOTS.with_borrow(|slots| {
+    super::with_slots(|slots| {
         use std::fmt::Write;
         for (name, idx) in &anim.trace_vars {
             let _ = write!(line, " {name}={:.3}", slots[*idx as usize]);
