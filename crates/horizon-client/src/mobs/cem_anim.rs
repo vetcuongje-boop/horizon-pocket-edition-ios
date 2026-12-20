@@ -541,7 +541,7 @@ pub(super) fn compile_animation(
     })
 }
 
-thread_local!(static SLOTS: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) });
+thread_local!(pub(super) static SLOTS: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) });
 
 /// Past this many entities, an animation forgets those it hasn't drawn for `STALE` frames,
 /// and starts over at twice as many.
