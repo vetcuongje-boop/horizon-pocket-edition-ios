@@ -130,10 +130,10 @@ env:
   HORIZON_IOS_EDITION: ${{ inputs.edition || (endsWith(inputs.release_tag || github.ref_name, '-shared-worlds') && 'shared-worlds') || (endsWith(inputs.release_tag || github.ref_name, '-shared-worlds-mods') && 'shared-worlds-mods') || '' }}
 
 jobs:
-  # The older-format native mods (the Mods edition's fifteen) applied to the source, once, on
-  # Linux, for both Apple jobs. horizon-mixins, the tool that applies them, is built from Horizon's
-  # repository at a pinned commit: here it comes from this repository's cache, else from what
-  # native-tool-keep.yml kept of it, so a build does not need that repository to be there.
+  # Native mods applied to the source, once, on Linux, for both Apple jobs. Legacy .hnmod bundles
+  # go through horizon-mixins; native-source .hmods use the full-build patch route. horizon-mixins
+  # is built from Horizon's repository at a pinned commit: here it comes from this repository's
+  # cache, else from what native-tool-keep.yml kept of it, so a build does not need that repository.
   stage:
     # A manually delivered Mods IPA must not silently ship with zero native mods.
     # Explicit lists and builds requested by the service keep their own selection.
@@ -222,12 +222,55 @@ jobs:
         run: |
           set -euo pipefail
           bash packaging/ios/native_stage.sh . "$RUNNER_TEMP/native/bundles" 2>&1 | tee "$RUNNER_TEMP/native-stage.log"
+          build_root=$PWD
+          source_mods="$RUNNER_TEMP/native/source-mods"
+          mkdir -p "$source_mods"
+          for bundle in "$RUNNER_TEMP/native/bundles"/*/; do
+            [ -d "$bundle" ] || continue
+            if [ -f "$bundle/horizon-mod.toml" ] && [ ! -f "$bundle/horizon-mixin.toml" ]; then
+              cp -R "$bundle" "$source_mods/"
+            fi
+          done
+          if [ -n "$(find "$source_mods" -mindepth 1 -maxdepth 1 -type d -print -quit)" ]; then
+            echo "::group::Apply native-source mods through the full-build patch route"
+            rustup component add rust-src
+            tools="$RUNNER_TEMP/native-source-tools/release"
+            cargo build --release --target-dir "$RUNNER_TEMP/native-source-tools" -p horizon-mod-api-gen \
+              --bin horizon-stage --bin horizon-pe-patch --bin horizon-materialize --bin horizon-pe-widen 2>&1 | tail -n 3
+            rev=$(sed -n 's/^MIXINS_REV=\([0-9a-f]\{40\}\)$/\1/p' packaging/android/native_build.sh)
+            export TOOLS="$tools"
+            export MIXINS="$HOME/.cache/starling-native/mixins-${rev:0:12}/bin/horizon-mixins"
+            test -x "$MIXINS"
+            python3 tools/older_mod_base.py --from-tree "$PWD" . "$RUNNER_TEMP/native-source-base" \
+              "$source_mods" "$TOOLS" "$RUNNER_TEMP/native-source-prepared"
+            source_dirs=()
+            for bundle in "$source_mods"/*/; do
+              [ -d "$bundle" ] && source_dirs+=("$bundle")
+            done
+            mkdir -p "$RUNNER_TEMP/native-source-work"
+            code=0
+            bash tools/older_mod_apply.sh "$RUNNER_TEMP/native-source-base" "$RUNNER_TEMP/native-source-prepared" \
+              crates/horizon-ios-game audio,horizon-extras "$RUNNER_TEMP/native-source-work" \
+              "${source_dirs[@]}" || code=$?
+            if [ "$code" != 0 ]; then
+              for log in patch mixins wire; do
+                [ -f "$RUNNER_TEMP/native-source-work/$log.log" ] && {
+                  echo "--- native-source $log"
+                  tail -n 30 "$RUNNER_TEMP/native-source-work/$log.log"
+                }
+              done
+              echo "::error::native-source mods could not be applied through the full-build patch route (step $code)"
+              exit 1
+            fi
+            build_root="$RUNNER_TEMP/native-source-base"
+            echo "::endgroup::"
+          fi
           mkdir -p "$RUNNER_TEMP/staged"
           python3 tools/ios_native_mods.py names "$RUNNER_TEMP/native" > "$RUNNER_TEMP/staged/names.txt"
           echo "::notice::built with $(cat "$RUNNER_TEMP/staged/names.txt")"
           cp "$RUNNER_TEMP/native-mods.json" "$RUNNER_TEMP/staged/native-mods.json"
           cp "$RUNNER_TEMP/native-stage.log" "$RUNNER_TEMP/staged/native-stage.log"
-          tar --exclude=./.git --exclude=./target -czf "$RUNNER_TEMP/staged/staged-source.tar.gz" .
+          tar -C "$build_root" --exclude=./.git --exclude=./target -czf "$RUNNER_TEMP/staged/staged-source.tar.gz" .
           ls -l "$RUNNER_TEMP/staged"
       - uses: actions/upload-artifact@v4
         with:

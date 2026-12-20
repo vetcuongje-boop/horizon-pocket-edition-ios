@@ -26,6 +26,7 @@ goes from the copy as well.
 import pathlib
 import re
 import sys
+import tomllib
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "android"))
 import native_mod_adapt as adapt  # noqa: E402
@@ -100,8 +101,18 @@ def targeted(source: pathlib.Path, mods: pathlib.Path) -> dict[str, set[str]]:
     """The files the mods of MODS target, each with the names of the functions targeted in it."""
     tree = adapt.module_tree(source)
     files: dict[str, set[str]] = {}
-    for manifest in sorted(mods.glob("*/horizon-mixin.toml")):
-        for target in TARGET.findall(manifest.read_text(encoding="utf-8")):
+    for directory in sorted(path for path in mods.iterdir() if path.is_dir()):
+        legacy = directory / "horizon-mixin.toml"
+        modern = directory / "horizon-mod.toml"
+        if legacy.is_file():
+            targets = TARGET.findall(legacy.read_text(encoding="utf-8"))
+        elif modern.is_file():
+            manifest = tomllib.loads(modern.read_text(encoding="utf-8"))
+            targets = [row["target"] for row in manifest.get("native", {}).get("mixin", [])
+                       if isinstance(row.get("target"), str)]
+        else:
+            continue
+        for target in targets:
             split = adapt.split_target(target)
             if split and split[0] in tree and tree[split[0]].file:
                 files.setdefault(tree[split[0]].file, set()).add(target.rsplit("::", 1)[-1])

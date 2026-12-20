@@ -6,10 +6,11 @@
 #
 #   native_stage.sh SOURCE BUNDLES
 #
-# SOURCE is a checkout at the commit to build: its HEAD is read (git archive), the mods are applied
-# to that, and the result is written over SOURCE's working tree (its target/ and .git/ untouched),
-# which is then built as usual. BUNDLES holds one folder a mod, each with a horizon-mixin.toml
-# (tools/ios_native_mods.py fetch). Runs on macOS and Linux.
+# SOURCE is a checkout at the commit to build: its HEAD is read (git archive), legacy mixin mods
+# are applied to that, and the result is written over SOURCE's working tree (its target/ and .git/
+# untouched), which is then built as usual. BUNDLES may also contain native-source packages with
+# horizon-mod.toml; ios.yml applies those through the full-build patch route afterward. Runs on
+# macOS and Linux.
 #
 # NATIVE_CACHE (default ~/.cache/starling-native) keeps horizon-mixins between builds.
 set -euo pipefail
@@ -136,13 +137,21 @@ fi
 # Horizon's; a mod that calls what Starling changed fails in the compiler, which names it).
 mkdir "$work/mods"
 count=0
+source_count=0
 for bundle in "$bundles"/*/; do
   bundle=${bundle%/}
-  [ -f "$bundle/horizon-mixin.toml" ] || fail "$bundle has no horizon-mixin.toml"
+  # Pinned native-source .hmods have a Rust package manifest, not a horizon-mixins manifest.
+  # They are applied by the full-build patch route in ios.yml after this legacy staging pass.
+  if [ -f "$bundle/horizon-mod.toml" ] && [ ! -f "$bundle/horizon-mixin.toml" ]; then
+    echo "native_stage: deferring native-source package $(basename "$bundle") to the full-build patch route"
+    source_count=$((source_count + 1))
+    continue
+  fi
+  [ -f "$bundle/horizon-mixin.toml" ] || fail "$bundle has no horizon-mixin.toml or horizon-mod.toml"
   cp -R "$bundle" "$work/mods/$(basename "$bundle")"
   count=$((count + 1))
 done
-[ "$count" -gt 0 ] || fail "no mod in $bundles"
+[ $((count + source_count)) -gt 0 ] || fail "no mod in $bundles"
 python3 - "$work/mods" "$commit" <<'EOF'
 import pathlib, re, sys
 for manifest in pathlib.Path(sys.argv[1]).glob("*/horizon-mixin.toml"):
@@ -157,17 +166,22 @@ python3 "$source/packaging/android/native_mod_adapt.py" "$work/source" "$work/mo
 # build from here compiles (native_stage_cfg.py).
 python3 "$here/native_stage_cfg.py" "$work/source" "$work/mods"
 
-echo "native_stage: $commit with $(ls "$work/mods" | tr '\n' ' ')"
-if ! "$tools/bin/horizon-mixins" apply --workspace "$work/source" --mods "$work/mods" --out "$work/stage" > "$work/mixins.log" 2>&1; then
-  cat "$work/mixins.log" >&2
-  if [ -n "${GITHUB_ACTIONS:-}" ]; then
-    tail -n 25 "$work/mixins.log" | while IFS= read -r line; do
-      [ -n "$line" ] && printf '::error file=packaging/ios/native_stage.sh,line=160,title=Horizon mixin apply::%.500s\n' "$line"
-    done
+if [ "$count" -gt 0 ]; then
+  echo "native_stage: $commit with $(ls "$work/mods" | tr '\n' ' ')"
+  if ! "$tools/bin/horizon-mixins" apply --workspace "$work/source" --mods "$work/mods" --out "$work/stage" > "$work/mixins.log" 2>&1; then
+    cat "$work/mixins.log" >&2
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then
+      tail -n 25 "$work/mixins.log" | while IFS= read -r line; do
+        [ -n "$line" ] && printf '::error file=packaging/ios/native_stage.sh,line=160,title=Horizon mixin apply::%.500s\n' "$line"
+      done
+    fi
+    exit 1
   fi
-  exit 1
+  cat "$work/mixins.log"
+else
+  echo "native_stage: no legacy mixin bundles; leaving native-source packages for the full-build patch route"
+  cp -R "$work/source" "$work/stage"
 fi
-cat "$work/mixins.log"
 
 # Catalog bundles inject their own copy of the Physics flag animation.
 # Normalize only those expressions, without changing the downloaded archive.
