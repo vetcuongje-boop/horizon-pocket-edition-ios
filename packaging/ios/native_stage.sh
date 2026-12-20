@@ -162,7 +162,7 @@ if ! "$tools/bin/horizon-mixins" apply --workspace "$work/source" --mods "$work/
   cat "$work/mixins.log" >&2
   if [ -n "${GITHUB_ACTIONS:-}" ]; then
     tail -n 25 "$work/mixins.log" | while IFS= read -r line; do
-      [ -n "$line" ] && echo "::error::$line"
+      [ -n "$line" ] && printf '::error file=packaging/ios/native_stage.sh,line=160,title=Horizon mixin apply::%.500s\n' "$line"
     done
   fi
   exit 1
