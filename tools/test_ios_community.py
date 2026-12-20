@@ -127,6 +127,20 @@ fn render(game: &mut crate::game::Game<'_>, alpha: f64) {
         self.assertIn('used_state', (folder / 'used.rs').read_text())
         self.assertIn('used_state', (folder / 'used_attempt.rs').read_text())
 
+    def test_punchy_upstream_bundle_gets_remote_use_snapshot_patch(self):
+        from tools.ios_native_mods import adapt_punchy_remote_use, read_bundle
+        root = Path(__file__).resolve().parents[1]
+        bundle = root / 'mods/horizon/punchy-0.1.9.hnmod'
+        entries = read_bundle(bundle, 'punchy')
+        adapted = adapt_punchy_remote_use(entries)
+        manifest = tomllib.loads(adapted['horizon-mixin.toml'].decode())
+        hooks = {hook['id']: hook for hook in manifest['injection']}
+        for hook_id in ('use_item_attempt', 'successful_use_item_on', 'successful_use_entity'):
+            self.assertFalse(any('Game' in binding['ty'] for binding in hooks[hook_id]['bindings']))
+        self.assertIn('used_state', adapted['runtime.rs'].decode())
+        self.assertIn('used_state', adapted['used.rs'].decode())
+        self.assertIn('used_state', adapted['used_attempt.rs'].decode())
+
     def test_mobile_helpers_exist(self):
         for name in ('gui_tween', 'shooting_star'):
             folder = Path(__file__).resolve().parents[1] / 'native-mods' / name / 'mixins' / name

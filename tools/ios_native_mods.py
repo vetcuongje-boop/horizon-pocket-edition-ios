@@ -176,6 +176,42 @@ def adapt_punchy_hand(source: bytes) -> bytes:
     return text.encode()
 
 
+def adapt_punchy_remote_use(entries):
+    """Apply the Game-free remote-use hooks to the upstream Punchy bundle."""
+    manifest = entries["horizon-mixin.toml"].decode()
+    hook_ids = ("use_item_attempt", "successful_use_item_on", "successful_use_entity")
+    bindings = {
+        "use_item_attempt": '[{ name="native_window", ty="bool", value="self.native_window()" },{ name="active", ty="bool", value="crate::game::punchy::enabled(&*self)" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" }]',
+        "successful_use_item_on": '[{ name="native_window", ty="bool", value="self.native_window()" },{ name="active", ty="bool", value="crate::game::punchy::enabled(&*self)" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" },{ name="value", ty="bool", value="$value" }]',
+        "successful_use_entity": '[{ name="native_window", ty="bool", value="self.native_window()" },{ name="active", ty="bool", value="crate::game::punchy::enabled(&*self)" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" },{ name="value", ty="bool", value="$value" }]',
+    }
+    for hook_id in hook_ids:
+        pattern = rf'(?m)(id = "{re.escape(hook_id)}"\nkind = [^\n]+\ntarget = [^\n]+\nhelper = [^\n]+\n)bindings = \[[^\n]+\]'
+        manifest, count = re.subn(pattern, lambda match, hook_id=hook_id: match.group(1) + "bindings = " + bindings[hook_id], manifest)
+        if count != 1:
+            raise Refused(f"Unexpected Punchy {hook_id} hook")
+
+    runtime = entries["runtime.rs"].decode()
+    upstream_start = "// Called only after a successful client-side interaction, including offhand."
+    upstream_end = "fn phase_hand(hand: action::Hand) -> phases::Hand {"
+    try:
+        start = runtime.index(upstream_start)
+        end = runtime.index(upstream_end, start)
+        local = (REPO / "native-mods/punchy/mixins/punchy/runtime.rs").read_text()
+        local_start = local.index("// Snapshot the game-dependent conditions at the injection site:")
+        local_end = local.index(upstream_end, local_start)
+    except ValueError as error:
+        raise Refused("Unexpected Punchy remote-use state hook") from error
+    runtime = runtime[:start] + local[local_start:local_end] + runtime[end:]
+
+    helpers = REPO / "native-mods/punchy/mixins/punchy"
+    entries["horizon-mixin.toml"] = manifest.encode()
+    entries["runtime.rs"] = runtime.encode()
+    entries["used.rs"] = (helpers / "used.rs").read_bytes()
+    entries["used_attempt.rs"] = (helpers / "used_attempt.rs").read_bytes()
+    return entries
+
+
 def download(url, size, sha):
     allowed_url = (
         (url.startswith("https://github.com/") and "/releases/download/" in url)
@@ -233,6 +269,7 @@ def fetch(index, out, ids):
                 data = download(file["url"], file["size"], file["sha256"])
                 entries = read_bundle(io.BytesIO(data), mod)
                 entries["geometry.rs"] = adapt_punchy_hand(entries["geometry.rs"])
+                entries = adapt_punchy_remote_use(entries)
                 version = {"version": "0.1.8"}
                 project = {"name": "Punchy"}
             elif (own / "horizon-mixin.toml").is_file():
