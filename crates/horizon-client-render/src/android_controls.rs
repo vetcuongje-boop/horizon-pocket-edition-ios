@@ -41,6 +41,8 @@ pub use editor::{Editor, EditorDragKind, PickerStep};
 pub mod layout;
 /// Horizon PE: this port's own rules for the controls (pocket.rs).
 pub mod pocket;
+/// Single press tracking and swipe-press lifetimes.
+mod single;
 /// Horizon PE: "Hitbox size", the attack that just misses and still lands (wide_hits.rs).
 pub mod wide_hits;
 pub use layout::{
@@ -249,6 +251,10 @@ pub struct TouchControls {
     key_drawer_open: Option<u8>,
     key_drawer_since: Option<Instant>,
     custom_fingers: BTreeMap<u64, String>,
+    /// Fingers sliding onto a Swipe button and the button they are currently over.
+    swiped: BTreeMap<u64, usize>,
+    /// Fingers that have activated Single once and must leave before activating again.
+    once: BTreeMap<u64, single::Once>,
     latched_custom: BTreeSet<String>,
     latched_controls: u32,
     custom_events: Vec<(String, bool)>,
@@ -340,6 +346,8 @@ impl Default for TouchControls {
             key_drawer_open: None,
             key_drawer_since: None,
             custom_fingers: BTreeMap::new(),
+            swiped: BTreeMap::new(),
+            once: BTreeMap::new(),
             latched_custom: BTreeSet::new(),
             latched_controls: 0,
             custom_events: Vec::new(),
@@ -965,7 +973,7 @@ impl TouchControls {
         if self.editor.is_some() {
             self.draw_editor_toolbar(b, a);
         }
-        let state = self.state();
+        let state = self.drawn_state();
         for control in Control::ALL {
             if !self.visible_for_state(control, self.in_menu) {
                 continue;
@@ -1402,6 +1410,8 @@ impl TouchControls {
         }
         if ended {
             self.passthrough_fingers.remove(&id);
+            self.once.remove(&id);
+            self.swiped.remove(&id);
             self.zoom_release(id);
             self.ptt_release(id);
             if let Some((
@@ -1574,9 +1584,10 @@ impl TouchControls {
                     }
                 }
                 Some(Control::Sprint)
-                    if self.local_sprint
-                        || self.settings.sprint_toggle
-                        || self.placement(Control::Sprint).toggleable =>
+                    if !self.placement(Control::Sprint).is_single()
+                        && (self.local_sprint
+                            || self.settings.sprint_toggle
+                            || self.placement(Control::Sprint).toggleable) =>
                 {
                     self.sprint_latched = !self.sprint_latched;
                     Role::Ignore
@@ -1596,6 +1607,15 @@ impl TouchControls {
                     if self.placement(c).passthrough {
                         self.passthrough_fingers.insert(id);
                     }
+                    if self.placement(c).is_single() && Self::button(c).is_some() {
+                        self.once.insert(
+                            id,
+                            single::Once {
+                                on: single::Spent::Control(c),
+                                left: false,
+                            },
+                        );
+                    }
                     Self::button(c).map_or(Role::Ignore, Role::Button)
                 }
                 None => Role::Look {
@@ -1613,6 +1633,7 @@ impl TouchControls {
                     Button::RightTrigger => self.pending.triggers[1] = 1.0,
                     _ => self.pending.set(button, true),
                 }
+                self.spend_press(id, point);
             }
             return [0.0; 2];
         }

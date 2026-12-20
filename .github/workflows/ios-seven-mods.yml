@@ -1,0 +1,45 @@
+name: Starling iOS · All integrated mods
+run-name: Starling iOS · Full mod set
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    outputs:
+      mods: ${{ steps.list.outputs.mods }}
+      older_mods: ${{ steps.list.outputs.older_mods }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: list
+        name: Select all integrated iOS native mods
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          older = set(json.loads(Path('packaging/ios/older-mods.json').read_text())['mods'])
+          standalone = {'ans_beyond', 'gui_tween', 'punchy', 'shooting_star'}
+          mods = sorted(older | standalone)
+          assert len(older) == 69, f'Expected 69 curated legacy/source mods; got {len(older)}'
+          assert len(mods) == 73, f'Expected 69 curated mods + 4 standalone modules; got {len(mods)}'
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
+              out.write('mods=' + ' '.join(mods) + '\n')
+              out.write('older_mods=' + ' '.join(sorted(older)) + '\n')
+          print('::notice::Bundling 69 curated legacy/source mods and 4 standalone modules')
+          PY
+  build:
+    needs: select
+    uses: ./.github/workflows/ios.yml
+    with:
+      deliver: true
+      runner: macos-15-intel
+      edition: shared-worlds-mods
+      mods: ${{ needs.select.outputs.mods }}
+      older_mods: ${{ needs.select.outputs.older_mods }}
+      catalog_mods: musica@1.16.0,building_generator@0.8.0,cpm_horizon@0.4.1,iceandfire_rust@2.1.13-horizon.2,gliders@0.1.3,kungfukitty@0.0.3,voicechat_client@0.4.0

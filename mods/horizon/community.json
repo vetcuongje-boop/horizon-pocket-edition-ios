@@ -30,7 +30,8 @@
       "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/ans_beyond-1.0.0.hnmod"
      }
     }
-   ]
+   ],
+   "name_vi": "Actions & Beyond"
   },
   {
    "id": "gui_tween",
@@ -61,7 +62,8 @@
       "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/gui_tween-0.1.2-ios.hnmod"
      }
     }
-   ]
+   ],
+   "name_vi": "GUI Tween Mobile (chuyển cảnh giao diện)"
   },
   {
    "id": "shooting_star",
@@ -92,7 +94,8 @@
       "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/shooting_star-0.13.0-ios.hnmod"
      }
     }
-   ]
+   ],
+   "name_vi": "The Shooting Star • Hiệu ứng di động"
   },
   {
    "id": "punchy",
@@ -123,7 +126,8 @@
       "name": "punchy-rust-preview-0.1.8.hnmod"
      }
     }
-   ]
+   ],
+   "name_vi": "Punchy"
   },
   {
    "id": "musica",
@@ -154,7 +158,8 @@
       "name": "musica-1.16.0.hmod"
      }
     }
-   ]
+   ],
+   "name_vi": "Show the Lyrics Horizon (lời bài hát)"
   },
   {
    "id": "building_generator",
@@ -185,7 +190,8 @@
       "name": "building_generator-0.8.0.hmod"
      }
     }
-   ]
+   ],
+   "name_vi": "Building Generator (tạo công trình)"
   },
   {
    "id": "cpm_horizon",
@@ -216,7 +222,8 @@
       "name": "cpm_horizon-0.4.1.hmod"
      }
     }
-   ]
+   ],
+   "name_vi": "Customizable Player Models (mô hình nhân vật)"
   },
   {
    "id": "iceandfire_rust",
@@ -247,7 +254,8 @@
       "name": "iceandfire_rust.hmod"
      }
     }
-   ]
+   ],
+   "name_vi": "Ice and Fire (Băng và Lửa)"
   },
   {
    "id": "gliders",
@@ -278,7 +286,8 @@
       "name": "gliders-0.1.3.hmod"
      }
     }
-   ]
+   ],
+   "name_vi": "Gliders (dù lượn)"
   },
   {
    "id": "voicechat_client",
@@ -309,7 +318,8 @@
       "name": "voicechat_client.hmod"
      }
     }
-   ]
+   ],
+   "name_vi": "Simple Voice Chat (trò chuyện thoại)"
   },
   {
    "id": "kungfukitty",
@@ -340,7 +350,8 @@
       "name": "kungfukitty-0.0.3.hmod"
      }
     }
-   ]
+   ],
+   "name_vi": "Kung Fu Kitty (mèo kung fu)"
   },
   {
    "id": "eclipse_horizon",
@@ -371,7 +382,8 @@
       "name": "eclipse_horizon-0.6.0.hshader"
      }
     }
-   ]
+   ],
+   "name_vi": "Eclipse Native"
   },
   {
    "id": "eclipse_fidelity",
@@ -402,7 +414,8 @@
       "name": "Eclipse-Horizon-Fidelity-0.6.0.zip"
      }
     }
-   ]
+   ],
+   "name_vi": "Eclipse Fidelity"
   },
   {
    "id": "eclipse_grass",
@@ -433,7 +446,8 @@
       "name": "eclipse-grass-0.3.0.zip"
      }
     }
-   ]
+   ],
+   "name_vi": "Eclipse Grass (cỏ cho Eclipse)"
   },
   {
    "id": "ans_animation_resources",
@@ -464,7 +478,8 @@
       "name": "ans-resources-1.2.0.zip"
      }
     }
-   ]
+   ],
+   "name_vi": "Actions & Beyond • Gói hoạt ảnh 1.2.0"
   },
   {
    "id": "alvorada",
@@ -506,7 +521,10 @@
      }
     }
    ],
-   "downloads": 2256
+   "downloads": 2256,
+   "name_vi": "Alvorada — sắc màu bình minh",
+   "summary_vi": "Gói shader sắc nét, rực rỡ với bóng đổ rõ, nắng ấm, mặt nước sống động và bầu trời riêng cho The End.",
+   "description_vi": "Bản shader Alvorada mang đến hình ảnh Minecraft trong trẻo và nhiều màu sắc: bóng đổ sắc nét, ánh nắng ấm tương phản với vùng râm xanh, bề mặt khối có chiều sâu, nước chuyển động, bầu trời The End được vẽ lại và cổng dịch chuyển mới."
   },
   {
    "id": "daybreak",
@@ -558,7 +576,10 @@
     }
    ],
    "downloads": 7510,
-   "stars": 6
+   "stars": 6,
+   "name_vi": "Daybreak — bình minh",
+   "summary_vi": "Shader có bóng nắng, nước phản chiếu, cây cỏ lay động, ánh sáng nhiều màu và tia nắng; được tối ưu để giảm tải GPU.",
+   "description_vi": "Daybreak chạy trực tiếp trong bộ kết xuất của Horizon, giữ nguyên hệ thống loại bỏ vật thể, gom lô và LOD của game. Gói bổ sung bóng Mặt Trời và Mặt Trăng, ánh sáng màu, đèn cầm tay, cây cỏ lay động, nước và hiệu ứng thời tiết với mục tiêu giảm tối đa chi phí GPU."
   },
   {
    "id": "ender_undertow_focus",
@@ -604,7 +625,10 @@
      }
     }
    ],
-   "downloads": 2629
+   "downloads": 2629,
+   "name_vi": "Ender Undertow Focus — hiệu ứng lấy nét",
+   "summary_vi": "Hiệu ứng mờ và gợn hình tùy chọn khi dịch chuyển bằng Ender Undertow Cinematic; tầm nhìn rõ dần từ tâm.",
+   "description_vi": "Focus bổ sung hiệu ứng màn hình ngắn khi Ender Undertow dịch chuyển: khung cảnh như gợn sóng rồi nét dần từ giữa ra ngoài. Ngoài tình huống này, hình ảnh được giữ nguyên. Chọn Focus trong mục shader để bật hiệu ứng."
   },
   {
    "id": "fluxxy_shader",
@@ -654,7 +678,10 @@
     }
    ],
    "downloads": 2598,
-   "stars": 2
+   "stars": 2,
+   "name_vi": "Fluxxy Shader — bản chỉnh sửa Chocapic13",
+   "summary_vi": "Shader lấy cảm hứng từ Bliss, tạo diện mạo riêng cho từng chiều: The End tím với cực quang, Nether rực nóng và Overworld ấm áp.",
+   "description_vi": "Bản chỉnh sửa Bliss — vốn dựa trên Chocapic13 — dành cho shader định dạng Iris. The End có ánh tím, cực quang và tinh vân; Nether mang sắc nóng cùng tàn lửa; Overworld được tinh chỉnh màu, độ tương phản và sương mù."
   },
   {
    "id": "galaxy_sky",
@@ -711,7 +738,10 @@
      }
     }
    ],
-   "downloads": 24524
+   "downloads": 24524,
+   "name_vi": "Hipped’s Galaxie Shader — bầu trời thiên hà",
+   "summary_vi": "Bầu trời đêm thiên hà với hành tinh chuyển động, mây thể tích, cầu vồng, vũng nước và bầu trời Nether/The End phát sáng.",
+   "description_vi": "Gói shader cho Horizon với bầu trời thiên hà, tinh vân và hành tinh có vệ tinh chuyển động. Thời tiết và ánh sáng được tăng cường bằng mây thể tích, tia nắng, cầu vồng, vũng nước phản chiếu, sóng nước và bầu trời phát sáng riêng cho Nether cùng The End."
   },
   {
    "id": "lumina",
@@ -768,7 +798,10 @@
     }
    ],
    "downloads": 8127,
-   "stars": 9
+   "stars": 9,
+   "name_vi": "Lumina — shader hiệu năng cao",
+   "summary_vi": "Shader hiệu năng cao với bóng thời gian thực, nước vật lý, mây 3D và khử răng cưa sắc nét.",
+   "description_vi": "Lumina hướng tới tốc độ khung hình cao và hình ảnh cân bằng, không làm nhòe hậu kỳ. Có bóng thời gian thực, ánh sáng môi trường, che khuất dưới mái hiên, mây thể tích 3D và nước vật lý; các tùy chọn được chỉnh trực tiếp trong menu cài đặt shader."
   },
   {
    "id": "montarc",
@@ -828,7 +861,10 @@
     }
    ],
    "downloads": 21101,
-   "stars": 1
+   "stars": 1,
+   "name_vi": "Montarc — shader rực rỡ",
+   "summary_vi": "Shader tươi sáng với bóng mềm, ánh sáng màu, nước và cây cỏ chuyển động; Nether và The End có phong cách riêng.",
+   "description_vi": "Montarc là shader WGSL viết riêng cho Horizon. Gói có bóng mềm của Mặt Trời và Mặt Trăng, ánh sáng xuyên qua nước/kính màu, bầu trời và sương mù đồng điệu, nguồn sáng màu, nước cùng thực vật chuyển động và diện mạo riêng cho Nether, The End."
   },
   {
    "id": "nocturne",
@@ -882,7 +918,10 @@
      }
     }
    ],
-   "downloads": 800
+   "downloads": 800,
+   "name_vi": "Nocturne — shader huyền bí",
+   "summary_vi": "Shader giả tưởng u tối với trăng máu, sương mù dày, ánh đèn ma quái, phản chiếu ướt và tông màu điện ảnh.",
+   "description_vi": "Nocturne biến thế giới Minecraft thành khung cảnh gothic u ám. Ban ngày phủ mây và sương; khi đêm xuống xuất hiện Trăng Máu đỏ thẫm cùng bầu trời sao sâu thẳm. Ánh đèn có quầng sáng, bề mặt ẩm phản chiếu và màu phim AgX tạo không khí kinh dị."
   },
   {
    "id": "petalveil",
@@ -935,7 +974,10 @@
      }
     }
    ],
-   "downloads": 7712
+   "downloads": 7712,
+   "name_vi": "Petalveil — ánh sáng dịu như cánh hoa",
+   "summary_vi": "Giữ nguyên ánh sáng vanilla; thêm bóng trời, bầu trời pastel, sóng nước, khúc xạ ánh sáng và gió lay lá.",
+   "description_vi": "Petalveil giữ nguyên độ sáng và màu sắc chiếu sáng mặc định của Minecraft; shader chỉ bổ sung hiệu ứng. Bóng đổ giới hạn phần ánh sáng từ bầu trời nên hang động, đuốc và ban đêm vẫn giữ cảm giác vanilla. Các hiệu ứng thêm gồm bóng Mặt Trời/Mặt Trăng, bầu trời pastel, nước gợn và lá lay trong gió."
   },
   {
    "id": "solis_pbr",
@@ -978,7 +1020,10 @@
      }
     }
    ],
-   "downloads": 1500
+   "downloads": 1500,
+   "name_vi": "Solis PBR — ánh sáng vật lý",
+   "summary_vi": "Shader PBR với bầu trời vật lý, mây 3D, nguyệt thực toàn phần, bóng màu, khúc xạ nước và tông AgX.",
+   "description_vi": "Solis PBR là shader WGSL dựng mới cho pipeline HDR của Horizon. Gói mô phỏng tán xạ khí quyển, Mặt Trời và Mặt Trăng có chi tiết, sao và Dải Ngân Hà, cực quang, mây 3D, bóng màu, khúc xạ nước và vũng nước. Có nguyệt thực toàn phần đặc biệt tại mốc thời gian 5800."
   },
   {
    "id": "vanilla_horizon",
@@ -1024,7 +1069,10 @@
      }
     }
    ],
-   "downloads": 18228
+   "downloads": 18228,
+   "name_vi": "Vanilla Horizon — shader phong cách mặc định",
+   "summary_vi": "Giữ ánh sáng Minecraft nguyên bản, bổ sung bình minh/hoàng hôn, nước, mưa và bóng đổ tự nhiên.",
+   "description_vi": "Ánh sáng vanilla là nền tảng của gói. Mặt Trời và Mặt Trăng tạo bóng; ánh nắng thấp nhuộm ấm khối cảnh, tia sáng lan dọc chân trời và màu không khí đổi theo thời điểm. Nước, mưa và các khối phát sáng được bổ sung hiệu ứng riêng."
   },
   {
    "id": "vivid_horizon",
@@ -1077,7 +1125,10 @@
     }
    ],
    "downloads": 13273,
-   "stars": 1
+   "stars": 1,
+   "name_vi": "Vivid Horizon — sắc màu sống động",
+   "summary_vi": "Màu sắc rực rỡ, mây thể tích, nước trong gợn nhẹ, mưa làm ướt mặt đất và đêm ấm ánh đuốc.",
+   "description_vi": "Shader gốc với bầu trời xanh, mây thể tích, Dải Ngân Hà, nắng ấm và bóng xanh dịu. Có ánh sáng môi trường, tia nắng, ánh sáng khối nhiều màu, nước xanh ngọc với phản chiếu và caustic, vòng gợn mưa, mặt đất ướt phản chiếu, độ sâu trường ảnh và lóe sáng. Có thể tùy chỉnh hoặc tắt từng hiệu ứng."
   },
   {
    "id": "vivid_horizon_raytracing",
@@ -1131,7 +1182,10 @@
     }
    ],
    "downloads": 19353,
-   "stars": 1
+   "stars": 1,
+   "name_vi": "Vivid Horizon Raytracing — dò tia",
+   "summary_vi": "Shader dò tia thử nghiệm với ánh sáng gián tiếp mềm, bóng nắng, tia sáng, nước vật lý, bầu trời vẽ và mây khối.",
+   "description_vi": "Bản thử nghiệm cho Shader API 0.2 của Horizon, kết hợp phong cách màu sắc sống động với chiếu sáng dò tia. Ánh sáng gián tiếp được tính qua hai lần dội từ Mặt Trời, bầu trời và khối phát sáng; kèm bóng mềm, tia sáng xuyên tán cây, hiệu ứng dưới nước và nước có màu thay đổi theo độ sâu."
   },
   {
    "id": "zenith",
@@ -1185,7 +1239,10 @@
      }
     }
    ],
-   "downloads": 2196
+   "downloads": 2196,
+   "name_vi": "Zenith — shader PBR",
+   "summary_vi": "Shader PBR viết riêng cho Horizon với bóng PCSS, ánh sáng thể tích, bầu trời tùy chỉnh, khúc xạ nước và AgX.",
+   "description_vi": "Zenith là shader PBR giấy phép MIT, viết mới cho Horizon Shader API 0.2. Hỗ trợ vật liệu LabPBR, bản đồ độ cao và dịch chuyển đỉnh, bóng PCSS, tán xạ dưới bề mặt của lá, vũng nước khi mưa, ánh sáng thể tích, bầu trời tùy chỉnh, khúc xạ nước, GTAO và cân chỉnh màu AgX."
   }
  ]
 }

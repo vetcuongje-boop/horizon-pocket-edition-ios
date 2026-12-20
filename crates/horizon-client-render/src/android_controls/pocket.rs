@@ -450,16 +450,27 @@ impl HotbarSlide {
 /// The hotbar slot a finger at `point` means, in the HUD's own area of `w` x `h` (its bottom
 /// edge is the hotbar's), the hotbar drawn `zoom` times its size.
 ///
-/// A finger landing: the hotbar's strip, a little above it and past its two ends, and all of
-/// what is under it down to the screen's edge. `sliding`: the finger landed on the hotbar and
-/// slides; wherever it is now, the slot is the one in its column, so the thumb need not stay
-/// on the strip.
-pub fn hotbar_slot_at(w: f32, h: f32, zoom: f32, point: [f32; 2], sliding: bool) -> Option<usize> {
+/// A finger landing: the hotbar's strip, a little above it and past its two ends, and what is
+/// under it, `under` high (the strip down to the screen's edge, as high as the margin the HUD keeps
+/// there). The hotbar's place is the one the game gives it, before Raised moves it, and `point`
+/// is read there too: what lies far under a hotbar that has been moved up is not its.
+/// `sliding`: the finger landed on the hotbar and slides; wherever it is now, the slot is the one
+/// in its column, so the thumb need not stay on the strip.
+pub fn hotbar_slot_at(
+    w: f32,
+    h: f32,
+    zoom: f32,
+    under: f32,
+    point: [f32; 2],
+    sliding: bool,
+) -> Option<usize> {
     let zoom = zoom.max(1.0);
     let x = (point[0] - w / 2.0) / zoom + 90.0;
     // A strip of the usual size gets more room above it than one already made bigger.
     let above = (34.0 - 22.0 * zoom).max(3.0);
-    let landed = point[1] >= h - 22.0 * zoom - above && (-4.0..184.0).contains(&x);
+    let landed = point[1] >= h - 22.0 * zoom - above
+        && point[1] <= h + under.max(0.0)
+        && (-4.0..184.0).contains(&x);
     (sliding || landed).then(|| (x / 20.0).floor().clamp(0.0, 8.0) as usize)
 }
 
@@ -623,6 +634,7 @@ pub struct Own {
     hotbar_mm: f32,
     big_hotbar: bool,
     hotbar_magnifier: bool,
+    sound_on_silent: bool,
     hold_attack: bool,
     place_one_way: bool,
     hitbox_scale: f32,
@@ -644,6 +656,7 @@ impl super::layout::Settings {
             hotbar_mm: self.hotbar_mm,
             big_hotbar: self.big_hotbar,
             hotbar_magnifier: self.hotbar_magnifier,
+            sound_on_silent: self.sound_on_silent,
             hold_attack: self.hold_attack,
             place_one_way: self.place_one_way,
             hitbox_scale: self.hitbox_scale,
@@ -664,6 +677,7 @@ impl super::layout::Settings {
         self.hotbar_mm = own.hotbar_mm;
         self.big_hotbar = own.big_hotbar;
         self.hotbar_magnifier = own.hotbar_magnifier;
+        self.sound_on_silent = own.sound_on_silent;
         self.hold_attack = own.hold_attack;
         self.place_one_way = own.place_one_way;
         self.hitbox_scale = own.hitbox_scale;
@@ -687,6 +701,7 @@ mod tests {
             hotbar_mm: 5.0,
             big_hotbar: false,
             hotbar_magnifier: false,
+            sound_on_silent: true,
             hold_attack: false,
             place_one_way: false,
             hitbox_scale: 1.5,
@@ -1188,13 +1203,23 @@ mod tests {
 
     #[test]
     fn hotbar_touch_is_generous_and_slides() {
-        let at = |x: f32, y: f32, sliding| hotbar_slot_at(427.0, 240.0, 1.0, [x, y], sliding);
+        let at = |x: f32, y: f32, sliding| hotbar_slot_at(427.0, 240.0, 1.0, 20.0, [x, y], sliding);
         for i in 0..9 {
             assert_eq!(at(133.5 + i as f32 * 20.0, 230.0, false), Some(i));
         }
         assert_eq!(at(133.5, 210.0, false), Some(0), "a band above");
         assert_eq!(at(133.5, 200.0, false), None, "no higher");
         assert_eq!(at(133.5, 250.0, false), Some(0), "under it");
+        assert_eq!(
+            at(133.5, 260.0, false),
+            Some(0),
+            "down to the screen's edge"
+        );
+        assert_eq!(
+            at(133.5, 261.0, false),
+            None,
+            "and no further: a moved hotbar's"
+        );
         assert_eq!(at(121.0, 230.0, false), Some(0), "left of the first");
         assert_eq!(at(306.0, 230.0, false), Some(8), "right of the last");
         assert_eq!(at(320.0, 230.0, false), None);
@@ -1206,7 +1231,7 @@ mod tests {
     #[test]
     fn a_bigger_hotbar_is_touched_where_it_is_drawn() {
         // Twice the size: 364 wide and 44 high, in the middle of 600 x 300.
-        let at = |x: f32, y: f32| hotbar_slot_at(600.0, 300.0, 2.0, [x, y], false);
+        let at = |x: f32, y: f32| hotbar_slot_at(600.0, 300.0, 2.0, 0.0, [x, y], false);
         assert_eq!(at(125.0, 280.0), Some(0));
         assert_eq!(at(300.0, 280.0), Some(4));
         assert_eq!(at(475.0, 280.0), Some(8));

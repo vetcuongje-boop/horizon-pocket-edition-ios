@@ -913,7 +913,28 @@ impl Game<'_> {
     }
 
     /// A touch event; true when it was taken (the caller passes the rest on).
+    ///
+    /// Horizon PE: whatever took the end of a finger, the touch controls let go of it after:
+    /// an end they did not hear (a screen, the hub or a hotbar slide took it) left the Attack
+    /// button or the hold that breaks blocks on for good.
     pub(super) fn touch_event(
+        &mut self,
+        event_loop: &dyn EventLoopCtl,
+        id: WindowId,
+        event: &WindowEvent,
+    ) -> bool {
+        let taken = self.touch_event_taken(event_loop, id, event);
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        if let WindowEvent::Touch(t) = event
+            && matches!(t.phase, TouchPhase::Ended | TouchPhase::Cancelled)
+        {
+            self.mobile.controls.release_pointer(t.id);
+            self.android_custom_events();
+        }
+        taken
+    }
+
+    fn touch_event_taken(
         &mut self,
         event_loop: &dyn EventLoopCtl,
         id: WindowId,
@@ -1528,6 +1549,11 @@ impl Game<'_> {
     /// Whether a finger landing at window pixel `p` is on a scrollbar's track, which it should
     /// drag like a held mouse instead of scrolling the list.
     pub(super) fn on_scrollbar(&self, p: [f32; 2]) -> bool {
+        // The HUD editor's boxes (the PvP widgets', Raised's layers') follow a finger whichever way
+        // it goes: a drag on one is the whole of what the finger does there.
+        if self.screen == Screen::HudEditor {
+            return true;
+        }
         let batch = self.interface_batch(self.touch_size());
         let (x, y) = self.interface_point(p, batch.scale);
         // A custom button's canvas: a finger paints, it doesn't scroll.
@@ -2071,7 +2097,7 @@ impl Game<'_> {
         }
     }
     /// How far the on-screen keyboard covers the window, in pixels (Android, iOS).
-    fn keyboard_height(&self) -> u32 {
+    pub(in crate::game) fn keyboard_height(&self) -> u32 {
         #[cfg(any(target_os = "android", target_os = "ios"))]
         if self.touch.keyboard {
             return crate::android::ime_height();

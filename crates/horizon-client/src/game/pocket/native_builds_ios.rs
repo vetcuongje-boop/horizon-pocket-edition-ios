@@ -984,6 +984,10 @@ impl Game<'_> {
 
     /// A catalog mod was turned on or off: the build it needs may be another.
     pub(super) fn native_mod_toggled(&mut self, i: usize) {
+        #[cfg(target_os = "ios")]
+        let ans_enabled = self.settings.mods.installed.get(i).is_some_and(|m| {
+            m.id == "ans_beyond" && m.native.is_some() && self.on("ans_beyond")
+        });
         if self
             .settings
             .mods
@@ -992,6 +996,11 @@ impl Game<'_> {
             .is_some_and(|m| m.native.is_some())
         {
             self.refresh_native_game();
+        }
+        // Starling's native-mod switch is also the opt-in for its dependent A&B resource pack.
+        #[cfg(target_os = "ios")]
+        if ans_enabled {
+            self.ensure_ans_resources();
         }
     }
 

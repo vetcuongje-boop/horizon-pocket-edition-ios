@@ -301,6 +301,7 @@ impl Opt {
             Opt::TouchBigHotbar => "Bigger hotbar",
             Opt::TouchHotbarSize => "Hotbar size",
             Opt::TouchHotbarMagnifier => "Hotbar magnifier",
+            Opt::TouchSoundOnSilent => "Play sound on silent",
             Opt::TouchPlaceOneWay => "Hold Use builds one way",
             Opt::TouchHitboxScale => "Hitbox size",
             // Short: with its "ON" or "OFF" it must fit a button of a pair (the first name,
@@ -757,6 +758,9 @@ impl Opt {
                     "OFF"
                 }
                 .into(),
+            ),
+            Opt::TouchSoundOnSilent => Some(
+                if s.touch.sound_on_silent { "ON" } else { "OFF" }.into(),
             ),
             Opt::TouchPlaceOneWay => Some(if s.touch.place_one_way { "ON" } else { "OFF" }.into()),
             Opt::TouchHitboxScale => {
@@ -1449,6 +1453,7 @@ impl Opt {
             Opt::TouchHoldAttack => s.touch.hold_attack ^= true,
             Opt::TouchBigHotbar => s.touch.big_hotbar ^= true,
             Opt::TouchHotbarMagnifier => s.touch.hotbar_magnifier ^= true,
+            Opt::TouchSoundOnSilent => s.touch.sound_on_silent ^= true,
             Opt::TouchPlaceOneWay => s.touch.place_one_way ^= true,
             Opt::TouchHitboxServers => s.touch.hitbox_on_servers ^= true,
             Opt::TouchAttackSide => s.touch.attack_indicator_left ^= true,
@@ -2260,6 +2265,8 @@ pub(crate) enum Act {
     PvpPreset,
     /// PvP & HUD's Edit HUD button.
     HudEditor,
+    /// Open the Raised drag editor over an active world.
+    RaisedPlace,
     /// A native mod's key (mod, key) waits for a key; a button of its page.
     /// A button of the Mods page's game with native mods.
     NativeGame(crate::mod_list::NativeGameAct),
@@ -2486,6 +2493,8 @@ pub enum Event {
     Changed,
     /// The reduced-debug-info option rebuilt the debug entry list.
     DebugEntriesChanged,
+    /// Open Raised's on-screen HUD editor.
+    RaisedPlace,
     /// A slider is being dragged: apply settings live but defer saving.
     SliderDrag,
     /// A category volume slider (`SoundSource` index) moved to a new value,
@@ -5206,7 +5215,16 @@ impl OptionsUi {
             Page::Sound => {
                 // SoundOptionsScreen, without Audio Device: Horizon opens the
                 // output device itself and cannot switch it.
-                let mut rows = vec![Row::Big(Opt::Volume(0))];
+                let mut rows = Vec::new();
+                if cfg!(target_os = "ios") {
+                    rows.push(Row::Header("Silent Switch"));
+                    rows.push(Row::Big(Opt::TouchSoundOnSilent));
+                    rows.push(Row::Paragraph(
+                        "ON plays the game's sound even with the silent switch on. OFF lets the switch silence it. Other apps' audio can play alongside the game either way.".into(),
+                    ));
+                    rows.push(Row::Header("Volume"));
+                }
+                rows.push(Row::Big(Opt::Volume(0)));
                 let others: Vec<Opt> = (1..SOUND_SOURCES.len()).map(Opt::Volume).collect();
                 rows.extend(pairs(&others));
                 rows.extend(pairs(&[Opt::ShowSubtitles, Opt::DirectionalAudio]));
@@ -5362,6 +5380,22 @@ impl OptionsUi {
                     Opt::TouchSensitivityHorizontal,
                     Opt::TouchSensitivityVertical,
                 ]));
+                rows.push(Row::Header("Di chuyển HUD"));
+                let move_hud = button(
+                    0.0,
+                    0.0,
+                    310.0,
+                    Text::literal("Sắp xếp HUD trên màn hình"),
+                    Act::RaisedPlace,
+                );
+                rows.push(Row::Buttons(
+                    if self.in_world { move_hud } else { inactive(move_hud) },
+                    None,
+                ));
+                rows.push(Row::Body(
+                    "Trong thế giới, kéo các thành phần HUD đến vị trí bạn muốn; chạm để chọn và đổi kích thước hoặc ẩn thành phần hỗ trợ.".into(),
+                    false,
+                ));
                 // Horizon PE: "Hitbox size" (android_controls/wide_hits.rs), and what it risks.
                 rows.push(Row::Header("Wider Hitboxes"));
                 rows.extend(pairs(&[Opt::TouchHitboxScale, Opt::TouchHitboxServers]));
@@ -6427,6 +6461,7 @@ impl OptionsUi {
                         Act::TouchLayout => events.push(Event::TouchLayout),
                         Act::BedrockInventory => s.bedrock_inventory = !s.bedrock_inventory,
                         Act::HudEditor => events.push(Event::HudEditor),
+                        Act::RaisedPlace => events.push(Event::RaisedPlace),
                         Act::AccessibilityHelp => events.push(Event::AccessibilityHelp),
                         Act::Credits => events.push(Event::Credits),
                         Act::CopyAgentDetails => events.push(Event::CopyAgentDetails),
@@ -7802,6 +7837,7 @@ impl OptionsUi {
                             events.push(Event::Changed);
                         }
                         Act::HudEditor => events.push(Event::HudEditor),
+                        Act::RaisedPlace => events.push(Event::RaisedPlace),
                         Act::AccessibilityHelp => events.push(Event::AccessibilityHelp),
                         Act::Credits => events.push(Event::Credits),
                         Act::CopyAgentDetails => events.push(Event::CopyAgentDetails),

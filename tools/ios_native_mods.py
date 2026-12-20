@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Native mods for the iOS app (docs/ios.md): the mods a build is made with, fetched and checked.
 
-An iPhone runs no code its app did not ship with, so a native mod is compiled into the app itself:
-`.github/workflows/ios.yml`, run with mod ids, fetches them here, applies them to Starling's source
-(packaging/ios/native_stage.sh, as Starling's own mod build does) and builds the .ipa from that. The
-game reads nothing of a mod's file at run time (Android's build leaves its assets/ and data/ out too):
-its code is all of it.
+An iPhone runs no code its app did not ship with, so native mod code is compiled into the app.
+This fetcher reads the pinned legacy `.hnmod` bundles and the three local modern `.hmod` source
+packages. Legacy bundles go through `packaging/ios/native_stage.sh`; modern source packages are
+consumed by the full-build patch route (`tools/older_mod_apply.sh` / `horizon-pe-patch`).
 
-    ios_native_mods.py fetch INDEX OUT ID...   # each mod's horizon-mixins bundle into OUT/bundles/<id>/;
+    ios_native_mods.py fetch INDEX OUT ID...   # native sources or horizon-mixins bundles under OUT/bundles/<id>/;
                                                # OUT/fetched.json says what went in
     ios_native_mods.py info OUT COMMIT         # the app's native-mods.json, on standard output
     ios_native_mods.py names OUT               # the mods fetched, "id version, id version"
@@ -27,6 +26,7 @@ import pathlib
 import re
 import shutil
 import sys
+import tomllib
 import urllib.request
 import zipfile
 
@@ -35,9 +35,9 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 MAX_FILE = 64 << 20
 MAX_EXPANDED = 256 << 20
 MAX_ENTRIES = 4096
-# Horizon PE: 48, not 32: the Mods edition's built-in mods (27 with LiteMiner) and a player's
-# older-format mods on top went past 32 (ios-mods-check's 33).
-MAX_MODS = 48
+# Full iOS Mods build: 69 curated legacy/source mods plus four standalone modules. Keep this
+# staging ceiling independent of the smaller on-device mod-build service limit.
+MAX_MODS = 80
 ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 
 
@@ -92,6 +92,38 @@ def allowed(rest):
         name.startswith(("README", "LICENSE", "LICENCE", "COPYING", "NOTICE")) or name == ".gitignore"
     )
     return rest.endswith((".rs", ".toml")) or in_data or text
+
+
+def read_source_bundle(path, expected, version):
+    """The checked source tree in a pinned `.hmod`; source is staged for the game patcher, not run."""
+    try:
+        archive = zipfile.ZipFile(path)
+    except zipfile.BadZipFile as e:
+        raise Refused(f"not a native source mod: {e}")
+    with archive:
+        infos = [i for i in archive.infolist() if not i.is_dir()]
+        if len(infos) > MAX_ENTRIES or sum(i.file_size for i in infos) > MAX_EXPANDED:
+            raise Refused("too big")
+        entries = {}
+        for info in infos:
+            name = info.filename
+            parts = name.split("/")
+            mode = info.external_attr >> 16
+            if ("\\" in name or ":" in name or any(p in ("", ".", "..") for p in parts)
+                    or (mode & 0o170000 and mode & 0o170000 != 0o100000)):
+                raise Refused(f"bad path {name[:80]}")
+            if info.file_size > MAX_FILE or name in entries:
+                raise Refused(f"oversized or duplicate file {name[:80]}")
+            entries[name] = archive.read(info)
+    try:
+        manifest = tomllib.loads(entries["horizon-mod.toml"].decode("utf-8"))
+    except (KeyError, UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
+        raise Refused(f"no readable horizon-mod.toml: {e}")
+    if manifest.get("id") != expected or manifest.get("version") != version:
+        raise Refused(f"the package is {manifest.get('id')} {manifest.get('version')}, not {expected} {version}")
+    if not any(key.startswith("src/") and key.endswith(".rs") for key in entries):
+        raise Refused("no Rust source")
+    return entries
 
 
 def read_bundle(path, expected):
@@ -267,7 +299,7 @@ def fetch(index, out, ids):
         raise SystemExit(f"{len(ids)} mods: at most {MAX_MODS} go in one build")
     local = REPO / "mods/horizon"
     pinned = {m["id"]: m for m in json.loads((local / "catalog.json").read_text())
-              if m["route"] == "bundle"}
+              if m["route"] in ("bundle", "native-source")}
     for mod in ids:
         try:
             if not ID.match(mod):
@@ -299,7 +331,11 @@ def fetch(index, out, ids):
                 project = {}
                 if archive.stat().st_size != file["size"] or hashlib.sha256(archive.read_bytes()).hexdigest() != file["sha256"]:
                     raise Refused("local bundle differs from mods/horizon/catalog.json")
-                entries = read_bundle(archive, mod)
+                if file["route"] == "native-source":
+                    entries = read_source_bundle(archive, mod, file["version"])
+                    project = {"name": tomllib.loads(entries["horizon-mod.toml"].decode("utf-8")).get("name", mod)}
+                else:
+                    entries = read_bundle(archive, mod)
             else:
                 if mod not in registry:
                     raise Refused(

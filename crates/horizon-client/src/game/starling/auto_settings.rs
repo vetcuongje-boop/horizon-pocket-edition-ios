@@ -68,6 +68,14 @@ fn vietnamese() -> bool {
         .starts_with("vi")
 }
 
+/// Select the Actions & Beyond assets as a resource pack without disturbing other pack order.
+#[cfg(any(target_os = "ios", test))]
+fn select_ans_resources(selected: &mut Vec<String>, name: &str) {
+    let id = format!("file/{name}");
+    selected.retain(|pack| pack != &id);
+    selected.push(id);
+}
+
 /// `key`'s translation when the language has one, else this edition's English or Vietnamese.
 fn say(key: &str, en: &str, vi: &str) -> String {
     let fallback = if vietnamese() { vi } else { en };
@@ -816,7 +824,7 @@ impl Game<'_> {
         if let Some(action) = key.strip_prefix(ACTION) {
             #[cfg(target_os = "ios")]
             if id == "ans_beyond" && action == "install_ans" {
-                self.install_ans();
+                self.install_ans(true);
                 return true;
             }
             if shortcuts(&id).iter().any(|item| item.0 == action) {
@@ -979,6 +987,27 @@ mod tests {
     }
 
     #[test]
+    fn enabling_ans_resources_is_idempotent_and_keeps_other_pack_order() {
+        let mut selected = vec![
+            "file/faithful.zip".to_owned(),
+            "file/ans-resources-1.2.0.zip".to_owned(),
+            "file/other.zip".to_owned(),
+            "file/ans-resources-1.2.0.zip".to_owned(),
+        ];
+        select_ans_resources(&mut selected, "ans-resources-1.2.0.zip");
+        assert_eq!(
+            selected,
+            vec![
+                "file/faithful.zip".to_owned(),
+                "file/other.zip".to_owned(),
+                "file/ans-resources-1.2.0.zip".to_owned(),
+            ]
+        );
+        select_ans_resources(&mut selected, "ans-resources-1.2.0.zip");
+        assert_eq!(selected.len(), 3);
+    }
+
+    #[test]
     fn names_and_ranges() {
         assert_eq!(humanize("renderDistance"), "Render Distance");
         assert_eq!(humanize("show_hud"), "Show Hud");
@@ -997,11 +1026,25 @@ impl Game<'_> {
             .iter().all(|path| src.read(path).is_some_and(|data| !data.is_empty()))
     }
 
-    fn install_ans(&mut self) {
-        if self.ans_download.is_some() { return; }
+    /// When the player turns on Actions & Beyond, make sure its 1.2.0 resource pack is installed
+    /// and selected. Existing pack contents and the player's choice to turn the mod off are kept.
+    pub(in crate::game) fn ensure_ans_resources(&mut self) {
+        let available = self.settings.mods.installed.iter().any(|row| {
+            row.id == "ans_beyond" && row.native.is_some() && row.problem.is_none()
+        });
+        if available && self.on("ans_beyond") && !self.ans_loaded() {
+            self.install_ans(false);
+        }
+    }
+
+    fn install_ans(&mut self, enable_mod: bool) {
+        if let Some((_, requested_enable)) = self.ans_download.as_mut() {
+            *requested_enable |= enable_mod;
+            return;
+        }
         let game = Self::game_dir();
         let (tx, rx) = std::sync::mpsc::channel();
-        self.ans_download = Some(rx);
+        self.ans_download = Some((rx, enable_mod));
         self.ui.options.mods_note = Some("A&B · Downloading 38 MB…".into());
         std::thread::spawn(move || {
             let result = (|| -> Result<String, String> {
@@ -1033,7 +1076,8 @@ impl Game<'_> {
 
     pub(in crate::game) fn poll_ans_download(&mut self) {
         use std::sync::mpsc::TryRecvError;
-        let Some(rx) = &self.ans_download else { return };
+        let Some((rx, requested_enable)) = &self.ans_download else { return };
+        let requested_enable = *requested_enable;
         let result = match rx.try_recv() {
             Err(TryRecvError::Empty) => return,
             Err(TryRecvError::Disconnected) => Err("Download interrupted".to_owned()),
@@ -1042,13 +1086,23 @@ impl Game<'_> {
         self.ans_download = None;
         match result {
             Ok(name) => {
-                let id = format!("file/{name}");
-                self.settings.resource_packs.retain(|p| p != &id);
-                self.settings.resource_packs.push(id);
-                self.settings.mods.turn_on("ans_beyond");
-                self.settings.save(&Self::options_path());
-                self.ui.options.mods_note = Some("A&B · Reloading…".into());
-                self.reload_packs();
+                // The automatic path only enables assets while the native mod is still on. The
+                // explicit "Install & enable" action keeps its promised behavior after download.
+                let enable = requested_enable || self.on("ans_beyond");
+                if enable {
+                    select_ans_resources(&mut self.settings.resource_packs, &name);
+                    if requested_enable {
+                        self.settings.mods.turn_on("ans_beyond");
+                    }
+                    self.settings.save(&Self::options_path());
+                    self.ui.options.mods_note = Some("A&B · Reloading…".into());
+                    self.reload_packs();
+                } else {
+                    self.ui.options.mods_note = Some(
+                        "A&B · Installed; enable the mod to activate its assets".into(),
+                    );
+                    self.refresh_ans_page();
+                }
             }
             Err(e) => {
                 self.ui.options.mods_note = Some(format!("A&B: {e}"));

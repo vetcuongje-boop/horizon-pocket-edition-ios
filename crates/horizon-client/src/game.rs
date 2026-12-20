@@ -1815,9 +1815,14 @@ struct Game<'a> {
     panel: native_panel::Panel,
     /// Horizon's own shader pack, while one is picked (`game/modding/native_shaders.rs`).
     native_shaders: native_shaders::NativeShaders,
-    /// Native client mods' claimed items, unpolled events and key mappings (game/modding/native_claimed_items.rs).
-    ans_download: Option<std::sync::mpsc::Receiver<std::result::Result<String, String>>>,
+    /// The Actions & Beyond assets download and whether its explicit install action requested
+    /// enabling the native mod after it finishes. Automatic installs follow the current toggle.
+    ans_download: Option<(
+        std::sync::mpsc::Receiver<std::result::Result<String, String>>,
+        bool,
+    )>,
     pending_mod_action: Option<(String, String)>,
+    /// Native client mods' claimed items, unpolled events and key mappings (game/modding/native_claimed_items.rs).
     native_input: native_claimed_items::ModInput,
     /// The native lifecycle bookkeeping.
     native_lifecycle: native_lifecycle::NativeLifecycle,
@@ -5120,10 +5125,7 @@ impl Game<'_> {
                 self.draw_debug_options(&mut batch);
             }
             self.draw_screen_with_post_hook(&mut batch);
-            self.draw_toasts(&mut batch, false);
-            self.draw_tutorial_toasts(&mut batch, false);
-            self.draw_pack_toasts(&mut batch, false);
-            self.draw_music_toast(&mut batch, false);
+            self.draw_toast_stack(&mut batch, false);
             menus.finish(&mut batch);
             return batch;
         }
@@ -5154,10 +5156,7 @@ impl Game<'_> {
             // over them here (a pack browser over Create New World, say), and the
             // toasts still come after, as over any screen.
             self.draw_title_screen_with_post_hook(&mut batch);
-            self.draw_toasts(&mut batch, false);
-            self.draw_tutorial_toasts(&mut batch, false);
-            self.draw_pack_toasts(&mut batch, false);
-            self.draw_music_toast(&mut batch, false);
+            self.draw_toast_stack(&mut batch, false);
             menus.finish(&mut batch);
             return batch;
         }
@@ -5166,8 +5165,10 @@ impl Game<'_> {
         // The ToastManager draws over every screen: a server's packs
         // download while the connection screen shows.
         if self.remote_overlay(&mut batch) {
-            self.draw_pack_toasts(&mut batch, false);
-            self.draw_music_toast(&mut batch, false);
+            self.raised_layer(horizon_client::raised::TOASTS, &mut batch, |g, batch| {
+                g.draw_pack_toasts(batch, false);
+                g.draw_music_toast(batch, false);
+            });
             menus.finish(&mut batch);
             return batch;
         }
@@ -5227,6 +5228,8 @@ impl Game<'_> {
         let hotbar_lift = hud_room::hotbar_lift(hotbar_zoom);
         batch.height -= hotbar_lift;
         let (w, h) = (batch.width, batch.height);
+        // Horizon PE: Raised's editor measures what each layer draws in this area.
+        self.raised_note_area(margins, [w, h]);
         let (wi, hi) = (w as i32, h as i32);
         self.ui.room = self.hud_room(w, h, show_hud);
         if show_hud {
@@ -5250,12 +5253,14 @@ impl Game<'_> {
                         offhand_pop: (f32::from(g.hotbar_pop[9]) - partial).max(0.0),
                         attack: (indicator == 2).then_some(strength),
                     };
-                    let draws = hud_layout::hotbar_with_attack_side(
+                    let mut draws = hud_layout::hotbar_with_attack_side(
                         wi,
                         hi,
                         &inputs,
                         MOBILE_PLATFORM.then_some(g.settings.touch.attack_indicator_left),
                     );
+                    // Horizon PE: Raised's selection indicator.
+                    g.raised_mend_hotbar(&mut draws);
                     hud_layout::paint(batch, &g.gui.atlas, &draws);
                     for d in &draws {
                         if let hud_layout::GuiDraw::Item { slot, x, y, .. } = *d {
@@ -5453,6 +5458,7 @@ impl Game<'_> {
             batch.text(atlas, text, (w - tw) / 2.0, h - 59.0, u32::MAX, true);
         }
         // The chat screen draws the focused chat itself; F1 hides the rest.
+        let mut tab_list_drawn = false;
         if self.screen == Screen::Chat {
             // The mod layers under the chat stay under the focused chat.
             self.draw_mod_gui_layers(Some("minecraft:chat"), &mut batch);
@@ -5460,9 +5466,16 @@ impl Game<'_> {
             if !self.overlay_holds_view() {
                 self.gui_layer("minecraft:chat", &mut batch, |g, batch| g.draw_chat(batch));
             }
-            self.gui_layer("minecraft:tab_list", &mut batch, |g, batch| {
-                g.draw_tab_list(batch);
-            });
+            tab_list_drawn = self
+                .gui_layer("minecraft:tab_list", &mut batch, |g, batch| {
+                    g.draw_tab_list(batch);
+                })
+                .is_some();
+        }
+        // The player list's layer polls the skins as it draws. A frame without it (the chat
+        // screen, F1, a mod hiding the layer) polls them here, so skins keep coming.
+        if !tab_list_drawn {
+            self.poll_skins_without_tab_list();
         }
         // The mod layers above the last vanilla layer drawn.
         self.draw_mod_gui_layers(None, &mut batch);
@@ -11853,11 +11866,8 @@ pub(crate) fn run_with(
     // came without them (prepared on a computer, or no network then): drawn from the next start,
     // or this one's if they come before its GUI atlas.
     #[cfg(any(target_os = "android", target_os = "ios"))]
-    if options.execution_role.is_client()
-        && vanilla_root.join("horizon-resources.json").is_file()
-        && let Err(e) = horizon_client::android_control_assets::fetch(&vanilla_root, |_, _| {})
-    {
-        log::warn!("Original Android control textures: {e}");
+    if options.execution_role.is_client() && vanilla_root.join("horizon-resources.json").is_file() {
+        horizon_client::android_control_assets::fetch_at_start(&vanilla_root);
     }
     if options.execution_role.is_client() && !horizon_client::bedrock_touch::present(&vanilla_root)
     {

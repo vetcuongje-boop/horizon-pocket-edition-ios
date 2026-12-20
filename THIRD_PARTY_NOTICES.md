@@ -467,6 +467,21 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
+## Raised
+
+The Raised page in Options (`crates/horizon-client-render/src/raised.rs`, `raised_screen.rs`,
+`game/interface/raised_hud.rs`) follows [Raised](https://github.com/yurisuika/Raised) by Yurisuika, which is under the
+GNU Lesser General Public License v3.0 or later: its groups of layers, their positions and offsets, the selection
+indicator setting, its screens (the groups, the editor, the settings and the Add, Rename and Remove windows, with
+their sizes, places and words), and its config file `raised.json`, so a file made for the mod works here. The code is
+Horizon PE's own Rust, written after reading the mod's source for what it does and what its file holds. None of the
+mod's Java is included, and it is not a translation of it. The mod's textures for those screens (its three window
+backgrounds, the arrows of its layer lists, the position glyphs, the layer icons and the square selection indicator, in
+`crates/horizon-client/assets/raised/`) are the mod's own PNG files, from its repository under the same license, and a
+resource pack's `raised:` textures of the same names are used instead when there is one. A resource pack's own
+`raised:hud/hotbar_selection` is used in place of the bundled square indicator, and it is what the indicator setting's
+Auto looks for.
+
 ## Just Enough Items
 
 The Recipes GUI sprites and settings icon under `crates/horizon-client-render/src/jei_recipes` are from

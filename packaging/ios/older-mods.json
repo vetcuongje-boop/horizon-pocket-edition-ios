@@ -23,10 +23,21 @@
    "sha256": "07c3651728523e349858ef7f575b6336508a8e616a99aef2ef19e9723d1694c3",
    "version": "0.2.0"
   },
+  "auto_tool": {
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "1.0.0"
+  },
   "ayynoxs_map_pack": {
    "route": "fast",
    "sha256": "d5cef20531720a594969b7b7acfd20d2d32d644d7b0ae230dd68a46f98172371",
    "version": "0.4.2"
+  },
+  "baritone": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "d46c541d1e673a95f343960b6fb1646a0669ec07df11958af97f1a76b3b14ffa",
+   "version": "1.1.52"
   },
   "biomecompass": {
    "route": "full",
@@ -39,10 +50,10 @@
    "sha256": "native-mods",
    "version": "1.0.0"
   },
-  "block_debris": {
+  "bodymotion": {
    "route": "full",
-   "sha256": "native-mods",
-   "version": "1.0.1"
+   "sha256": "35ff7f297235968a41492525807500def4e6d9b69a692c31fc79cea2134f2f8b",
+   "version": "0.3.2"
   },
   "bridgingmod_pe": {
    "channel": "hnmod",
@@ -115,6 +126,12 @@
    "sha256": "4fdd0b3067a00d23fe30ee4d594293ef0705325bb5e6e5b292f90c1e8b8a5f8a",
    "version": "1.2.0"
   },
+  "fast_trading": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "0e215cd7eab59d37d235d8a97dd26608aa8a77c087df703143f0ef3c0bc40938",
+   "version": "1.0.0"
+  },
   "fence_perch": {
    "route": "full",
    "sha256": "d4b3cef31bc299deb5ea1910ed25059ec5a48bd4eff7af36262c216d278bb266",
@@ -150,6 +167,11 @@
    "route": "fast",
    "sha256": "07a13abd8af2405343241f8985db7595a03bfb8ced2f1dfab8a105848eb1b7d7",
    "version": "1.0.0"
+  },
+  "gyro": {
+   "route": "full",
+   "sha256": "7fa16b938e21cd9e414694549b2c08d74a66278b93801f691cf9884f7acb5c12",
+   "version": "1.9.0"
   },
   "held_item_info": {
    "route": "fast",
@@ -214,11 +236,15 @@
    "sha256": "5fef518e6ce7417944ab2621711be013cf7e25fdd6d3b25922876e78f090bfa3",
    "version": "0.3.5"
   },
-  "punchy_pe": {
-   "channel": "hnmod",
+  "orbital": {
    "route": "full",
    "sha256": "native-mods",
-   "version": "1.0.1"
+   "version": "0.5.20"
+  },
+  "physics": {
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "1.1.1"
   },
   "rarity_borders": {
    "route": "fast",
@@ -259,6 +285,17 @@
    "route": "full",
    "sha256": "native-mods",
    "version": "1.1.0"
+  },
+  "spatial_gui": {
+   "route": "full",
+   "sha256": "48ab0b87bdd606ff20baf93412e6e669af783528ab227aeb70bb92578f1512f0",
+   "version": "0.1.1"
+  },
+  "spotify_hud": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "db7e370554c60fb26fea5048d31bc4b633a1c37d70174789117aa3144e5a3cf3",
+   "version": "1.0.0"
   },
   "status_effect_hud": {
    "route": "fast",
@@ -305,59 +342,21 @@
    "sha256": "8ff61c453204ac26cdbe24588ccaa5660af3ffbc815fb4ad0ef4d7d7e6b1bae9",
    "version": "1.1.0"
   },
+  "wrench": {
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "0.1.0"
+  },
   "zoom": {
    "route": "fast",
    "sha256": "native-mods",
    "version": "2.0.0"
   },
-  "baritone": {
-   "channel": "hnmod",
-   "route": "full",
-   "version": "1.1.52",
-   "sha256": "d46c541d1e673a95f343960b6fb1646a0669ec07df11958af97f1a76b3b14ffa"
-  },
-  "fast_trading": {
-   "channel": "hnmod",
-   "route": "full",
-   "version": "1.0.0",
-   "sha256": "0e215cd7eab59d37d235d8a97dd26608aa8a77c087df703143f0ef3c0bc40938"
-  },
-  "spotify_hud": {
-   "channel": "hnmod",
-   "route": "full",
-   "version": "1.0.0",
-   "sha256": "db7e370554c60fb26fea5048d31bc4b633a1c37d70174789117aa3144e5a3cf3"
-  },
   "zoomify": {
    "channel": "hnmod",
    "route": "full",
-   "version": "1.1.1",
-   "sha256": "d21267c718dca9bc649f7ae47406f9b70b13ad1aaf211654844b56d8da10a7e6"
-  },
-  "auto_tool": {
-   "route": "full",
-   "version": "1.0.0",
-   "sha256": "native-mods"
-  },
-  "orbital": {
-   "route": "full",
-   "version": "0.5.20",
-   "sha256": "native-mods"
-  },
-  "physics": {
-   "route": "full",
-   "version": "1.1.1",
-   "sha256": "native-mods"
-  },
-  "punchy": {
-   "route": "full",
-   "version": "0.1.9",
-   "sha256": "native-mods"
-  },
-  "wrench": {
-   "route": "full",
-   "version": "0.1.0",
-   "sha256": "native-mods"
+   "sha256": "d21267c718dca9bc649f7ae47406f9b70b13ad1aaf211654844b56d8da10a7e6",
+   "version": "1.1.1"
   }
  }
 }

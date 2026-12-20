@@ -2011,7 +2011,7 @@ pub fn draw_goy_hud(
                 || (!custom.third_key.is_empty() && tok == custom.third_key)
         });
         let is_vmouse_on = custom.key == "mouse.virtual.toggle" && virtual_mouse;
-        let held = is_active_token && !p.toggleable;
+        let held = (is_active_token && !p.toggleable) || tc.once_pressed_custom(i);
         let toggled = (is_active_token && p.toggleable) || is_vmouse_on;
 
         let raw_fill = if held {
@@ -6777,12 +6777,12 @@ pub fn draw_hud_editor(
                             false,
                         ),
                         (
-                            if p.toggleable {
-                                "Nhấn để bật/tắt"
-                            } else {
-                                "Nhấn giữ"
+                            match p.press_mode() {
+                                crate::android_controls::layout::PressMode::Hold => "Chạm: Giữ",
+                                crate::android_controls::layout::PressMode::Toggle => "Chạm: Bật/tắt",
+                                crate::android_controls::layout::PressMode::Single => "Chạm: Một lần",
                             },
-                            p.toggleable,
+                            p.toggleable || p.is_single(),
                             false,
                         ),
                         (
@@ -8493,7 +8493,7 @@ pub fn touch_hud_editor(
                                     pl.passthrough = !pl.passthrough
                                 }),
                                 1 => {
-                                    mutate_placement(tc, &ed, &|pl| pl.toggleable = !pl.toggleable)
+                                    mutate_placement(tc, &ed, &|pl| pl.cycle_press_mode())
                                 }
                                 2 => mutate_placement(tc, &ed, &|pl| pl.swipeable = !pl.swipeable),
                                 _ => {

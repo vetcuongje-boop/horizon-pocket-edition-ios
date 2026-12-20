@@ -47,6 +47,8 @@ pub(super) struct MobileControls {
     place_hold: horizon_client::android_controls::pocket::PlaceHold,
     /// Horizon PE: the Bridge button's hold on the view, while it is on (`bridge_step`).
     bridge: Option<Bridging>,
+    #[cfg(target_os = "ios")]
+    silent_applied: Option<bool>,
 }
 
 /// Horizon PE: the Bridge button on (`pocket::BridgeView`).
@@ -478,6 +480,17 @@ impl Game<'_> {
         let per_mm = if shown && in_world { per_mm } else { 0.0 };
         ([w as f32, h as f32], area, b.scale, per_mm)
     }
+    fn mobile_apply_silent_switch(&mut self) {
+        #[cfg(target_os = "ios")]
+        {
+            let want = self.mobile.controls.settings.sound_on_silent;
+            if (self.mobile.silent_applied.replace(want).is_some() || want)
+                && !horizon_gamecontroller::audio_session::play_with_silent_switch(want)
+            {
+                log::warn!("Horizon: the audio session refused Play sound on silent");
+            }
+        }
+    }
     pub(in crate::game) fn mobile_options_apply(&mut self, save: bool) {
         if self.mobile.controls.settings != self.settings.touch {
             self.mobile.controls.settings = self.settings.touch.clone();
@@ -485,6 +498,7 @@ impl Game<'_> {
             self.mobile.touch_unsaved = true;
         }
         self.mobile.ui.menu_direct_pointer = self.settings.touch.virtual_mouse_hidden;
+        self.mobile_apply_silent_switch();
         self.input_used(self.input_mode);
         if save
             && std::mem::take(&mut self.mobile.touch_unsaved)
@@ -512,6 +526,7 @@ impl Game<'_> {
         self.mobile.controls.settings = self.settings.touch.clone();
         self.mobile.controls.sync_drawer();
         self.mobile.ui.menu_direct_pointer = self.settings.touch.virtual_mouse_hidden;
+        self.mobile_apply_silent_switch();
         self.mobile.ui.goy_in_game_mouse = false;
         self.mobile
             .ui

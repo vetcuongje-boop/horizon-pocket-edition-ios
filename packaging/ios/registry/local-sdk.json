@@ -6,7 +6,7 @@
    "kind": "native-mod",
    "name": "Galaxy Physics",
    "summary": "Local package · iOS build required",
-   "summary_vi": "Gói cục bộ · cần biên dịch vào IPA",
+   "summary_vi": "Hình nhân vật lý xuất hiện khi người chơi chết; mô phỏng có thẩm quyền phía máy chủ, va chạm với khối thế giới và được hiển thị ở máy khách.",
    "description": "玩家布娃娃：死亡时生成布娃娃，服务端权威模拟，与世界方块碰撞并渲染",
    "authors": [
     "GalaxyProLine"
@@ -26,18 +26,20 @@
      "file": {
       "name": "GalaxyProLine-HorizonPlayerDollPhysics.V0.1.hmod",
       "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/GalaxyProLine-HorizonPlayerDollPhysics.V0.1.hmod",
-      "size": 253236,
-      "sha256": "2a8312ffc060911376d074d1f9312aa9de73e9d1a587d6e66c62979fec1707b0"
+      "size": 251354,
+      "sha256": "1d005e26182f5266d186c549f169a110bcfc4e2f6de7c2a6086ea56a7f2967ca"
      }
     }
-   ]
+   ],
+   "name_vi": "Galaxy Physics (vật lý hình nhân)",
+   "description_vi": "Tạo hình nhân vật dạng ragdoll khi người chơi chết. Máy chủ mô phỏng trạng thái và gửi dữ liệu cho máy khách; hình nhân va chạm với khối trong thế giới và được hiển thị trong game. Gói Horizon này dùng giấy phép Apache-2.0; giấy phép đó chỉ áp dụng cho bản Horizon."
   },
   {
    "id": "ambientsounds",
    "kind": "native-mod",
    "name": "AmbientSounds",
    "summary": "Local package · iOS build required",
-   "summary_vi": "Gói cục bộ · cần biên dịch vào IPA",
+   "summary_vi": "Âm thanh hang động và gió thay đổi theo địa hình, bầu trời, thời tiết và quần xã.",
    "description": "The environment engine of AmbientSounds 6.3.11 for Horizon: a slow scan of the terrain,\nthe sky exposure, the weather and the biome drives the mod's own region conditions, and the `cave` and\n`wind` ambient beds ease in and out through the game's music layers while vanilla's own music is held\nback. `/ambientsounds status|engine|volume|rescan` (operator-only) reports what the engine decided; the engine's switch\nand volume are also two settings on the mod's page in Options > Mods. This slice carries the two `.ogg`\ntakes it plays and the regions that decide them; the other 118 takes, the air-pocket scan, the\ncross-fade between takes and the pitch curves are not ported yet.",
    "authors": [
     "CreativeMD",
@@ -59,18 +61,20 @@
      "file": {
       "name": "ambientsounds.hmod",
       "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/ambientsounds.hmod",
-      "size": 2082364,
-      "sha256": "0e9b878c64ab353c07291286fb78929f01352d01dd09f070a168c05bd3e14213"
+      "size": 2083347,
+      "sha256": "df70e25034bedad0a317806fec46ad6413aa6cd314a2bb8fd16706ca43ad3a50"
      }
     }
-   ]
+   ],
+   "name_vi": "AmbientSounds (âm thanh môi trường)",
+   "description_vi": "Bản chuyển một phần bộ máy môi trường của AmbientSounds 6.3.11 sang Horizon. Quét địa hình, độ thoáng bầu trời, thời tiết và quần xã để chọn âm thanh hang động và gió; âm thanh chuyển dần theo các lớp nhạc trong game, đồng thời nhạc mặc định được giảm xuống. Lệnh quản trị `/ambientsounds status|engine|volume|rescan` xem trạng thái; công tắc và âm lượng cũng có trong Tùy chọn > Mod. Bản này có hai âm thanh mẫu; các âm thanh còn lại, quét túi khí, chuyển chéo và đường cong cao độ chưa được chuyển."
   },
   {
    "id": "effortless",
    "kind": "native-mod",
    "name": "Effortless Building",
    "summary": "Local package · iOS build required",
-   "summary_vi": "Gói cục bộ · cần biên dịch vào IPA",
+   "summary_vi": "Nhiều chế độ xây dựng, menu tròn, đối xứng, sao chép hàng loạt, thay thế nhanh, hoàn tác và làm lại.",
    "description": "Port of Requios's Effortless Building: build modes, radial menu, mirror, array and radial mirror modifiers, quick replace, undo and redo.",
    "authors": [
     "Requios",
@@ -95,14 +99,16 @@
       "sha256": "5bafa5c0bf74e6759b00cc4436ffbaadf7942628be95c3450677e7abc17f37e7"
      }
     }
-   ]
+   ],
+   "name_vi": "Effortless Building (xây dựng nhanh)",
+   "description_vi": "Bản chuyển Effortless Building của Requios: xây theo nhiều chế độ, menu chọn hình tròn, đối xứng, mảng lặp và đối xứng tròn, thay thế nhanh, hoàn tác và làm lại. Các phím điều khiển và giao diện trong game được Việt hóa. Mod sửa mã game nên cần build toàn bộ trò chơi để tích hợp vào ứng dụng."
   },
   {
    "id": "navis_camera",
    "kind": "native-mod",
    "name": "Navi's Camera",
    "summary": "Local package · iOS build required",
-   "summary_vi": "Gói cục bộ · cần biên dịch vào IPA",
+   "summary_vi": "Phóng to, chỉnh khoảng cách góc nhìn thứ ba, tháo rời camera, hai góc nhìn tùy chỉnh và camera điện ảnh.",
    "description": "Zoom, third-person distance, a detachable camera, two custom perspectives, a tunable cinematic camera and movement smoothing.",
    "authors": [
     "Navitank"
@@ -122,11 +128,13 @@
      "file": {
       "name": "navis_camera-0.1.0.hmod",
       "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/navis_camera-0.1.0.hmod",
-      "size": 31939,
-      "sha256": "5b9d30a0186d4512ba4018173cee865e46b744d147ca76d368e9d42950572ada"
+      "size": 33855,
+      "sha256": "40cec5951aa53ec72963c8799f93d777635de3d90b9a60653b3ef222c61d10e2"
      }
     }
-   ]
+   ],
+   "name_vi": "Navi’s Camera (camera Navi)",
+   "description_vi": "Điều chỉnh độ phóng to và khoảng cách góc nhìn thứ ba; tháo rời camera, lưu hai góc nhìn tùy chỉnh, dùng camera điện ảnh và làm mượt chuyển động. Các phím, cài đặt, bảng điều khiển và thông báo trạng thái có bản dịch tiếng Việt."
   }
  ]
 }

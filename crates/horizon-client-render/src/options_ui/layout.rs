@@ -671,8 +671,8 @@ impl OptionsUi {
                 ));
                 out.push(button(cx + 4.0, h - 28.0, 150.0, tr("gui.done"), Act::Done));
             }
-            // Drawn by `pack_screen` and `mods_screen`.
-            Page::Packs | Page::Mods => {}
+            // Drawn by `pack_screen`, `mods_screen` and `raised_screen`.
+            Page::Packs | Page::Mods | Page::Raised => {}
             _ => {
                 let wardrobe = self.wardrobe_columns(w);
                 let (list_left, list_w) = wardrobe

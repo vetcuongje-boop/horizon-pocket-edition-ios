@@ -31,7 +31,7 @@ LEFT_OUT = {
 # Horizon PE (2026-12-05): the Catalog's HNMod channel, the .hnmod mods made or ported for this
 # edition (`"channel": "hnmod"`, the app's HNMod filter: mod_builds::Older::hnmod).
 HNMOD = {'liteminer', 'block_counter', 'low_health_alert', 'fps_hud', 'accurate_block_placement', 'bridgingmod_pe',
-         'punchy_pe', 'lively_hands'}
+         'lively_hands'}
 
 
 def results(paths):
@@ -58,6 +58,8 @@ def main():
     if len(args) < 2:
         raise SystemExit(__doc__)
     registry = {p['id']: p for p in json.loads(Path(args[0]).read_text(encoding='utf-8'))['projects']}
+    local_sources = {p['id']: p for p in json.loads(Path('mods/horizon/catalog.json').read_text(encoding='utf-8'))
+                     if p.get('route') == 'native-source' and p.get('id')}
     lines = results(args[1:])
     mods = {}
     for mod in sorted(set(lines) | set(full)):
@@ -75,6 +77,9 @@ def main():
                          'sha256': 'native-mods', 'route': route}
             if mod in HNMOD:
                 mods[mod]['channel'] = 'hnmod'
+        elif mod in local_sources:
+            source = local_sources[mod]
+            mods[mod] = {'version': source['version'], 'sha256': source['sha256'], 'route': route}
         elif project and project.get('versions'):
             version = project['versions'][0]
             mods[mod] = {'version': version['version'], 'sha256': version['file']['sha256'], 'route': route}

@@ -9,6 +9,7 @@ pub(super) enum FrameDraw {
     RadialName,
     SplitSetup,
     SplitProfiles,
+    Raised,
     Studio([f32; 4]),
     Mods,
     Packs,
@@ -97,7 +98,7 @@ impl OptionsUi {
             FrameDraw::Studio(self.studio.draw_background(batch, atlas, in_world))
         } else if matches!(
             page,
-            Page::SplitSetup | Page::SplitProfiles | Page::Mods | Page::Packs
+            Page::SplitSetup | Page::SplitProfiles | Page::Mods | Page::Packs | Page::Raised
         ) {
             if page == Page::Packs {
                 self.watch_data_packs(atlas, (w, h));
@@ -117,6 +118,7 @@ impl OptionsUi {
                 Page::SplitProfiles => FrameDraw::SplitProfiles,
                 Page::Mods => FrameDraw::Mods,
                 Page::Packs => FrameDraw::Packs,
+                Page::Raised => FrameDraw::Raised,
                 _ => unreachable!(),
             }
         } else {
@@ -187,6 +189,13 @@ impl OptionsUi {
                 cursor,
                 self.pad_glyphs,
             )),
+            FrameDraw::Raised => {
+                self.raised.set_world(self.in_world);
+                let tip = self
+                    .raised
+                    .draw(&s.raised, batch, atlas, &mut self.raised_name, cursor);
+                FrameDraw::Tooltip(tip, None)
+            }
             FrameDraw::Studio(rect) => {
                 self.studio.draw_contents(batch, atlas, cursor, rect);
                 FrameDraw::Complete

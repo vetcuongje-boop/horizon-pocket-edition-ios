@@ -2150,7 +2150,11 @@ impl Game<'_> {
         self.native_gui_layer_pre(layer, batch, &mut canceled);
         // Starling: the hooks Horizon's mods have, with `&mut self` (starling/native_compat.rs).
         self.native_gui_layer_pre_old(layer, batch, &mut canceled);
-        let drawn = (!canceled).then(|| draw(self, batch));
+        // Horizon PE: Raised moves the layer the player's groups name (`horizon_client::raised`).
+        let drawn = (!canceled).then(|| match horizon_client::raised::layer_of(layer) {
+            Some(raised) => self.raised_layer(raised, batch, draw),
+            None => draw(self, batch),
+        });
         self.native_gui_layer_post(layer, batch);
         self.native_gui_layer_post_old(layer, batch);
         drawn
@@ -2178,6 +2182,9 @@ impl Game<'_> {
             let Some(layer) = order.mod_layer(at) else {
                 continue;
             };
+            // Horizon PE: Raised moves a mod's layer by the groups that hold it, else by its
+            // "unknown" layer.
+            let mark = crate::game::raised_hud::HudShift::begin(batch);
             let mut canceled = false;
             self.native_gui_layer_pre(layer, batch, &mut canceled);
             self.native_gui_layer_pre_old(layer, batch, &mut canceled);
@@ -2186,6 +2193,7 @@ impl Game<'_> {
             }
             self.native_gui_layer_post(layer, batch);
             self.native_gui_layer_post_old(layer, batch);
+            mark.finish(batch, self.raised_mod_layer_shift(layer));
         }
         // Past `until` itself: it is drawn next, by `gui_layer`.
         self.hud_layer_next = Some(next.max(end + usize::from(until.is_some())));

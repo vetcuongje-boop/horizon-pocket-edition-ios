@@ -329,6 +329,9 @@ pub struct Placement {
     /// GoyControl Swipeable: sliding a finger from outside onto this button activates it.
     #[serde(default)]
     pub swipeable: bool,
+    /// A touch activates once until the finger leaves and returns (the 1.1.5 Single mode).
+    #[serde(default)]
+    pub single: bool,
     /// Button shape: 0 = Rounded, 1 = Square, 2 = Circle/Pill, 3 = CutOctagon, 4 = Diamond, 5 = Hexagon.
     #[serde(default)]
     pub shape: u8,
@@ -377,6 +380,58 @@ pub struct Placement {
     #[serde(default)]
     pub menu_override: bool,
 }
+/// How a touch activates a control: hold, toggle, or one press per touch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PressMode {
+    Hold,
+    Toggle,
+    Single,
+}
+impl PressMode {
+    pub fn next(self) -> Self {
+        match self {
+            Self::Hold => Self::Toggle,
+            Self::Toggle => Self::Single,
+            Self::Single => Self::Hold,
+        }
+    }
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Hold => "Hold",
+            Self::Toggle => "Toggle",
+            Self::Single => "Single",
+        }
+    }
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Hold => "Mode: Hold",
+            Self::Toggle => "Mode: Toggle",
+            Self::Single => "Mode: Single",
+        }
+    }
+}
+impl Placement {
+    /// Toggle takes precedence for legacy layout files containing both flags.
+    pub fn press_mode(&self) -> PressMode {
+        if self.toggleable {
+            PressMode::Toggle
+        } else if self.single {
+            PressMode::Single
+        } else {
+            PressMode::Hold
+        }
+    }
+    pub fn set_press_mode(&mut self, mode: PressMode) {
+        self.toggleable = mode == PressMode::Toggle;
+        self.single = mode == PressMode::Single;
+    }
+    pub fn cycle_press_mode(&mut self) {
+        self.set_press_mode(self.press_mode().next());
+    }
+    pub fn is_single(&self) -> bool {
+        self.press_mode() == PressMode::Single
+    }
+}
 impl Placement {
     pub fn set_basic(&mut self, enabled: bool) {
         self.basic = enabled;
@@ -405,6 +460,7 @@ impl Placement {
             passthrough: false,
             toggleable: false,
             swipeable: false,
+            single: false,
             shape: 0,
             icon_id: 0,
             width_ratio: 1.0,
@@ -611,6 +667,9 @@ pub struct Settings {
     /// it, bigger, with its item (`draw_hotbar_pick`): "Hotbar magnifier" on the Touch page and
     /// "Hotbar Magnifier" in the Control Hub. Off: nothing is drawn above the hotbar for it.
     pub hotbar_magnifier: bool,
+    /// iOS: when enabled, the game plays even when the hardware silent switch is on.
+    #[serde(default)]
+    pub sound_on_silent: bool,
     /// Horizon PE: a held Use button with a block in hand places only on the side its first
     /// block went on (`pocket::PlaceHold`). Off: on whatever side the crosshair is on.
     pub place_one_way: bool,
@@ -900,6 +959,7 @@ impl Default for Settings {
             big_hotbar: true,
             hotbar_mm: super::pocket::SLOT_MM,
             hotbar_magnifier: true,
+            sound_on_silent: false,
             place_one_way: true,
             hitbox_scale: 1.0,
             hitbox_on_servers: false,

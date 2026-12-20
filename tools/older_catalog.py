@@ -34,6 +34,7 @@ import hashlib
 import io
 import json
 import sys
+import tomllib
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -145,6 +146,11 @@ IN_REPO = {
 
 # Horizon PE: a mod the registry names by its repository, by the name its README gives it.
 NAMES = {'chat_animation': 'Chat Animation', 'horizon_physics': 'Horizon Physics'}
+NATIVE_SOURCE_INFO = {
+    'bodymotion': ('romaeboj', 'MIT', 'https://github.com/Dbdbdndbbsbs/BodyMotion'),
+    'gyro': ('CGRLabs', 'MIT', 'https://github.com/CGRLabs/gyro'),
+    'spatial_gui': ('liqttt', 'MIT', 'https://github.com/liqttt/horizon-spatial-gui'),
+}
 
 # Horizon PE: each mod's name, summary and description in Vietnamese
 # (packaging/ios/registry/older-descriptions-vi.json: {id: {name, summary, description}}), shown
@@ -167,8 +173,9 @@ def pack(mod):
 
 
 def native_api(manifest):
-    """The `api` a native mod's horizon-native.json makes it (horizon-mod-package `Manifest::api`)."""
-    return f"native-1/{manifest['horizon']}/{manifest['mixins']}"
+    """The native API revision, from either a legacy JSON manifest or a modern TOML manifest."""
+    native = manifest.get('native', manifest)
+    return f"native-1/{native['horizon']}/{native['mixins']}"
 
 
 def github(source, saved):
@@ -209,7 +216,7 @@ def main():
     projects = []
     BUNDLES.mkdir(parents=True, exist_ok=True)
     local = {m['id']: m for m in json.loads(Path('mods/horizon/catalog.json').read_text())
-             if m['route'] == 'bundle'}
+             if m['route'] in ('bundle', 'native-source') and m.get('id')}
     for mod, want in sorted(listed.items()):
         version = want['version']
         if mod in local:
@@ -219,9 +226,21 @@ def main():
             if entry['version'] != version or hashlib.sha256(data).hexdigest() != entry['sha256']:
                 raise SystemExit(f'older_catalog: wrong local archive for {mod}')
             with zipfile.ZipFile(path) as archive:
-                api = native_api(json.loads(archive.read('horizon-native.json')))
-            name, summary = mod.replace('_', ' ').title(), described[mod].splitlines()[0]
-            authors, licence, source = ['See source'], 'See source', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'
+                if entry['route'] == 'native-source':
+                    manifest = tomllib.loads(archive.read('horizon-mod.toml').decode('utf-8'))
+                    api = native_api(manifest)
+                    name = manifest['name']
+                    summary = manifest.get('description', described[mod].splitlines()[0])
+                    authors, licence, source = NATIVE_SOURCE_INFO.get(
+                        mod,
+                        (manifest.get('authors', ['See source'])[0], manifest.get('license', 'See source'),
+                         manifest.get('homepage') or manifest.get('source') or 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+                    )
+                    authors = [authors] if isinstance(authors, str) else authors
+                else:
+                    api = native_api(json.loads(archive.read('horizon-native.json')))
+                    name, summary = mod.replace('_', ' ').title(), described[mod].splitlines()[0]
+                    authors, licence, source = ['See source'], 'See source', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'
             file = dict(name=path.name, url=f'https://raw.githubusercontent.com/{REPOSITORY}/{{ref}}/{path}',
                         size=len(data), sha256=entry['sha256'])
         elif (Path('native-mods') / mod).is_dir():
