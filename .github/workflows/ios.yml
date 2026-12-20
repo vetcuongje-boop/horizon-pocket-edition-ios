@@ -256,7 +256,12 @@ jobs:
               for log in patch mixins wire; do
                 [ -f "$RUNNER_TEMP/native-source-work/$log.log" ] && {
                   echo "--- native-source $log"
-                  tail -n 30 "$RUNNER_TEMP/native-source-work/$log.log"
+                  tail -n 40 "$RUNNER_TEMP/native-source-work/$log.log" | while IFS= read -r detail; do
+                    detail=${detail//'%'/'%25'}
+                    detail=${detail//$'\r'/'%0D'}
+                    detail=${detail//$'\n'/'%0A'}
+                    printf '::error title=Native-source %s log::%.450s\n' "$log" "$detail"
+                  done
                 }
               done
               echo "::error::native-source mods could not be applied through the full-build patch route (step $code)"
@@ -272,6 +277,14 @@ jobs:
           cp "$RUNNER_TEMP/native-stage.log" "$RUNNER_TEMP/staged/native-stage.log"
           tar -C "$build_root" --exclude=./.git --exclude=./target -czf "$RUNNER_TEMP/staged/staged-source.tar.gz" .
           ls -l "$RUNNER_TEMP/staged"
+      - name: Preserve native-source patch logs on failure
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-source-logs-${{ github.run_id }}
+          path: ${{ runner.temp }}/native-source-work/*.log
+          retention-days: 3
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: staged-source
