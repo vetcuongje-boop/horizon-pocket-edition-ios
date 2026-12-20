@@ -174,7 +174,10 @@ jobs:
           import json, sys
           mods = json.load(open(sys.argv[1]))['mods']
           if not any(m['id'] == 'viahorizon' and m['version'] == '0.8.8-dev' for m in mods):
-              sys.exit('Required ViaHorizon 0.8.8-dev missing from native stage')
+              found = ', '.join(f"{m['id']}@{m['version']}" for m in mods if m['id'] == 'viahorizon') or 'not fetched'
+              message = f'Required ViaHorizon 0.8.8-dev missing from native stage (found: {found})'
+              print(f'::error file=.github/workflows/ios.yml,line=177,title=ViaHorizon stage check::{message}')
+              sys.exit(message)
           PY
           fi
       - name: Install Rust

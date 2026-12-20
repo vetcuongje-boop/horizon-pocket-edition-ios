@@ -389,7 +389,10 @@ def main():
         print(json.dumps(report, indent=1))
         if report["refused"] or not report["fetched"]:
             for refused in report["refused"]:
-                print(f"::error::{refused['id']}: {refused['why']}")
+                print(
+                    "::error file=tools/ios_native_mods.py,line=1,title=Native mod fetch refused::"
+                    f"{refused['id']}: {refused['why']}"
+                )
             raise SystemExit(1)
     elif command == "info" and len(args) == 2:
         print(json.dumps(info(pathlib.Path(args[0]), args[1]), indent=1))
