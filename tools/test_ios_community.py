@@ -141,6 +141,37 @@ fn render(game: &mut crate::game::Game<'_>, alpha: f64) {
         self.assertIn('used_state', adapted['used.rs'].decode())
         self.assertIn('used_state', adapted['used_attempt.rs'].decode())
 
+        # The selected 0.1.8 release has a RETURN hook, unlike the local 0.1.9 fixture.
+        legacy = read_bundle(bundle, 'punchy')
+        legacy['horizon-mixin.toml'] = b'''[[injection]]
+id = "successful_use_item"
+kind = "RETURN"
+target = "horizon_client::game::remote::Game<'_>::remote_use_item"
+helper = "used.rs"
+bindings = [{ name="game", ty="&crate::game::Game<'_>", value="&*self" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" },{ name="value", ty="bool", value="$value" }]
+
+[[injection]]
+id = "successful_use_item_on"
+kind = "RETURN"
+target = "horizon_client::game::remote::Game<'_>::remote_use_item_on"
+helper = "used.rs"
+bindings = [{ name="game", ty="&crate::game::Game<'_>", value="&*self" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" },{ name="value", ty="bool", value="$value" }]
+
+[[injection]]
+id = "successful_use_entity"
+kind = "RETURN"
+target = "horizon_client::game::remote::Game<'_>::remote_use_entity"
+helper = "used.rs"
+bindings = [{ name="game", ty="&crate::game::Game<'_>", value="&*self" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" },{ name="value", ty="bool", value="$value" }]
+'''
+        legacy = adapt_punchy_remote_use(legacy)
+        legacy_hooks = {hook['id']: hook for hook in
+                        tomllib.loads(legacy['horizon-mixin.toml'].decode())['injection']}
+        self.assertEqual(legacy_hooks['use_item_attempt']['kind'], 'HEAD')
+        self.assertEqual(legacy_hooks['use_item_attempt']['helper'], 'used_attempt.rs')
+        self.assertEqual(legacy_hooks['use_item_attempt']['target'],
+                         "horizon_client::game::remote::Game<'_>::remote_use_item")
+
     def test_mobile_helpers_exist(self):
         for name in ('gui_tween', 'shooting_star'):
             folder = Path(__file__).resolve().parents[1] / 'native-mods' / name / 'mixins' / name

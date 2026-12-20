@@ -179,6 +179,23 @@ def adapt_punchy_hand(source: bytes) -> bytes:
 def adapt_punchy_remote_use(entries):
     """Apply the Game-free remote-use hooks to the upstream Punchy bundle."""
     manifest = entries["horizon-mixin.toml"].decode()
+    # Punchy 0.1.8 reports remote_use_item at RETURN; the game mutates prediction
+    # state inside that method, so the injected Game borrow overlaps it. Newer
+    # Punchy builds use a HEAD attempt hook instead.
+    legacy = re.compile(r'(?ms)^\[\[injection\]\]\nid = "successful_use_item"\n(.*?)(?=^\[\[injection\]\]|\Z)')
+    match = legacy.search(manifest)
+    if match:
+        target = re.search(r'(?m)^target = "([^"]+)"$', match.group(0))
+        if not target or target.group(1) != "horizon_client::game::remote::Game<'_>::remote_use_item":
+            raise Refused("Unexpected Punchy successful-use hook")
+        replacement = (
+            '[[injection]]\nid = "use_item_attempt"\nkind = "HEAD"\n'
+            f'target = "{target.group(1)}"\nhelper = "used_attempt.rs"\n'
+            'bindings = [{ name="native_window", ty="bool", value="self.native_window()" },'
+            '{ name="active", ty="bool", value="crate::game::punchy::enabled(&*self)" },'
+            '{ name="hand", ty="horizon_client::first_person::Hand", value="hand" }]\n\n'
+        )
+        manifest = legacy.sub(replacement, manifest, count=1)
     hook_ids = ("use_item_attempt", "successful_use_item_on", "successful_use_entity")
     bindings = {
         "use_item_attempt": '[{ name="native_window", ty="bool", value="self.native_window()" },{ name="active", ty="bool", value="crate::game::punchy::enabled(&*self)" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" }]',
