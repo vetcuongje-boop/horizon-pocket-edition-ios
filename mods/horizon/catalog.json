@@ -63,8 +63,8 @@
  {
   "file": "gyro-1.9.0.hmod",
   "source": "gyro-1.9.0.hmod",
-  "size": 9263,
-  "sha256": "7fa16b938e21cd9e414694549b2c08d74a66278b93801f691cf9884f7acb5c12",
+  "size": 9123,
+  "sha256": "00c77eb6dc2b760a7bb5ddb5fd0169b8c7af76127dddd6f32a28d2a5842a81b1",
   "route": "native-source",
   "id": "gyro",
   "version": "1.9.0"

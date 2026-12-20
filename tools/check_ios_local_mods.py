@@ -46,6 +46,15 @@ def check():
                 targets = {row.get('target') for row in manifest.get('native', {}).get('mixin', [])}
                 assert "horizon_client::game::Game<'_>::hud" in targets, targets
                 assert "horizon_client::game::Game<'_>::hud_into" not in targets, targets
+            if name == 'gyro':
+                injections = manifest.get('native', {}).get('mixin', [])
+                pitch = [row for row in injections if row.get('id') == 'invert-y']
+                assert len(pitch) == 1, pitch
+                assert pitch[0]['target'] == 'horizon_client::game::perspective::player_turn_pitch', pitch
+                assert pitch[0]['require'] == 1 and pitch[0]['ordinal'] == 0, pitch
+                perspective = (ROOT / 'crates/horizon-client/src/game/interface/perspective.rs').read_text()
+                assert 'pub(super) fn player_turn_pitch(value: f64) -> f64' in perspective
+                assert 'let yo = player_turn_pitch(yo);' in perspective
             assert json.loads((IOS / 'older-mods.json').read_text())['mods'][name]['version'] == version, name
             index = 'older-catalog.json'
         else:

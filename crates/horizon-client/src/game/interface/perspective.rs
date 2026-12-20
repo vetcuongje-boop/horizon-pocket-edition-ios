@@ -280,6 +280,14 @@ fn wrap(d: f32) -> f32 {
         d
     }
 }
+
+/// A small injection point for mods that normalize vertical player-turn input.
+/// Keep this outside `turn_player`: that method owns the complete game turn
+/// path, while a mixin only needs to transform the shared pitch value once.
+pub(super) fn player_turn_pitch(value: f64) -> f64 {
+    value
+}
+
 impl Game<'_> {
     /// `key.togglePerspective`: the next camera type, as a mod's `camera_type_cycle` leaves it.
     pub(super) fn cycle_camera(&mut self) {
@@ -714,6 +722,7 @@ impl Game<'_> {
     /// The model's old pitch is the player's `xRotO`, which the turn moves
     /// with `xRot` (`turn_rotation`).
     pub(super) fn turn_player(&mut self, xo: f64, yo: f64) {
+        let yo = player_turn_pitch(yo);
         if self.studio.flying() {
             self.studio
                 .freecam
