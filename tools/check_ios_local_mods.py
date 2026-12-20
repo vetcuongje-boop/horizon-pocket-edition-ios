@@ -42,7 +42,11 @@ def check():
             entries = legacy.read_source_bundle(path, name, version)
             manifest = tomllib.loads(entries['horizon-mod.toml'].decode())
             assert manifest['id'] == name and manifest['version'] == version, name
-            assert json.loads((IOS / 'older-mods.json').read_text())['mods'][name]['version'] == version
+            if name == 'spatial_gui':
+                targets = {row.get('target') for row in manifest.get('native', {}).get('mixin', [])}
+                assert "horizon_client::game::Game<'_>::hud" in targets, targets
+                assert "horizon_client::game::Game<'_>::hud_into" not in targets, targets
+            assert json.loads((IOS / 'older-mods.json').read_text())['mods'][name]['version'] == version, name
             index = 'older-catalog.json'
         else:
             raw = sdk.package_bytes(sdk.BUNDLED_INDEX, name, version)

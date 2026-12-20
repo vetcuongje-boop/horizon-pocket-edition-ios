@@ -375,8 +375,8 @@
  {
   "file": "spatial_gui.hmod",
   "source": "spatial_gui.hmod",
-  "size": 183034,
-  "sha256": "48ab0b87bdd606ff20baf93412e6e669af783528ab227aeb70bb92578f1512f0",
+  "size": 183031,
+  "sha256": "8c7f8f34810ec1a8d6037bde08ff0a9ead0527f353f06b84bee665bc83a6c3a2",
   "route": "native-source",
   "id": "spatial_gui",
   "version": "0.1.1"

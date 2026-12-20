@@ -288,7 +288,7 @@
   },
   "spatial_gui": {
    "route": "full",
-   "sha256": "48ab0b87bdd606ff20baf93412e6e669af783528ab227aeb70bb92578f1512f0",
+   "sha256": "8c7f8f34810ec1a8d6037bde08ff0a9ead0527f353f06b84bee665bc83a6c3a2",
    "version": "0.1.1"
   },
   "spotify_hud": {
