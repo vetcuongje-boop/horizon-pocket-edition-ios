@@ -293,7 +293,15 @@ def fetch(index, out, ids):
     hands = set(ids) & {"ans_beyond", "punchy", "punchy_pe", "actions_stuff_pe", "lively_hands"}
     if "punchy_pe" in hands:
         raise SystemExit("Legacy Punchy PE retired: choose punchy instead")
-    if hands & {"punchy", "ans_beyond"} and len(hands) > 1 and hands != {"ans_beyond", "punchy"}:
+    # Ship the full hand-animation family in one IPA. These code mods are offered off by default
+    # on iOS; the player can enable a single override in Mods. Punchy and A&B were already a
+    # supported paired build, and Lively Hands can be compiled beside that pair without enabling
+    # two render overrides at runtime.
+    allowed_hands = {
+        frozenset({"ans_beyond", "punchy"}),
+        frozenset({"ans_beyond", "punchy", "lively_hands"}),
+    }
+    if len(hands) > 1 and frozenset(hands) not in allowed_hands:
         raise SystemExit("Conflicting hand animations: " + ", ".join(sorted(hands)))
     if len(ids) > MAX_MODS:
         raise SystemExit(f"{len(ids)} mods: at most {MAX_MODS} go in one build")

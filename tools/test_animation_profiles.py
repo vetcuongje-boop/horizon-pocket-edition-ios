@@ -29,6 +29,12 @@ class AnimationProfiles(unittest.TestCase):
             self.assertEqual(report['fetched'][0]['id'], 'ans_beyond')
             self.assertEqual(report['refused'][0]['id'], 'punchy')
 
+    def test_full_hand_animation_family_can_be_bundled_together(self):
+        with patch.object(mods, 'download', side_effect=mods.Refused('offline')):
+            report = self.fetch('punchy', 'ans_beyond', 'lively_hands')
+        self.assertEqual([item['id'] for item in report['fetched']], ['ans_beyond', 'lively_hands'])
+        self.assertEqual([item['id'] for item in report['refused']], ['punchy'])
+
     def test_actions(self):
         self.fetch('ans_beyond')
         bundles = self.out / 'bundles'
@@ -91,5 +97,4 @@ class MobileHud(unittest.TestCase):
         self.assertIn('gui_tween_mobile::hotbar(g, &mut draws)', game)
         self.assertIn('gui_tween_mobile::item(slot', game)
         self.assertLess(hooks.index('gui_tween_mobile::layer'), hooks.index('self.native_gui_layer_post(layer, batch)'))
-        with self.assertRaises(ValueError):
-            adapt(game, hooks)
+        self.assertEqual(adapt(game, hooks), (game, hooks))
