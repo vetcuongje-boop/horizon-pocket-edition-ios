@@ -1190,7 +1190,7 @@ fn load(game: &Game<'_>, state: &mut State) {
         }
     }
 }
-fn enabled(game: &Game<'_>) -> bool {
+pub(super) fn enabled(game: &Game<'_>) -> bool {
     game.native_on(ID) && game.native_setting(ID, "enabled").as_deref() != Some("false")
 }
 fn global_speed(game: &Game<'_>) -> f32 {
@@ -2821,11 +2821,22 @@ pub(super) fn authored(left: bool) -> bool {
     punchy_engine::horizon_pose::authored(left).is_some()
 }
 
-// Called only after a successful client-side interaction, including offhand.
-pub(super) fn used(game: &Game<'_>, used_hand: Hand, success: bool) {
-    if success && game.native_window() && enabled(game) {
+// Snapshot the game-dependent conditions at the injection site: a reference to Game
+// here would overlap with the mutable prediction code surrounding remote-use hooks.
+pub(super) fn used_state(
+    native_window: bool,
+    active: bool,
+    used_hand: Hand,
+    success: bool,
+) {
+    if success && native_window && active {
         STATE.with(|s| s.borrow_mut().successful_use = Some(hand(used_hand)));
     }
+}
+
+// Called after a successful client-side interaction, including offhand.
+pub(super) fn used(game: &Game<'_>, used_hand: Hand, success: bool) {
+    used_state(game.native_window(), enabled(game), used_hand, success);
 }
 
 fn phase_hand(hand: action::Hand) -> phases::Hand {

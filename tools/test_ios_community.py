@@ -115,6 +115,18 @@ fn render(game: &mut crate::game::Game<'_>, alpha: f64) {
         self.assertNotIn('ItemPose::Spear {\n                kinetic,', adapted)
         self.assertEqual(adapted.count('game.first_person_arm(left, m, packed, a, &mut out);'), 2)
 
+    def test_punchy_remote_use_hooks_snapshot_state_instead_of_borrowing_game(self):
+        folder = Path(__file__).resolve().parents[1] / 'native-mods/punchy/mixins/punchy'
+        manifest = tomllib.loads((folder / 'horizon-mixin.toml').read_text())
+        hooks = {hook['id']: hook for hook in manifest['injection']}
+        for hook_id in ('use_item_attempt', 'successful_use_item_on', 'successful_use_entity'):
+            bindings = hooks[hook_id]['bindings']
+            self.assertFalse(any('Game' in binding['ty'] for binding in bindings), hook_id)
+            self.assertTrue(any(binding['name'] == 'native_window' for binding in bindings), hook_id)
+            self.assertTrue(any(binding['name'] == 'active' for binding in bindings), hook_id)
+        self.assertIn('used_state', (folder / 'used.rs').read_text())
+        self.assertIn('used_state', (folder / 'used_attempt.rs').read_text())
+
     def test_mobile_helpers_exist(self):
         for name in ('gui_tween', 'shooting_star'):
             folder = Path(__file__).resolve().parents[1] / 'native-mods' / name / 'mixins' / name

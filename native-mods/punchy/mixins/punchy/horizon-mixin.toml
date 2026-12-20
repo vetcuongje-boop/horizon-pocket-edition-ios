@@ -70,21 +70,21 @@ id = "use_item_attempt"
 kind = "HEAD"
 target = "horizon_client::game::remote::Game<'_>::remote_use_item"
 helper = "used_attempt.rs"
-bindings = [{ name="game", ty="&crate::game::Game<'_>", value="&*self" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" }]
+bindings = [{ name="native_window", ty="bool", value="self.native_window()" },{ name="active", ty="bool", value="crate::game::punchy::enabled(&*self)" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" }]
 
 [[injection]]
 id = "successful_use_item_on"
 kind = "RETURN"
 target = "horizon_client::game::remote::Game<'_>::remote_use_block"
 helper = "used.rs"
-bindings = [{ name="game", ty="&crate::game::Game<'_>", value="&*self" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" },{ name="value", ty="bool", value="$value" }]
+bindings = [{ name="native_window", ty="bool", value="self.native_window()" },{ name="active", ty="bool", value="crate::game::punchy::enabled(&*self)" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" },{ name="value", ty="bool", value="$value" }]
 
 [[injection]]
 id = "successful_use_entity"
 kind = "RETURN"
 target = "horizon_client::game::remote::Game<'_>::remote_use_entity"
 helper = "used.rs"
-bindings = [{ name="game", ty="&crate::game::Game<'_>", value="&*self" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" },{ name="value", ty="bool", value="$value" }]
+bindings = [{ name="native_window", ty="bool", value="self.native_window()" },{ name="active", ty="bool", value="crate::game::punchy::enabled(&*self)" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" },{ name="value", ty="bool", value="$value" }]
 
 [[injection]]
 id = "mining_attempt"

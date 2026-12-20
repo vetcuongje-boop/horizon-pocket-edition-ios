@@ -1,5 +1,9 @@
-// remote_use_item holds a nested item, which a RETURN injection cannot cross: the
-// attempt is reported at the head instead of its result at the return.
-fn used_attempt(game: &crate::game::Game<'_>, hand: horizon_client::first_person::Hand) {
-    crate::game::punchy::used(game, hand, true);
+// Snapshot only booleans at the hook site: retaining `&Game` across the rest of
+// remote_use_item conflicts with its mutable prediction path after staging.
+fn used_attempt(
+    native_window: bool,
+    active: bool,
+    hand: horizon_client::first_person::Hand,
+) {
+    crate::game::punchy::used_state(native_window, active, hand, true);
 }
