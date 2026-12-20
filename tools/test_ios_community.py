@@ -88,6 +88,33 @@ class CommunityTests(unittest.TestCase):
         self.assertEqual(result['src/lib.rs'], b'lib')
         self.assertEqual(tomllib.loads(result['horizon-mod.toml'].decode())['native']['game'], '26.3')
 
+    def test_punchy_018_hand_adapter_uses_current_spear_pose(self):
+        from tools.ios_native_mods import adapt_punchy_hand
+        source = b'''use super::*;
+fn render(game: &mut crate::game::Game<'_>, alpha: f64) {
+    let a = alpha as f32;
+    // FirstPersonHandsAndItemsRenderer
+        let mut canceled = false;
+        // stale upstream callback
+        // The main hand on its arm
+        game.first_person_arm(left, m, packed, &mut out);
+        game.first_person_arm(left, m, packed, &mut out);
+        let spear = using
+            .then(|| horizon_client::spear::Kinetic::of(&stack.item))
+            .flatten()
+            .map(|kinetic| ItemPose::Spear {
+                kinetic,
+                time_held: ticks_used,
+                ticks_since_hit: game.kinetic_hit_ticks(a),
+            });
+}
+'''
+        adapted = adapt_punchy_hand(source).decode()
+        self.assertIn('item_use::ItemUseState::Spear(timing)', adapted)
+        self.assertIn('timing,', adapted)
+        self.assertNotIn('ItemPose::Spear {\n                kinetic,', adapted)
+        self.assertEqual(adapted.count('game.first_person_arm(left, m, packed, a, &mut out);'), 2)
+
     def test_mobile_helpers_exist(self):
         for name in ('gui_tween', 'shooting_star'):
             folder = Path(__file__).resolve().parents[1] / 'native-mods' / name / 'mixins' / name

@@ -136,7 +136,7 @@ def read_bundle(path, expected):
 
 
 def adapt_punchy_hand(source: bytes) -> bytes:
-    """Bridge verified 0.1.8 hand callbacks without changing authored Punchy poses."""
+    """Bridge Punchy's verified 0.1.8 hand callbacks to this game's APIs."""
     text = source.decode().replace('\r\n', '\n')
     bridge = (REPO / 'native-mods/punchy/mixins/punchy/geometry.rs').read_text()
     try:
@@ -147,6 +147,29 @@ def adapt_punchy_hand(source: bytes) -> bytes:
     except ValueError as error:
         raise Refused('Punchy hand bridge changed') from error
     text = (text[:start] + event + text[end:]).replace('    let a = alpha as f32;\n', '    let a = alpha as f32;\n' + pitch, 1)
+    # Punchy 0.1.8 still constructs the old ItemPose::Spear { kinetic, .. };
+    # this port stores the stack's runtime UseTiming in that pose instead.
+    old_spear = '''        let spear = using
+            .then(|| horizon_client::spear::Kinetic::of(&stack.item))
+            .flatten()
+            .map(|kinetic| ItemPose::Spear {
+                kinetic,
+                time_held: ticks_used,
+                ticks_since_hit: game.kinetic_hit_ticks(a),
+            });'''
+    new_spear = '''        let spear = using
+            .then(|| game.item_use_state(&stack))
+            .and_then(|state| match state {
+                item_use::ItemUseState::Spear(timing) => Some(ItemPose::Spear {
+                    timing,
+                    time_held: ticks_used,
+                    ticks_since_hit: game.kinetic_hit_ticks(a),
+                }),
+                _ => None,
+            });'''
+    if text.count(old_spear) != 1:
+        raise Refused('Unexpected Punchy spear pose API')
+    text = text.replace(old_spear, new_spear, 1)
     text, arms = re.subn(r'(game\.first_person_arm\([^;]*?packed,)(\s*)&mut out', r'\1 a,\2&mut out', text)
     if arms != 2 or 'let interpolated_pitch =' not in text or 'native_render_hand_pose' in text:
         raise Refused('Unexpected Punchy hand API')
