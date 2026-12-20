@@ -191,16 +191,15 @@ def adapt_punchy_remote_use(entries):
         replacement = (
             '[[injection]]\nid = "use_item_attempt"\nkind = "HEAD"\n'
             f'target = "{target.group(1)}"\nhelper = "used_attempt.rs"\n'
-            'bindings = [{ name="native_window", ty="bool", value="self.native_window()" },'
-            '{ name="active", ty="bool", value="crate::game::punchy::enabled(&*self)" },'
+            'bindings = [{ name="game", ty="&mut crate::game::Game<\'_>", value="&mut *self" },'
             '{ name="hand", ty="horizon_client::first_person::Hand", value="hand" }]\n\n'
         )
         manifest = legacy.sub(replacement, manifest, count=1)
     hook_ids = ("use_item_attempt", "successful_use_item_on", "successful_use_entity")
     bindings = {
-        "use_item_attempt": '[{ name="native_window", ty="bool", value="self.native_window()" },{ name="active", ty="bool", value="crate::game::punchy::enabled(&*self)" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" }]',
-        "successful_use_item_on": '[{ name="native_window", ty="bool", value="self.native_window()" },{ name="active", ty="bool", value="crate::game::punchy::enabled(&*self)" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" },{ name="value", ty="bool", value="$value" }]',
-        "successful_use_entity": '[{ name="native_window", ty="bool", value="self.native_window()" },{ name="active", ty="bool", value="crate::game::punchy::enabled(&*self)" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" },{ name="value", ty="bool", value="$value" }]',
+        "use_item_attempt": '[{ name="game", ty="&mut crate::game::Game<\'_>", value="&mut *self" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" }]',
+        "successful_use_item_on": '[{ name="game", ty="&mut crate::game::Game<\'_>", value="&mut *self" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" },{ name="value", ty="bool", value="$value" }]',
+        "successful_use_entity": '[{ name="game", ty="&mut crate::game::Game<\'_>", value="&mut *self" },{ name="hand", ty="horizon_client::first_person::Hand", value="hand" },{ name="value", ty="bool", value="$value" }]',
     }
     for hook_id in hook_ids:
         pattern = rf'(?m)(id = "{re.escape(hook_id)}"\nkind = [^\n]+\ntarget = [^\n]+\nhelper = [^\n]+\n)bindings = \[[^\n]+\]'

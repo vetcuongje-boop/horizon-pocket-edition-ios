@@ -115,17 +115,18 @@ fn render(game: &mut crate::game::Game<'_>, alpha: f64) {
         self.assertNotIn('ItemPose::Spear {\n                kinetic,', adapted)
         self.assertEqual(adapted.count('game.first_person_arm(left, m, packed, a, &mut out);'), 2)
 
-    def test_punchy_remote_use_hooks_snapshot_state_instead_of_borrowing_game(self):
+    def test_punchy_remote_use_hooks_use_explicit_mutable_reborrows(self):
         folder = Path(__file__).resolve().parents[1] / 'native-mods/punchy/mixins/punchy'
         manifest = tomllib.loads((folder / 'horizon-mixin.toml').read_text())
         hooks = {hook['id']: hook for hook in manifest['injection']}
         for hook_id in ('use_item_attempt', 'successful_use_item_on', 'successful_use_entity'):
             bindings = hooks[hook_id]['bindings']
-            self.assertFalse(any('Game' in binding['ty'] for binding in bindings), hook_id)
-            self.assertTrue(any(binding['name'] == 'native_window' for binding in bindings), hook_id)
-            self.assertTrue(any(binding['name'] == 'active' for binding in bindings), hook_id)
-        self.assertIn('used_state', (folder / 'used.rs').read_text())
-        self.assertIn('used_state', (folder / 'used_attempt.rs').read_text())
+            self.assertTrue(any(binding['name'] == 'game' and '&mut crate::game::Game' in binding['ty']
+                                and binding['value'] == '&mut *self' for binding in bindings), hook_id)
+            self.assertFalse(any(binding['value'].startswith('self.') or 'enabled(' in binding['value']
+                                 for binding in bindings), hook_id)
+        self.assertIn('crate::game::punchy::used(game, hand, value)', (folder / 'used.rs').read_text())
+        self.assertIn('crate::game::punchy::used(game, hand, true)', (folder / 'used_attempt.rs').read_text())
 
     def test_punchy_upstream_bundle_gets_remote_use_snapshot_patch(self):
         from tools.ios_native_mods import adapt_punchy_remote_use, read_bundle
@@ -136,10 +137,12 @@ fn render(game: &mut crate::game::Game<'_>, alpha: f64) {
         manifest = tomllib.loads(adapted['horizon-mixin.toml'].decode())
         hooks = {hook['id']: hook for hook in manifest['injection']}
         for hook_id in ('use_item_attempt', 'successful_use_item_on', 'successful_use_entity'):
-            self.assertFalse(any('Game' in binding['ty'] for binding in hooks[hook_id]['bindings']))
+            bindings = hooks[hook_id]['bindings']
+            self.assertTrue(any(binding['name'] == 'game' and '&mut crate::game::Game' in binding['ty']
+                                and binding['value'] == '&mut *self' for binding in bindings), hook_id)
         self.assertIn('used_state', adapted['runtime.rs'].decode())
-        self.assertIn('used_state', adapted['used.rs'].decode())
-        self.assertIn('used_state', adapted['used_attempt.rs'].decode())
+        self.assertIn('crate::game::punchy::used(game, hand, value)', adapted['used.rs'].decode())
+        self.assertIn('crate::game::punchy::used(game, hand, true)', adapted['used_attempt.rs'].decode())
 
         # The selected 0.1.8 release has a RETURN hook, unlike the local 0.1.9 fixture.
         legacy = read_bundle(bundle, 'punchy')

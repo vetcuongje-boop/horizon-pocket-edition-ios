@@ -1,9 +1,8 @@
 fn used(
-    native_window: bool,
-    active: bool,
+    game: &mut crate::game::Game<'_>,
     hand: horizon_client::first_person::Hand,
     value: bool,
 ) -> bool {
-    crate::game::punchy::used_state(native_window, active, hand, value);
+    crate::game::punchy::used(game, hand, value);
     value
 }
