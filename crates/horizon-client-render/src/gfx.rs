@@ -466,6 +466,7 @@ mod pack_entities;
 mod pack_hand;
 mod pack_images;
 mod pack_lines;
+mod pack_marker;
 mod pack_post;
 mod pack_shadow;
 mod pack_sky;

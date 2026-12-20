@@ -2147,6 +2147,8 @@ pub enum Page {
     Font,
     Packs,
     Mods,
+    /// Raised's saved HUD profiles and their settings.
+    Raised,
     /// Browse mods: the registry's content mods, searched (`mod_browser`).
     ModBrowser,
     /// One registry project's page: `OptionsUi::mod_project`.
@@ -2797,6 +2799,10 @@ pub struct OptionsUi {
     pub mods_note: Option<String>,
     /// The Mods screen (`Page::Mods`), made when the page opens.
     pub mods_screen: Option<crate::mods_screen::ModsScreen>,
+    /// Raised's saved HUD profiles, on `Page::Raised`.
+    raised: crate::raised_screen::RaisedScreen,
+    /// The profile name entered by Raised's New and Rename windows.
+    raised_name: ui::EditBox,
     /// Horizon's `packBrowser` extra: the pack screen's Add button.
     pub pack_browser: bool,
     /// Packs: the packs found and the selection the screen opens with.
@@ -2981,6 +2987,9 @@ impl Default for OptionsUi {
         let mut custom_send = ui::EditBox::new(0.0, 0.0, 310.0, 20.0);
         custom_send.max_length = 256;
         custom_send.focused = false;
+        let mut raised_name = ui::EditBox::new(0.0, 0.0, 100.0, 20.0);
+        raised_name.max_length = crate::raised_screen::NAME_MAX;
+        raised_name.focused = false;
         Self {
             frame_draw: None,
             stack: vec![Page::Main],
@@ -3009,6 +3018,8 @@ impl Default for OptionsUi {
             mod_project: String::new(),
             mods_note: None,
             mods_screen: None,
+            raised: Default::default(),
+            raised_name,
             pack_browser: false,
             pack_infos: Vec::new(),
             pack_selection: Vec::new(),
@@ -3641,7 +3652,7 @@ fn pairs(opts: &[Opt]) -> Vec<Row> {
 /// (`OptionsUi::focused_text`).
 pub struct FocusedText {
     /// Which field: 0 the language search, 1 the settings search, 2 the pack search, 3 Skin
-    /// Customization's name, 4 a custom button's text.
+    /// Customization's name, 4 a custom button's text, 5 a Raised profile's name.
     pub index: usize,
     /// It searches a list.
     pub search: bool,
@@ -3688,6 +3699,7 @@ impl OptionsUi {
                 .is_some_and(|p| p.search_focused()),
             Page::Skin => self.profile_name.is_none() && self.skin.name.focused,
             Page::CustomButton(_) => self.custom_send.focused,
+            Page::Raised => self.raised_name.focused,
             Page::AiControl => self.ai.any_focused(),
             _ => self.settings_search_active(),
         }
@@ -3702,6 +3714,7 @@ impl OptionsUi {
             Page::Packs => self.pack_screen.as_ref().is_some_and(|p| p.search_at(x, y)),
             Page::Skin => self.profile_name.is_none() && on(&self.skin.name),
             Page::CustomButton(_) => on(&self.custom_send),
+            Page::Raised => on(&self.raised_name),
             Page::AiControl => self.ai.focused_id().is_some_and(|id| on(self.ai.field(id))),
             _ => self.settings_search_active() && on(&self.settings_search),
         }
@@ -3721,6 +3734,7 @@ impl OptionsUi {
             }
             Page::Skin => (3, edit(&self.skin.name)),
             Page::CustomButton(_) => (4, edit(&self.custom_send)),
+            Page::Raised => (5, edit(&self.raised_name)),
             _ => (1, edit(&self.settings_search)),
         };
         Some(FocusedText {
@@ -3763,6 +3777,7 @@ impl OptionsUi {
             Page::Language => &mut self.language_search,
             Page::Skin => &mut self.skin.name,
             Page::CustomButton(_) => &mut self.custom_send,
+            Page::Raised => &mut self.raised_name,
             _ => &mut self.settings_search,
         };
         let changed = value != edit.value;
@@ -4206,6 +4221,7 @@ impl OptionsUi {
                     .as_ref()
                     .is_some_and(|p| p.search_focused()),
                 Page::ControllerRadialName => self.radial_name_typing(),
+                Page::Raised => self.raised_name.focused,
                 Page::AiControl => self.ai.any_focused(),
                 _ => match self.shell() {
                     Some(shell) => shell.typing(),
@@ -4292,6 +4308,11 @@ impl OptionsUi {
         }
         events
     }
+    /// How much of the screen the phone's keyboard covers, in GUI pixels: Raised's name windows
+    /// rise above it while a profile is added or renamed.
+    pub fn set_keyboard_lift(&mut self, covered: f32) {
+        self.raised.set_keyboard(covered);
+    }
     /// Open a page whose Done/Escape returns directly to the calling screen.
     pub fn open_at(&mut self, in_world: bool, page: Page) {
         // Horizon PE: a phone has no launcher to choose the mods, so the Mods page turns them on
@@ -4334,6 +4355,10 @@ impl OptionsUi {
         }
         if page == Page::Mods {
             self.mods_screen = None;
+        }
+        if page == Page::Raised {
+            self.raised.reset();
+            self.raised_name.focused = false;
         }
         if let Some(shell) = self.shell_mut() {
             shell.open();
@@ -4398,6 +4423,7 @@ impl OptionsUi {
             Page::Font => "options.font.title",
             Page::Packs => "resourcePack.title",
             Page::Mods => "horizon.pages.mods",
+            Page::Raised => "horizon.pages.raised",
             Page::ModBrowser => "horizon.mods.browse.title",
             Page::ModProject => "horizon.mods.browse.project",
             Page::NativeMod(_) => "Mod Settings",
@@ -5886,6 +5912,32 @@ impl OptionsUi {
                 }
             }
         }
+        if self.page() == Page::Raised {
+            use crate::raised_screen::Click as RaisedClick;
+            if right {
+                return Vec::new();
+            }
+            self.raised.set_world(self.in_world);
+            let click = self.raised.click(
+                &mut s.raised,
+                atlas,
+                &mut self.raised_name,
+                (x, y),
+                size,
+                drag,
+            );
+            return match click {
+                RaisedClick::Nothing => Vec::new(),
+                RaisedClick::Pressed => vec![Event::ButtonClick],
+                RaisedClick::Changed => vec![Event::ButtonClick, Event::Changed],
+                RaisedClick::Place => vec![Event::ButtonClick, Event::RaisedPlace],
+                RaisedClick::Done => {
+                    let mut events = vec![Event::ButtonClick];
+                    events.extend(self.back(s));
+                    events
+                }
+            };
+        }
         if self.page() == Page::SplitSetup {
             use crate::split_ui::Click;
             if right {
@@ -6561,6 +6613,7 @@ impl OptionsUi {
         if let Some(p) = &mut self.mods_screen {
             p.release();
         }
+        self.raised.release();
         // Horizon PE: the menu stops being see-through when the drag that dimmed it ends.
         self.native_slider_hold = None;
         // AbstractSliderButton suppresses the press sound and plays once on
@@ -6771,6 +6824,11 @@ impl OptionsUi {
             self.studio.wheel(amount);
             return;
         }
+        if self.page() == Page::Raised {
+            self.raised
+                .scroll(&s.raised, size, cursor, amount);
+            return;
+        }
         if self.page() == Page::Mods {
             if let Some(p) = &mut self.mods_screen {
                 p.scroll(cursor.0 as f64, cursor.1 as f64, amount as f64);
@@ -6795,6 +6853,9 @@ impl OptionsUi {
         // Upstream's settings shell lays these pages' rows out.
         if let Some(shell) = self.shell_mut() {
             return shell.pressable_at(s, size, cursor);
+        }
+        if self.page() == Page::Raised {
+            return self.raised.button_at(&s.raised, size, cursor);
         }
         if matches!(
             self.page(),
@@ -6968,6 +7029,10 @@ impl OptionsUi {
     pub fn back(&mut self, s: &mut Settings) -> Vec<Event> {
         if self.page() == Page::Skin && self.wardrobe_saving() {
             return Vec::new();
+        }
+        let page = self.page();
+        if page == Page::Raised && self.raised.back(&mut self.raised_name) {
+            return vec![Event::ButtonClick];
         }
         self.finish_wardrobe_drag();
         self.relayout();
@@ -7436,6 +7501,33 @@ impl OptionsUi {
 
         if key == K::Escape {
             return self.back(s);
+        }
+        if self.page() == Page::Raised && self.raised_name.focused {
+            use crate::raised_screen::Click as RaisedClick;
+            if matches!(key, K::Enter | K::NumpadEnter) {
+                return match self.raised.confirm(&mut s.raised, &mut self.raised_name) {
+                    RaisedClick::Nothing => Vec::new(),
+                    RaisedClick::Pressed => vec![Event::ButtonClick],
+                    RaisedClick::Changed => vec![Event::ButtonClick, Event::Changed],
+                    RaisedClick::Place => vec![Event::ButtonClick, Event::RaisedPlace],
+                    RaisedClick::Done => {
+                        let mut events = vec![Event::ButtonClick];
+                        events.extend(self.back(s));
+                        events
+                    }
+                };
+            }
+            let field = &mut self.raised_name;
+            if !field.key(key, false, shift)
+                && let Some(t) = text
+            {
+                let typed: String = t.chars().filter(|c| !c.is_control()).collect();
+                if !typed.is_empty() {
+                    field.insert_text(&typed);
+                }
+            }
+            field.reset_blink();
+            return Vec::new();
         }
 
         // Search field text entry when search box is focused

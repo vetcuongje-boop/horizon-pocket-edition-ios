@@ -126,6 +126,7 @@ impl OptionsUi {
                 ),
                 Some(open("horizon.pages.open.studio", Page::Studio)),
             ),
+            Row::Buttons(open("horizon.pages.open.raised", Page::Raised), None),
         ];
         // No AI hides the AI Agent page and everything AI.
         if s.extras.no_ai {
