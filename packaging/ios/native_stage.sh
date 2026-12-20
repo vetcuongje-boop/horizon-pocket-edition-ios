@@ -13,6 +13,19 @@
 #
 # NATIVE_CACHE (default ~/.cache/starling-native) keeps horizon-mixins between builds.
 set -euo pipefail
+stage_log="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/native-stage.log"
+stage_error() {
+  local rc="$1" line="$2" cmd="$3"
+  trap - ERR
+  printf '::error file=packaging/ios/native_stage.sh,line=%s,title=Native staging failed::command failed (exit %s): %s\n' "$line" "$rc" "$cmd"
+  if [ -f "$stage_log" ]; then
+    tail -n 16 "$stage_log" | while IFS= read -r detail; do
+      [ -n "$detail" ] && printf '::error title=Native-stage output::%.500s\n' "$detail"
+    done
+  fi
+  exit "$rc"
+}
+trap 'stage_error "$?" "$LINENO" "$BASH_COMMAND"' ERR
 
 here=$(cd "$(dirname "$0")" && pwd)
 MIXINS_GIT=https://github.com/horizon-rust/horizon-mixins
