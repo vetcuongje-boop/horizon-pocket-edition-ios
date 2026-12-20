@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Minecraft-Java%2026.3-5D9C3F" alt="Minecraft Java 26.3">
-  <img src="https://img.shields.io/badge/iOS%20%26%20iPadOS-16%2B-1C1C1E?logo=apple&logoColor=white" alt="iOS and iPadOS 16 or newer">
+  <img src="https://img.shields.io/badge/iOS%20%26%20iPadOS-15%2B-1C1C1E?logo=apple&logoColor=white" alt="iOS and iPadOS 15 or newer">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3B2F7E" alt="MIT license"></a>
 </p>
 
@@ -43,24 +43,22 @@ Android port.
 
 ## 1. Download
 
-Pick one. They are the same game; each adds to the one before it.
+As of 2026-12-20, the latest published IPA is **Starling iOS 1.1.9 · Shared Worlds + Mods**,
+Minecraft 26.3, build #307. Choose the file that matches how you install apps:
 
-| Edition | For you if | Download |
-| --- | --- | --- |
-| **Horizon PE** | You play alone, on servers, or with friends by invite code | [**1.1.4**](https://github.com/shopifygav222/horizon-pocket-edition-ios/releases/download/v1.1.4/HorizonPE-1.1.4.ipa) |
-| **Shared Worlds** | Your group wants one world any of you can open, and voice chat in it | [**1.1.4**](https://github.com/shopifygav222/horizon-pocket-edition-ios/releases/download/v1.1.4-shared-worlds/HorizonPE-1.1.4-SharedWorlds.ipa) |
-| **Shared Worlds + Mods** | You want that, plus 27 mods ready from the first start and the Build button for more | [**1.1.7**](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/download/v1.1.7-shared-worlds-mods/HorizonPE-1.1.7-SharedWorldsMods-unsigned.ipa) ([no mods built in](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/download/v1.1.7-shared-worlds-mods/HorizonPE-1.1.7-SharedWorldsNoMods-unsigned.ipa)) |
+| File | Download |
+| --- | --- |
+| **Unsigned** — sign with a sideloading tool | [Download IPA](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/download/v1.1.9-shared-worlds-mods/Starling-iOS-1.1.9-Mods-Unsigned.ipa) |
+| **TrollStore** — for a device with TrollStore | [Download IPA](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/download/v1.1.9-shared-worlds-mods/Starling-iOS-1.1.9-Mods-TrollStore.ipa) |
 
-**1.1.7 is the official release**, built by this fork
-([vetcuongje-boop](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios)): the Build button
-(install mods from the Catalog, press Build, and this fork's service makes an app with them), the
-HNMod channel, LiteMiner, Freecam 1.0.1 and more fixes ([its release page](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/latest)).
-It comes as Shared Worlds + Mods, with a no-mods build beside it; Horizon PE and Shared Worlds are at 1.1.4.
-**On 1.1.6? Update:** the app offers 1.1.7 at its next start, or install the file over it.
-An app installed from it is offered the fork's next release when it comes out.
+[Release page and SHA256 checksums](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/tag/v1.1.9-shared-worlds-mods).
+Back up your worlds before installing. This release targets Minecraft 26.3 only. The release is
+named 1.1.9, but build #307 still displays **1.1.8 (307)** in the app; if you already have build
+#307, you do not need to reinstall. The online **Build Mods** service is paused, and
+player-animation import is experimental.
 
-You can switch later: install another edition over the app and your worlds, settings and
-accounts stay.
+The download table describes the latest published binaries, not every edition that may be present
+in the source tree. See [the release notes](docs/releases/1.1.9.md) for details.
 
 ## 2. Install
 
@@ -143,13 +141,13 @@ Every mod is one of two kinds:
 | Kind | What it is | To add it |
 | --- | --- | --- |
 | **CONTENT** | New blocks, items and recipes | Tap **Install**. Done |
-| **NATIVE** | A mod with its own code | Tap **Install**, then **Build** (below) |
-| **OLDER** | A mod made in Horizon's older format, in the Catalog's **Older** tab | Tap **Install**, then **Build** (below) |
+| **NATIVE** | A mod with its own code | Normally it must be compiled into the app. The online builder is currently paused for the latest published release. |
+| **OLDER** | A mod made in Horizon's older format, in the Catalog's **Older** tab | Normally it must be compiled into the app. The online builder is currently paused for the latest published release. |
 
-**Older mods.** The **Older** tab has 36 of them, such as minimaps, JEI, Distant Horizons and
-HUDs. A row marked **OLDER · 30-60 MIN** needs the whole game built, so a build with it takes 30
-to 60 minutes; the Mods page names that mod before you tap **Build**. A mod's page says when its
-author calls it unfinished.
+**Older mods.** The **Older** tab lists mods made in Horizon's previous format, such as minimaps,
+JEI, Distant Horizons and HUDs. Entries marked **OLDER · 30-60 MIN** need a full game build and
+can take longer; check the individual row and mod page for its requirements and whether its author
+calls it unfinished. The online builder is currently paused for the latest published release.
 
 **Servers of older versions.** **ViaHorizon 0.8.8-dev** is included in Shared Worlds + Mods. Select the server version under **Options > Mods > ViaHorizon > Configure** or leave automatic detection on. It lets you join servers of
 Minecraft 1.8 up to 1.21. Your character still moves by today's rules, so a server with strict
@@ -162,26 +160,10 @@ and move or hide like any button in the Control Hub.
 
 ### Building a native mod into the app
 
-iOS only runs code that is part of an app, so the game rebuilds itself with your mods in it. You
-need no computer and no account.
-
-1. Install the mods you want, then close the catalog. The Mods page opens.
-2. Tap **Build**. It takes about 5 minutes (30 to 60 with a mod that needs the whole game
-   built), or no time if someone built the same mods before. When many players are building at
-   once yours waits its turn, and the Mods page says how many builds are ahead of it. You don't
-   have to wait: keep playing, or close the app. The build goes on without it. **Stop the build**
-   stops it.
-3. The game tells you when the build is ready, the next time you open it if it was closed. Open
-   **Options > Mods** and tap **Install...**.
-4. Pick your sideloading app. It installs over your app. Nothing is lost.
-
-| | |
-| --- | --- |
-| **Turn a mod off** | **Options > Mods**, tap the mod. It stops at once |
-| **Remove it from the app** | Turn it off, then **Build** again |
-| **Update the app** | The Mods page says when a new version is out. Tap **Build** |
-| **Put a build away by mistake** | The Mods page: **Bring it back** |
-| **Limit** | 6 new builds a day for one device |
+iOS only runs native mod code that is included in an app. The latest published release's online
+**Build Mods** service is paused, so you cannot currently turn an installed native mod into a new
+IPA from that release. The included mods in the published IPA continue to work; installing a
+catalog entry alone does not add native code to the app. Check the [release page](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/latest) for service updates before relying on a build.
 
 ### The 15 mods of the Shared Worlds + Mods edition
 
@@ -253,19 +235,12 @@ Voice chat and your microphone are both off until you turn them on.
 | The app stops opening after a week | Refresh it in your sideloading app. A free Apple ID lasts 7 days |
 | Low frame rate, or the device gets hot | Lower the render distance and turn the shader pack off |
 | The touch buttons are a mess | Control Hub > Controls > presets > **Default** |
-| A build of mods failed | One mod did not fit this version. Turn it off and build again |
-| Something else | Options > Diagnostics > **Export diagnostic ZIP**, then [open an issue](https://github.com/shopifygav222/horizon-pocket-edition-ios/issues/new/choose) |
+| Build Mods is unavailable | The online service is paused for the latest published release; see the [release page](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/latest) |
+| Something else | Options > Diagnostics > **Export diagnostic ZIP**. Keep it for the project maintainer when requesting help; remove account details and secrets before sharing |
 
 ## 8. For developers
 
-GitHub builds the app; no Mac is needed. Run the [`ios`](.github/workflows/ios.yml) workflow with
-**Make and keep the unsigned .ipa**.
-
-| Branch | Edition |
-| --- | --- |
-| [`main`](https://github.com/shopifygav222/horizon-pocket-edition-ios/tree/main) | Horizon PE |
-| [`shared-worlds`](https://github.com/shopifygav222/horizon-pocket-edition-ios/tree/shared-worlds) | Shared Worlds |
-| [`shared-worlds-mods`](https://github.com/shopifygav222/horizon-pocket-edition-ios/tree/shared-worlds-mods) | Shared Worlds + Mods |
+The source lives in the [vetcuongje-boop repository](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios). The [`ios`](.github/workflows/ios.yml) workflow can build an unsigned IPA when dispatched with **Make and keep the unsigned .ipa**; this source-build workflow is separate from the currently paused online Build Mods service in the published app.
 
 - [docs/ios.md](docs/ios.md): how the iOS app works.
 - [IOS-SYNC.md](IOS-SYNC.md): every change made to Starling, and how to take in a new Starling

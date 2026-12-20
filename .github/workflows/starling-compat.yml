@@ -2,7 +2,22 @@ name: Starling iOS compatibility
 on:
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/starling-compat.yml']
+    paths:
+      - '.github/workflows/starling-compat.yml'
+      - '.github/workflows/ios.yml'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'crates/**'
+      - 'native-mods/**'
+      - 'mods/horizon/**'
+      - 'packaging/ios/native_stage.sh'
+      - 'packaging/ios/native_stage_cfg.py'
+      - 'tools/ios_community.json'
+      - 'tools/ios_native_mods.py'
+      - 'tools/ios_native_sdk.py'
+      - 'tools/ios_native_sdk_ports.py'
+      - 'tools/sync_community_catalog.py'
+      - 'tools/check_ios_local_mods.py'
 permissions:
   contents: read
   actions: read

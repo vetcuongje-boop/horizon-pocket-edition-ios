@@ -1,38 +1,19 @@
 # Horizon Pocket Edition (iOS): the sync ledger
 
-`main` of shopifygav222/horizon-pocket-edition-ios is Starling with an iOS layer: the iOS app,
-Horizon Pocket Edition ("Horizon PE" under its icon), is an iOS port of Horizon based on Starling, Horizon's Android
-port. The older Horizon
-Android iOS port is kept under `archive/horizon-android-ios`, and `main`'s history holds it as a parent; this app was
-developed on `starling-ios` until it moved to `main`.
+`vetcuongje-boop/horizon-pocket-edition-ios` is Starling with an iOS layer: Horizon Pocket Edition
+("Horizon PE" under its icon) is an iOS port of Horizon based on Starling, Horizon's Android port.
+The older Horizon Android iOS port is kept under `archive/horizon-android-ios`; this app's history
+also records its earlier `starling-ios` development branch.
 
-- **Branches and releases:** `main` is Horizon PE (release tags `v1.0.0`, ...). `shared-worlds` is `main` plus
-  shared worlds and voice chat (release tags `v1.0.0-shared-worlds`, ...). `shared-worlds-mods` is `shared-worlds`
-  plus fifteen native mods built in (`native-mods/`), their controller binds, and its own defaults
-  (release tags `v1.0.0-shared-worlds-mods`, ...; `docs/shared-worlds-mods.md`): its .ipa is built with those
-  fifteen ids in `ios.yml`'s `mods`. A fix goes to the lowest branch it belongs to and is merged upwards
-  (`main` into `shared-worlds` into `shared-worlds-mods`). The README is the same file on all three, and names
-  each edition's latest release.
-- **Releasing:** set `MARKETING_VERSION` (`packaging/ios/project.yml`) on both branches, run `ios.yml` with
-  `deliver` on each, and publish each .ipa as a release of this repository: tag `v<version>` from `main`,
-  `v<version>-shared-worlds` from `shared-worlds`, `v<version>-shared-worlds-mods` from `shared-worlds-mods`
-  (built with its mods), none a draft or a pre-release, with the .ipa as an asset.
-  The apps find them there (`horizon_client::ios_releases`, `game/starling/update_offer.rs`): each edition is offered
-  only its own tags, and only a version above its own. `ios_releases::EDITION` is the one line that differs
-  between the branches. Then the README's links (the same file on every branch) name the new releases.
+> **Status checked 2026-12-20:** the latest published IPA is Starling iOS 1.1.9 · Shared Worlds + Mods,
+> build #307, at [`v1.1.9-shared-worlds-mods`](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/tag/v1.1.9-shared-worlds-mods).
+> It was published from tested IPA artifacts; the app reports 1.1.8 (307). The published release notes
+> say the online Build Mods service is paused. See [docs/releases/1.1.9.md](docs/releases/1.1.9.md).
 
-- **Base:** starling-client/starling `starling` @ `ff303502a4` (tag `v0.9.0`, Horizon as of its `c98a51a664`,
-  2026-11-08; the last Starling release under the MIT licence), plus the one fix Starling made on
-  that line after the release (`sync-horizon-7` `1cc7b9f9b7`, MIT: 0.9.0 drew terrain without the shader
-  pack on a phone's Auto profile, so no shadows and no reflections). Remote: `starling`. Horizon PE 1.0.0 was built on
-  `ac874422ed` (tag `v0.8.0`); 1.1.0 is the move to 0.9.0, made on `sync/0.9.0` (and `sync/0.9.0-shared-worlds`,
-  `sync/0.9.0-shared-worlds-mods`) before it was merged. Starling took Horizon Android's control system, account
-  profiles with Ely.by, skins, catalog and Diagnostics itself in 0.8.0, so this port carries none of its own: the
-  work on the 0.2.3 base (a hand port of those) is in history under `archive/starling-ios-0.2.3`.
-- **Workflows:** only `ios.yml` and `ios-guard.yml`. Starling's own (its APK and release builds, its build service,
-  its registry, schedules and pull-request bots) need Starling's secrets and machines, so they are not in this tree:
-  a sync that changes one of them is a "deleted here" conflict, kept deleted. So are its `CODEOWNERS`, pull request
-  template and native-build issue form; `.github/ISSUE_TEMPLATE/bug_report.yml` is this app's.
+- **Branches and releases:** the old three-edition branch-and-merge model described in earlier revisions of this ledger is historical, not a current release procedure. Check the repository's current branches, tags and [releases](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases) before assuming an edition branch or IPA is available. Do not create a release by copying that legacy procedure.
+- **Releasing:** the published 1.1.9 release used `.github/workflows/publish-119.yml` to verify and package existing IPA build #307 artifacts; that workflow pins a specific source SHA and run ID and is a one-off, not a reusable release recipe. For a new release, first update its workflow to verify the intended source, successful build and package metadata, then publish only the tested artifacts and checksums. The active build definitions are `.github/workflows/ios.yml` and the workflow files under `.github/workflows/`.
+- **Base and history:** the port began from Starling's Android port, with its iOS layer and engine adaptations recorded below. The historical base/revision notes and ledger describe that lineage; they are not a guarantee that the upstream revision, edition branches or current workflow set are unchanged.
+- **Workflows:** this checkout has 37 workflow files (checked 2026-12-20), not only `ios.yml` and `ios-guard.yml`. GitHub's Actions registry listed 40 workflows at the same time, including entries not present in this checkout. The checked-in workflows cover iOS and desktop/Android guards, catalog/native-mod compatibility checks, shared-worlds and voice checks, mod-builder/service checks, and release/package workflows. The workflow files and GitHub run history are the source of truth for current triggers and status. Some release workflows pin old run IDs and are historical one-offs; inspect them before dispatching or reusing them.
 - **Name:** the app is Horizon Pocket Edition. `APP_NAME` (render crate, "Horizon PE" on iOS, "Starling" elsewhere)
   is the name the game says; the setup's titles (`game/starling/setup/mod.rs`), the Files-app folder hints (`options_ui.rs`,
   `pack_screen.rs`) and the iOS-only text follow it, and on iOS the language files' "Starling" reads "Horizon PE"
@@ -106,7 +87,7 @@ Starling's source (Horizon with Starling's Android port) with the iOS layer on t
 | The first start's resolution lift (70% and 85% to 100) | Android's; an iPhone's saved settings stay as they are |
 | Control system (MCPE, GoyControl, editor, hub, virtual mouse, keypad, gyroscope) | shared (`game/starling/mobile_controls/`); its keyboard and haptics are `mobile_controls/mobile_platform_ios.rs` |
 | Accounts (Microsoft, Ely.by, offline profiles), skins per profile | shared; secrets sealed with a Keychain key (`ios.rs`) |
-| Catalog (mods, resource packs, shader packs) | shared; native mods are not offered (`starling-catalog`) |
+| Catalog (mods, resource packs, shader packs) | shared; native and older-format mods are catalogued, and iOS compiles native code into the IPA rather than loading new native code at runtime. The published online Build Mods service is currently paused (2026-12-20) |
 | Diagnostics (Options > Diagnostics, performance recordings, ZIP) | shared; the ZIP is shared through Files' sheet; no exit history or recovery window (Android's `ApplicationExitInfo` and activity) |
 | Setup: sign-in, download, prepare | shared; preparing lays out the tables CI made (`horizon-ios-prepare`), since iOS runs no Java |
 | Bring worlds over from Horizon Android | shared; the folder is picked in Files |
