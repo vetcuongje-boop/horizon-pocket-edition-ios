@@ -5,8 +5,9 @@ impl Game<'_> {
     /// the server, and whether the click ends there is what this client's
     /// copy of the entity answers (`MultiPlayerGameMode.interact`).
     pub(super) fn remote_use_entity(&mut self, hand: Hand) -> bool {
-        // Keep Punchy's RETURN hook outside prediction closures and early exits.
-        self.predict_remote_use_entity(hand)
+        // End the prediction borrow before Punchy's RETURN hook reborrows Game.
+        let result = self.predict_remote_use_entity(hand);
+        result
     }
 
     fn predict_remote_use_entity(&mut self, hand: Hand) -> bool {
@@ -157,7 +158,9 @@ impl Game<'_> {
     /// MultiPlayerGameMode.useItemOn for `hand`: whether the click ends there
     /// (the block reacts, or a block item is placed).
     pub(super) fn remote_use_item_on(&mut self, hand: Hand) -> bool {
-        self.predict_remote_use_item_on(hand)
+        // End the prediction borrow before Punchy's RETURN hook reborrows Game.
+        let result = self.predict_remote_use_item_on(hand);
+        result
     }
 
     fn predict_remote_use_item_on(&mut self, hand: Hand) -> bool {

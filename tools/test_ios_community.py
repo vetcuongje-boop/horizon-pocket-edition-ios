@@ -127,6 +127,10 @@ fn render(game: &mut crate::game::Game<'_>, alpha: f64) {
                                  for binding in bindings), hook_id)
         self.assertIn('crate::game::punchy::used(game, hand, value)', (folder / 'used.rs').read_text())
         self.assertIn('crate::game::punchy::used(game, hand, true)', (folder / 'used_attempt.rs').read_text())
+        remote = (Path(__file__).resolve().parents[1] /
+                  'crates/horizon-client/src/game/network/remote/interaction_prediction.rs').read_text()
+        self.assertIn('let result = self.predict_remote_use_entity(hand);\n        result', remote)
+        self.assertIn('let result = self.predict_remote_use_item_on(hand);\n        result', remote)
 
     def test_punchy_upstream_bundle_gets_remote_use_snapshot_patch(self):
         from tools.ios_native_mods import adapt_punchy_remote_use, read_bundle
