@@ -430,11 +430,11 @@ jobs:
           HORIZON_MSA_CLIENT_ID: ${{ vars.HORIZON_MSA_CLIENT_ID }}
         run: |
           export HORIZON_IOS_BUILD_COMMIT="${{ inputs.source_sha || github.sha }}"
-          # --message-format short: a failure's errors are surfaced as annotations (the job log
-          # itself is on a host this repo's tooling cannot read back).
+          # Keep rustc's rendered diagnostic context: the job log itself is on a host this repo's
+          # tooling cannot read back, so failures are surfaced as annotations below.
           set -o pipefail
           cargo build --release --keep-going --target "$IOS_TARGET" -p horizon-ios-game \
-            --message-format short 2>&1 | tee build.log || failed=1
+            --message-format human 2>&1 | tee build.log || failed=1
           grep -E '^[^ ].*\.rs:[0-9]+:[0-9]+: error|^error(\[|:| )|panicked at|linking with|could not compile' \
             build.log | awk 'NR <= 80 {
               gsub(/%/, "%25"); gsub(/\r/, "%0D");
@@ -444,8 +444,33 @@ jobs:
           # `set -e` would abort here when grep finds nothing (a clean build): only cargo's
           # own failure fails the step.
           if [ "${failed:-0}" = 1 ]; then
-            # The job log is on a host this repo cannot read back: put the tail in annotations.
-            tail -30 build.log | while IFS= read -r line; do echo "::error::build.log: $line"; done || true
+            # Include each rustc error's code excerpt and notes. Short-format messages lose the
+            # call-site context needed to repair mod integrations from the check-run annotations.
+            python3 - <<'PYDIAGNOSTICS'
+          from pathlib import Path
+          import re
+          lines = Path("build.log").read_text(errors="replace").splitlines()
+          blocks = []
+          current = []
+          for line in lines:
+              if re.match(r"^error(?:\[[A-Z0-9]+\])?:", line):
+                  if current:
+                      blocks.append(current)
+                  current = [line]
+              elif current:
+                  if not line.strip():
+                      blocks.append(current)
+                      current = []
+                  else:
+                      current.append(line)
+          if current:
+              blocks.append(current)
+          for block in blocks:
+              text = "\n".join(block)
+              text = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              for start in range(0, len(text), 400):
+                  print("::error::" + text[start:start + 400])
+          PYDIAGNOSTICS
             exit 1
           fi
       - uses: actions/upload-artifact@v4
