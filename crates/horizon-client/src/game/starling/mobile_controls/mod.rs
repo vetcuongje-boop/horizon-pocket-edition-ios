@@ -1205,6 +1205,7 @@ impl Game<'_> {
                 b.width - left - right,
                 b.height - top - bottom,
                 zoom,
+                bottom,
                 [p[0] - left, p[1] - top],
                 sliding,
             )

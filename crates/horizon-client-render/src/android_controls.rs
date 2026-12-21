@@ -600,6 +600,10 @@ impl TouchControls {
     pub fn owns_pointer(&self, id: u64) -> bool {
         self.fingers.contains_key(&id) || self.custom_fingers.contains_key(&id)
     }
+    /// Releases a pointer whose end event was consumed by a different screen or widget.
+    pub fn release_pointer(&mut self, id: u64) {
+        let _ = self.update(id, [0.0; 2], false, true);
+    }
     pub fn ignore(&mut self, id: u64) {
         self.fingers.insert(id, (Role::Ignore, [0.0; 2]));
     }
