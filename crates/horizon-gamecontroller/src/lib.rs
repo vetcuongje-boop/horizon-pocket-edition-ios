@@ -1379,6 +1379,7 @@ pub mod pocket {
         fn hp_pack_transfer(delta: i32);
         fn hp_system_version(out: *mut c_char, len: usize);
         fn hp_machine(out: *mut c_char, len: usize);
+        fn hp_force_orientation(mode: i32);
         fn hp_stats(data: *mut u8, poll: i32) -> i32;
         fn hp_set_cursor_import(
             callback: unsafe extern "C" fn(*const c_char, *const c_char) -> i32,
@@ -1464,6 +1465,11 @@ pub mod pocket {
         let [a, b] = hotspot.map(|v| f32::from(v.min(100)) / 100.0);
         // SAFETY: UIKit is guarded by a main-thread check; all arguments are values.
         unsafe { hp_cursor(x, y, size, a, b) != 0 }
+    }
+    /// The launcher's Orientation choice: 0 Landscape, 1 Portrait, 2 Both (sensor).
+    pub fn force_interface_orientation(mode: i32) {
+        // SAFETY: the native side only reads the integer and talks to UIKit on this thread.
+        unsafe { hp_force_orientation(mode) }
     }
     pub fn process_sample() -> (f64, i32) {
         // SAFETY: both native calls return scalar snapshots and take no pointers.

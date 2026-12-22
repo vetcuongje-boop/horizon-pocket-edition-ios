@@ -261,14 +261,17 @@
 	</array>
 	<key>UIRequiresFullScreen</key>
 	<true/>
-	<!-- Landscape only: the game starts and stays landscape, as the phone is held for it. -->
+	<!-- Portrait is listed so the launcher's Orientation setting can honour Dọc; the app
+	     still opens landscape, because ios::apply_display_settings forces the chosen one. -->
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
+		<string>UIInterfaceOrientationPortrait</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
+		<string>UIInterfaceOrientationPortrait</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
