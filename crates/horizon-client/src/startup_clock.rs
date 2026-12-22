@@ -29,7 +29,15 @@ fn line(what: &str, elapsed: Duration) -> String {
 /// never called.
 pub fn milestone(what: &str) {
     if let Some(elapsed) = since_begin() {
-        log::info!("{}", line(what, elapsed));
+        let text = line(what, elapsed);
+        // stderr as well as the game's log: the capture a player sends (Documents/logs) then
+        // shows how far the start got — which moment the black screen reached — even where the
+        // log crate has already moved its output to the game's own file.
+        eprintln!("{text}");
+        if let Some(memory) = horizon_client_render::jetsam::memory_line() {
+            eprintln!("Horizon: startup: memory {memory}");
+        }
+        log::info!("{text}");
     }
 }
 
