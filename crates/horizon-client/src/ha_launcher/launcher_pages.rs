@@ -3174,7 +3174,16 @@ impl Launcher {
                 let drawn_icon = if item.mod_id.is_empty() {
                     false
                 } else if let Some((iw, ih, rgba)) = self.catalog.icons.get(&item.mod_id) {
-                    ui.image(&item.mod_id, *iw, *ih, rgba, content_x + 10.0, y + 9.0, 44.0, 44.0)
+                    ui.image(
+                        &item.mod_id,
+                        *iw,
+                        *ih,
+                        rgba,
+                        content_x + 10.0,
+                        y + 9.0,
+                        44.0,
+                        44.0,
+                    )
                 } else {
                     false
                 };
@@ -6979,15 +6988,51 @@ impl Launcher {
                         ),
                     );
                     rows.extend([
-                        (if vi { "Hiện mưa và tuyết" } else { "Render precipitation" },
-                         if vi { "Chỉ thay đổi hình ảnh, không đổi thời tiết thế giới" } else { "Does not change world weather" },
-                         SettingControl::Toggle(opts.horizon.weather, Action::ToggleWeatherEffects)),
-                        (if vi { "Bóng thực thể" } else { "Entity shadows" },
-                         if vi { "Tắt để giảm tải khi có nhiều sinh vật" } else { "Disable to reduce work around groups of mobs" },
-                         SettingControl::Toggle(opts.entity_shadows, Action::ToggleMobShadows)),
-                        (if vi { "Ánh sáng mượt" } else { "Smooth lighting" },
-                         if vi { "Tắt để đơn giản hóa ánh sáng khối" } else { "Disable to simplify block lighting" },
-                         SettingControl::Toggle(opts.smooth_lighting, Action::ToggleSmoothLighting)),
+                        (
+                            if vi {
+                                "Hiện mưa và tuyết"
+                            } else {
+                                "Render precipitation"
+                            },
+                            if vi {
+                                "Chỉ thay đổi hình ảnh, không đổi thời tiết thế giới"
+                            } else {
+                                "Does not change world weather"
+                            },
+                            SettingControl::Toggle(
+                                opts.horizon.weather,
+                                Action::ToggleWeatherEffects,
+                            ),
+                        ),
+                        (
+                            if vi {
+                                "Bóng thực thể"
+                            } else {
+                                "Entity shadows"
+                            },
+                            if vi {
+                                "Tắt để giảm tải khi có nhiều sinh vật"
+                            } else {
+                                "Disable to reduce work around groups of mobs"
+                            },
+                            SettingControl::Toggle(opts.entity_shadows, Action::ToggleMobShadows),
+                        ),
+                        (
+                            if vi {
+                                "Ánh sáng mượt"
+                            } else {
+                                "Smooth lighting"
+                            },
+                            if vi {
+                                "Tắt để đơn giản hóa ánh sáng khối"
+                            } else {
+                                "Disable to simplify block lighting"
+                            },
+                            SettingControl::Toggle(
+                                opts.smooth_lighting,
+                                Action::ToggleSmoothLighting,
+                            ),
+                        ),
                     ]);
                 }
                 let max_scroll = (rows.len() as f32 * step_y - (list_bottom - list_top)).max(0.0);
