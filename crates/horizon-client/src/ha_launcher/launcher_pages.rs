@@ -2500,17 +2500,18 @@ impl Launcher {
                     my3_muted(),
                     &summary,
                 );
+                let source_line = if p.author.trim().is_empty() {
+                    p.source.label().to_owned()
+                } else {
+                    format!("{} · {}", p.author.trim(), p.source.label())
+                };
                 let meta_tag = if p.downloads > 0 {
                     format!(
-                        "{} • {} downloads • Tap for versions & screenshots",
-                        p.source.label(),
+                        "{source_line} • {} downloads • Tap for versions & screenshots",
                         format_downloads(p.downloads)
                     )
                 } else {
-                    format!(
-                        "{} • Tap for versions, description & screenshots",
-                        p.source.label()
-                    )
+                    format!("{source_line} • Tap for versions, description & screenshots")
                 };
                 let fitted_meta = ui.fit_text(Face::Medium, 11.0, &meta_tag, text_max);
                 ui.text(
@@ -2951,6 +2952,9 @@ impl Launcher {
         );
 
         if self.catalog.installed_sub_tab == InstalledSubTab::Library {
+            // Icons and source lines for what is installed, fetched like the browse rows'.
+            self.catalog
+                .fetch_library_icons(&crate::ha_launcher::backend::game_home());
             // Row 1: Search filter input + Sort selector + Quick Import CTA
             let row1_y = 96.0 + slide_y;
             let sort_w = if compact { 96.0 } else { 114.0 };
@@ -3160,46 +3164,56 @@ impl Launcher {
                     },
                 );
 
-                // Left file-type icon + badge pill (MOD / PACK / SHADER)
+                // Left icon: the index's project art when the id is known, else the file-type
+                // icon + badge pill (MOD / PACK / SHADER).
                 let kind_icon = match item.kind {
                     Kind::Mods => Icon::Mods,
                     Kind::Packs => Icon::Packs,
                     Kind::Shaders => Icon::Shaders,
                 };
-                ui.rounded(
-                    content_x + 10.0,
-                    y + 9.0,
-                    44.0,
-                    44.0,
-                    12.0,
-                    if item.enabled {
-                        my3_accent_soft()
-                    } else {
-                        my3_surface_high()
-                    },
-                );
-                ui.icon(
-                    kind_icon,
-                    content_x + 22.0,
-                    y + 15.0,
-                    20.0,
-                    if item.enabled {
-                        my3_accent()
-                    } else {
-                        my3_muted()
-                    },
-                );
-                ui.centered_fit(
-                    Face::SemiBold,
-                    8.0,
-                    [content_x + 11.0, y + 36.0, 42.0, 14.0],
-                    if item.enabled {
-                        my3_accent()
-                    } else {
-                        my3_muted()
-                    },
-                    item.badge,
-                );
+                let drawn_icon = if item.mod_id.is_empty() {
+                    false
+                } else if let Some((iw, ih, rgba)) = self.catalog.icons.get(&item.mod_id) {
+                    ui.image(&item.mod_id, *iw, *ih, rgba, content_x + 10.0, y + 9.0, 44.0, 44.0)
+                } else {
+                    false
+                };
+                if !drawn_icon {
+                    ui.rounded(
+                        content_x + 10.0,
+                        y + 9.0,
+                        44.0,
+                        44.0,
+                        12.0,
+                        if item.enabled {
+                            my3_accent_soft()
+                        } else {
+                            my3_surface_high()
+                        },
+                    );
+                    ui.icon(
+                        kind_icon,
+                        content_x + 22.0,
+                        y + 15.0,
+                        20.0,
+                        if item.enabled {
+                            my3_accent()
+                        } else {
+                            my3_muted()
+                        },
+                    );
+                    ui.centered_fit(
+                        Face::SemiBold,
+                        8.0,
+                        [content_x + 11.0, y + 36.0, 42.0, 14.0],
+                        if item.enabled {
+                            my3_accent()
+                        } else {
+                            my3_muted()
+                        },
+                        item.badge,
+                    );
+                }
 
                 // Status badge pill ("ACTIVE" vs "OFF")
                 let status_str = if item.enabled {
@@ -3253,6 +3267,33 @@ impl Launcher {
                     my3_muted(),
                     &item.subtitle,
                 );
+
+                // The row's full source, from the index: who made it and where its code lives.
+                if let Some(attribution) = crate::ha_launcher::browser::horizon::known_index()
+                    .and_then(|index| {
+                        index.project(&item.mod_id).map(|p| {
+                            let who = p.authors.join(", ");
+                            let from = p.source.trim_start_matches("https://");
+                            match (who.is_empty(), from.is_empty()) {
+                                (true, false) => from.to_owned(),
+                                (false, true) => who,
+                                (false, false) => format!("{who} · {from}"),
+                                (true, true) => String::new(),
+                            }
+                        })
+                    })
+                    .filter(|text| !text.is_empty())
+                {
+                    ui.text_clipped(
+                        Face::Regular,
+                        9.5,
+                        text_x,
+                        y + 49.0,
+                        (content_w - 270.0).max(70.0),
+                        my3_muted(),
+                        &attribution,
+                    );
+                }
 
                 // Enable/Disable M3 switch + Export & Delete buttons
                 ui.m3_switch(toggle_r[0] + 2.0, y + 17.0, item.enabled);
@@ -6727,8 +6768,6 @@ impl Launcher {
                     "Balanced Default"
                 };
 
-                #[cfg(target_os = "ios")]
-                let (scale_label, target_label): (String, String);
                 #[cfg_attr(not(target_os = "ios"), allow(unused_mut))]
                 let mut rows = vec![
                     (
@@ -6920,87 +6959,6 @@ impl Launcher {
                             ),
                         ));
                     }
-                    let motion_status = match (MOTION_IMPORT.load(Ordering::Acquire), vi) {
-                        (1, true) => "Đang kiểm tra tệp…",
-                        (1, false) => "Checking file…",
-                        (2, true) => "Đã nhập SPA. Mở lại ứng dụng để áp dụng.",
-                        (2, false) => "SPA imported. Reopen the app to apply.",
-                        (3, true) => "Đã nhập Punchy. Bật chuyển động tay và mở lại ứng dụng.",
-                        (3, false) => "Punchy imported. Enable hand motion and reopen the app.",
-                        (4, true) => "Không nhập được. Chọn đúng một tệp tương thích.",
-                        (4, false) => "Import failed. Select one compatible file.",
-                        (5, true) => "Đã cài gói. Mở lại ứng dụng, xem quyền và bật trong Mods.",
-                        (5, false) => {
-                            "Installed. Reopen the app, review permissions and enable in Mods."
-                        }
-                        (6, true) => "Không có dữ liệu tương thích. Mã native mới vẫn cần build.",
-                        (6, false) => "No compatible payload. New native code still needs a build.",
-                        (8, true) => {
-                            "Đã bật bản cùng ID và phiên bản có sẵn trong IPA. Mở lại ứng dụng."
-                        }
-                        (8, false) => "Enabled matching built-in version. Restart the app.",
-                        (12, true) => "Đã cài và bật gói nội dung · Play",
-                        (12, false) => "Content installed and enabled · Play",
-                        (11, true) => {
-                            "Đã bật tiện ích iOS tương đương, không chạy mã gốc. Mở lại ứng dụng."
-                        }
-                        (11, false) => {
-                            "Enabled a local alternative, not the original code. Restart the app."
-                        }
-                        (10, true) => "Mouse Tweaks · Đã bật bản iOS. Mở lại trò chơi.",
-                        (10, false) => "Mouse Tweaks · iOS adapter enabled. Restart the game.",
-                        (9, true) => "Gói có mã WASM. Bản iOS này chưa chạy được mã đó.",
-                        (9, false) => "This iOS build has no WASM code runtime.",
-                        (7, true) => "Đã có mod cùng ID. Không ghi đè.",
-                        (7, false) => "Mod ID already installed. No files replaced.",
-                        (_, true) => "Đọc dữ liệu chuyển động, không chạy mã trong tệp.",
-                        _ => "Only animation data is read. No archive code is run.",
-                    };
-                    rows.push((
-                        if vi {
-                            "Hoạt ảnh người chơi"
-                        } else {
-                            "Player animations"
-                        },
-                        motion_status,
-                        SettingControl::SectionHeader("SPA", Icon::Gear),
-                    ));
-                    rows.push((
-                        "Smooth Player Animations",
-                        "Fabric 26.3 · 2.1.0 · JAR ≤ 16 MB",
-                        SettingControl::Button(
-                            if vi { "Nhập JAR" } else { "Import JAR" },
-                            Action::ImportMotion(Some(true)),
-                            false,
-                        ),
-                    ));
-                    rows.push((
-                        "Punchy",
-                        "punchy-code.hnmod ≤ 8 MB",
-                        SettingControl::Button(
-                            if vi { "Nhập HNMOD" } else { "Import HNMOD" },
-                            Action::ImportMotion(Some(false)),
-                            false,
-                        ),
-                    ));
-                    rows.push((
-                        if vi {
-                            "Độ lắc camera khi đi"
-                        } else {
-                            "Walking camera motion"
-                        },
-                        if vi {
-                            "Cần bật Lắc góc nhìn. Không đổi hướng ngắm hoặc rung do mod."
-                        } else {
-                            "Requires View Bobbing. Leaves aiming and mod camera effects unchanged."
-                        },
-                        SettingControl::Button(
-                            ["100% ›", "65% ›", "35% ›", "0% ›"]
-                                [usize::from(c.camera_damping.min(3))],
-                            Action::CameraDamping,
-                            false,
-                        ),
-                    ));
                     // Keep both animation switches directly below Sodium Extra.
                     let animations = rows.remove(8);
                     rows.insert(4, animations);
@@ -7020,32 +6978,7 @@ impl Launcher {
                             SettingControl::Toggle(c.freeze_textures, Action::ToggleTextureFreeze),
                         ),
                     );
-                    let particles = match (vi, opts.particles) {
-                        (true, 0) => "Tất cả ›",
-                        (true, 1) => "Giảm ›",
-                        (true, _) => "Tối thiểu ›",
-                        (false, 0) => "All ›",
-                        (false, 1) => "Reduced ›",
-                        (false, _) => "Minimal ›",
-                    };
-                    scale_label = format!("{}% ›", opts.horizon.resolution_scale);
-                    target_label = if opts.horizon.dynamic_resolution {
-                        format!("{} FPS ›", opts.horizon.target_fps)
-                    } else if vi {
-                        "Tắt ›".into()
-                    } else {
-                        "Off ›".into()
-                    };
                     rows.extend([
-                        (if vi { "Tỷ lệ hình ảnh 3D" } else { "World resolution" },
-                         if vi { "65 / 75 / 85 / 100%. Giữ tầm nhìn và HUD. Đây là mức sàn khi bật tự động." } else { "65 / 75 / 85 / 100%. Dynamic mode uses this as its floor." },
-                         SettingControl::Button(&scale_label, Action::WorldScalePreset, false)),
-                        (if vi { "Độ phân giải tự động" } else { "Dynamic resolution" },
-                         if vi { "Cần tỷ lệ dưới 100% và đo được thời gian GPU. Không khóa FPS." } else { "Requires scale below 100% and GPU timing. Not an FPS cap." },
-                         SettingControl::Button(&target_label, Action::DynamicScaleTarget, false)),
-                        (if vi { "Mật độ hạt" } else { "Particles" },
-                         if vi { "Giảm hiệu ứng hạt khi có nhiều chuyển động" } else { "Reduce particle effects in busy scenes" },
-                         SettingControl::Button(particles, Action::CycleParticleLevel, false)),
                         (if vi { "Hiện mưa và tuyết" } else { "Render precipitation" },
                          if vi { "Chỉ thay đổi hình ảnh, không đổi thời tiết thế giới" } else { "Does not change world weather" },
                          SettingControl::Toggle(opts.horizon.weather, Action::ToggleWeatherEffects)),
