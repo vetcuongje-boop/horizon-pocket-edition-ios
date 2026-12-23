@@ -1,0 +1,224 @@
+name: start-check
+# Does the game still start with every catalog mod in it? An app carries whatever `catalog_mods`
+# named, all of it switched off until its player installs one, and the first start that ever ran
+# with all of them was a phone's. This runs the same set on Linux: the desktop's game with the mods
+# of ONE-BUILD-RECIPE.txt compiled in as the iOS build compiles them (tools/ios_native_sdk.py),
+# started on a virtual screen with a software GPU, a world opened (tools/ci/start_check.py).
+# What it finds is in the run's annotations. No Mac is needed and nothing is offered.
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["**"]
+    paths:
+      - .github/workflows/start-check.yml
+      - tools/ci/start_check.py
+      - crates/horizon-mod-host/src/loading.rs
+      - tools/ios_native_sdk.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: start-check-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  HORIZON_TELEMETRY_URL: "off"
+  HORIZON_LAUNCHER_NO_SELF_UPDATE: "1"
+  HORIZON_NO_AUDIO: "1"
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_FAST_DEBUG: "0"
+  CARGO_PROFILE_FAST_INCREMENTAL: "false"
+  CARGO_PROFILE_RELEASE_DEBUG: "0"
+
+jobs:
+  # The packages of the set, taken once for both jobs below, and what they ask of each other.
+  packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: The catalog's index, as the iOS build merges it
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://dl.playhorizon.dev/mods/index.json -o "$RUNNER_TEMP/index.json" \
+            || cp packaging/ios/registry/index.json "$RUNNER_TEMP/index.json"
+          curl -fsSL --retry 3 https://horizon-rust.github.io/horizon-mods/index.json -o "$RUNNER_TEMP/alt.json" \
+            || rm -f "$RUNNER_TEMP/alt.json"
+          python3 - "$RUNNER_TEMP/index.json" "$RUNNER_TEMP/alt.json" packaging/ios/registry/index.json <<'PY'
+          import json, os, sys
+          main = json.load(open(sys.argv[1]))
+          by_id = {p['id']: p for p in main.get('projects', []) if 'id' in p}
+          for path in filter(os.path.isfile, sys.argv[2:]):
+              for p in json.load(open(path)).get('projects', []):
+                  if p.get('id') and p['id'] not in by_id:
+                      main.setdefault('projects', []).append(p)
+                      by_id[p['id']] = p
+                  elif p.get('id'):
+                      have = {v.get('version') for v in by_id[p['id']].get('versions', [])}
+                      by_id[p['id']].setdefault('versions', []).extend(
+                          v for v in p.get('versions', []) if v.get('version') not in have)
+          json.dump(main, open(sys.argv[1], 'w'))
+          PY
+      - name: Add the mods to the program, as the iOS build does
+        run: |
+          set -euo pipefail
+          python3 tools/ios_native_sdk.py add "$RUNNER_TEMP/index.json" "$RUNNER_TEMP/catalog" \
+            $(python3 tools/ci/start_check.py mods) > "$RUNNER_TEMP/catalog-mods.json" 2> "$RUNNER_TEMP/add.txt" \
+            || { sed 's/^/::error::/' "$RUNNER_TEMP/add.txt" | tail -n 5; exit 1; }
+          cp "$RUNNER_TEMP/catalog-mods.json" "$RUNNER_TEMP/catalog/catalog-mods.json"
+          python3 tools/ci/start_check.py rules "$RUNNER_TEMP/catalog/horizon-native-mods"
+          python3 tools/ci/start_check.py wire
+          mkdir -p "$RUNNER_TEMP/kept"
+          tar -czf "$RUNNER_TEMP/kept/wired.tar.gz" native-mods-build Cargo.toml crates/horizon-game
+          tar -C "$RUNNER_TEMP/catalog" -czf "$RUNNER_TEMP/kept/catalog.tar.gz" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: start-check-packages
+          path: ${{ runner.temp }}/kept/
+          retention-days: 7
+
+  game:
+    needs: packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: start-check-packages
+          path: ${{ runner.temp }}/kept
+      - name: Room on the disk, and what the game links against
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev \
+            libfontconfig-dev libvulkan-dev libasound2-dev libudev-dev zstd
+          bash tools/ci/rustup_install.sh --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: start-check
+          cache-on-failure: true
+          save-if: ${{ github.event_name == 'workflow_dispatch' }}
+      - name: Build the game with the mods
+        run: |
+          set -uo pipefail
+          tar -xzf "$RUNNER_TEMP/kept/wired.tar.gz"
+          cargo build --keep-going --profile fast -p horizon-game --bin horizon-client > "$RUNNER_TEMP/build.txt" 2>&1
+          code=$?
+          tail -n 30 "$RUNNER_TEMP/build.txt"
+          if [ $code -ne 0 ]; then
+            grep -E '^error' -A 4 "$RUNNER_TEMP/build.txt" | head -n 60 > "$RUNNER_TEMP/errors.txt"
+            python3 - "$RUNNER_TEMP/errors.txt" <<'PY'
+          import sys
+          sys.path.insert(0, 'tools/ci')
+          import start_check
+          start_check.say('the game with the mods does not build', open(sys.argv[1]).read(), 'error')
+          PY
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/client"
+          cp target/fast/horizon-client "$RUNNER_TEMP/client/"
+          tar -C "$RUNNER_TEMP/client" -xzf "$RUNNER_TEMP/kept/catalog.tar.gz"
+          tar -C "$RUNNER_TEMP/client" -cf - . | zstd -3 -T0 -o "$RUNNER_TEMP/client.tar.zst"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: start-check-client
+          path: ${{ runner.temp }}/client.tar.zst
+          retention-days: 7
+          compression-level: 0
+
+  # The game files it plays with, made from Mojang's own downloads; kept for this run's jobs only.
+  resources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install what the preparer links against
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev \
+            libfontconfig-dev libvulkan-dev libasound2-dev libudev-dev zstd
+          bash tools/ci/rustup_install.sh --profile minimal
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: older-mods-smoke
+          save-if: false
+      - uses: actions/cache@v4
+        with:
+          path: minecraft
+          key: world-upgrade-minecraft-${{ hashFiles('research-lock.json') }}
+      - name: Prepare the game files
+        run: |
+          set -euo pipefail
+          python3 - "$PWD/minecraft" > server-jar.txt <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, 'tools')
+          import ios_prepare
+          import lab
+          print(ios_prepare.download_game(lab.pinned_version(), Path(sys.argv[1]).resolve()))
+          PY
+          server=$(tail -n 1 server-jar.txt)
+          export HORIZON_HOME="$RUNNER_TEMP/prepare/home" HORIZON_LAUNCHER_HOME="$RUNNER_TEMP/prepare/launcher"
+          export XDG_DATA_HOME="$RUNNER_TEMP/prepare/data" XDG_CONFIG_HOME="$RUNNER_TEMP/prepare/config"
+          cargo run --release -p horizon-prepare -- --root "$PWD" --prepare --complete \
+            --minecraft-dir "$GITHUB_WORKSPACE/minecraft" --server-jar "$server" --java-home "$JAVA_HOME" \
+            --output "$RUNNER_TEMP/resources"
+          tar -C "$RUNNER_TEMP" -cf - resources | zstd -3 -T0 -o "$RUNNER_TEMP/resources.tar.zst"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: start-check-resources
+          path: ${{ runner.temp }}/resources.tar.zst
+          retention-days: 2
+          compression-level: 0
+
+  start:
+    needs: [game, resources]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: start-check-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/got
+      - name: A virtual screen and a software GPU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-x11-0 libwayland-client0 libx11-xcb1 \
+            libfontconfig1 libasound2t64 libudev1 xvfb xauth mesa-vulkan-drivers libvulkan1 zstd
+          mkdir -p "$RUNNER_TEMP/client" "$RUNNER_TEMP/logs"
+          zstd -dc "$RUNNER_TEMP/got/client.tar.zst" | tar -C "$RUNNER_TEMP/client" -xf -
+          zstd -dc "$RUNNER_TEMP/got/resources.tar.zst" | tar -C "$RUNNER_TEMP" -xf -
+      # The same program without its packages leaves every mod out: what a start costs by itself.
+      - name: The game without the mods
+        run: |
+          mkdir -p "$RUNNER_TEMP/bare"
+          cp "$RUNNER_TEMP/client/horizon-client" "$RUNNER_TEMP/bare/"
+          python3 tools/ci/start_check.py play --name 'without the mods' --client "$RUNNER_TEMP/bare/horizon-client" \
+            --resources "$RUNNER_TEMP/resources" --log "$RUNNER_TEMP/logs/bare.txt"
+      - name: The game with every mod built in and none installed
+        if: ${{ !cancelled() }}
+        run: |
+          python3 tools/ci/start_check.py play --name 'every mod built in, none on' --client "$RUNNER_TEMP/client/horizon-client" \
+            --built "$RUNNER_TEMP/client/catalog-mods.json" --resources "$RUNNER_TEMP/resources" --log "$RUNNER_TEMP/logs/off.txt"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: start-check-logs
+          path: ${{ runner.temp }}/logs/
+          retention-days: 7
+          if-no-files-found: ignore
