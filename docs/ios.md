@@ -142,7 +142,9 @@ release that is already out is built this way too.
   prepared on Linux once and kept as `older-prep-<commit>-<built-in mods>-<recipe>`, then compiled
   on a Mac once and kept as `older-base-...` like the plain game, both for 90 days, and taken by the
   same rule. A build then makes only the chosen mods' patched functions (`tools/older_mod_apply.sh`)
-  and compiles those and the program. One `full` mod makes the whole build `mod-build`'s. Their
+  and compiles those and the program. One `full` mod makes the whole build `mod-build`'s. A mod whose
+  author took its file down (404) is left out of the preparation, and only a build that asks for that
+  mod is refused; any other failed download still stops the build. Their
   Catalog entries (`packaging/ios/registry/older-catalog.json`, made by `tools/older_catalog.py`)
   each carry a page of their own, written from the mod author's README: what it does, how it is
   used on a phone, what to know (`packaging/ios/registry/older-descriptions.json`).

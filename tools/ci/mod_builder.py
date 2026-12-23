@@ -38,6 +38,10 @@ compiled game compiles again exactly what a build from nothing would have compil
     again TRIES OWN COMMAND...   COMMAND until it succeeds, TRIES times at most: a step that
                              downloads, which the network alone fails now and then. A failure
                              the command explains (a line of its errors starts with OWN) is final
+    gone FETCHED ASKED       after a failed `ios_native_mods.py fetch` of every older mod a release
+                             builds (its fetched.json): whether all it lacks are mods whose authors
+                             took the file down and that this build (ASKED, id@version by commas)
+                             does not ask for. Exit 0 and their names, or 1 and what stops the build
     --self-test
 """
 
@@ -85,8 +89,11 @@ SETTINGS = (
 # The workflow whose steps the builder repeats for a build from nothing (its `ipa` job), by the
 # SHA-256 of the file with LF line ends. When ios.yml changes, read mod-builder.yml against it,
 # then record the new hash here: the self-test fails until then.
+# Left out on purpose: Actions & Beyond's resource pack (ans-animation.zip), as no release has
+# ans_beyond in native-mods/built-in.txt or older-mods.json (one that does needs that step here);
+# and the TrollStore .ipa and the lint, which ios.yml does not run for a player's build either.
 MIRRORED = {
-    ".github/workflows/ios.yml": "00f2ed5d167c7274334d380ad2cb8ab9136d7027b2679c26326a46994bec31b3",
+    ".github/workflows/ios.yml": "409679a95ae27ae75018f1b8662830db4550bec92449883c63ba7830ac0ca28e",
 }
 
 
@@ -354,6 +361,27 @@ class _Where(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
+
+
+# How ios_native_mods.py says a file is no longer there. Anything else it refuses (the network, a
+# file that is not the one the registry lists) may be otherwise next time, and is never left out.
+TAKEN_DOWN = re.compile(r"could not be fetched: HTTP Error (?:404|410)\b")
+
+
+def gone(report: dict, asked: str) -> tuple[list[str], list[str]]:
+    """Of the mods `report` (ios_native_mods.py's fetched.json) refused: those a release can be
+    prepared without, and what stops the build. A release is prepared for every older mod it
+    builds, so one author taking a file down stopped every player's build, with that mod or not."""
+    wanted = {item.partition("@")[0] for item in asked.split(",") if item}
+    without, stops = [], []
+    for refused in report["refused"]:
+        if refused["id"] not in wanted and TAKEN_DOWN.match(refused["why"]):
+            without.append(refused["id"])
+        else:
+            stops.append(f"{refused['id']}: {refused['why']}")
+    if not report["refused"] or not report["fetched"]:
+        stops.append("the fetch failed, and not for want of a mod's file")
+    return without, stops
 
 
 def file_address(repo: str, artifact_id: int) -> str:
@@ -952,6 +980,20 @@ def self_test() -> None:
     assert read["compiled"] == ["hmod-zoom", "horizon-ios-game"] and read["fresh"] == 1, read
     assert read["dirty"] == ["horizon-ios-game (/w/crates/horizon-ios-game): the file `x` has changed"], read
 
+    # An older mod's file its author took down is done without, unless this build asks for it;
+    # whatever else a fetch refuses still stops the build.
+    down = {"id": "jei", "why": "could not be fetched: HTTP Error 404: Not Found"}
+    busy = {"id": "atlas", "why": "could not be fetched: HTTP Error 503: Service Unavailable"}
+    other = {"id": "atlas", "why": "its size or SHA-256 is not the registry's"}
+    fetched = [{"id": "veinminer", "version": "0.3.2"}]
+    assert gone({"fetched": fetched, "refused": [down]}, "veinminer@0.3.2") == (["jei"], [])
+    assert gone({"fetched": fetched, "refused": [down]}, "jei@0.2.1,veinminer@0.3.2")[1]
+    for refused in (busy, other):
+        without, stops = gone({"fetched": fetched, "refused": [down, refused]}, "veinminer@0.3.2")
+        assert without == ["jei"] and len(stops) == 1 and stops[0].startswith("atlas: "), stops
+    assert gone({"fetched": fetched, "refused": []}, "veinminer@0.3.2")[1]
+    assert gone({"fetched": [], "refused": [down]}, "veinminer@0.3.2")[1]
+
     # A kept game's parts: every byte once, in order, none past the end.
     assert parts(0) == [] and parts(1) == [(0, 0)]
     assert parts(10, 4) == [(0, 3), (4, 7), (8, 9)] and parts(8, 4) == [(0, 3), (4, 7)]
@@ -1036,6 +1078,13 @@ def main() -> None:
         sys.stdout.buffer.write(printed)
         sys.stdout.flush()
         sys.exit(code)
+    elif len(args) == 3 and args[0] == "gone":
+        without, stops = gone(json.loads(Path(args[1]).read_text(encoding="utf-8")), args[2])
+        for why in stops:
+            print(f"::error::{why}")
+        if stops:
+            sys.exit(1)
+        print(f"::warning::prepared without {', '.join(without)}: the author took the file down")
     elif len(args) in (3, 4) and args[0] == "compare" and args[3:] in ([], ["--same"]):
         report, real = compare(Path(args[1]), Path(args[2]))
         print(report)

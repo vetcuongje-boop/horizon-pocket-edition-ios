@@ -19,19 +19,5 @@
     "v1.1.0",
     "v1.1.0-shared-worlds",
     "v1.1.0-shared-worlds-mods"
-  ],
-  "from_tag": [
-    "v1.1.5",
-    "v1.1.5-shared-worlds",
-    "v1.1.5-shared-worlds-mods",
-    "v1.1.4",
-    "v1.1.4-shared-worlds",
-    "v1.1.4-shared-worlds-mods",
-    "v1.1.3",
-    "v1.1.3-shared-worlds",
-    "v1.1.3-shared-worlds-mods",
-    "v1.1.2",
-    "v1.1.2-shared-worlds",
-    "v1.1.2-shared-worlds-mods"
   ]
 }
