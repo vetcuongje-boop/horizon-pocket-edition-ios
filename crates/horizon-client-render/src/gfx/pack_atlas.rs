@@ -812,7 +812,7 @@ impl PackAtlas {
             body.insert_str(0, PULL_FLAT);
             body.push_str(FACE);
             body.push_str(
-                // Horizon PE: the source's slot (`arena::write_sources`): a compact record's
+                // Starling: the source's slot (`arena::write_sources`): a compact record's
                 // own, or a whole quad's first vertex's (`hz_qv`: `PULL_FLAT`'s vertex index).
                 // Starling read "vertex index / 4", which no record has, so compact terrain
                 // reached a pack without its blocks.

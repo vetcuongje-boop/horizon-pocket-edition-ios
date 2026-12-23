@@ -7,7 +7,7 @@ run-name: Release ${{ inputs.tag || 'from project.yml' }} · from ios run ${{ in
 # newer than its own version. The release is then read back as the app reads it, to check it would
 # be offered.
 # The edition is picked with `edition`: `shared-worlds-mods` (default, the fork's own), `shared-worlds`,
-# or `standard` (plain Horizon PE). The tag, the .ipa name, the title and the notes follow it.
+# or `standard` (plain Starling). The tag, the .ipa name, the title and the notes follow it.
 # Where the workflow's token may not make a release (it answers 403), the owner makes it a draft
 # first (`gh release create <tag> --draft --target <the run's commit>`): this attaches the .ipa,
 # writes the notes and publishes it.
@@ -42,7 +42,7 @@ on:
         type: boolean
         default: false
       title:
-        description: "The release's title (empty: Horizon PE: Shared Worlds + Mods <version>)"
+        description: "The release's title (empty: Starling: Shared Worlds + Mods <version>)"
         required: false
         type: string
         default: ""
@@ -76,7 +76,7 @@ jobs:
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           run = json.load(open('run.json'))
-          # Horizon PE: an ios-mods-check run builds the .ipa through ios.yml too (its job
+          # Starling: an ios-mods-check run builds the .ipa through ios.yml too (its job
           # `together / ipa`), with every mod of the edition: it may be released as well.
           workflows = ('.github/workflows/ios.yml', '.github/workflows/ios-mods-check.yml')
           if run.get('path', '').split('@')[0] not in workflows:
@@ -99,9 +99,9 @@ jobs:
           version=$(sed -n 's/^ *MARKETING_VERSION: *//p' packaging/ios/project.yml | head -1 | tr -d '[:space:]')
           # The edition's tag suffix, its player-facing name and its .ipa label.
           case "$EDITION_IN" in
-            shared-worlds-mods) suffix="-shared-worlds-mods"; name="Horizon PE: Shared Worlds + Mods"; label="SharedWorldsMods" ;;
-            shared-worlds)      suffix="-shared-worlds";      name="Horizon PE: Shared Worlds";     label="SharedWorlds" ;;
-            standard)           suffix="";                     name="Horizon PE";                    label="Standard" ;;
+            shared-worlds-mods) suffix="-shared-worlds-mods"; name="Starling: Shared Worlds + Mods"; label="SharedWorldsMods" ;;
+            shared-worlds)      suffix="-shared-worlds";      name="Starling: Shared Worlds";     label="SharedWorlds" ;;
+            standard)           suffix="";                     name="Starling";                    label="Standard" ;;
             *) echo "::error::unknown edition '$EDITION_IN' (shared-worlds-mods, shared-worlds, standard)"; exit 1 ;;
           esac
           tag="${TAG_IN:-v${version}${suffix}}"

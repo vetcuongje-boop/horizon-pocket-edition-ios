@@ -152,7 +152,7 @@ bindings = [
   { name = "out", ty = "&mut Vec<Vertex>", value = "&mut *out" },
 ]
 
-# Horizon PE (0.20.11): the world's mobs are not drawn through `render_with` (only the
+# Starling (0.20.11): the world's mobs are not drawn through `render_with` (only the
 # inventory's and the mount screen's previews are): on the GPU (`render_skinned`, an ordinary
 # mob) or on the CPU (`render_with_hidden`, players, armour, a modded or glowing mob). A mob
 # killed in the world was never captured, so no ragdoll came; both take the same hook now.

@@ -3,7 +3,7 @@ id = "bridgingmod_pe"
 version = "1.0.0"
 priority = 100
 
-# Bridging Mod for Horizon PE: with a block in hand and the crosshair out past an edge into the
+# Bridging Mod for Starling: with a block in hand and the crosshair out past an edge into the
 # air, Use places the block against the side of the block the player stands by (Bedrock's
 # reach-around), with a preview of where it goes. As squeeglii's Bridging Mod does it: on the
 # client, as an ordinary use on that block's side, so it works in single player, on LAN and on

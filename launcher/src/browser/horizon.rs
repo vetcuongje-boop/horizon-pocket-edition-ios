@@ -51,7 +51,7 @@ pub fn local() -> bool {
 
 static LOADED: Mutex<Option<(Instant, Arc<Index>)>> = Mutex::new(None);
 
-/// Horizon PE: projects the index is read with besides the registry's (an index's own format):
+/// Starling: projects the index is read with besides the registry's (an index's own format):
 /// the phone's older-format mods, which the registry lists no more (mod_builds::older_catalog).
 static EXTRA: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
 
@@ -103,7 +103,7 @@ fn with_extra(text: String) -> String {
     index.to_string()
 }
 
-/// Horizon PE: the version each project is checked in, by id (the phone's lists of what CI
+/// Starling: the version each project is checked in, by id (the phone's lists of what CI
 /// proved: a native mod compiles against this app's mod API, a content mod carries no code an
 /// iPhone can't run). Such a project installs in that version and no other, whatever newer ones
 /// the registry has; one that isn't in it installs in its newest, as the launcher does.
@@ -220,7 +220,7 @@ pub fn index() -> Result<Arc<Index>, String> {
     Ok(index)
 }
 
-/// Horizon PE: this port's own copy of the index (packaging/ios/registry/index.json), read when
+/// Starling: this port's own copy of the index (packaging/ios/registry/index.json), read when
 /// Horizon's registry can't be: each mod's newest version, its file at the author's own
 /// repository where that is byte for byte the file the registry listed (the same SHA-256, which
 /// every download is still checked against). On the branch this app was built from. The phone's

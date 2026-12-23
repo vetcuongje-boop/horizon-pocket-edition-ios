@@ -547,6 +547,16 @@ void hp_machine(char *out, size_t len) {
     if (uname(&sys)==0) strlcpy(out,sys.machine,len);
 }
 
+// The launcher's Orientation choice (android_display's order): 0 Landscape, 1 Portrait,
+// 2 Both. The interface-orientation key UIKit reads is set directly, so the choice holds
+// even while the system rotation lock is on; Both just lets the sensor drive again.
+void hp_force_orientation(int mode) {
+    if (mode == 0 || mode == 1) {
+        [[UIDevice currentDevice] setValue:@(mode == 1 ? 1 : 4) forKey:@"orientation"];
+    }
+    [UIViewController attemptRotationToDeviceOrientation];
+}
+
 #import <sys/resource.h>
 double hp_process_time(void) {
     struct rusage r;

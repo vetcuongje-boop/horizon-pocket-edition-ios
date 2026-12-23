@@ -34,12 +34,12 @@ fn drop_info(data: bool) -> Text {
                 "Trong Tệp: chép gói vào thư mục resourcepacks"
             });
         }
-        // The Files app shows the game folder as "Horizon PE" (On My iPhone). The line is kept
+        // The Files app shows the game folder as "Starling" (On My iPhone). The line is kept
         // as short as the resource packs' one: a portrait phone's screen is under 400 wide.
         Text::literal(if data {
-            "Put data packs in Horizon PE/datapacks (Files app)"
+            "Put data packs in Starling iOS/datapacks (Files app)"
         } else {
-            "Put packs in Horizon PE/resourcepacks (Files app)"
+            "Put packs in Starling iOS/resourcepacks (Files app)"
         })
     } else if cfg!(target_os = "android") {
         Text::literal(phone_drop_info(data, phone_game_folder().as_deref()))

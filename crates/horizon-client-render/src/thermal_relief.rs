@@ -1,4 +1,4 @@
-//! Thermal relief: what a phone gives up while it runs hot. **Off (Horizon PE).**
+//! Thermal relief: what a phone gives up while it runs hot. **Off (Starling).**
 //!
 //! This module used to cap a hot phone at [`RELIEF_FPS`] (30) and drop the clouds. On this port
 //! that read as "Unlimited still locks 30 fps": the cap arrives exactly when a session has warmed
@@ -29,7 +29,7 @@
 
 use std::time::{Duration, Instant};
 
-/// Whether the relief runs at all. **`false` on Horizon PE**: a hot phone keeps drawing what the
+/// Whether the relief runs at all. **`false` on Starling**: a hot phone keeps drawing what the
 /// player asked for, as 1.1.6 did before this module existed (see the module docs). Set it back to
 /// `true` to restore the cap and the dropped clouds.
 pub const RELIEF_ENABLED: bool = false;

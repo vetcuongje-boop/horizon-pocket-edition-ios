@@ -474,7 +474,7 @@ The Raised page in Options (`crates/horizon-client-render/src/raised.rs`, `raise
 GNU Lesser General Public License v3.0 or later: its groups of layers, their positions and offsets, the selection
 indicator setting, its screens (the groups, the editor, the settings and the Add, Rename and Remove windows, with
 their sizes, places and words), and its config file `raised.json`, so a file made for the mod works here. The code is
-Horizon PE's own Rust, written after reading the mod's source for what it does and what its file holds. None of the
+Starling's own Rust, written after reading the mod's source for what it does and what its file holds. None of the
 mod's Java is included, and it is not a translation of it. The mod's textures for those screens (its three window
 backgrounds, the arrows of its layer lists, the position glyphs, the layer icons and the square selection indicator, in
 `crates/horizon-client/assets/raised/`) are the mod's own PNG files, from its repository under the same license, and a
@@ -679,7 +679,7 @@ Copyright (c) 2026 Ludovic Marie and the Horizon contributors.
 - Shadow maps of at most 4096 on Android (`shadow_side_limit` in `gfx/pack_shadow.rs`), from
   `max_shadow` in its `gfx/pack_shadow.rs` and `gfx/native_shadow.rs`.
 
-## Native mods built into Horizon PE: Shared Worlds + Mods
+## Native mods built into Starling: Shared Worlds + Mods
 
 That edition's app contains fifteen native mods, compiled from the sources in `native-mods/`:
 AppleSkin (sillysoufi), Armor Status and Status Effect HUD (CayMac), BiomeCompass, Enchantment

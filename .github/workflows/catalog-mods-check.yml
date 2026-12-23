@@ -122,7 +122,7 @@ jobs:
           print(f"{len(built)} built, {len(failed)} failed, {len(refused)} not taken")
           PY
           cp "$RUNNER_TEMP/survey.json" "$RUNNER_TEMP/logs/survey.json"
-      # Horizon PE: the list once more as annotations, in pieces, for whoever can read a run's
+      # Starling: the list once more as annotations, in pieces, for whoever can read a run's
       # annotations but not its artifacts (tools/catalog_from_annotations.py puts it back together).
       - name: The list as annotations
         run: |

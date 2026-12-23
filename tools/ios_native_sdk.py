@@ -357,7 +357,7 @@ def package_manifest(p: dict) -> str:
 
 
 ENTRY = '''
-/// Horizon PE: this mod's entry for the app's program, which it is compiled into
+/// Starling: this mod's entry for the app's program, which it is compiled into
 /// (tools/ios_native_sdk.py; crates/horizon-ios-game/src/built_mods.rs).
 #[doc(hidden)]
 pub mod horizon_pe_entry {{

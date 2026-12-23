@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Horizon PE: put a catalog list back together from a run's annotations.
+"""Starling: put a catalog list back together from a run's annotations.
 
     catalog_from_annotations.py NAME CHECK_RUN_ID > packaging/ios/NAME.json
 

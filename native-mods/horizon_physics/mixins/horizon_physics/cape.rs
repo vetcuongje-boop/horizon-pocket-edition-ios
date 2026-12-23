@@ -33,7 +33,7 @@ fn horizon_physics_cape(
     let mut rest: Vec<Vertex> = Vec::new();
     draw(model, base, &poses, uv, 0xFFFF_FFFF, light, 0, &mut rest);
     let pivot = base.transform_point3(glam::Vec3::ZERO);
-    // Horizon PE: the cloth is held in the player's own place (where it is drawn this frame,
+    // Starling: the cloth is held in the player's own place (where it is drawn this frame,
     // between its last two ticks), not by last frame's camera: the camera moves between frames
     // (more so in third person, where it swings round the player as they look about), and the
     // cloth took each of its moves for the player's, flapping wildly.

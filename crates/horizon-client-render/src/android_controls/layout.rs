@@ -60,7 +60,7 @@ pub enum Control {
     /// is in the app and on).
     Waypoints,
     AddWaypoint,
-    /// Horizon PE: the Bridge button (`pocket::BridgeView`): a tap turns the view for bridging,
+    /// Starling: the Bridge button (`pocket::BridgeView`): a tap turns the view for bridging,
     /// and back off (shown with "Bridge button" on the Touch page).
     Bridge,
     /// Voice chat's menu button: the voice screen of the voice mod in the app (earshot's
@@ -69,7 +69,7 @@ pub enum Control {
     /// Voice chat's push-to-talk: held to talk (earshot's `push_to_talk` key), shown while
     /// voice chat is on.
     PushToTalk,
-    /// Horizon PE: the game's own "H" (Control Hub) and "..." buttons, which stand side by side at
+    /// Starling: the game's own "H" (Control Hub) and "..." buttons, which stand side by side at
     /// the top left: one entry in the layout, to move, size, fade and show in the editor
     /// (`TouchControls::menu_buttons_xform`). The game draws them itself; this entry is drawn
     /// only in the editor, as a box.
@@ -336,7 +336,7 @@ pub struct Placement {
     /// GoyControl Swipeable: sliding a finger from outside onto this button activates it.
     #[serde(default)]
     pub swipeable: bool,
-    /// Horizon PE's Single mode: a touch activates the button once, however long it is kept
+    /// Starling's Single mode: a touch activates the button once, however long it is kept
     /// down; it activates again when the finger has left it and come back, or in a new touch.
     /// Where Toggle is on too, Toggle is the mode (`press_mode`).
     #[serde(default)]
@@ -390,7 +390,7 @@ pub struct Placement {
     pub menu_override: bool,
 }
 /// How a button answers a touch (the Control Hub's "Mode"): held for as long as the finger is on
-/// it, latched on and off by taps, or activated once per touch (Horizon PE's Single).
+/// it, latched on and off by taps, or activated once per touch (Starling's Single).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PressMode {
     Hold,
@@ -668,38 +668,38 @@ pub struct Settings {
     pub pointer_hotspot: [u8; 2],
     pub crosshair_gestures: bool,
     pub attack_button_look: bool,
-    /// Horizon PE: a held Attack button keeps hitting what the crosshair is on, each time the
+    /// Starling: a held Attack button keeps hitting what the crosshair is on, each time the
     /// weapon has recharged (game/starling/mobile_controls: `attack_hold_step`). Off: one hit a
     /// press, as a mouse click.
     pub hold_attack: bool,
-    /// Horizon PE: the hotbar is drawn as big as a thumb needs, up to slots of 6.6 mm, where no
+    /// Starling: the hotbar is drawn as big as a thumb needs, up to slots of 6.6 mm, where no
     /// button is in its way (`pocket::fit_hotbar`). Off: the size the GUI scale gives it.
     pub big_hotbar: bool,
-    /// Horizon PE: the slot width the bigger hotbar is asked for, in millimetres
+    /// Starling: the slot width the bigger hotbar is asked for, in millimetres
     /// (`pocket::SLOT_MM_RANGE`): "Hotbar size" on the Touch page and in the Control Hub.
     pub hotbar_mm: f32,
-    /// Horizon PE: while a finger slides along the hotbar, the slot under it is shown again above
+    /// Starling: while a finger slides along the hotbar, the slot under it is shown again above
     /// it, bigger, with its item (`draw_hotbar_pick`): "Hotbar magnifier" on the Touch page and
     /// "Hotbar Magnifier" in the Control Hub. Off: nothing is drawn above the hotbar for it.
     pub hotbar_magnifier: bool,
-    /// Horizon PE: the game's sound plays with the iPhone's silent switch on, beside other apps'
+    /// Starling: the game's sound plays with the iPhone's silent switch on, beside other apps'
     /// ("Play sound on silent", at the top of Options > Music & Sounds). Off: the switch silences
     /// the game, as it always did.
     pub sound_on_silent: bool,
-    /// Horizon PE: a held Use button with a block in hand places only on the side its first
+    /// Starling: a held Use button with a block in hand places only on the side its first
     /// block went on (`pocket::PlaceHold`). Off: on whatever side the crosshair is on.
     pub place_one_way: bool,
-    /// Horizon PE: "Hitbox size" (`wide_hits`): an attack that just misses a player or a creature
+    /// Starling: "Hitbox size" (`wide_hits`): an attack that just misses a player or a creature
     /// lands on it, as if its box were this many times as wide. 1: the game's own hitboxes.
     pub hitbox_scale: f32,
-    /// Horizon PE: and on servers that are not the player's own world too, where it can be
+    /// Starling: and on servers that are not the player's own world too, where it can be
     /// taken for cheating. Off: only in their own worlds.
     pub hitbox_on_servers: bool,
-    /// Horizon PE: "Hold Attack speed" (`pocket::HOLD_RATE_RANGE`): on another's server a held
+    /// Starling: "Hold Attack speed" (`pocket::HOLD_RATE_RANGE`): on another's server a held
     /// Attack hits this many times a second instead of waiting for the weapon to recharge (for
     /// Hypixel, which keeps 1.8's fights). 0: it waits, "Cooldown".
     pub hold_attack_rate: u32,
-    /// Horizon PE: "Bridge button" on the Touch page: the Bridge button is shown
+    /// Starling: "Bridge button" on the Touch page: the Bridge button is shown
     /// (`Control::Bridge`). Off at first.
     pub bridge_button: bool,
     pub gyroscope: bool,
@@ -725,7 +725,7 @@ pub struct Settings {
     pub avoid_cutout: bool,
     #[serde(deserialize_with = "deserialize_visibility")]
     pub button_visibility: [u8; 22],
-    /// Horizon PE: the player placed the menu buttons (`Control::MenuButtons`) in this layout
+    /// Starling: the player placed the menu buttons (`Control::MenuButtons`) in this layout
     /// (one flag for each of the three, as `layouts`): until then they stand where the game
     /// draws them, whatever the GUI scale and the screen.
     pub menu_buttons_placed: [bool; 3],
@@ -769,7 +769,7 @@ pub struct Settings {
     pub layouts: [[Placement; 22]; 3],
 }
 /// The factory defaults' revision. 1: toggle sprint and inventory walk controls on.
-/// 3 (Horizon PE test builds only): Sneak's button was made a switch of its own, which fought
+/// 3 (Starling test builds only): Sneak's button was made a switch of its own, which fought
 /// the game's own toggle. 4: that is taken back. 5: control drawer (launcher compatibility).
 pub const DEFAULTS_REV: u32 = 5;
 
@@ -866,7 +866,7 @@ fn deserialize_layouts<'de, D: serde::Deserializer<'de>>(
         let bridge_factory = output[Control::Bridge as usize];
         let known = input.len().min(output.len());
         output[..known].copy_from_slice(&input[..known]);
-        // Horizon PE: the Bridge button's first place (1.1.3's first test apps), over the Attack
+        // Starling: the Bridge button's first place (1.1.3's first test apps), over the Attack
         // button, was in the way of looking around: one still exactly there was never placed by
         // the player, and takes today's, in the top row. The rest of it is kept.
         let bridge = &mut output[Control::Bridge as usize];
@@ -896,7 +896,7 @@ fn deserialize_visibility<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[u8;
     values[..known].copy_from_slice(&old[..known]);
     Ok(values)
 }
-/// Horizon PE: the layout's entry for the menu buttons (`Control::MenuButtons`) as the factory and
+/// Starling: the layout's entry for the menu buttons (`Control::MenuButtons`) as the factory and
 /// "Reset" leave it: not a place on the screen, the mark of "not placed" (`sync_menu_buttons`).
 pub fn menu_buttons_default() -> Placement {
     Placement::new(0.041, 0.047, 0.061)
@@ -1086,7 +1086,7 @@ impl Settings {
     pub fn load() -> Self {
         Self::load_from(std::path::Path::new("horizon-touch.json"))
     }
-    /// Horizon PE: a settings file read, a byte-order mark first dropped: a layout saved by
+    /// Starling: a settings file read, a byte-order mark first dropped: a layout saved by
     /// Notepad or sent by a chat app has one, and `serde_json` takes it for no JSON at all, so
     /// the file was left out of the list without a word (issue 43).
     fn parse_file(bytes: &[u8]) -> Option<Self> {
@@ -1109,7 +1109,7 @@ impl Settings {
         if s.defaults_rev < 2 && cfg!(target_os = "ios") {
             s.virtual_mouse_enabled = true;
         }
-        // Horizon PE: revision 3 (test builds) made Sneak's button a switch of its own. The
+        // Starling: revision 3 (test builds) made Sneak's button a switch of its own. The
         // game already flips sneaking on each press, so the two together answered every second
         // tap. A file of that revision gets the button back as it was.
         if s.defaults_rev == 3 {
@@ -1798,7 +1798,7 @@ impl Settings {
                 }
             }
         }
-        // Horizon PE: a preset file whose name is not its id (a layout put in by hand as
+        // Starling: a preset file whose name is not its id (a layout put in by hand as
         // "My Layout.json") was listed under the id (`list_presets`) but loaded, saved and deleted
         // under `<id>.json`, which was not there: it showed in the list and loaded the Default.
         // Its file takes the id's name, and its own name stays as the preset's.
@@ -1832,7 +1832,7 @@ impl Settings {
                 }
             }
         }
-        // Horizon PE: a preset of this style put in the Controls folder itself, or in the other
+        // Starling: a preset of this style put in the Controls folder itself, or in the other
         // style's folder, moves to where this style looks: "I added a control to the Controls
         // folder and it does not show in the game" (issue 43). A file of the other style stays
         // for the other style's list.
@@ -2188,7 +2188,7 @@ impl Settings {
         loaded.ui_vibrate = prev_ui_vibrate;
         loaded.show_control_hub = prev_hub;
         loaded.auto_jump = prev_auto_jump;
-        // Horizon PE: and what the player set for the phone, not for a layout (pocket.rs).
+        // Starling: and what the player set for the phone, not for a layout (pocket.rs).
         loaded.keep_own(self.own());
         *self = loaded;
         let _ = self.save_to(&game_home.join("horizon-touch.json"));
@@ -2242,7 +2242,7 @@ impl Settings {
         loaded.ui_vibrate = prev_ui_vibrate;
         loaded.show_control_hub = prev_hub;
         loaded.auto_jump = prev_auto_jump;
-        // Horizon PE: and what the player set for the phone, not for a layout (pocket.rs).
+        // Starling: and what the player set for the phone, not for a layout (pocket.rs).
         loaded.keep_own(self.own());
         *self = loaded;
         let _ = self.save_to(&game_home.join("horizon-touch.json"));
@@ -2739,7 +2739,7 @@ impl Settings {
             let prev_ui_vibrate = self.ui_vibrate;
             let prev_hub = self.show_control_hub;
             let prev_auto_jump = self.auto_jump;
-            // Horizon PE: and what the player set for the phone, not for a layout (pocket.rs).
+            // Starling: and what the player set for the phone, not for a layout (pocket.rs).
             let own = self.own();
             *self = Self::default_for_style(style);
             self.keep_own(own);
@@ -2781,7 +2781,7 @@ impl Settings {
 
     pub fn load_profile(game_home: &std::path::Path, name: &str) -> Self {
         let active = Self::load_from(&game_home.join("horizon-touch.json"));
-        // Horizon PE: what the player set for the phone, not for a layout (pocket.rs).
+        // Starling: what the player set for the phone, not for a layout (pocket.rs).
         let own = active.own();
         let mut loaded = Self::load_preset(game_home, active.control_style, name);
         loaded.active_mcpe_preset = active.active_mcpe_preset;
@@ -2858,7 +2858,7 @@ impl Settings {
             _ => true,
         }
     }
-    /// Horizon PE: the Bridge button is wanted, by "Bridge button" on the Touch page or the
+    /// Starling: the Bridge button is wanted, by "Bridge button" on the Touch page or the
     /// layout editor's list (which [`visible`](Self::visible) also hides under a style that
     /// draws none of the built-in buttons).
     pub fn bridge_wanted(&self) -> bool {
@@ -2886,7 +2886,7 @@ impl Settings {
         }
         p
     }
-    /// Horizon PE: `c` is the button in the middle of the D-pad (Sneak, or Jump when the two are
+    /// Starling: `c` is the button in the middle of the D-pad (Sneak, or Jump when the two are
     /// swapped), and it is still in the middle: the player has not placed it anywhere else.
     pub fn in_dpad_middle(&self, c: Control) -> bool {
         let row = &self.layouts[Mode::Dpad.index()];
@@ -2895,7 +2895,7 @@ impl Settings {
             && self.slot(c) == Control::Sneak as usize
             && row[Control::Sneak as usize].center == row[Control::Move as usize].center
     }
-    /// Horizon PE: the D-pad has been moved from `before` (its saved place, as `placement` has it
+    /// Starling: the D-pad has been moved from `before` (its saved place, as `placement` has it
     /// unmirrored): the button in its middle goes with it, if it stood there.
     pub fn follow_dpad(&mut self, before: [f32; 2]) {
         let row = &mut self.layouts[Mode::Dpad.index()];
@@ -3148,7 +3148,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&tmp);
     }
 
-    /// Horizon PE: a layout put into the style's folder by hand under a name of its own ("My
+    /// Starling: a layout put into the style's folder by hand under a name of its own ("My
     /// Layout.json") is listed by its id and loads as itself, not as the Default.
     #[test]
     fn a_preset_put_in_by_hand_loads_under_the_name_it_is_listed_by() {
@@ -3439,7 +3439,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// Horizon PE: a test build's file, with Sneak's button made a switch, gets it back as a
+    /// Starling: a test build's file, with Sneak's button made a switch, gets it back as a
     /// plain button; a file the player made a switch in afterwards keeps it.
     #[test]
     fn the_sneak_switch_of_revision_3_is_taken_back_once() {

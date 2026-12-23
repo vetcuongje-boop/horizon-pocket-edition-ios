@@ -308,7 +308,7 @@ impl Game<'_> {
     /// no text box of the screen takes them.
     pub(super) fn type_chars_into_screen(&mut self, text: &str) -> Result<()> {
         use horizon_client::typed_text::{Over, over};
-        // Horizon PE: a server's dialog first, as it is over everything else that is open
+        // Starling: a server's dialog first, as it is over everything else that is open
         // (typed_text.rs). An iPhone's keyboard types through here alone, and a dialog's text
         // inputs took nothing from it.
         match over(

@@ -255,7 +255,7 @@ fn jar_lang(code: &str) -> Option<&'static [u8]> {
         "ru_ru" => horizon_client::native_data!("jade", "lang/ru_ru.json"),
         "tr_tr" => horizon_client::native_data!("jade", "lang/tr_tr.json"),
         "uk_ua" => horizon_client::native_data!("jade", "lang/uk_ua.json"),
-        // Horizon PE: Vietnamese (the jar has none): the options page, the keys and the tooltip's
+        // Starling: Vietnamese (the jar has none): the options page, the keys and the tooltip's
         // lines; what it lacks reads English.
         "vi_vn" => horizon_client::native_data!("jade", "lang/vi_vn.json"),
         "zh_cn" => horizon_client::native_data!("jade", "lang/zh_cn.json"),
@@ -521,7 +521,7 @@ pub const OPTIONS: &[Opt] = &[
     Opt { key: "perspective_mode", label: "Perspective Mode", default: "camera", values: &[("camera", "From Camera"), ("eye", "From Eye")] },
     Opt { key: "reach_distance", label: "Extended Reach", default: "0", values: &[("0", "Off"), ("5", "5"), ("10", "10"), ("15", "15"), ("20", "20")] },
     on_by_default("item_mod_name", "Mod Name on Item Tooltip"),
-    // Horizon PE: the overlay starts at the left of the screen, in its upper part (Jade's own
+    // Starling: the overlay starts at the left of the screen, in its upper part (Jade's own
     // defaults are the centre and the top).
     Opt { key: "overlay_x", label: "Overlay Position X", default: "left", values: &[("left", "Left"), ("center", "Center"), ("right", "Right")] },
     Opt { key: "position", label: "Overlay Position Y", default: "1", values: &[("0", "Top"), ("1", "Upper"), ("2", "Middle"), ("3", "Bottom")] },
@@ -892,7 +892,7 @@ pub fn rich(s: &str) -> horizon_client::text::Text {
     for part in parts {
         let (hex, rest) = part.split_at(part.len().min(6));
         let color = u32::from_str_radix(hex, 16).unwrap_or(0xFFFFFF);
-        // Horizon PE (0.9.0 engine): a text's spans are read-only once it is made, so the coloured ones are made first.
+        // Starling (0.9.0 engine): a text's spans are read-only once it is made, so the coloured ones are made first.
         let mut spans = horizon_client::text::Text::legacy(rest).spans.clone();
         // Spans before any colour code of their own take the hex colour (`§l` etc. keep it).
         for span in &mut spans {
@@ -906,7 +906,7 @@ pub fn rich(s: &str) -> horizon_client::text::Text {
     out
 }
 
-/// Horizon PE: what Jade read through helpers the 0.9.0 engine no longer has under those names
+/// Starling: what Jade read through helpers the 0.9.0 engine no longer has under those names
 /// (`native_view_hit`, `native_block`, `native_block_property`, `native_energy`, `native_fluid_tanks`).
 /// The block on the crosshair, with its name as text (the engine's `Hit` holds a resolved key now).
 #[derive(Clone, Debug, PartialEq)]
@@ -1643,7 +1643,7 @@ fn vanilla(game: &Game<'_>, t: &Target, details: bool, lines: &mut Vec<Line>) {
             // StatusEffectsProvider: each effect and its time, by category (good green, bad red).
             let limit = num(game, "effects_limit") as usize;
             for effect in m.extra.effects.iter().filter(|_| config(game).effects).take(limit) {
-                // Horizon PE (0.9.0 engine): an effect is a record now, not a tuple.
+                // Starling (0.9.0 engine): an effect is a record now, not a tuple.
                 let (id, ticks, amp) = (effect.id, &effect.duration, &effect.amplifier);
                 let short = id.trim_start_matches("minecraft:");
                 let mut name = game.translate(&format!("effect.minecraft.{short}"), short);
@@ -2167,7 +2167,7 @@ fn spawner_title(game: &Game<'_>, s: &horizon_client::mobs::spawner::Spawner) ->
 /// ItemStorageProvider's check on a container whose loot isn't rolled out to a player yet (RandomizableContainer's loot
 /// table: Horizon rolls it as the chunk loads and keeps the roll, so "still rolled" stands for it), with its table.
 fn unopened_loot(game: &Game<'_>, key: (i32, i32, i32), be: &horizon_client::containers::BlockEntity, block: &str) -> Option<(String, Option<i64>)> {
-    // Horizon PE (0.9.0 engine): a container keeps its table until a player opens it, as vanilla's does (Horizon
+    // Starling (0.9.0 engine): a container keeps its table until a player opens it, as vanilla's does (Horizon
     // rolled it as the chunk loaded before, and kept the roll beside the chunk), so its saved form names it.
     use horizon_world::nbt::Tag;
     let _ = game;
@@ -2948,7 +2948,7 @@ pub fn listed(mods: &mut Vec<crate::game::native_hooks::NativeMod>) {
     mods.push(crate::game::native_hooks::NativeMod {
         id: ID.into(),
         title: "Jade 26.3.5".into(),
-        // Horizon PE: in Vietnamese while the game is.
+        // Starling: in Vietnamese while the game is.
         description: if horizon_client::lang::code().to_ascii_lowercase().starts_with("vi") {
             "Hiện thông tin về thứ bạn đang nhìn."
         } else {
@@ -3055,7 +3055,7 @@ pub fn client_command(game: &mut Game<'_>, command: &str, ran: &mut bool) {
     if matches!(command.split_whitespace().next(), Some("jade" | "gamerule"))
         && let Some(acting) = game.native_acting_player()
     {
-        // Horizon PE (0.9.0 engine): the acting player is a reference; the command reads the player's record.
+        // Starling (0.9.0 engine): the acting player is a reference; the command reads the player's record.
         let uuid = acting.uuid();
         if let Some(player) = game.native_server_players().into_iter().find(|p| p.uuid == uuid) {
             perform_command(game, &player, command, ran);
@@ -3167,7 +3167,7 @@ pub fn perform_command(game: &mut Game<'_>, player: &crate::game::native_server:
 }
 
 /// `native_perform_console_command`: `/jade` on a server's console.
-/// Horizon PE: not hooked on the 0.9.0 engine, which has no console hook (horizon-mixin.toml).
+/// Starling: not hooked on the 0.9.0 engine, which has no console hook (horizon-mixin.toml).
 #[allow(dead_code)]
 pub fn perform_console_command(game: &mut Game<'_>, command: &str, ran: &mut bool) {
     let all: Vec<&str> = command.split_whitespace().collect();
@@ -3327,7 +3327,7 @@ pub fn hud(game: &mut Game<'_>, batch: &mut HudBatch) {
     if !matches!(game.screen, crate::game::Screen::Playing)
         && let Some((item, uses)) = CLIENT.with_borrow_mut(|c| c.lookup_item.take())
     {
-        // Horizon PE: not passed on. This edition has no JEI, and the 0.9.0 engine's panel event takes an item
+        // Starling: not passed on. This edition has no JEI, and the 0.9.0 engine's panel event takes an item
         // resolved when the game loads, not one named here.
         let _ = (item, uses);
     }

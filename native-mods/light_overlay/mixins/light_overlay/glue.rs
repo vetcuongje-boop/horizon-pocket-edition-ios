@@ -1,6 +1,6 @@
 // Light Overlay in the game: the light level of the block the crosshair is on, drawn in a
 // corner — red where a mob could spawn (light at or under the spawn threshold), yellow one
-// above it, green safe. Written for Horizon PE's HNMod channel; the behaviour is the well-
+// above it, green safe. Written for Starling's HNMod channel; the behaviour is the well-
 // known F7-style light overlay's, the code is this mod's own.
 use super::Game;
 use horizon_client::extras::Corner;

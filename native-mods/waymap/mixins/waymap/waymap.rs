@@ -149,7 +149,7 @@ fn trim(v: f64) -> String {
 enum ContextKey {
     Multiplayer(String),
     Singleplayer(String),
-    /// Horizon PE: a shared world, by its id: the same list whoever hosts it.
+    /// Starling: a shared world, by its id: the same list whoever hosts it.
     Shared(String),
 }
 
@@ -669,7 +669,7 @@ struct State {
     markers: bool,
     labels: bool,
     panel: bool,
-    /// Horizon PE: the last click was on one of the editor's text fields, so
+    /// Starling: the last click was on one of the editor's text fields, so
     /// a phone's keyboard is up for it (`native_mod_screen_typing`).
     typing: bool,
     /// Screen state.
@@ -701,7 +701,7 @@ impl Default for State {
             settings_loaded: false,
             markers: true,
             labels: true,
-            // Horizon PE: the list on the HUD starts off (the mod's own: on).
+            // Starling: the list on the HUD starts off (the mod's own: on).
             panel: false,
             typing: false,
             mode: Mode::Closed,
@@ -751,7 +751,7 @@ impl State {
         match &self.context {
             Some(ctx) => {
                 let path = self.dir.as_ref().unwrap().join(ctx.file_name());
-                // Horizon PE: every world of this device used to share one list
+                // Starling: every world of this device used to share one list
                 // (`server_local.txt`, see `current_context`). The first world
                 // opened that has no list of its own yet takes it over; the
                 // others start empty.
@@ -1123,7 +1123,7 @@ impl State {
         if !matches!(action, Action::Delete(_)) {
             self.confirm_delete = None;
         }
-        // Horizon PE: a click on a text field brings a phone's keyboard up, one
+        // Starling: a click on a text field brings a phone's keyboard up, one
         // on anything else puts it away. And no key is still on its way to
         // type the letter that opened the screen (a touch button opened it, or
         // long ago): the first letter typed is the name's.
@@ -1883,11 +1883,11 @@ fn draw_panel(game: &Game<'_>, batch: &mut HudBatch, corners: &mut Corners, dim:
 
 // ---- Context, settings and lifecycle ---------------------------------------
 
-/// Horizon PE: the list every world of this device shared (the game joins
+/// Starling: the list every world of this device shared (the game joins
 /// its own worlds over a connection whose address is "local").
 const LOCAL_FILE: &str = "server_local.txt";
 
-/// Horizon PE: each world has its own waypoints. The game says which world
+/// Starling: each world has its own waypoints. The game says which world
 /// is open (`native_world_key`): a world of this device by its folder, a
 /// shared world by its id, a server by its address. (The mod's own went by
 /// the connection's address first, which is "local" for every world of this
@@ -1967,7 +1967,7 @@ pub(super) fn frame(game: &mut Game<'_>) {
     }
     let ours = game.native_mod_screen() == Some(MOD_ID);
     with(|s| s.sync_open(ours));
-    // Horizon PE: a phone's keyboard, while a text field of the editor is typed in.
+    // Starling: a phone's keyboard, while a text field of the editor is typed in.
     let typing = with(|s| {
         s.typing &= matches!(s.mode, Mode::Edit(_));
         s.typing
@@ -2464,7 +2464,7 @@ pub(super) fn screen_mouse_button_pressed_pre(
         if let Some(action) = hit(&widgets, screen.mouse) {
             s.act(action, here.as_ref());
         } else {
-            // Horizon PE: a click beside everything puts a phone's keyboard away.
+            // Starling: a click beside everything puts a phone's keyboard away.
             s.typing = false;
         }
     });

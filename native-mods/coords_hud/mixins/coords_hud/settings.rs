@@ -9,6 +9,6 @@ fn official_coords_hud_page(game: &mut crate::game::Game<'_>, mod_id: &str, butt
     let shown = m::shown(|| game.native_setting(m::ID, "shown"));
     let y = m::y(|| game.native_setting(m::ID, "y"));
     buttons.extend(m::labels(shown, y));
-    // Horizon PE: in Vietnamese while the game is (hz_vi_coords_hud).
+    // Starling: in Vietnamese while the game is (hz_vi_coords_hud).
     crate::game::hz_vi_coords_hud::buttons(&mut buttons[vi_from..]);
 }

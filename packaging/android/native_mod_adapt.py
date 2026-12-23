@@ -187,7 +187,7 @@ CHANGED = (
     ),
     # A tooltip's display from the game's stack (the mod API's `for_stack` takes the API's).
     (r"\b(\w+::item_tooltip)::TooltipDisplay::for_stack\(", r"\1::tooltip_display("),
-    # Horizon PE: an item's use animation is core's (`horizon_world::consumable` only imports it
+    # Starling: an item's use animation is core's (`horizon_world::consumable` only imports it
     # now, privately: ViaHorizon's sword blocking).
     (r"\bhorizon_world::consumable::UseAnimation\b", "horizon_core::use_animation::UseAnimation"),
 )
@@ -226,7 +226,7 @@ def with_arguments(text, call, count, new):
 # Starling keeps as `<name>_old` (game/starling/native_compat.rs).
 OLD_SHAPES = (
     (".native_text_width(", 1, ".native_text_width_old("),
-    # Horizon PE: a text's colour was opaque RGB (the top byte not read); it is ARGB now, and text
+    # Starling: a text's colour was opaque RGB (the top byte not read); it is ARGB now, and text
     # with no alpha draws nothing. A mod made for the old hooks passes 0xFFFFFF for white, so its
     # text was gone (Coordinates HUD's, Armor Status's numbers, the effects' names and timers).
     (".native_text(", 5, ".native_text_old("),
@@ -534,7 +534,7 @@ def relocate(target, tree):
         here = lambda m: name in tree[m].functions
     if module in tree and here(module):
         return target
-    # Horizon PE: a crate the tree has no module of (horizon_protocol: the tree walks CRATES) was
+    # Starling: a crate the tree has no module of (horizon_protocol: the tree walks CRATES) was
     # not looked in, so a target there is not known to have moved: ViaHorizon's
     # `horizon_protocol::connection::<Stream as Read>::read` went to the control socket's Stream.
     if not any(m.split("::")[0] == module.split("::")[0] for m in tree):
@@ -825,7 +825,7 @@ RETURNS_NOW = {
         (r"ControlFlow<Vec<Vertex>>", "ControlFlow<(Vec<Vertex>, Vec<(u32, i32)>)>"),
         (r"ControlFlow::Break\(Vec::new\(\)\)", "ControlFlow::Break((Vec::new(), Vec::new()))"),
     ),
-    # Horizon PE: a region boxed then, shared now (`Streaming::region`; ViaHorizon's older-version
+    # Starling: a region boxed then, shared now (`Streaming::region`; ViaHorizon's older-version
     # meshing): the boxed one it builds is shared as it is returned.
     # The type is written as the function writes it (`Option<Arc<Region>>`: horizon-mixins compares
     # the helper's with it), and `Arc` is in scope where the helper is put, the function's body.
@@ -914,7 +914,7 @@ GAME_QUEUES_ITEMS = (
     (r"std::thread_local! \{\n\s*static OUTBOX\b", ""),
     (
         r"pub fn enqueue_legacy\(",
-        "/// Horizon PE (native_mod_adapt.py): the game queues every packet itself now, in order and off\n"
+        "/// Starling (native_mod_adapt.py): the game queues every packet itself now, in order and off\n"
         "/// its thread (net/queued_writer.rs): `Session::send` sends this one.\n"
         "pub fn enqueue_legacy(\n"
         "    _session: &super::Session,\n"
@@ -942,7 +942,7 @@ def game_queues(text, path):
     return text
 
 
-# Horizon PE: ViaHorizon's reader of a pre-1.19.3 packet's boolean (release_codec.rs) refuses any
+# Starling: ViaHorizon's reader of a pre-1.19.3 packet's boolean (release_codec.rs) refuses any
 # byte but 0 and 1. The Java game reads any byte but 0 as true (Netty's `readBoolean`), and a 1.8
 # server such as Hypixel sends others: the connection was lost at the first one ("Release
 # clientbound 47 to 107 packet UPDATE_MOB_EFFECT (0x1d): Invalid legacy boolean", the owner's
@@ -961,7 +961,7 @@ def legacy_booleans(text, path):
     nl = "\r\n" if "\r\n" in text else "\n"
     java = nl.join((
         "pub fn boolean(r: &mut Reader<'_>) -> Result<bool> {",
-        "    // Horizon PE: as the Java game reads one, any byte but 0 being true.",
+        "    // Starling: as the Java game reads one, any byte but 0 being true.",
         "    Ok(r.u8()? != 0)",
         "}",
     ))

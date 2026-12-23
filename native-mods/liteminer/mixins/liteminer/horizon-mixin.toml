@@ -4,7 +4,7 @@ version = "1.0.0"
 priority = 100
 
 # Nightly 2026-11-05 (nightly-source/2026-11-05-f319701).
-# Horizon PE: ported to the fork (native-mods/README.md). The selection's outline goes into the
+# Starling: ported to the fork (native-mods/README.md). The selection's outline goes into the
 # view's custom geometry, a tool used on a block is the old hook Starling keeps, and the drops /
 # experience of a vein come together through the fork's level drop path too.
 [compatibility]
@@ -205,7 +205,7 @@ bindings = [
   { name = "value", ty = "[f64; 3]", value = "$value" },
 ]
 
-# Horizon PE: a player's break drops through the level (blocks/spill.rs): its items pop by
+# Starling: a player's break drops through the level (blocks/spill.rs): its items pop by
 # `block_drop_item`, its experience by `award_orbs` (`drop_resources_now` has closures, which
 # horizon-mixins does not inject into), both while the break is still running.
 [[injection]]

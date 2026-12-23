@@ -8,7 +8,7 @@ fn horizon_physics_collapse(game: &mut crate::game::Game<'_>, pos: [i32; 3]) -> 
     // A collapse that waited (Collapse Speed): the block is long broken, only the fall is left.
     let replay = hp::take_collapse_replay(pos);
     let st = hp::settings();
-    // Horizon PE (0.20.9): the game that owns the world brings it down. Every single-player
+    // Starling (0.20.9): the game that owns the world brings it down. Every single-player
     // world runs on its own server thread, and the window, joined to it, never breaks a block
     // itself (it predicts the break and asks the server), so waiting for the window's own break
     // left trees and bridges standing. The server thread does the collapse now and hands the

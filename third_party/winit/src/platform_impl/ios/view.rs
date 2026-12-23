@@ -649,7 +649,7 @@ impl WinitView {
 
     pub(crate) fn update_mice(&self) {
         if let Some(window) = self.window() {
-            // Horizon PE: a phone has no pointer and no pointer lock; the mouse keeps its own
+            // Starling: a phone has no pointer and no pointer lock; the mouse keeps its own
             // pointer there (hardware_mouse.rs).
             let phone = UIDevice::currentDevice(MainThreadMarker::from(self)).userInterfaceIdiom()
                 == UIUserInterfaceIdiom::Phone;

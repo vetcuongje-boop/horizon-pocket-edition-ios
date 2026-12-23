@@ -172,7 +172,7 @@ fn real_packs_read() {
                     attributes: vec![("mc_Entity".into(), "vec4(-1.0)".into())],
                     ..Default::default()
                 };
-                // Horizon PE: terrain's own inputs, as the game's (`PackAtlas::terrain_inputs`)
+                // Starling: terrain's own inputs, as the game's (`PackAtlas::terrain_inputs`)
                 // also give `mc_chunkFade`, which a pack reads behind IRIS_FEATURE_FADE_VARIABLE
                 // (Complementary's terrain and water). Only terrain's: the game gives it nowhere
                 // else.
@@ -321,7 +321,7 @@ fn real_packs_read() {
     assert!(read > 0, "no packs under {}", dir.display());
 }
 
-/// Horizon PE (issue 19): Photon's plants and leaves move away from the player's eye, not the
+/// Starling (issue 19): Photon's plants and leaves move away from the player's eye, not the
 /// camera. Its `include/vertex/displacement.glsl` declares `uniform vec3 eyePosition` where
 /// `IS_IRIS` is defined and takes the camera's position for it where not: read as the game reads
 /// it, every program that includes the file declares the uniform, and without `IS_IRIS` would

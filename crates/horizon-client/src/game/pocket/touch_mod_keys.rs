@@ -1,5 +1,5 @@
 // game-module-cfg: any(target_os = "android", target_os = "ios")
-//! Horizon PE: a touch button's key reaches the mods as a keyboard's does.
+//! Starling: a touch button's key reaches the mods as a keyboard's does.
 //!
 //! A mod made with the mod API hears keys through `key_input` (native_key_mappings.rs): its key
 //! mappings and its `input_key` hook. The window's key events go there and the control socket's;

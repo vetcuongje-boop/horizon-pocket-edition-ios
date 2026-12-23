@@ -242,7 +242,7 @@ impl HudBatch {
         }
     }
 
-    /// Horizon PE: multiplies the alpha of every vertex added since `start` by `alpha` (0 to 1).
+    /// Starling: multiplies the alpha of every vertex added since `start` by `alpha` (0 to 1).
     pub fn fade_since(&mut self, start: usize, alpha: f32) {
         let alpha = if alpha.is_finite() {
             alpha.clamp(0.0, 1.0)

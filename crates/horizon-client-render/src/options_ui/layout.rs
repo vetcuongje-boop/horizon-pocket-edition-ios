@@ -171,7 +171,7 @@ impl OptionsUi {
                     // settings and its mods, as a mod adds its button here.
                     // Credits & Attribution (WinScreen's credits) follows them.
                     ("horizon.pages.open.horizon_settings", Some(Page::Horizon)),
-                    // Horizon PE: upstream's Mods screen (the cards, the sidebar and the panel),
+                    // Starling: upstream's Mods screen (the cards, the sidebar and the panel),
                     // not Starling's switch list: it turns mods on and off itself.
                     ("horizon.pages.open.mods", Some(Page::Mods)),
                     ("options.credits_and_attribution", Some(Page::Credits)),

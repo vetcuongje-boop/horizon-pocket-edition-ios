@@ -234,7 +234,7 @@ pub fn only_native_mods(ids: impl IntoIterator<Item = String>) {
     let _ = ONLY_NATIVE_MODS.set(ids.into_iter().collect());
 }
 
-/// Horizon PE: the projects of the index `text` join the registry's on the Mods shelf (the
+/// Starling: the projects of the index `text` join the registry's on the Mods shelf (the
 /// phone's older-format mods). Only the first call counts.
 pub fn add_projects(text: &str) {
     browser::horizon::add_projects(text);
@@ -250,7 +250,7 @@ fn hidden_native_mod(project: &Project) -> bool {
         && is_native_mod(project)
 }
 
-/// Horizon PE: where a game runs only the content mods it knows carry no code (iOS: a content
+/// Starling: where a game runs only the content mods it knows carry no code (iOS: a content
 /// mod's code is WebAssembly, which an iPhone app may not run): the ones the Mods shelf lists,
 /// every other left out.
 static ONLY_CONTENT_MODS: std::sync::OnceLock<HashSet<String>> = std::sync::OnceLock::new();
@@ -269,7 +269,7 @@ fn hidden_content_mod(project: &Project) -> bool {
             .is_some_and(|ids| !ids.contains(&project.id))
 }
 
-/// Horizon PE: installs each registry project of `pins` (id, version) in the version it comes with
+/// Starling: installs each registry project of `pins` (id, version) in the version it comes with
 /// and no other: the one CI checked (a native mod compiles against the game's mod API, a content
 /// mod carries no code an iPhone can't run), however many newer ones the registry has. A project
 /// whose version the registry no longer has, or took down, is not on the Mods shelf. Only the
@@ -278,7 +278,7 @@ pub fn pin_versions(pins: impl IntoIterator<Item = (String, String)>) {
     browser::horizon::pin_versions(pins);
 }
 
-/// Horizon PE: the version `project` installs in when it is pinned ([`pin_versions`]).
+/// Starling: the version `project` installs in when it is pinned ([`pin_versions`]).
 pub fn pinned_version(project: &Project) -> Option<&'static str> {
     if project.source == SourceId::Horizon {
         browser::horizon::pinned_version(&project.id)
@@ -558,7 +558,7 @@ pub fn install(
     })
 }
 
-/// Horizon PE: why a mod whose code is WebAssembly was not installed on an iPhone, in the
+/// Starling: why a mod whose code is WebAssembly was not installed on an iPhone, in the
 /// player's words. The package's own check says "mod.wasm is not a valid shared group member"
 /// (or another fault of its `mod.wasm`), which tells a player nothing; and no such mod runs in
 /// an iPhone app, whose system lets it run only the code it was installed with.

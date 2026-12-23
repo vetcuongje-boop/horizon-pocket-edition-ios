@@ -12,7 +12,7 @@ use winit::keyboard::KeyCode;
 
 pub(super) fn on_frame(game: &mut Game<'_>, _elapsed: Duration) {
     if !game.native_on(m::ID) {
-        // Horizon PE: turned off, it lets go of what it held.
+        // Starling: turned off, it lets go of what it held.
         hold(game, 0, KeyCode::ShiftLeft, false);
         hold(game, 1, KeyCode::ControlLeft, false);
         return;
@@ -31,7 +31,7 @@ pub(super) fn on_frame(game: &mut Game<'_>, _elapsed: Duration) {
     let phys_sprint = game.physical_keys.contains(&KeyCode::ControlLeft);
 
     // Maintain toggled sprint in `game.keys` while playing
-    // Horizon PE (1.0.1): the mod lets go only of a key it held itself. 1.0.0 took sprint and
+    // Starling (1.0.1): the mod lets go only of a key it held itself. 1.0.0 took sprint and
     // sneak out of `game.keys` every frame they were not toggled, which undid the touch
     // controls' sneak and sprint, the game's own toggles and a controller's.
     hold(game, 1, KeyCode::ControlLeft, playing && s.sprint_toggled);
@@ -48,11 +48,11 @@ pub(super) fn on_frame(game: &mut Game<'_>, _elapsed: Duration) {
     }
 }
 
-/// Horizon PE: whether the mod holds sneak (0) and sprint (1) in `game.keys`.
+/// Starling: whether the mod holds sneak (0) and sprint (1) in `game.keys`.
 static HOLDS: [std::sync::atomic::AtomicBool; 2] =
     [std::sync::atomic::AtomicBool::new(false), std::sync::atomic::AtomicBool::new(false)];
 
-/// Horizon PE: holds `key` while `want`, and lets go of it once, when the mod stops wanting it
+/// Starling: holds `key` while `want`, and lets go of it once, when the mod stops wanting it
 /// (never a key someone else holds).
 fn hold(game: &mut Game<'_>, slot: usize, key: KeyCode, want: bool) {
     use std::sync::atomic::Ordering;

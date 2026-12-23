@@ -1,4 +1,4 @@
-# Horizon PE's mod builds: setting the service up
+# Starling's mod builds: setting the service up
 
 This is what lets a player tap **Build** in the game and get the app with their mods, with no
 GitHub account of their own. You set it up once. It takes three steps and about ten minutes, and

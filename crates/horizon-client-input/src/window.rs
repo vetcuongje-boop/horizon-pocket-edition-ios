@@ -268,7 +268,7 @@ pub fn display_paced_wait(framerate_limit: i32, refresh_hz: f64) -> Option<std::
     (refreshes >= 2.0).then(|| std::time::Duration::from_secs_f64((refreshes - 0.5) / refresh_hz))
 }
 
-/// Horizon PE: the refresh rate to ask an iPhone's screen for, `max` being its highest, so the
+/// Starling: the refresh rate to ask an iPhone's screen for, `max` being its highest, so the
 /// screen itself paces the frame cap wherever it can. A ProMotion screen refreshes at the rate
 /// an app asks for, and the swapchain then hands out an image a refresh: the cap is held with
 /// no timer of the game's beside it. Waiting on a timer at 120 Hz instead (`display_paced_wait`)
@@ -310,7 +310,7 @@ pub fn end_frame_on_grid(
     }
 }
 
-/// Horizon PE: which way an iPhone holds a frame cap that is half its screen's highest rate (a cap
+/// Starling: which way an iPhone holds a frame cap that is half its screen's highest rate (a cap
 /// of 60 on a 120 Hz screen): [`CapPacing`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum CapMode {
@@ -351,7 +351,7 @@ struct PacedFrame {
     busy: std::time::Duration,
 }
 
-/// Horizon PE: how an iPhone holds a frame cap of half its screen's highest rate (60 on a 120 Hz
+/// Starling: how an iPhone holds a frame cap of half its screen's highest rate (60 on a 120 Hz
 /// screen). Two ways, each right for some frames:
 /// - [`CapMode::Screen`]: the screen at the cap's own rate. Exact while frames fit a refresh (the
 ///   timer's way showed 50 to 58 at a cap of 60 on the owner's iPhone). But iOS then gives the

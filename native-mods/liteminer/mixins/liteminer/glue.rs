@@ -2,7 +2,7 @@
 // Kaf, https://github.com/iamkaf/liteminer). Hold ` (grave) and break a block: the blocks
 // of the selected shape go with it. Scroll while holding to change the shape.
 //
-// Horizon PE: ported from LiteMiner 1.0.0 for Horizon (MIT, bartekchomik26-dotcom,
+// Starling: ported from LiteMiner 1.0.0 for Horizon (MIT, bartekchomik26-dotcom,
 // https://github.com/bartekchomik26-dotcom/Liteminer-rust). The key is K and toggles by
 // default (a touch button can't be held while another breaks), the wheel (or the touch
 // Scroll Up / Scroll Down buttons) turns the shape while it is on, and the outline is drawn
@@ -30,7 +30,7 @@ use std::time::{Duration, Instant, SystemTime};
 pub(crate) const ID: &str = "liteminer";
 const NAME: &str = "LiteMiner";
 const VERSION: &str = "1.0.0";
-// Horizon PE: K, toggled (see Config::default), instead of a held ` (grave).
+// Starling: K, toggled (see Config::default), instead of a held ` (grave).
 const DESCRIPTION: &str = "Vein mining, ported from Liteminer by Kaf. Press K to turn it on and break a block: the whole vein, tunnel, staircase or 3x3 goes with it. Scroll up or down while it is on to change the shape. /liteminer opens the configuration.";
 const KEY: (&str, &str, &str) = ("veinmine", "Vein Mine", "key.keyboard.k");
 /// The channel a guest's client tells the host its key and shape on.
@@ -103,7 +103,7 @@ impl Default for Config {
             block_whitelist: Vec::new(),
             excluded_tools: Vec::new(),
             included_tools: Vec::new(),
-            // Horizon PE: toggled, so a touch button turns it on and off.
+            // Starling: toggled, so a touch button turns it on and off.
             key_mode: KeyMode::Toggle,
             show_hud: true,
             hud_scale: 1.0,
@@ -1019,7 +1019,7 @@ pub(crate) fn use_on(game: &mut Game<'_>, stack: &ItemStack, pos: Pos, face: Pos
     INTERACTING.with(|i| i.set(false));
 }
 
-/// Horizon PE: the fork's block transform takes the hit (`Hit`), not a block and a face: the
+/// Starling: the fork's block transform takes the hit (`Hit`), not a block and a face: the
 /// face's centre of `pos`, from outside the block.
 fn hit_at(pos: Pos, face: Pos) -> super::Hit {
     super::Hit {
@@ -1385,7 +1385,7 @@ pub(crate) fn highlight() {
 }
 
 /// The selection's outline: a see-through pass, then the lines in front.
-/// Horizon PE: drawn into the view's custom geometry (the fork has no world primitives hook);
+/// Starling: drawn into the view's custom geometry (the fork has no world primitives hook);
 /// each batch is taken whole or not at all, so the see-through one goes first on its own.
 pub(crate) fn world(game: &Game<'_>, draw: &mut WorldGeometry) {
     if !game.native_window() || !game.native_on(ID) {

@@ -100,12 +100,14 @@ impl Launcher {
         let (title, help, choices) = match kind {
             Kind::Display(option) => {
                 let current = option.value(&c.game_settings(&self.home));
+                // The picker's own labels are English in the source; show them in Vietnamese too.
+                let tr = |text: &'static str| crate::ha_launcher::vi::label(vi, text);
                 (
-                    option.name(),
-                    "Saved for the selected game instance.",
+                    tr(option.name()),
+                    tr("Saved for the selected game instance."),
                     (0..=option.max())
                         .map(|value| (
-                            option.choice_name(value).into(),
+                            tr(option.choice_name(value)).into(),
                             String::new(),
                             Action::ChooseDisplay(option, value),
                             current == value,

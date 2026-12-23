@@ -55,9 +55,9 @@ pub enum Action {
     Link(String),
     /// A click to copy the mod id or version.
     Copy(String),
-    /// Horizon PE: turn the installed mod at this index of `ModList::installed` on or off.
+    /// Starling: turn the installed mod at this index of `ModList::installed` on or off.
     Toggle(usize),
-    /// Horizon PE: the Build page (`Page::NativeGame`), where a phone builds its own app.
+    /// Starling: the Build page (`Page::NativeGame`), where a phone builds its own app.
     BuildPage,
 }
 
@@ -80,12 +80,12 @@ struct Entry {
     index: Option<usize>,
     /// It has a settings page for Config to open.
     config: bool,
-    /// Horizon PE: whether it is on, for the button that turns it (`Turn off`/`Turn on`); a dev
+    /// Starling: whether it is on, for the button that turns it (`Turn off`/`Turn on`); a dev
     /// mod and the built-in entries have no button.
     on: bool,
-    /// Horizon PE: it may be turned on or off here (a mod of this game, not a dev one).
+    /// Starling: it may be turned on or off here (a mod of this game, not a dev one).
     switchable: bool,
-    /// Horizon PE: a phone builds its own app (`native_builds_ios.rs`), so the page keeps the
+    /// Starling: a phone builds its own app (`native_builds_ios.rs`), so the page keeps the
     /// Build page (`Page::NativeGame`) reachable while the switch list is no longer what opens.
     buildable: bool,
     /// Why it is not running, or that it is not on; stays above the scroller.
@@ -118,7 +118,7 @@ impl Entry {
             homepage: Some("https://playhorizon.dev".into()),
             issues: Some("https://github.com/horizon-rust/horizon/issues".into()),
             description: crate::lang::get("horizon.mods.screen.horizon.description"),
-            // Horizon PE: a phone builds its own app, and the Build page is here.
+            // Starling: a phone builds its own app, and the Build page is here.
             buildable: true,
             ..Self::default()
         }
@@ -182,7 +182,7 @@ struct Geo {
     list: [i32; 4],
     /// The scrolling part of the info panel.
     panel: [i32; 4],
-    /// Horizon PE: Homepage, Issues, Config and the switch (`Turn off`/`Turn on`).
+    /// Starling: Homepage, Issues, Config and the switch (`Turn off`/`Turn on`).
     buttons: [[i32; 4]; 4],
     /// Open Mods Folder and Back.
     footer: [[i32; 4]; 2],
@@ -343,7 +343,7 @@ impl ModsScreen {
                     .is_some_and(|page| !page.settings.is_empty()),
                 on: mods.is_on(index),
                 switchable: !installed.dev,
-                // Horizon PE: a mod the app was not built with opens the Build page from
+                // Starling: a mod the app was not built with opens the Build page from
                 // its own middle button (its red status names Build, and this screen has
                 // no top section to tap): a phone builds its own app.
                 buildable: cfg!(any(target_os = "android", target_os = "ios"))
@@ -382,7 +382,7 @@ impl ModsScreen {
         let top = HEADER_H - FRAME_PAD;
         let panel_x = left + SIDEBAR_W - 3;
         let view = (content - BUTTONS_H).max(0);
-        // Horizon PE: four buttons instead of NeoForge's three (a switch beside Config).
+        // Starling: four buttons instead of NeoForge's three (a switch beside Config).
         let button_w = PANEL_W / 4 - 1;
         let gap = ((PANEL_W + 2 * FRAME_PAD - 4 * button_w) / 5).max(1);
         let button_y = HEADER_H + view + (BUTTONS_H - CONTROL_H);
@@ -762,7 +762,7 @@ impl ModsScreen {
             }
             let link = |url: &Option<String>| url.clone().map_or(Action::None, Action::Link);
             let action = match i {
-                // Horizon PE: Homepage and Issues keep the corners; the middle two are what a
+                // Starling: Homepage and Issues keep the corners; the middle two are what a
                 // phone needs (Settings, and the switch the flat list used to have).
                 0 => link(&e.homepage),
                 1 => link(&e.issues),
@@ -1035,7 +1035,7 @@ impl ModsScreen {
         let e = selected;
         let middle = e.is_some_and(|e| (e.config && e.index.is_some()) || e.buildable);
         let switch = e.is_some_and(|e| e.switchable && e.index.is_some());
-        // Horizon PE: the middle button says what it opens (a mod's settings, else the Build
+        // Starling: the middle button says what it opens (a mod's settings, else the Build
         // page), the last one turns the mod on or off.
         let middle_label = if e.is_some_and(|e| e.buildable && !(e.config && e.index.is_some())) {
             tr("horizon.mods.screen.build")
@@ -1380,7 +1380,7 @@ mod tests {
         // mod's page by its place in the installed list.
         assert_eq!(press(&mut screen, 1), (Action::None, false));
         assert_eq!(press(&mut screen, 2), (Action::Config(0), true));
-        // Horizon PE: the last one switches the mod: it is on, so it offers to turn it off.
+        // Starling: the last one switches the mod: it is on, so it offers to turn it off.
         assert_eq!(press(&mut screen, 3), (Action::Toggle(0), true));
         click_row(&mut screen, "Plain");
         // No settings: nothing in the middle (the Build page is Horizon's own entry), and the

@@ -1063,7 +1063,7 @@ pub fn stage(root: &Path) -> Result<Staged, String> {
             }
             let mut found = Vec::new();
             functions(&file.module, items, &traits, &types, &mut found);
-            // Horizon PE: with a list of the functions mods patch, only those of the game crate
+            // Starling: with a list of the functions mods patch, only those of the game crate
             // get a slot (pe_slots.rs).
             if !krate.marked_only {
                 found.retain(|found| crate::pe_slots::allowed(&found.target()));

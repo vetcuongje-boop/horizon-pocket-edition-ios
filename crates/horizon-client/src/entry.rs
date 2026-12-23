@@ -265,7 +265,10 @@ pub fn start<G>(
         crate::android::finish_and_exit();
         // An iOS app ends only when the player closes it: the app shows the failure instead.
         #[cfg(target_os = "ios")]
-        crate::ios::game_failed(&error.to_string());
+        {
+            eprintln!("Horizon: the game's start failed: {error}");
+            crate::ios::game_failed(&error.to_string());
+        }
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         std::process::exit(if usage {
             game::exit_code::USAGE

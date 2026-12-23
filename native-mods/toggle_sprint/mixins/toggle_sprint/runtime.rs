@@ -6,7 +6,7 @@ use std::sync::Mutex;
 pub const ID: &str = "toggle_sprint";
 pub const NAME: &str = "Toggle Sprint";
 pub const VERSION: &str = "1.0.1";
-/// Horizon PE: where sprint toggling is kept (1.0.0 kept it as `sprint_toggled`).
+/// Starling: where sprint toggling is kept (1.0.0 kept it as `sprint_toggled`).
 pub const SPRINT_KEY: &str = "sprint_toggle_on";
 pub const DESCRIPTION: &str = "1:1 Better Sprinting & Lunar ToggleSprint HUD: toggle sprint and toggle sneak with [Sprinting (Toggled)] / [Key Held] / [Flying] status HUD and configurable Creative Fly Speed Boost (1x-4x).";
 
@@ -60,7 +60,7 @@ impl Settings {
         if let Some(v) = get("enabled") {
             s.enabled = v != "false" && v != "0";
         }
-        // Horizon PE (1.0.1): sprinting is no longer toggled on to start with (players found
+        // Starling (1.0.1): sprinting is no longer toggled on to start with (players found
         // themselves running everywhere), and it is kept under a key of its own, so the `true`
         // 1.0.0 kept for everybody is not read back.
         if let Some(v) = get(SPRINT_KEY) {
@@ -284,7 +284,7 @@ mod tests {
         let mut s = Settings::default();
         let mut mov = MovementSnapshot::default();
 
-        // Horizon PE: sprinting is not toggled to start with.
+        // Starling: sprinting is not toggled to start with.
         assert!(!s.sprint_toggled);
         s.sprint_toggled = true;
         assert_eq!(

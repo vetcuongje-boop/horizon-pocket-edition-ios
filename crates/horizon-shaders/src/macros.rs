@@ -144,7 +144,7 @@ impl Macros {
         m.define("MC_NORMAL_MAP", "");
         m.define("MC_SPECULAR_MAP", "");
         // Packs take Iris's extensions (compute programs, images, custom textures) where this
-        // is defined. Horizon PE: defined again, as up to Starling 0.8.0 (upstream's 76ef5f41ee
+        // is defined. Starling: defined again, as up to Starling 0.8.0 (upstream's 76ef5f41ee
         // took it and the rest of this family out, spec OQ-2): without it Photon moves plants
         // away from the camera, not the player (`eyePosition` only `#ifdef IS_IRIS`, issue 19).
         m.define("IS_IRIS", "");
@@ -568,7 +568,7 @@ mod tests {
     }
 
     /// Packs see what Iris 1.11.7 defines on 26.3: GL and GLSL 3.3, its version and its sorted
-    /// translucent terrain, so they take the paths they take there. Horizon PE: and `IS_IRIS`.
+    /// translucent terrain, so they take the paths they take there. Starling: and `IS_IRIS`.
     #[test]
     fn programs_see_the_versions_iris_reports() {
         let fsh = "#version 330\nout vec4 c;\n\

@@ -1,6 +1,6 @@
 // FPS & CPS HUD in the game: frames a second (green, yellow or red by how smooth it is), the
 // 1% low and the slowest frame of the last seconds, and clicks a second, in a box in a corner.
-// Written for Horizon PE's HNMod channel.
+// Written for Starling's HNMod channel.
 use super::Game;
 use horizon_client::extras::Corner;
 use horizon_client::extras_hud::Corners;

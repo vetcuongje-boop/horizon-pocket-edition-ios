@@ -1,4 +1,4 @@
-// Horizon PE: Armor Status in Vietnamese.
+// Starling: Armor Status in Vietnamese.
 // The mod's own text stays English (its tests read it); while the game's language is Vietnamese,
 // its row in Options > Mods, its keys and its settings buttons are said in Vietnamese from the
 // tables below. Whatever they lack stays English.

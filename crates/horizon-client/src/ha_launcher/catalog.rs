@@ -829,6 +829,11 @@ pub struct Catalog {
     pub query: String,
     pub results: Vec<Project>,
     pub icons: HashMap<String, (u32, u32, Vec<u8>)>,
+    /// Installed ids an icon fetch is in flight for (or that found no image): one batch at a
+    /// time, so the Content Library never spawns a thread per frame.
+    pub icon_pending: std::collections::HashSet<String>,
+    /// Whether the index read the Content Library's source lines need has been kicked off.
+    pub index_loading: bool,
     pub enriched_summaries: HashMap<String, String>,
     pub project_modal: Option<ProjectModal>,
     pub modal_worker: Option<mpsc::Receiver<ModalUpdate>>,
@@ -926,6 +931,8 @@ impl Catalog {
             query: String::new(),
             results: vec![],
             icons: HashMap::new(),
+            icon_pending: std::collections::HashSet::new(),
+            index_loading: false,
             enriched_summaries: HashMap::new(),
             project_modal: None,
             modal_worker: None,
@@ -1643,6 +1650,7 @@ impl Catalog {
         if let Some(rx) = &self.icon_worker {
             while let Ok((key, w, h, rgba, summary)) = rx.try_recv() {
                 self.icons.insert(key.clone(), (w, h, rgba));
+                self.icon_pending.remove(&key);
                 if let Some(s) = summary.filter(|s| !s.trim().is_empty()) {
                     self.enriched_summaries.insert(key, s);
                 }
@@ -1803,6 +1811,56 @@ impl Catalog {
                     && let Ok((w, h, rgba)) = crate::ha_launcher::client::hud::decode(&path)
                 {
                     let _ = tx.send((id, w, h, rgba, found_summary));
+                }
+            }
+        });
+    }
+
+    /// The Content Library's rows: the index's icon for every installed id the index knows,
+    /// fetched exactly like the browse rows' — and the index itself read first when nothing
+    /// has read it yet, so the rows can also show their authors and source links.
+    pub(crate) fn fetch_library_icons(&mut self, home: &Path) {
+        if crate::ha_launcher::browser::horizon::known_index().is_none() {
+            if !self.index_loading {
+                self.index_loading = true;
+                std::thread::spawn(|| {
+                    let _ = crate::ha_launcher::browser::horizon::index();
+                });
+            }
+            return;
+        }
+        let Some(index) = crate::ha_launcher::browser::horizon::known_index() else {
+            return;
+        };
+        let mut tasks: Vec<(String, Option<String>)> = Vec::new();
+        for item in &self.local {
+            let id = item.mod_id.as_str();
+            if id.is_empty()
+                || self.icons.contains_key(id)
+                || self.icon_pending.contains(id)
+                || tasks.iter().any(|(taken, _)| taken == id)
+            {
+                continue;
+            }
+            let Some(project) = index.project(id) else {
+                continue;
+            };
+            self.icon_pending.insert(id.to_owned());
+            tasks.push((id.to_owned(), project.icon.clone()));
+        }
+        if tasks.is_empty() {
+            return;
+        }
+        let home = home.to_path_buf();
+        let (tx, rx) = mpsc::channel();
+        self.icon_worker = Some(rx);
+        std::thread::spawn(move || {
+            for (id, icon_url) in tasks {
+                if let Some(url) = icon_url
+                    && let Ok(path) = browser::images::fetch(&home, &url, browser::images::ROW)
+                    && let Ok((w, h, rgba)) = crate::ha_launcher::client::hud::decode(&path)
+                {
+                    let _ = tx.send((id, w, h, rgba, None));
                 }
             }
         });

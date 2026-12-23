@@ -1,4 +1,4 @@
-# Horizon Pocket Edition, an iOS port of Horizon based on Starling's Android port, as an XcodeGen spec
+# Starling (iOS), an iOS port of Horizon based on Starling's Android port, as an XcodeGen spec
 # (IOS-SYNC.md): the app HorizonPE.app, bundle identifier starling.ios.vetcuongje, "Starling iOS" under its icon
 # (GameInfo.plist).
 #
@@ -23,7 +23,7 @@ options:
     iOS: "15.0"
 settings:
   base:
-    # Horizon PE's version, the one place it is set: what iOS Settings, the sideloading apps and the
+    # Starling's version, the one place it is set: what iOS Settings, the sideloading apps and the
     # Mods page show (CFBundleShortVersionString). The build number is the workflow run's.
     MARKETING_VERSION: 2.0.0
     CURRENT_PROJECT_VERSION: 1
@@ -74,7 +74,7 @@ targets:
           cd "$SRCROOT/../.."
           # CI builds the game in its own step first and sets this, so the bundle step does not compile it twice.
           if [ -n "${HORIZON_GAME_PREBUILT:-}" ] && [ -x "target/$IOS_TARGET/release/horizon-ios-game" ]; then
-            echo "Horizon PE: using the game Cargo already built (HORIZON_GAME_PREBUILT)."
+            echo "Starling: using the game Cargo already built (HORIZON_GAME_PREBUILT)."
             exit 0
           fi
           cargo build --release --target "$IOS_TARGET" -p horizon-ios-game
@@ -104,14 +104,14 @@ targets:
           fi
           cp "$game" "$bundle/$EXECUTABLE_NAME"
           chmod +x "$bundle/$EXECUTABLE_NAME"
-          echo "Horizon PE: $bundle/$EXECUTABLE_NAME is now the Rust game, $(stat -f %z "$bundle/$EXECUTABLE_NAME") bytes."
+          echo "Starling: $bundle/$EXECUTABLE_NAME is now the Rust game, $(stat -f %z "$bundle/$EXECUTABLE_NAME") bytes."
           # What Starling's APK carries in assets/, read by the game's platform::asset (ios.rs) and
           # its preparer (engine-data.zip, preparer.rs).
           assets="$root/.local/ios/assets"
           if [ -d "$assets" ]; then
             mkdir -p "$bundle/assets"
             cp "$assets"/* "$bundle/assets/"
-            echo "Horizon PE: bundled $(ls "$assets" | tr '\n' ' ')"
+            echo "Starling: bundled $(ls "$assets" | tr '\n' ' ')"
           else
             echo "warning: no $assets; run tools/ios_prepare.py first, or the setup can't prepare the game."
           fi

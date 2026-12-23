@@ -13,7 +13,7 @@ impl Game<'_> {
 
     /// Minecraft.startUseItem: use one crosshair target, then the item itself.
     fn remote_use_inner(&mut self, attempt: mod_api::InteractionAttempt) {
-        // Horizon PE: a held Use button with a block in hand builds one way
+        // Starling: a held Use button with a block in hand builds one way
         // (mobile_controls: `place_hold_step`). A repeat on another side waits, without the
         // delay of a use, for the crosshair to come back to the hold's side.
         #[cfg(any(target_os = "android", target_os = "ios"))]
@@ -137,7 +137,7 @@ impl Game<'_> {
         {
             self.remote_attack_entity(self.mobs[i].id as i32, distance);
         } else if let Some((i, distance)) = self.wide_attack_hit() {
-            // Horizon PE: "Hitbox size". The ray is on no entity, and the creature it just
+            // Starling: "Hitbox size". The ray is on no entity, and the creature it just
             // misses is hit instead of the block behind it or the air (game/pocket/wide_hits.rs).
             self.remote_attack_entity(self.mobs[i].id as i32, distance);
         } else if !self.entity_targeted()

@@ -8,6 +8,6 @@ fn zoom_listed(mods: &mut Vec<crate::game::native_hooks::NativeMod>) {
         description: zoom::DESCRIPTION.into(),
         keys: vec![[zoom::KEY.into(), "Zoom key".into(), zoom::DEFAULT_KEY.into()]],
     });
-    // Horizon PE: in Vietnamese while the game is (hz_vi_zoom).
+    // Starling: in Vietnamese while the game is (hz_vi_zoom).
     crate::game::hz_vi_zoom::rows(&mut mods[vi_from..]);
 }

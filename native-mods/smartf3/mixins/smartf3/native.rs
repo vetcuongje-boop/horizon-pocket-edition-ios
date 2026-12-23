@@ -133,7 +133,7 @@ impl Game<'_> {
     /// its file broken, or the debug options screen open, which draws the vanilla one under
     /// itself).
     ///
-    /// Horizon PE: the mod's own replaced the whole of `Game::hud` with a copy of it, which
+    /// Starling: the mod's own replaced the whole of `Game::hud` with a copy of it, which
     /// has to follow every step the game adds there (the touch controls were missing from
     /// it: F3 took every button off a phone's screen). On the 0.9.0 engine the overlay's own
     /// function can be hooked (it has no macro in it any more), so nothing of the game's is

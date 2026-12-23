@@ -1,5 +1,5 @@
 // game-module-visibility: pub(crate)
-//! Horizon PE: engine runtime helpers for Orbital Laser (carry, shift, bulk block edits and
+//! Starling: engine runtime helpers for Orbital Laser (carry, shift, bulk block edits and
 //! column state reads, camera shake, backdrop blur, and zero-hitch sound pack installation).
 use super::{Dim, Game, Screen};
 use horizon_assets::resource_source::{Resource, ResourceSource};

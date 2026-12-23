@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Horizon PE: packaging/ios/older-mods.json, the older-format mods a player's build may take and
+"""Starling: packaging/ios/older-mods.json, the older-format mods a player's build may take and
 how each is built, written from a native-route-play run's results.
 
     older_mods_list.py REGISTRY RESULTS... [--full ID...] > packaging/ios/older-mods.json
@@ -23,12 +23,12 @@ ENGINE = 'starling-0.9.0'
 LEFT_OUT = {
     'serverify': 'not needed',
 }
-# Horizon PE (2026-12-05, the owner of this fork): toggle_sprint, eatinganimation, fence_perch,
+# Starling (2026-12-05, the owner of this fork): toggle_sprint, eatinganimation, fence_perch,
 # chat_animation, horizon_physics and mod_menu are listed again (full builds: native-mods-check
 # compiled each on this engine), and so are biomecompass and connected_textures with the rest of
 # native-mods/ (packaging/ios/older-mods.json).
 
-# Horizon PE (2026-12-05): the Catalog's HNMod channel, the .hnmod mods made or ported for this
+# Starling (2026-12-05): the Catalog's HNMod channel, the .hnmod mods made or ported for this
 # edition (`"channel": "hnmod"`, the app's HNMod filter: mod_builds::Older::hnmod).
 HNMOD = {'liteminer', 'block_counter', 'low_health_alert', 'fps_hud', 'accurate_block_placement', 'bridgingmod_pe',
          'lively_hands'}

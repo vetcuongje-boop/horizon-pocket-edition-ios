@@ -1,4 +1,4 @@
-// Horizon PE (0.20.11): a mob of the world drawn on the GPU (`render_skinned`, every ordinary
+// Starling (0.20.11): a mob of the world drawn on the GPU (`render_skinned`, every ordinary
 // mob) that has just died: drawn once on the CPU into the buffer while its parts are marked, and
 // those vertices become a ragdoll (or loose parts); the mob itself is no longer drawn.
 fn horizon_physics_mob_skinned(

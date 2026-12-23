@@ -300,7 +300,7 @@ impl Source {
 
     /// Module `path`'s items: its file's, or an inline module's inside its parent's.
     pub(crate) fn module(&mut self, path: &str) -> Result<&Module, String> {
-        // Horizon PE: the game crate holds its game module and a glob of horizon_client_lib
+        // Starling: the game crate holds its game module and a glob of horizon_client_lib
         // (`pub use horizon_client_lib::*`): a module of the game crate's that is not its game
         // module is horizon_client_lib's.
         if !self.parsed.contains_key(path)
@@ -1049,7 +1049,7 @@ pub fn generate(
     for module in &extras.modules {
         match support_module(&source, module) {
             Ok((path, tokens)) => {
-                // Horizon PE: in the mirror of the crate the module's file is in (a lower
+                // Starling: in the mirror of the crate the module's file is in (a lower
                 // crate's support module is compiled with that crate's copies, which call it).
                 let krate = path
                     .split("::")
@@ -1322,7 +1322,7 @@ pub fn idents_in(tokens: &proc_macro2::TokenStream, out: &mut BTreeSet<String>) 
     }
 }
 
-/// Horizon PE: horizon-mixins' own local binding, the value a cancelling injection returns
+/// Starling: horizon-mixins' own local binding, the value a cancelling injection returns
 /// (`__horizon_mixins_return`), given a name of this tool's in a patch crate's copies. Mods
 /// applied to the source before it was staged (the Mods edition's, by horizon-mixins) leave it
 /// in the functions they changed; horizon-mixins keeps the prefix for what it generates and
@@ -1555,7 +1555,7 @@ fn mirror(
         .filter(|(ident, _)| !reserved.contains(&ident.to_string()))
         .filter(|(ident, _)| !only_public || public.contains(&ident.to_string()))
         .collect();
-    // Horizon PE: one `use` a name. It brings what the name is in every namespace (`pub mod
+    // Starling: one `use` a name. It brings what the name is in every namespace (`pub mod
     // render` and `pub fn render` of horizon_client_lib::mobs), and a second of the name would be
     // defined twice (E0252); one under no `cfg` stands for the others.
     let unconditional: BTreeSet<String> = explicit
@@ -1617,7 +1617,7 @@ fn mirror(
     })
 }
 
-/// Horizon PE: the library of the lower crate whose source file `file` is (`crates/<name>/src/`;
+/// Starling: the library of the lower crate whose source file `file` is (`crates/<name>/src/`;
 /// horizon_client_lib for crates/horizon-client/src outside the game module), None for the game
 /// crate's own.
 fn lower_crate_of(file: &str) -> Option<String> {
@@ -1639,7 +1639,7 @@ fn support_module(
         .iter()
         .find(|(_, paths)| paths.iter().any(|path| path.ends_with(&module.file)))
         .map(|(name, _)| name.clone())
-        // Horizon PE: a file of a lower crate the index lists no function of (ViaHorizon's
+        // Starling: a file of a lower crate the index lists no function of (ViaHorizon's
         // modules in horizon-protocol): its module path, from that crate's files, read here
         // without loading them into `source` (the index's view of the crate stays as it is).
         .or_else(|| {

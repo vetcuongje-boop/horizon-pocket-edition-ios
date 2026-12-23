@@ -1,4 +1,4 @@
-//! Horizon PE: "Hitbox size" on the Touch page, asked for in this port's issue 11. A thumb on
+//! Starling: "Hitbox size" on the Touch page, asked for in this port's issue 11. A thumb on
 //! glass is no mouse: an attack that just misses a player or a creature still lands on it.
 //!
 //! Each body gets a zone around its box, wider by the same margin on every side, and an attack

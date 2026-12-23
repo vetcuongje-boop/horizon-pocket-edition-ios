@@ -14,7 +14,7 @@ file = "crates/horizon-client/src/game.rs"
 name = "official_zoom"
 source = "runtime.rs"
 
-# Horizon PE: the mod's text in Vietnamese while the game's language is (vi.rs).
+# Starling: the mod's text in Vietnamese while the game's language is (vi.rs).
 [[module]]
 id = "vi"
 file = "crates/horizon-client/src/game.rs"

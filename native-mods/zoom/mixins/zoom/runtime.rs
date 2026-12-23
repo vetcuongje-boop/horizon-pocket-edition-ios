@@ -35,7 +35,7 @@ pub struct Settings {
 
 impl Settings {
     /// From the stored values (`get` reads one key's file); for the ones
-    /// missing, the extra's defaults (smooth, slower turning) and, Horizon PE,
+    /// missing, the extra's defaults (smooth, slower turning) and, Starling,
     /// 6x (the extra's: 4x).
     pub fn read(get: impl Fn(&str) -> Option<String>) -> Self {
         let level = get("level")

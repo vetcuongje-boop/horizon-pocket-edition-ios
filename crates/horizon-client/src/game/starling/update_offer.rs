@@ -8,9 +8,9 @@
 //! and the release could not install over it (`STARLING_UPDATE_TEST=<version>` makes one ask as
 //! that version, to try the prompt).
 //!
-//! iOS: the same prompt for Horizon PE, from this port's own repository
-//! (horizon_client::ios_releases), and only ever for the edition this app is: Horizon PE is
-//! offered Horizon PE's releases, Horizon PE: Shared Worlds its own. Update downloads the
+//! iOS: the same prompt for Starling, from this port's own repository
+//! (horizon_client::ios_releases), and only ever for the edition this app is: Starling is
+//! offered Starling's releases, Starling: Shared Worlds its own. Update downloads the
 //! release's .ipa and opens the share sheet on it, where the player picks their sideloading app
 //! (or Save to Files): iOS lets no app install another by itself. An app built in a player's
 //! own fork, or with native mods, is told of the release and how it is updated there instead:
@@ -499,7 +499,7 @@ impl Game<'_> {
         self.update_offer.buttons.set(drawn);
     }
 
-    /// Horizon PE: the card is open over the title.
+    /// Starling: the card is open over the title.
     #[cfg(target_os = "ios")]
     pub(super) fn update_offer_open(&self) -> bool {
         self.update_offer_shown().is_some()

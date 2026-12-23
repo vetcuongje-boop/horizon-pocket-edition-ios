@@ -26,10 +26,10 @@ pub struct TouchUi {
     /// GUI-space offset below the title screen account button; zero in game.
     pub utility_offset_y: f32,
     pub hub_visible: bool,
-    /// Horizon PE: where the player put the "H" and "..." buttons (`Control::MenuButtons`), set
+    /// Starling: where the player put the "H" and "..." buttons (`Control::MenuButtons`), set
     /// each frame by the game: what they draw and touch is carried by it.
     pub menu_xform: crate::android_controls::MenuXform,
-    /// Horizon PE: a hotbar slot's width as it is drawn now, in millimetres, for the Buttons
+    /// Starling: a hotbar slot's width as it is drawn now, in millimetres, for the Buttons
     /// tab's "Hotbar Size" (0: the game's own size). None where no hotbar is drawn (the title).
     pub hotbar_slot_mm: Option<f32>,
     /// Options' pauseOnLostFocus, as the game has it: the Recommended tab's "Pause in the
@@ -68,7 +68,7 @@ pub struct TouchUi {
     pub gyro_sensitivity_dragging: bool,
     /// The global button scale slider of the Buttons tab is being dragged.
     pub button_scale_dragging: bool,
-    /// Horizon PE: the hotbar size slider of the Buttons tab is being dragged.
+    /// Starling: the hotbar size slider of the Buttons tab is being dragged.
     pub hotbar_size_dragging: bool,
     /// Step state for the Floating Menu "Send Custom Input" picker modal.
     pub custom_input_picker: crate::android_controls::PickerStep,
@@ -99,7 +99,7 @@ pub struct TouchUi {
     latched_modifiers: std::collections::HashSet<KeyCode>,
     relative: Option<RelativeTouch>,
     relative_click: Option<bool>,
-    /// Horizon PE: the second finger beside the virtual mouse's own, and where it last was
+    /// Starling: the second finger beside the virtual mouse's own, and where it last was
     /// down the screen (`relative_scroll`).
     relative_second: Option<(u64, f32)>,
     pub keyboard: Option<Keyboard>,
@@ -116,7 +116,7 @@ pub struct TouchUi {
     pub slider_slop: f32,
     held_keys: BTreeMap<u64, KeyCode>,
     pub f3_latched: bool,
-    /// Horizon PE: the Rec button was pressed: every touch button, the hub's "H" and "..." and
+    /// Starling: the Rec button was pressed: every touch button, the hub's "H" and "..." and
     /// the HUD draw nothing until a tap in the top-left corner clears this (not saved: a
     /// recording ends with the app, and a fresh start shows the buttons).
     pub recording_hidden: bool,
@@ -192,19 +192,19 @@ impl Default for TouchUi {
     }
 }
 
-/// Horizon PE: where the Buttons tab's "Hotbar Size" card starts: right under the button
+/// Starling: where the Buttons tab's "Hotbar Size" card starts: right under the button
 /// scale's card, the two sizes together, and under them the row that puts both back
 /// ([`RESET_SIZES_Y`]), then the hotbar magnifier's switch ([`HOTBAR_MAGNIFIER_Y`]). The tab's
 /// rows stand three steps lower for them.
 const HUD_OPACITY_Y: f32 = 72.;
 const HUD_MENUS_Y: f32 = 126.;
 const HOTBAR_SIZE_Y: f32 = 180.;
-/// Horizon PE: where the Buttons tab's "Reset Sizes" row starts.
+/// Starling: where the Buttons tab's "Reset Sizes" row starts.
 const RESET_SIZES_Y: f32 = 234.0;
-/// Horizon PE: where the Buttons tab's "Hotbar Magnifier" row starts, under "Reset Sizes".
+/// Starling: where the Buttons tab's "Hotbar Magnifier" row starts, under "Reset Sizes".
 const HOTBAR_MAGNIFIER_Y: f32 = 288.0;
 
-/// Horizon PE: the slot width (millimetres) the "Hotbar Size" slider means with a finger at `x`,
+/// Starling: the slot width (millimetres) the "Hotbar Size" slider means with a finger at `x`,
 /// its card starting at `cx` and `cw` wide.
 fn hotbar_size_at(x: f32, cx: f32, cw: f32) -> f32 {
     let [least, most] = crate::android_controls::pocket::SLOT_MM_RANGE;
@@ -263,11 +263,11 @@ pub enum InGameMenuAction {
     StepGyroSensitivity(i32),
     SetButtonScale(f32),
     StepButtonScale(i32),
-    /// Horizon PE: the slot width the hotbar is asked for, in millimetres.
+    /// Starling: the slot width the hotbar is asked for, in millimetres.
     SetHotbarSize(f32),
-    /// Horizon PE: the buttons and the hotbar back at the sizes they come with.
+    /// Starling: the buttons and the hotbar back at the sizes they come with.
     ResetSizes,
-    /// Horizon PE: the hotbar's magnifier on or off (`Settings::hotbar_magnifier`).
+    /// Starling: the hotbar's magnifier on or off (`Settings::hotbar_magnifier`).
     ToggleHotbarMagnifier,
     TriggerKey(KeyCode),
     OpenKeyboard,
@@ -498,7 +498,7 @@ impl MouseGrip {
     }
 }
 
-/// The virtual mouse's LMB and RMB over a menu: each button's size (Horizon PE: they were
+/// The virtual mouse's LMB and RMB over a menu: each button's size (Starling: they were
 /// 48 x 20, easy to miss with a thumb), the gap between the two, and the height of the grip
 /// over them with its gap.
 const MOUSE_BUTTON: [f32; 2] = [64.0, 30.0];
@@ -973,7 +973,7 @@ impl TouchUi {
         self.relative_click = None;
         self.relative_second = None;
     }
-    /// Horizon PE: a second finger beside the virtual mouse's own. Two fingers moved together
+    /// Starling: a second finger beside the virtual mouse's own. Two fingers moved together
     /// scroll what the pointer is on, as on a trackpad: the pointer stays where it is while
     /// both are down, and lifting either clicks nothing. How far `id` moved down the screen
     /// since its last event, when it is that second finger; None when it is the pointer's own
@@ -1055,7 +1055,7 @@ impl TouchUi {
             1.0
         };
         if phase == TouchPhase::Started && self.relative.is_none() {
-            // Horizon PE: a new pointer finger has no second finger beside it yet.
+            // Starling: a new pointer finger has no second finger beside it yet.
             self.relative_second = None;
             self.relative = Some(RelativeTouch {
                 id,
@@ -1071,7 +1071,7 @@ impl TouchUi {
         let Some(touch) = self.relative.as_mut().filter(|t| t.id == id) else {
             return cursor;
         };
-        // Horizon PE: while a second finger scrolls (`relative_scroll`) the pointer stays, and
+        // Starling: while a second finger scrolls (`relative_scroll`) the pointer stays, and
         // this touch is no click any more.
         if scrolling {
             touch.dragged = true;
@@ -1199,7 +1199,7 @@ impl TouchUi {
             Gesture::None
         }
     }
-    /// Horizon PE: where the "H" and "..." buttons stand at the factory, side by side at the top
+    /// Starling: where the "H" and "..." buttons stand at the factory, side by side at the top
     /// left (x, y, width, height in GUI pixels of the area they are drawn in); the "..." alone where
     /// the hub's own button is off.
     pub fn legacy_cluster(&self) -> [f32; 4] {
@@ -1247,7 +1247,7 @@ impl TouchUi {
                 return Some(Action::Key(KeyCode::Escape));
             }
         }
-        // Horizon PE: the "..." button and what it opens are where the player put them
+        // Starling: the "..." button and what it opens are where the player put them
         // (`MenuXform`): a touch is asked of them as of where they were drawn first, and none is
         // in play when they are not shown there.
         let p = if self.goy_mode {
@@ -1338,7 +1338,7 @@ impl TouchUi {
                 b.fill(a, x, y, w, h, rgba(245, 245, 245, bar));
             }
         }
-        // Horizon PE: from here, the "..." button and what it opens, carried to where the player
+        // Starling: from here, the "..." button and what it opens, carried to where the player
         // put them (`MenuXform`).
         if !menu && !self.menu_xform.shown {
             return;
@@ -1475,7 +1475,7 @@ const HUB_LINE_END: f32 = 292.0;
 /// On a hub too narrow for it beside the line under the title, the line goes; on one too narrow
 /// for it beside the title, there is none (the pause menu still has Launcher).
 fn hub_launcher_button(dx: f32, dy: f32, dw: f32) -> Option<[f32; 4]> {
-    // Horizon PE: iOS runs the launcher too (M1), so the hub keeps its button there: it saves
+    // Starling: iOS runs the launcher too (M1), so the hub keeps its button there: it saves
     // the world and ends the game into the launcher, as on Android.
     let r = [dx + dw - 272.0, dy + 10.0, 76.0, 28.0];
     (r[0] >= dx + HUB_TITLE_END).then_some(r)
@@ -2205,7 +2205,7 @@ impl TouchUi {
                 bh,
             )
         } else {
-            // Horizon PE: where the player put the "H" (`MenuXform`), or nowhere while the buttons
+            // Starling: where the player put the "H" (`MenuXform`), or nowhere while the buttons
             // are not shown (the hub open still has its button to close it by).
             let [cx, cy, cw, ch] = self.legacy_cluster();
             let [x, y, w, h] = self.menu_xform.moved_rect(
@@ -2433,7 +2433,7 @@ impl TouchUi {
             }
         }
 
-        // Horizon PE: the hotbar size slider on Tab 3, dragged.
+        // Starling: the hotbar size slider on Tab 3, dragged.
         if self.hotbar_size_dragging {
             match phase {
                 TouchPhase::Moved => {
@@ -2921,7 +2921,7 @@ impl TouchUi {
                         Some((id, p, InGameMenuAction::SetButtonScale(0.50 + t * 1.50)));
                     return Some(InGameMenuAction::Close);
                 }
-                // Horizon PE: the hotbar size slider, under the tab's rows.
+                // Starling: the hotbar size slider, under the tab's rows.
                 if inside([cx, body_y + HOTBAR_SIZE_Y, cw, 50.0]) {
                     self.hotbar_size_dragging = true;
                     let size = hotbar_size_at(p[0], cx, cw);
@@ -3338,7 +3338,7 @@ impl TouchUi {
                     ),
                 );
             }
-            // Horizon PE: the "H" where the player put it (`MenuXform`).
+            // Starling: the "H" where the player put it (`MenuXform`).
             if settings.control_style == ControlStyle::Mcpe {
                 let [cx, cy, cw, ch] = self.legacy_cluster();
                 self.menu_xform
@@ -3388,7 +3388,7 @@ impl TouchUi {
             dx + 52.0,
             dy + 8.0,
             text_c,
-            // Horizon PE: as its 1.0.0 named it on iOS.
+            // Starling: as its 1.0.0 named it on iOS.
             if cfg!(target_os = "ios") {
                 "Horizon Control Hub"
             } else {
@@ -3472,7 +3472,7 @@ impl TouchUi {
             0 => 502.0,
             1 => 430.0 + QUICK_HEIGHT,
             2 => 470.0,
-            // Horizon PE: with the hotbar size slider's card and the magnifier's row among the rows.
+            // Starling: with the hotbar size slider's card and the magnifier's row among the rows.
             3 => 620.0,
             _ => 340.0,
         };
@@ -3756,7 +3756,7 @@ impl TouchUi {
                     body_y + 448.0,
                     "Pause in the Background",
                     if cfg!(target_os = "ios") {
-                        "Pause the game and its sound when Horizon PE leaves the screen"
+                        "Pause the game and its sound when Starling iOS leaves the screen"
                     } else {
                         "Pause the game and its sound when Starling leaves the screen"
                     },
@@ -4239,7 +4239,7 @@ impl TouchUi {
                     Some(settings.all_menus_visible()),
                     None,
                 );
-                // Horizon PE: the hotbar's size, drawn as the button scale's card is.
+                // Starling: the hotbar's size, drawn as the button scale's card is.
                 {
                     let y = body_y + HOTBAR_SIZE_Y;
                     ui.rounded(cx, y, cw, 50.0, 11.0, card_bg);
@@ -4847,7 +4847,7 @@ impl TouchUi {
     }
 }
 
-/// Horizon PE: whether the layout editor shows built-in control `c` and lets it be picked: one
+/// Starling: whether the layout editor shows built-in control `c` and lets it be picked: one
 /// of what this app has (`TouchControls::in_app`: voice chat, a zoom or waypoint mod built in),
 /// shown, or hidden while the editor shows hidden ones. GoyControl's style has its joystick only.
 fn hud_editor_lists(
@@ -4859,7 +4859,7 @@ fn hud_editor_lists(
     if tc.settings.control_style == ControlStyle::GoyControl && c != Control::Move {
         return false;
     }
-    // Horizon PE: the menu buttons are listed whenever the editor is (they are no control of a
+    // Starling: the menu buttons are listed whenever the editor is (they are no control of a
     // play: `visible` says so while the editor's touch handler holds the editor out of `tc`).
     tc.in_app(c) && (tc.visible(c) || ed.show_hidden || c == Control::MenuButtons)
 }
@@ -7601,7 +7601,7 @@ pub fn touch_hud_editor(
                                 center[0].clamp(rw * 0.5, (1.0 - rw * 0.5).max(rw * 0.5)),
                                 center[1].clamp(rh * 0.5, (1.0 - rh * 0.5).max(rh * 0.5)),
                             ];
-                            // Horizon PE: the button in the D-pad's middle goes with the D-pad.
+                            // Starling: the button in the D-pad's middle goes with the D-pad.
                             if c == Control::Move
                                 && tc.settings.mode == crate::android_controls::Mode::Dpad
                             {
@@ -9011,7 +9011,7 @@ mod tests {
         );
     }
 
-    /// Horizon PE: the layout editor shows and picks only the controls of what the app has: the
+    /// Starling: the layout editor shows and picks only the controls of what the app has: the
     /// zoom and waypoint buttons where a zoom or waypoint mod is built in, the microphone where
     /// there is voice chat; hidden ones shown or not.
     #[test]
@@ -9051,7 +9051,7 @@ mod tests {
         assert!(lists(&tc, Control::Move) && !lists(&tc, Control::Jump));
     }
 
-    /// Horizon PE: each of the Buttons tab's rows is hit where it is drawn: the Hotbar
+    /// Starling: each of the Buttons tab's rows is hit where it is drawn: the Hotbar
     /// Magnifier's under Reset Sizes, and the rows under it a step lower for it.
     #[test]
     fn the_buttons_tab_rows_are_hit_under_the_hotbar_magnifier() {
@@ -9128,7 +9128,7 @@ mod tests {
         assert!(hub_launcher_button(dx, 20.0, 352.0).is_none());
     }
 
-    /// Horizon PE: the "..." button, moved by the player in the editor (`MenuXform`), is hit where
+    /// Starling: the "..." button, moved by the player in the editor (`MenuXform`), is hit where
     /// it is drawn now and no longer where the factory had it; hidden in play it is hit nowhere,
     /// and on a screen it is hit as the player set them to show there.
     #[test]

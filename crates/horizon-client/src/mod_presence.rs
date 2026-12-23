@@ -1,4 +1,4 @@
-//! Horizon PE: mods a player's build may add, said to the edition's own mods that do the same
+//! Starling: mods a player's build may add, said to the edition's own mods that do the same
 //! work. Horizon Physics (an older-format mod of the Catalog) crumbles broken blocks, collapses
 //! what lost its support and throws dropped items about; this edition's Physics and Block Debris,
 //! in every build, do some of the same, so with both a block broke twice, a collapse came down
@@ -38,7 +38,7 @@ pub fn horizon_physics_collapse() -> bool {
     HORIZON_PHYSICS_COLLAPSE.load(Ordering::Relaxed)
 }
 
-/// Horizon PE (Horizon Physics 0.20.10): what of the work Horizon Physics does this frame, each
+/// Starling (Horizon Physics 0.20.10): what of the work Horizon Physics does this frame, each
 /// on its own: a mod that does the same steps aside only for that part, not for all of it. (With
 /// `horizon_physics` alone, the edition's Physics and Block Debris stood aside whenever Horizon
 /// Physics was on, even with its broken blocks or items switched off, and then nobody did it.)

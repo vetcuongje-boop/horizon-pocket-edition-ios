@@ -2409,7 +2409,7 @@ mod tests {
         assert_eq!(key(&mut ui, &mut s, K::Escape), [Output::Done]);
     }
 
-    /// Horizon PE lets Fullbright light a server's world too: its row is always there, and the
+    /// Starling lets Fullbright light a server's world too: its row is always there, and the
     /// choice is the player's wherever they play (#46).
     #[test]
     fn fullbright_row_is_always_listed() {

@@ -1,4 +1,4 @@
-// Horizon PE (0.20.11): a mob of the world drawn on the CPU (`render_with_hidden`: a player, a
+// Starling (0.20.11): a mob of the world drawn on the CPU (`render_with_hidden`: a player, a
 // mob in armour, a modded or glowing one) that has just died: as `mob_skinned`, with its armour.
 fn horizon_physics_mob_hidden(
     m: &Mob,

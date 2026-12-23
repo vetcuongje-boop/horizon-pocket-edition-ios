@@ -143,7 +143,7 @@ impl OptionsUi {
                 None,
             ));
         }
-        // Horizon PE: on an iPhone the registry's own browser lists mods that can't run
+        // Starling: on an iPhone the registry's own browser lists mods that can't run
         // there (their code is WebAssembly, which an iPhone app may not run). Its mods are
         // the catalog's, built into the app: Browse Mods opens the catalog.
         rows.push(Row::Buttons(

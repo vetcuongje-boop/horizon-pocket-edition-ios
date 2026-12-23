@@ -17,6 +17,6 @@ fn shulker_peek_listed(
         description: m::DESCRIPTION.into(),
         keys: Vec::new(),
     });
-    // Horizon PE: in Vietnamese while the game is (hz_vi_shulker_peek).
+    // Starling: in Vietnamese while the game is (hz_vi_shulker_peek).
     crate::game::hz_vi_shulker_peek::rows(&mut mods[vi_from..]);
 }

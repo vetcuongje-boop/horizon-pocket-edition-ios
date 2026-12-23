@@ -1,4 +1,4 @@
-//! Horizon PE: only the functions a build's mods patch get a replacement slot.
+//! Starling: only the functions a build's mods patch get a replacement slot.
 //!
 //! The staging pass gives every eligible function of the game a slot: a check at its head that
 //! every call pays, whether or not anything is installed there. That suits a desktop SDK, which

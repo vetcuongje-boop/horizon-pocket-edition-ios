@@ -1,7 +1,7 @@
 // Durability Notifier in the game: when a tool, weapon or piece of armour the player has on
 // wears down past a share of its durability (and again when it is about to break), a line in
 // the action bar and a sound say so, as the Durability Notifier and Durability Ping mods do.
-// Written anew for Horizon PE.
+// Written anew for Starling.
 use super::Game;
 use horizon_client::mod_api::NativeMod;
 use horizon_client::text::Text;

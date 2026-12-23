@@ -162,7 +162,7 @@ impl Loading {
     }
 
     fn show_startup_console(&self) -> bool {
-        // Horizon PE: a phone's start, on iOS as on Android.
+        // Starling: a phone's start, on iOS as on Android.
         cfg!(any(target_os = "android", target_os = "ios"))
             && self.failure.is_none()
             && !self.setup.starting

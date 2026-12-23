@@ -22,7 +22,7 @@ use std::{
 };
 
 /// The record's format. A lease written by a newer format is never touched. 2: hosted by the
-/// 0.9.0 engine (Horizon PE 1.1.0), as the manifest's 2 (`manifest::VERSION`): 1.0.0 leaves the
+/// 0.9.0 engine (Starling 1.1.0), as the manifest's 2 (`manifest::VERSION`): 1.0.0 leaves the
 /// world alone and says to update, and never joins a host whose game it could not follow. The
 /// fields are 1's.
 pub const VERSION: u32 = 2;

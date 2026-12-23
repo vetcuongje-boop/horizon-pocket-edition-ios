@@ -147,7 +147,7 @@ mod tests {
     use super::super::Rumble;
     use super::*;
 
-    // Horizon PE: Shared Worlds + Mods: the radial menu has no opener until the player gives it
+    // Starling: Shared Worlds + Mods: the radial menu has no opener until the player gives it
     // one (the D-pad and View are the mods' and chat's here, as in this edition's 1.0.0). These
     // are Starling's tests with that default in the place of its D-pad Right.
     #[test]
