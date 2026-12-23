@@ -380,7 +380,7 @@ impl ResourceSource {
                 Err(error) if error.kind() == io::ErrorKind::NotFound => fs::read(root.join(name)),
                 read => read,
             },
-            // Horizon PE: through a merged list of packs (a server's or a chosen pack loaded,
+            // Starling: through a merged list of packs (a server's or a chosen pack loaded,
             // `packs::resources`) to the layer the file is in, which asks its disk the same way:
             // the downloaded touch controls are listed from the game folder's disk, and read
             // only as `read` read them, the pack's GUI atlas lacked them and the controls drew
@@ -934,7 +934,7 @@ mod tests {
         );
     }
 
-    /// Horizon PE: a file put in a prepared folder after its data file was written (Starling's
+    /// Starling: a file put in a prepared folder after its data file was written (Starling's
     /// downloaded touch controls) is read loose through a merged list of packs and a prefix as
     /// from the folder itself; `read` still reports it missing; the rest reads as ever.
     #[test]

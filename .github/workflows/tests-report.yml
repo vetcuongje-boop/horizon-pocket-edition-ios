@@ -1,5 +1,5 @@
 name: tests-report
-# Horizon PE: ios-guard's tests of the iOS port's host-side code, each command run whatever the
+# Starling: ios-guard's tests of the iOS port's host-side code, each command run whatever the
 # one before did, and what failed said as annotations (the panics and the failing tests' names),
 # for where its logs can't be read. On demand, and when this file changes.
 on:

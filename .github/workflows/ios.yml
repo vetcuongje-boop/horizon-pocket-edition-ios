@@ -2,7 +2,7 @@ name: ios
 # Short: the full native-mods list makes the name (and the concurrency group) too long for a
 # dispatch with many ids; the run's jobs still name what they build.
 run-name: iOS · ${{ inputs.artifact || github.sha }}
-# Horizon Pocket Edition (iOS): Horizon for iPhone and iPad, based on Starling (IOS-SYNC.md), on every push
+# Starling (iOS): Horizon for iPhone and iPad, based on Starling (IOS-SYNC.md), on every push
 # to main:
 #   ipa: `horizon-ios-game` cross-compiled for aarch64-apple-ios and linted; the game files Starling's
 #        Android app prepares with Java, prepared here (tools/ios_prepare.py) and proved to come back on
@@ -482,7 +482,7 @@ jobs:
           shown=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
           id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
           test -n "$shown" || { echo '::error::the app has no version'; exit 1; }
-          echo "::notice::Horizon PE $shown (build $GITHUB_RUN_NUMBER), $id"
+          echo "::notice::Starling $shown (build $GITHUB_RUN_NUMBER), $id"
           for asset in engine-data.zip lowbudget.zip StarlingVisuals.zip; do
             test -f "$app/assets/$asset" || { echo "::error::the app has no assets/$asset"; exit 1; }
           done

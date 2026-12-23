@@ -1,4 +1,4 @@
-# Horizon PE's mod builds (worker.js). Setting it up: README.md beside this file.
+# Starling's mod builds (worker.js). Setting it up: README.md beside this file.
 name = "horizon-pocket-edition-ios"
 main = "entry.js"
 compatibility_date = "2026-11-01"

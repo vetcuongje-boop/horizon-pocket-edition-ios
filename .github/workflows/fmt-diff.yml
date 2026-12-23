@@ -1,5 +1,5 @@
 name: fmt-diff
-# Horizon PE: ios-guard's formatting (on demand, and when this file changes), with what it would change said as an annotation (its logs
+# Starling: ios-guard's formatting (on demand, and when this file changes), with what it would change said as an annotation (its logs
 # can't always be read where the change is made). Reads only; changes nothing.
 on:
   push:

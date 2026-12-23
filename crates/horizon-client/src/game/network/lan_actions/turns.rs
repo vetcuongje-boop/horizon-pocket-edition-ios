@@ -21,7 +21,7 @@ impl Game<'_> {
         conn: u32,
         f: impl FnOnce(&mut Self) -> R,
     ) -> Result<R, TurnRefused> {
-        // Horizon PE: the old hook here too. A player's turns come this way, not through
+        // Starling: the old hook here too. A player's turns come this way, not through
         // `enter_guest`, and a mod made for the old hook reads the player's state at each one
         // (Invisible Frames its sneak): without it that state was only ever a command's.
         self.old_enter_guest(conn);

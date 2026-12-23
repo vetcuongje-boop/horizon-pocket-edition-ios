@@ -1,4 +1,4 @@
-// Horizon PE's mod builds: what the app asks when a player wants the app with catalog mods in it.
+// Starling's mod builds: what the app asks when a player wants the app with catalog mods in it.
 //
 // An iPhone runs no code its app did not ship with, so a mod is compiled into the app itself. That
 // build is this repository's `mod-build` workflow on GitHub; starting one takes a GitHub account
@@ -61,7 +61,7 @@ const FORCE_AFTER_MS = 30 * 1000;
 // work, an hour with a line.
 const ASKED_BY_TTL = 6 * 60 * 60;
 
-// Horizon PE: the records (the daily counters, who asked for a build and when) are kept by a
+// Starling: the records (the daily counters, who asked for a build and when) are kept by a
 // Durable Object with its own SQLite store (`LEDGER`, the class `Ledger`): Cloudflare's free plan
 // takes 100,000 writes a day there and 1,000 in KV, which a busy day ran out of (145 builds of
 // seven records, 2026-12-01: every build was refused for the rest of the day, issue 29). What KV
@@ -277,7 +277,7 @@ async function artifact(api, key) {
 
 /// The newest run of `workflow` for this key, among the workflow's last hundred.
 ///
-/// Horizon PE: the plain list, filtered here. GitHub's own `event=workflow_dispatch` filter can lag
+/// Starling: the plain list, filtered here. GitHub's own `event=workflow_dispatch` filter can lag
 /// hours behind (2026-12-02: its newest run was from the morning): a build it did not list was
 /// taken for none, the app said it waited in line while it was being made, and the same mods were
 /// started again. The plain list is current. Only runs asked for (a dispatch) count.
@@ -415,7 +415,7 @@ export function records(env, now) {
   };
 }
 
-/// Horizon PE: the Durable Object that keeps the records: each a value and when it lapses (null:
+/// Starling: the Durable Object that keeps the records: each a value and when it lapses (null:
 /// never). A lapsed one reads as missing, and an alarm clears them once a day. Only this Worker
 /// can reach it; the time it is told is the Worker's request's.
 export class Ledger {
@@ -599,7 +599,7 @@ async function start(request, env, s, api, fetcher, now) {
 /// says the build goes on (`stopped: false`) and nothing is touched: the app stops following
 /// it either way.
 ///
-/// Horizon PE: the app asks until the answer is final, so asking again is safe, and a stop is
+/// Starling: the app asks until the answer is final, so asking again is safe, and a stop is
 /// never lost: a build GitHub does not list yet (it lists a run a few seconds after it is asked
 /// to) answers `again`; one asked to stop before is said stopped, and stopped by force once
 /// GitHub has taken [`FORCE_AFTER_MS`] over it; one that ended without being made (no machine

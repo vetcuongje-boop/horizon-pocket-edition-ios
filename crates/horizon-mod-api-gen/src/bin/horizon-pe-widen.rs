@@ -1,4 +1,4 @@
-//! Horizon PE: every item a module declares `pub`, in the given source folders of a copy of the
+//! Starling: every item a module declares `pub`, in the given source folders of a copy of the
 //! source kept for older-format mods (tools/older_mod_base.py).
 //!
 //! A mod's patched functions are compiled in crates of their own, which mirror the game's modules

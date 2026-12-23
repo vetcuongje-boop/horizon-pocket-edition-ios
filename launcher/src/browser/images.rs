@@ -22,7 +22,7 @@ const HOSTS: [&str; 8] = [
     // before the repositories moved to the horizon-rust organization.
     "https://horizon-rust.github.io/horizon-mods/",
     "https://ludovic111.github.io/horizon-mods/",
-    // Horizon PE: the registry's icons in a public fork of it, which this port's copy of the index
+    // Starling: the registry's icons in a public fork of it, which this port's copy of the index
     // (packaging/ios/registry) names at a fixed commit while the registry itself is away.
     "https://raw.githubusercontent.com/GoodDay360/horizon-mods/",
 ];

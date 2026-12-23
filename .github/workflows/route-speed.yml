@@ -1,5 +1,5 @@
 name: route-speed
-# Horizon PE: does a game built the 5-minute way for older-format mods run slower? The user's rule
+# Starling: does a game built the 5-minute way for older-format mods run slower? The user's rule
 # is that it must not.
 #
 # Five programs of the desktop game, built with the release profile as ios.yml sets it, timed

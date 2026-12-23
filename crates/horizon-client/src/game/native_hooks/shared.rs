@@ -2203,7 +2203,7 @@ impl Game<'_> {
         self.native_gui_layer_pre(layer, batch, &mut canceled);
         // Starling: the hooks Horizon's mods have, with `&mut self` (starling/native_compat.rs).
         self.native_gui_layer_pre_old(layer, batch, &mut canceled);
-        // Horizon PE: Raised moves the layer the player's groups name (`horizon_client::raised`).
+        // Starling: Raised moves the layer the player's groups name (`horizon_client::raised`).
         let drawn = (!canceled).then(|| match horizon_client::raised::layer_of(layer) {
             Some(raised) => self.raised_layer(raised, batch, draw),
             None => draw(self, batch),
@@ -2235,7 +2235,7 @@ impl Game<'_> {
             let Some(layer) = order.mod_layer(at) else {
                 continue;
             };
-            // Horizon PE: Raised moves a mod's layer by the groups that hold it, else by its
+            // Starling: Raised moves a mod's layer by the groups that hold it, else by its
             // "unknown" layer.
             let mark = crate::game::raised_hud::HudShift::begin(batch);
             let mut canceled = false;
@@ -3307,7 +3307,7 @@ impl Game<'_> {
             .retain(|row| !rows.iter().any(|code| code.id == row.id));
         for mut row in rows {
             let mut settings = self.native_page_settings(&row.id);
-            // Horizon PE: and its config files' values, or its On switch (auto_settings.rs).
+            // Starling: and its config files' values, or its On switch (auto_settings.rs).
             self.auto_settings(&row.id, &mut settings);
             let mappings: Vec<KeyMapping> = registered
                 .iter()
@@ -3427,7 +3427,7 @@ impl Game<'_> {
     /// Setting `j` of native mod `i`'s page (its index in Options > Mods) changed on the page:
     /// kept as the mod registered it, then the mod is told (`setting_changed`).
     pub(super) fn native_setting_event(&mut self, i: usize, j: usize) {
-        // Horizon PE: a value of the mod's config files, or its On switch (auto_settings.rs).
+        // Starling: a value of the mod's config files, or its On switch (auto_settings.rs).
         if self.auto_setting_event(i, j) {
             self.auto_settings_refresh(i);
             return;
@@ -3469,7 +3469,7 @@ impl Game<'_> {
             return;
         };
         let mut settings = self.native_page_settings(&id);
-        // Horizon PE: and its config files' values as they are now (auto_settings.rs).
+        // Starling: and its config files' values as they are now (auto_settings.rs).
         self.auto_settings(&id, &mut settings);
         let row = self.settings.mods.installed.get_mut(i);
         if let Some(page) = row.and_then(|m| m.native.as_mut()) {

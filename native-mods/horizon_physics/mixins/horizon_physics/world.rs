@@ -11,11 +11,11 @@ fn horizon_physics_world(game: &crate::game::Game<'_>, camera: glam::DVec3, out:
     // (its own integrated one, `integrated`), which is not what this setting is about.
     let on = game.native_on(hp::ID) && !hp::pvp_compat_off(hp::settings().pvp, game.remote.is_some(), game.integrated.is_some());
     hp::set_enabled(on);
-    // Horizon PE: the edition's Physics and Block Debris leave the work to this mod meanwhile.
+    // Starling: the edition's Physics and Block Debris leave the work to this mod meanwhile.
     horizon_client::mod_presence::set_horizon_physics(on);
-    // Horizon PE: and TreeFall leaves it the trees while it collapses things.
+    // Starling: and TreeFall leaves it the trees while it collapses things.
     horizon_client::mod_presence::set_horizon_physics_collapse(on && hp::settings().collapse);
-    // Horizon PE (0.20.10): and each part on its own, so they step aside only for what this mod
+    // Starling (0.20.10): and each part on its own, so they step aside only for what this mod
     // does (its Crumbling blocks, Item physics, and how big a collapse it takes).
     horizon_client::mod_presence::set_horizon_physics_blocks(on && hp::settings().blocks);
     horizon_client::mod_presence::set_horizon_physics_items(on && hp::settings().items);
@@ -34,7 +34,7 @@ fn horizon_physics_world(game: &crate::game::Game<'_>, camera: glam::DVec3, out:
             hp::spawn_bit(b.at, b.v, [r.u0, r.v0, r.u1, r.v1], b.tint, b.spread);
         }
     }
-    // Horizon PE (0.20.9): what single player's server thread brought down (a tree, a bridge)
+    // Starling (0.20.9): what single player's server thread brought down (a tree, a bridge)
     // falls here, with this window's sprites.
     for handed in hp::take_handed() {
         let mut blocks: Vec<hp::Falling> = Vec::new();

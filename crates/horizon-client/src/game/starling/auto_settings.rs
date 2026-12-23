@@ -1,4 +1,4 @@
-//! Horizon PE: every code mod's page in Options > Mods has settings, as a Java mod's config
+//! Starling: every code mod's page in Options > Mods has settings, as a Java mod's config
 //! screen does (Mod Menu with Cloth Config's auto config). Besides the settings a mod registers
 //! (`Registrar::register_setting`) or its old buttons (`native_settings`), the page shows each
 //! value of the mod's own config files in `config/` (the files `ConfigPath::owned_by` gives it:
@@ -955,8 +955,8 @@ impl Game<'_> {
         };
         match written.map(|t| std::fs::write(&full, t)) {
             Some(Ok(())) => {}
-            Some(Err(e)) => log::warn!("Horizon PE: {file} was not written: {e}"),
-            None => log::warn!("Horizon PE: {file} has no {} to change", path.join(".")),
+            Some(Err(e)) => log::warn!("Starling: {file} was not written: {e}"),
+            None => log::warn!("Starling: {file} has no {} to change", path.join(".")),
         }
         true
     }

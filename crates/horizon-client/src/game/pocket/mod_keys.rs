@@ -1,4 +1,4 @@
-//! Horizon PE: what older-format mods ask of the game besides its hooks, on every edition, and
+//! Starling: what older-format mods ask of the game besides its hooks, on every edition, and
 //! the keys of theirs a touch button presses.
 //!
 //! - Which world is open, for a mod that keeps something for each (Waymap's waypoints), and

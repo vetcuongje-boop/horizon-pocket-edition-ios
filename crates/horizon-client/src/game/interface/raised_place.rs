@@ -1,6 +1,6 @@
 // Follows Raised (https://github.com/yurisuika/Raised), by Yurisuika, which is under the GNU Lesser
 // General Public License v3.0 or later: the groups, layers and offsets this edits are the mod's.
-// The editor itself is Horizon PE's own (the mod has no screen to drag its layers on): Rust written
+// The editor itself is Starling's own (the mod has no screen to drag its layers on): Rust written
 // for this game (THIRD_PARTY_NOTICES.md).
 
 //! Raised on the screen: the HUD's layers, each in a box where it stands, which the player drags

@@ -82,7 +82,7 @@ pub fn load(guest: &mut Guest, world: &Path) -> bool {
     let mut found = read_player_file(&own);
     let mut at = modified(&own);
     let mut from_other = false;
-    // Horizon PE: a guest is saved under its account's UUID when the host is signed in, else
+    // Starling: a guest is saved under its account's UUID when the host is signed in, else
     // under `offline_uuid(name)`. A host that signed in or out since the guest's last visit
     // would make the guest a new player, empty-handed: the file written last, of either
     // identity, is the guest's (issue 14).
@@ -138,7 +138,7 @@ fn modified(file: &Path) -> Option<std::time::SystemTime> {
     std::fs::metadata(file).and_then(|m| m.modified()).ok()
 }
 
-/// Horizon PE: the names guests came with, and the UUIDs they were saved under
+/// Starling: the names guests came with, and the UUIDs they were saved under
 /// (`players/horizon_names.json`, beside `data`, which holds only the `.dat` files).
 fn names_file(world: &Path) -> PathBuf {
     world.join("players").join("horizon_names.json")

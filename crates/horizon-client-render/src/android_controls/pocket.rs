@@ -1,4 +1,4 @@
-//! Horizon PE: the parts of the phone controls that are this port's own (a held Attack button,
+//! Starling: the parts of the phone controls that are this port's own (a held Attack button,
 //! a held Use button that builds, the finger on the hotbar, the hotbar's size), kept apart from
 //! the engine's and free of the game, so each rule has a test that runs on any machine.
 use std::time::{Duration, Instant};
@@ -35,7 +35,7 @@ pub const AIR_TAP: Duration = Duration::from_millis(250);
 /// The least between two hits a hold makes by itself, where the rules have no recharge.
 pub const HOLD_HIT_GAP: Duration = Duration::from_millis(250);
 
-/// Horizon PE: "Hold Attack speed" (Options > Controls > Touch): on another's server a held Attack
+/// Starling: "Hold Attack speed" (Options > Controls > Touch): on another's server a held Attack
 /// hits this many times a second, steadily, instead of waiting for the weapon to recharge. It is
 /// for a server whose fights don't use the recharge of newer versions: Hypixel keeps 1.8's, and
 /// the bar it shows there counts for nothing. 0, "Cooldown": it waits for the recharge, as it
@@ -134,7 +134,7 @@ pub struct AttackHold {
     acted: bool,
     /// The last hit this hold made.
     hit_at: Option<Instant>,
-    /// Horizon PE: with a speed ("Hold Attack speed"), when the next hit is due.
+    /// Starling: with a speed ("Hold Attack speed"), when the next hit is due.
     due: Option<Instant>,
 }
 
@@ -245,7 +245,7 @@ impl PlaceHold {
     }
 }
 
-/// Horizon PE: the Bridge button (`layout::Control::Bridge`; the game's side is
+/// Starling: the Bridge button (`layout::Control::Bridge`; the game's side is
 /// game/starling/mobile_controls: `bridge_step`). Bridging on a phone is aiming: the crosshair
 /// has to stay on the side of the block the player stands on, at its edge, while a thumb walks
 /// them backwards. A tap turns the player to look back along the way they faced (the nearest

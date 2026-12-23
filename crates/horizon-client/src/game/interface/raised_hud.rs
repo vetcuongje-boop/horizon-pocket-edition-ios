@@ -1,6 +1,6 @@
 // Follows Raised (https://github.com/yurisuika/Raised), by Yurisuika, which is under the GNU Lesser
 // General Public License v3.0 or later: each layer of the HUD is moved as it is drawn, here around
-// what each layer of Horizon's HUD draws. Horizon PE's own Rust (THIRD_PARTY_NOTICES.md).
+// what each layer of Horizon's HUD draws. Starling's own Rust (THIRD_PARTY_NOTICES.md).
 
 //! Raised on the HUD: each layer of the HUD moves by what the player's groups give it
 //! (`horizon_client::raised`), what it draws and, where a finger or a pointer reads it, where it

@@ -120,7 +120,7 @@ pub mod item_tooltip;
 pub mod join_seq;
 pub mod kinetics;
 pub mod mod_builds;
-// Horizon PE: an older-format mod at work, said to the edition's mods that do the same work.
+// Starling: an older-format mod at work, said to the edition's mods that do the same work.
 pub mod mod_presence;
 pub mod move_gate;
 /// Game-owned JSON metadata conversion, shared by recipe and API adapters.
@@ -149,7 +149,7 @@ pub mod neoforge_mob_maps;
 pub mod net;
 pub mod nether_portal;
 pub mod no_resources;
-// Horizon PE: an older-format mod's settings, kept as files (game/starling/native_compat.rs).
+// Starling: an older-format mod's settings, kept as files (game/starling/native_compat.rs).
 pub mod old_mod_settings;
 pub mod old_world;
 pub mod osk;
@@ -218,9 +218,9 @@ pub mod ticket_levels;
 pub mod title;
 pub mod toasts;
 pub mod touch;
-// Horizon PE: the keys the touch buttons hold for the mods (game/pocket/touch_mod_keys.rs).
+// Starling: the keys the touch buttons hold for the mods (game/pocket/touch_mod_keys.rs).
 pub mod touch_mod_keys;
-// Horizon PE: what takes an iPhone keyboard's characters first (game/runtime/control.rs).
+// Starling: what takes an iPhone keyboard's characters first (game/runtime/control.rs).
 pub mod typed_text;
 pub mod ui_theme;
 pub mod vanillagen;
@@ -229,7 +229,7 @@ pub mod voxel_occlusion;
 // Keep the old path for native callers while giving the implementation a name
 // that does not collide with the gameplay adapter in `game/interface/entity_culling/mod.rs`.
 pub use voxel_occlusion as entity_culling;
-// Horizon PE: a release's notes, shown once (game/pocket/whats_new.rs).
+// Starling: a release's notes, shown once (game/pocket/whats_new.rs).
 pub mod whats_new;
 pub mod win_screen;
 pub mod world_primitives;

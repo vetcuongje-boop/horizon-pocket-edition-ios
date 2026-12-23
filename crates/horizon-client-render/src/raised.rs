@@ -1,7 +1,7 @@
 // Follows Raised (https://github.com/yurisuika/Raised), by Yurisuika, which is under the GNU Lesser
 // General Public License v3.0 or later: its groups, layers, positions and selection indicator, how
 // they add up, and its config file (`raised.json`), so a file made for the mod reads here as it is.
-// This is Horizon PE's own Rust, written for what the mod does and the file it keeps; none of the
+// This is Starling's own Rust, written for what the mod does and the file it keeps; none of the
 // mod's Java is in it (THIRD_PARTY_NOTICES.md).
 
 //! Raised: move the HUD around, and mend the hotbar's selection indicator.

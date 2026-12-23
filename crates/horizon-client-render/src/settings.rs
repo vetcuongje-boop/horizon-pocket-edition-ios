@@ -868,24 +868,24 @@ pub enum Opt {
     TouchUiVibration,
     TouchGameVibration,
     TouchAttackButtonLook,
-    /// Horizon PE: `touch.hold_attack`.
+    /// Starling: `touch.hold_attack`.
     TouchHoldAttack,
     TouchBigHotbar,
-    /// Horizon PE: `touch.hotbar_mm`.
+    /// Starling: `touch.hotbar_mm`.
     TouchHotbarSize,
-    /// Horizon PE: `touch.hotbar_magnifier`.
+    /// Starling: `touch.hotbar_magnifier`.
     TouchHotbarMagnifier,
-    /// Horizon PE: `touch.sound_on_silent`.
+    /// Starling: `touch.sound_on_silent`.
     TouchSoundOnSilent,
-    /// Horizon PE: `touch.place_one_way`.
+    /// Starling: `touch.place_one_way`.
     TouchPlaceOneWay,
-    /// Horizon PE: `touch.hitbox_scale`.
+    /// Starling: `touch.hitbox_scale`.
     TouchHitboxScale,
-    /// Horizon PE: `touch.hitbox_on_servers`.
+    /// Starling: `touch.hitbox_on_servers`.
     TouchHitboxServers,
-    /// Horizon PE: `touch.hold_attack_rate`.
+    /// Starling: `touch.hold_attack_rate`.
     TouchHoldAttackRate,
-    /// Horizon PE: `touch.bridge_button`.
+    /// Starling: `touch.bridge_button`.
     TouchBridgeButton,
     TouchDynamicJoystick,
     TouchDynamicAreaX,

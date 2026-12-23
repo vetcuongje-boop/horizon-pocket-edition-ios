@@ -1147,7 +1147,7 @@ fn serve_login(
                 (owner_uuid, properties)
             }
             None => {
-                // Horizon PE: the offline host takes the name and not the UUID the guest said;
+                // Starling: the offline host takes the name and not the UUID the guest said;
                 // that UUID is the account's file a build that was signed in saved it to.
                 super::playerdata::claim(&hello.name, hello.uuid);
                 (offline_uuid(&hello.name), Vec::new())

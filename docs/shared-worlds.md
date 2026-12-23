@@ -1,7 +1,7 @@
 # Shared worlds and voice chat
 
-> **Only in Horizon PE: Shared Worlds.** Download it from the
-> [README](../README.md#download). The standard Horizon PE doesn't have these features.
+> **Only in Starling: Shared Worlds.** Download it from the
+> [README](../README.md#download). The standard Starling doesn't have these features.
 
 **Contents:** [What a shared world is](#what-a-shared-world-is) ·
 [Set up the storage](#set-up-the-storage-once-about-10-minutes-on-your-phone) · [Playing](#playing) ·

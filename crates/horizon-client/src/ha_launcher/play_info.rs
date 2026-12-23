@@ -86,7 +86,7 @@ pub(super) fn draw(ui: &mut Ui, targets: &mut Vec<([f32; 4], Action)>, [x, y, w,
     ui.fill(left, top - 7., width, 1., my3_border());
     let sources = [
         (
-            "Horizon PE · shopifygav222",
+            "Starling iOS · shopifygav222",
             "https://github.com/shopifygav222/horizon-pocket-edition-ios",
         ),
         (

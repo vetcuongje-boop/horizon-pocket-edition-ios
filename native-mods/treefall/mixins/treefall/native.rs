@@ -325,7 +325,7 @@ impl Game<'_> {
     /// game (and lower-priority hooks) break the block as usual. Only the
     /// game that owns the world fells (not a window joined to a server).
     pub(super) fn treefall_break_block(&mut self, pos: Position) -> Option<Result<()>> {
-        // Horizon PE: while Horizon Physics brings down what lost its support, it fells the
+        // Starling: while Horizon Physics brings down what lost its support, it fells the
         // tree (it tips over as whole blocks); felling it here first left it nothing to do.
         // 0.3.1: only a tree its collapse takes (its Collapse Limit); a bigger one it would
         // leave standing, so TreeFall fells that one itself.

@@ -4,6 +4,6 @@ fn smartf3_page(game: &mut crate::game::Game<'_>, mod_id: &str, buttons: &mut Ve
     if mod_id == crate::game::smartf3::ID {
         buttons.extend(game.smartf3_settings());
     }
-    // Horizon PE: in Vietnamese while the game is (hz_vi_smartf3).
+    // Starling: in Vietnamese while the game is (hz_vi_smartf3).
     crate::game::hz_vi_smartf3::buttons(&mut buttons[vi_from..]);
 }

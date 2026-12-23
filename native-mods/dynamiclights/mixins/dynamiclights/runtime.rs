@@ -27,7 +27,7 @@ pub fn russian(language: &str) -> bool {
     language.starts_with("ru")
 }
 
-/// One text in both languages; Horizon PE: in Vietnamese too, while the game's language is
+/// One text in both languages; Starling: in Vietnamese too, while the game's language is
 /// Vietnamese (`set_vietnamese`), from `vietnamese`'s table, English where it has none.
 fn t(ru: bool, en: &'static str, russian: &'static str) -> &'static str {
     if ru {
@@ -39,17 +39,17 @@ fn t(ru: bool, en: &'static str, russian: &'static str) -> &'static str {
     }
 }
 
-/// Horizon PE: whether the game's language is Vietnamese. The glue sets it from the game's
+/// Starling: whether the game's language is Vietnamese. The glue sets it from the game's
 /// language each time it asks for Russian (`russian`), so this file stays without the game; it is
 /// off until then, and in the tests.
 static VIETNAMESE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Horizon PE: the game's language is Vietnamese (`true`) or not.
+/// Starling: the game's language is Vietnamese (`true`) or not.
 pub fn set_vietnamese(on: bool) {
     VIETNAMESE.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
-/// Horizon PE: an English text of the mod in Vietnamese, when this table has it.
+/// Starling: an English text of the mod in Vietnamese, when this table has it.
 fn vietnamese(en: &str) -> Option<&'static str> {
     Some(match en {
         "Horizon's built-in dynamic lights, with more: besides held and dropped items and burning mobs, glowing \
@@ -457,7 +457,7 @@ impl Opt {
 /// "64 Blocks", "64 блока".
 pub fn blocks(n: u8, ru: bool) -> String {
     if !ru {
-        // Horizon PE: in Vietnamese too (`set_vietnamese`).
+        // Starling: in Vietnamese too (`set_vietnamese`).
         if VIETNAMESE.load(std::sync::atomic::Ordering::Relaxed) {
             return format!("{n} khối");
         }

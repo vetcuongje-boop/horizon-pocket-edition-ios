@@ -1106,7 +1106,7 @@ impl Game<'_> {
     }
 
     /// The mouse wheel over the screen (ScrollableLayout, 10 pixels a step).
-    /// `finger`: the scroll is a finger's drag (a phone), which only scrolls. Horizon PE: the
+    /// `finger`: the scroll is a finger's drag (a phone), which only scrolls. Starling: the
     /// wheel steps the button under the pointer here (game mode, difficulty, cheats, LAN), and a
     /// thumb going down the page changed each one it passed.
     pub(super) fn world_options_scroll(&mut self, delta: f32, finger: bool) {

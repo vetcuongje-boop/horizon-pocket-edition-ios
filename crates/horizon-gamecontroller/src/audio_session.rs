@@ -1,4 +1,4 @@
-//! Horizon PE: the game's sound beside other apps', on iPhone and iPad.
+//! Starling: the game's sound beside other apps', on iPhone and iPad.
 //!
 //! An app that never names its audio session's category gets "solo ambient": the moment it makes
 //! a sound, the system stops whatever else was playing. That is why music from another app (a
@@ -31,7 +31,7 @@ pub fn play_beside_others() -> bool {
     }
 }
 
-/// Horizon PE: with `on`, the game's sound plays with the ring switch on silent, still beside other
+/// Starling: with `on`, the game's sound plays with the ring switch on silent, still beside other
 /// apps' ("Play sound on silent", on Options > Music & Sounds); off, as [`play_beside_others`] has
 /// it, the switch silences the game. False where there is no session to set, or the system
 /// refused.

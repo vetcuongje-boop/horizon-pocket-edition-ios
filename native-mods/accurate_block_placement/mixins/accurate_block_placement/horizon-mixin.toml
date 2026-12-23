@@ -3,7 +3,7 @@ id = "accurate_block_placement"
 version = "1.0.0"
 priority = 100
 
-# Accurate Block Placement Reborn for Horizon PE: hold Use with a block and every new spot the view
+# Accurate Block Placement Reborn for Starling: hold Use with a block and every new spot the view
 # moves to gets its block at once, and no more blocks pile up while the view stays still.
 # Built for this edition's Horizon: besides the hook points it reads the use timer of the
 # window's input (`use_delay`, pinned below), so it is made for this one commit.

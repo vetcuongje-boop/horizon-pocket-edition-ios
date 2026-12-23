@@ -378,7 +378,7 @@ fn compact_records_feed_a_pack_the_vertices_they_hold() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// Horizon PE: a pack is told each solid quad's block (`mc_Entity`, `at_midBlock`) from the
+/// Starling: a pack is told each solid quad's block (`mc_Entity`, `at_midBlock`) from the
 /// compact layout exactly as from whole vertices: a record's quad and a quad kept whole in it
 /// alike. Starling 0.9.0 kept no source for a compact section, so under a shader pack no solid
 /// block had an id and leaves, plants and crops stood still.

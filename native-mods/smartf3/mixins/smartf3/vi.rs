@@ -1,4 +1,4 @@
-// Horizon PE: SmartF3 in Vietnamese.
+// Starling: SmartF3 in Vietnamese.
 // The mod's own text stays English (its tests read it); while the game's language is Vietnamese,
 // its row in Options > Mods, its keys and its settings buttons are said in Vietnamese from the
 // tables below. Whatever they lack stays English.

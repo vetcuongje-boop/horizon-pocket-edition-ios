@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Horizon PE: the shader packs players use most, from Modrinth, for .github/workflows/shader-packs.yml.
+"""Starling: the shader packs players use most, from Modrinth, for .github/workflows/shader-packs.yml.
 
     shader_packs_fetch.py DIR [COUNT]
 

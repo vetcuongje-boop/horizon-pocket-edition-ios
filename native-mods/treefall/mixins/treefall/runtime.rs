@@ -158,7 +158,7 @@ impl Default for Config {
             enabled: true,
             sneak: Sneak::Disables,
             tool: Tools::Axe,
-            // Horizon PE: big trees fall whole from the first start (the mod's own default is 256).
+            // Starling: big trees fall whole from the first start (the mod's own default is 256).
             max_logs: 2048,
             min_leaves: 5,
             break_leaves: false,

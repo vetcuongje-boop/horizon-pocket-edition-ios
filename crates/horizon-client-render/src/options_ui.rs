@@ -63,11 +63,11 @@ pub(crate) fn shader_folder_note() -> String {
             return format!("Folder: {}", shared.display());
         }
     }
-    // iOS: the game folder is the app's Documents, the Files app's "Horizon PE" folder.
+    // iOS: the game folder is the app's Documents, the Files app's "Starling" folder.
     if cfg!(target_os = "ios")
         && let Ok(inside) = dir.strip_prefix(crate::logging::game_home())
     {
-        return clipped(&format!("Files app: Horizon PE/{}", inside.display()), 52);
+        return clipped(&format!("Files app: Starling iOS/{}", inside.display()), 52);
     }
     clipped(&format!("Folder: {}", dir.display()), 52)
 }
@@ -122,7 +122,7 @@ fn mod_setting_label(setting: &crate::mod_list::NativeSetting) -> Text {
             .get(*index)
             .map_or_else(|| Text::literal(""), |o| tr(o)),
         V::Range { value, step, .. } => {
-            // Horizon PE: as many decimals as the step needs, so `1.500` shows `1.5` on an arm
+            // Starling: as many decimals as the step needs, so `1.500` shows `1.5` on an arm
             // slider that steps by 0.25 and `0.809` stays `0.809` on one that steps by 0.05.
             let decimals = if *step >= 1.0 {
                 0
@@ -143,7 +143,7 @@ fn mod_setting_label(setting: &crate::mod_list::NativeSetting) -> Text {
         }
         V::Color(rgb) => Text::literal(format!("#{rgb:06X}")).with_color(*rgb),
     };
-    // Horizon PE: a button of an older mod that has no value (Jade's `Jade Configuration...`,
+    // Starling: a button of an older mod that has no value (Jade's `Jade Configuration...`,
     // `Reload Plugins`) is an action: its name alone, not `name: ` with nothing after, which
     // looked like a setting whose value was lost.
     if let V::Choice { options, index } = &setting.value
@@ -2216,7 +2216,7 @@ pub enum Page {
     /// The built-in music tracks, by situation: play one, turn any off
     /// (vanilla's `minecraft:audio/background_music` pools).
     Music,
-    /// Horizon PE: Raised (`raised.rs`), from the Touch page: where the HUD's layers stand.
+    /// Starling: Raised (`raised.rs`), from the Touch page: where the HUD's layers stand.
     Raised,
 }
 #[derive(Clone, Debug, PartialEq)]
@@ -2757,7 +2757,7 @@ pub struct OptionsUi {
     pub stack: Vec<Page>,
     scroll: f32,
     pub(crate) dragging: Option<Opt>,
-    /// Horizon PE: the page whose mod slider is being dragged right now. While one is, the
+    /// Starling: the page whose mod slider is being dragged right now. While one is, the
     /// menu draws see-through so the hands being tuned (`Punchy`'s arm sliders) show behind
     /// it. Only a page of a mod draws it: an ordinary option keeps the opaque menu.
     pub(crate) native_slider_hold: Option<Page>,
@@ -3133,7 +3133,7 @@ fn native_game_rows(s: &Settings) -> Vec<Row> {
             });
         }
     }
-    // Horizon PE: the top in titled parts.
+    // Starling: the top in titled parts.
     for part in &game.parts {
         use crate::mod_list::NativePart;
         rows.push(match part {
@@ -3171,7 +3171,7 @@ fn native_game_page_rows(s: &Settings) -> Vec<Row> {
         rows.push(Row::Header("horizon.mods.empty"));
         return rows;
     }
-    // Horizon PE (iOS): the list has a title of its own, and says what a tap does.
+    // Starling (iOS): the list has a title of its own, and says what a tap does.
     if cfg!(target_os = "ios") {
         rows.push(Row::Title("Installed mods".into()));
         rows.push(Row::Body("Tap a mod to turn it on or off.".into(), false));
@@ -3215,7 +3215,7 @@ fn native_game_page_rows(s: &Settings) -> Vec<Row> {
                     "\u{a7}e\u{26a0} {}",
                     lang::get("starling.mods.native.not_compiled")
                 ));
-                // Horizon PE: pressable. Greyed out, it read as a mod's settings that would not
+                // Starling: pressable. Greyed out, it read as a mod's settings that would not
                 // open; it opens the mod's page, which says why it has none yet and what to do.
                 button(0.0, 0.0, 150.0, warning, Act::ModSettings(i))
             })
@@ -3306,9 +3306,9 @@ enum Row {
     Header(&'static str),
     /// A heading the page makes at run time, by lang key (the Music page's groups).
     Heading(String),
-    /// Horizon PE: a heading in the page's own words (the Mods page's top).
+    /// Starling: a heading in the page's own words (the Mods page's top).
     Title(String),
-    /// Horizon PE: text in as many lines as the list's own width takes, red when it warns (the
+    /// Starling: text in as many lines as the list's own width takes, red when it warns (the
     /// Mods page's top). A `Paragraph` runs the page's whole width, under the list's scroll bar.
     Body(String, bool),
     /// A line of grey text (a path).
@@ -4323,7 +4323,7 @@ impl OptionsUi {
     }
     /// Open a page whose Done/Escape returns directly to the calling screen.
     pub fn open_at(&mut self, in_world: bool, page: Page) {
-        // Horizon PE: a phone has no launcher to choose the mods, so the Mods page turns them on
+        // Starling: a phone has no launcher to choose the mods, so the Mods page turns them on
         // and off itself; Starling's switch list (`Page::NativeGame`) is no longer what the
         // buttons open.
         self.discard_draw();
@@ -4651,7 +4651,7 @@ impl OptionsUi {
             return Vec::new();
         };
         let mut rows = vec![Row::Note(m.title.clone())];
-        // Horizon PE: Show The Lyrics takes songs from this iPhone: the row picks one (the
+        // Starling: Show The Lyrics takes songs from this iPhone: the row picks one (the
         // import adds it to the mod's pack, turns the pack on and reloads — the same file
         // pick the GPU driver row starts, which imports whatever file arrives).
         if m.id == "musica" {
@@ -4666,7 +4666,7 @@ impl OptionsUi {
                 None,
             ));
         }
-        // Horizon PE: a native mod installed and not in this game yet has no settings to show:
+        // Starling: a native mod installed and not in this game yet has no settings to show:
         // its page says why and what to do (the warning beside its row opens it), then what the
         // mod is.
         if m.problem.as_deref() == Some(crate::mod_list::NOT_BUILT) {
@@ -5266,7 +5266,7 @@ impl OptionsUi {
                 // SoundOptionsScreen, without Audio Device: Horizon opens the
                 // output device itself and cannot switch it.
                 let mut rows = Vec::new();
-                // Horizon PE: on an iPhone or iPad, whether the ring switch silences the game:
+                // Starling: on an iPhone or iPad, whether the ring switch silences the game:
                 // first on the page, under a heading of its own.
                 if cfg!(target_os = "ios") {
                     rows.push(Row::Header("Silent Switch"));
@@ -5435,7 +5435,7 @@ impl OptionsUi {
                     Opt::TouchSensitivityHorizontal,
                     Opt::TouchSensitivityVertical,
                 ]));
-                // Horizon PE: Raised, the mod: where the HUD's layers stand (`raised.rs`).
+                // Starling: Raised, the mod: where the HUD's layers stand (`raised.rs`).
                 rows.push(Row::Header("Move the HUD"));
                 // Dragging needs the HUD on the screen: only from a world.
                 let place = button(
@@ -5481,7 +5481,7 @@ impl OptionsUi {
                         .into(),
                     false,
                 ));
-                // Horizon PE: "Hitbox size" (android_controls/wide_hits.rs), and what it risks.
+                // Starling: "Hitbox size" (android_controls/wide_hits.rs), and what it risks.
                 rows.push(Row::Header("Wider Hitboxes"));
                 rows.extend(pairs(&[Opt::TouchHitboxScale, Opt::TouchHitboxServers]));
                 rows.push(Row::Body(
@@ -5492,7 +5492,7 @@ impl OptionsUi {
                         .into(),
                     true,
                 ));
-                // Horizon PE: "Hold Attack speed" (android_controls/pocket.rs `HOLD_RATE_RANGE`).
+                // Starling: "Hold Attack speed" (android_controls/pocket.rs `HOLD_RATE_RANGE`).
                 rows.push(Row::Header("Hold Attack Speed"));
                 rows.push(Row::Big(Opt::TouchHoldAttackRate));
                 rows.push(Row::Body(
@@ -5509,7 +5509,7 @@ impl OptionsUi {
                         .into(),
                     true,
                 ));
-                // Horizon PE: the Bridge button (android_controls/pocket.rs `BridgeView`).
+                // Starling: the Bridge button (android_controls/pocket.rs `BridgeView`).
                 rows.push(Row::Header("Bridging"));
                 rows.push(Row::Big(Opt::TouchBridgeButton));
                 rows.push(Row::Body(
@@ -6133,7 +6133,7 @@ impl OptionsUi {
                     self.push(Page::NativeMod(i));
                     events.push(Event::NativeSettings(i));
                 }
-                // Horizon PE: a phone has no launcher, so the Mods screen turns a mod on or off
+                // Starling: a phone has no launcher, so the Mods screen turns a mod on or off
                 // itself (the flat Starling list did that before, and the game saves it).
                 Do::Toggle(i) => {
                     s.mods.toggle(i);
@@ -6656,7 +6656,7 @@ impl OptionsUi {
                     let v = ui::slider_value(wd.x, wd.w, x);
                     self.slider_value = Some((*opt, v, Instant::now()));
                     drag_slider(*opt, s, v, &mut events);
-                    // Horizon PE: a mod's slider dims the menu to the hands it tunes.
+                    // Starling: a mod's slider dims the menu to the hands it tunes.
                     if matches!(opt, Opt::ModSetting(..)) {
                         self.native_slider_hold = Some(self.page());
                     }
@@ -6693,7 +6693,7 @@ impl OptionsUi {
         if let Some(p) = &mut self.mods_screen {
             p.release();
         }
-        // Horizon PE: the menu stops being see-through when the drag that dimmed it ends.
+        // Starling: the menu stops being see-through when the drag that dimmed it ends.
         self.native_slider_hold = None;
         // AbstractSliderButton suppresses the press sound and plays once on
         // release, even if the pointer has left the widget or its value stayed.
@@ -6958,7 +6958,7 @@ impl OptionsUi {
     /// Whether `cursor` is on a slider of the settings pages, which a finger takes only moving
     /// clearly sideways (touch.rs, `prefer_slider`).
     ///
-    /// Horizon PE: the vanilla pages' sliders too (Video Settings, Music & Sounds, Controls, Mouse
+    /// Starling: the vanilla pages' sliders too (Video Settings, Music & Sounds, Controls, Mouse
     /// Settings, Accessibility, Chat), not only the settings shell's. On those a thumb that landed
     /// on a slider and went down the page a little askew took the slider by the plain rule
     /// (sideways as soon as it is no less sideways than down), so scrolling a page changed the
@@ -8893,7 +8893,7 @@ mod tests {
             vec![Event::ButtonClick, Event::OpenModFolder]
         );
         // Config does nothing until a native mod with settings is picked from the list
-        // (Horizon, Minecraft, then Native). Horizon PE: the panel has four buttons now
+        // (Horizon, Minecraft, then Native). Starling: the panel has four buttons now
         // (Homepage, Issues, Config/Build, Turn off/Turn on).
         assert!(click(&mut ui, &mut s, 344.0, 192.0).is_empty());
         assert!(click(&mut ui, &mut s, 61.0, 104.0).is_empty());
@@ -9465,7 +9465,7 @@ mod tests {
             (toggle[2], warning[2], warning[1]),
             (150.0, 150.0, toggle[1])
         );
-        // Horizon PE: the warning presses: it opens the mod's page, which says why it has no
+        // Starling: the warning presses: it opens the mod's page, which says why it has no
         // settings yet and what to do, then comes back.
         let (x, y) = (warning[0] + 1.0, warning[1] + 1.0);
         let events = ui.click(&mut s, &atlas, x, y, size, [480, 400], false, false);
@@ -9503,7 +9503,7 @@ mod tests {
         let mut s = Settings::default();
         let mut ui = OptionsUi::default();
         let size = (480.0, 240.0);
-        // The title's and the pause menu's Mods open upstream's Mods screen now (Horizon PE):
+        // The title's and the pause menu's Mods open upstream's Mods screen now (Starling):
         // it switches the mods itself, and its Build button opens Starling's page.
         ui.open_at(false, Page::Mods);
         assert_eq!(ui.page(), Page::Mods);
@@ -12276,7 +12276,7 @@ mod tests {
             .unwrap();
         let on_master = (master.x + 10.0, master.y + 10.0);
         assert!(!ui.list_button_at(&s, size, on_master));
-        // Horizon PE: a vanilla page's slider is one a finger takes only moving clearly sideways,
+        // Starling: a vanilla page's slider is one a finger takes only moving clearly sideways,
         // as the shell's are (a thumb going down Music & Sounds changed the volumes it passed).
         assert!(ui.list_slider_at(&s, size, on_master));
         assert!(!ui.list_slider_at(&s, size, (master.x - 4.0, master.y + 10.0)));

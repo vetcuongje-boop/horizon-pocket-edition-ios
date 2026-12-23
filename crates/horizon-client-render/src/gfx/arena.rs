@@ -86,7 +86,7 @@ impl FreeList {
 struct Page {
     buffer: wgpu::Buffer,
     /// Optional shader-pack source records, one a slot (a vertex's place in the page): a
-    /// quad's is at its first slot. Horizon PE: by the slot, not by the vertex index / 4, so
+    /// quad's is at its first slot. Starling: by the slot, not by the vertex index / 4, so
     /// a quad that is one compact record has a source of its own too (`write_sources`).
     sources: Option<wgpu::Buffer>,
     /// Capacity in vertices.
@@ -796,7 +796,7 @@ fn page_ceiling(page_bytes: u64) -> u64 {
         page_bytes
     }
 }
-/// The bytes past which pages of `page_bytes` stop growing on iOS (Horizon PE): 32 MiB for every
+/// The bytes past which pages of `page_bytes` stop growing on iOS (Starling): 32 MiB for every
 /// arena. iOS ends an app whose memory jumps, and a page that grows holds the old buffer and the
 /// new one at once; a new page takes what does not fit.
 #[cfg(target_os = "ios")]

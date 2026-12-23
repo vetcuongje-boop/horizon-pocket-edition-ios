@@ -1,5 +1,5 @@
 name: shader-packs
-# Horizon PE: shader packs players use, read as the game reads them, at this commit and at BASE.
+# Starling: shader packs players use, read as the game reads them, at this commit and at BASE.
 # The packs Modrinth lists most downloaded (tools/shader_packs_fetch.py, never committed) go
 # through the game's pack loader (crates/horizon-shaders/tests/integration/real_packs.rs): every
 # program translated and written for Vulkan, DirectX 12, OpenGL and Metal (BACKENDS=1). No pack

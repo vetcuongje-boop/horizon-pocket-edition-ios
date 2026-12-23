@@ -92,10 +92,10 @@ fn card() -> std::sync::MutexGuard<'static, Card> {
             // silently closed (seen on device: the title's taps were never swallowed, so the
             // card had not opened); say which of the two it was.
             if card.notes.is_none() {
-                log::info!("Horizon PE: no What's new notes for version {version:?}");
+                log::info!("Starling: no What's new notes for version {version:?}");
             }
         } else {
-            log::warn!("Horizon PE: app version unknown; the What's new card stays closed");
+            log::warn!("Starling: app version unknown; the What's new card stays closed");
         }
     }
     card
@@ -487,7 +487,7 @@ impl Game<'_> {
                         card.mods = false;
                         card.mods_button = None;
                         if let Err(e) = std::fs::write(seen_path(), notes.version) {
-                            log::warn!("Horizon PE: notes of {} show again: {e}", notes.version);
+                            log::warn!("Starling: notes of {} show again: {e}", notes.version);
                         }
                     }
                 }

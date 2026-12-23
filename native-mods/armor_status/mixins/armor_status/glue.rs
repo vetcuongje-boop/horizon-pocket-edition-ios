@@ -85,7 +85,7 @@ pub(super) fn on_hud(
     // Row height = 18.0 px (16px icon + 2px margin)
     let row_h = 18.0;
     // The display's own size, and what it takes of the screen at the player's
-    // size (Horizon PE: the Size setting): it is drawn whole at its own, then
+    // size (Starling: the Size setting): it is drawn whole at its own, then
     // scaled about its top left corner.
     let scale = settings.scale();
     let full_w = 16.0 + (if max_text_width > 0.0 { max_text_width + 6.0 } else { 4.0 });

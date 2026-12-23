@@ -538,7 +538,7 @@ impl TouchControls {
     }
 }
 impl TouchControls {
-    /// Horizon PE: the built-in controls the editor lists, those of what this app has
+    /// Starling: the built-in controls the editor lists, those of what this app has
     /// (`in_app`): a control of voice chat or of a mod the app lacks would place nothing.
     pub(super) fn palette(&self) -> Vec<Control> {
         Control::ALL

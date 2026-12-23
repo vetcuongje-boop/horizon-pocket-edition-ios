@@ -1,6 +1,6 @@
 // Death Coordinates in the game: when the player dies, where it happened is kept (for this
 // world), told in the chat and shown in a corner with the distance to it, as the Death
-// Coordinates and Death Finder mods do. Written anew for Horizon PE.
+// Coordinates and Death Finder mods do. Written anew for Starling.
 use super::{Game, Screen};
 use horizon_client::extras::Corner;
 use horizon_client::extras_hud::Corners;

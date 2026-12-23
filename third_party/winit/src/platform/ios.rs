@@ -457,7 +457,7 @@ pub fn take_opened_files() -> Vec<OpenedFile> {
     crate::platform_impl::take_opened_files()
 }
 
-/// Horizon PE: whether the app draws the mouse's pointer itself: a mouse is attached to a device
+/// Starling: whether the app draws the mouse's pointer itself: a mouse is attached to a device
 /// that shows no pointer (an iPhone) and the pointer is not captured. `CursorMoved` says where.
 #[cfg(ios_platform)]
 pub fn drawn_pointer() -> bool {

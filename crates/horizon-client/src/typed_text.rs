@@ -1,4 +1,4 @@
-//! Horizon PE: what takes a typed character before the open screen's own text boxes.
+//! Starling: what takes a typed character before the open screen's own text boxes.
 //!
 //! A server's dialog, a book and a sign editor are drawn over the screen that is open, and take
 //! the keyboard from it. An iPhone's on-screen keyboard sends each character as a key event

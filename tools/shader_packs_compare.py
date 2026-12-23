@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Horizon PE: two reports of real_packs_read (crates/horizon-shaders/tests/integration/real_packs.rs,
+"""Starling: two reports of real_packs_read (crates/horizon-shaders/tests/integration/real_packs.rs,
 with BACKENDS=1) compared, pack by pack, for .github/workflows/shader-packs.yml.
 
     shader_packs_compare.py BASE NEW

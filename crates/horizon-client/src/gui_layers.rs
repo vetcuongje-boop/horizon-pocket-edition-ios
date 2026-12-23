@@ -46,7 +46,7 @@ static ORDER: OnceLock<GuiLayers> = OnceLock::new();
 /// Places the layers native mods registered among vanilla's, once at start.
 pub fn register(layers: Vec<GuiLayer>) {
     let order = GuiLayers::place(layers);
-    // Horizon PE: Raised lists each mod's layer by name, so a group can move it on its own.
+    // Starling: Raised lists each mod's layer by name, so a group can move it on its own.
     crate::raised::register_mod_layers(order.ids().filter(|id| !VANILLA.contains(id)));
     if ORDER.set(order).is_err() {
         log::warn!("HUD layers were registered already; these are left out");

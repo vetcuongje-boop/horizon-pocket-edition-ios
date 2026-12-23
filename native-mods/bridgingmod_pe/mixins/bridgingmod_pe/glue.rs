@@ -1,4 +1,4 @@
-// Bridging Mod in the game (Horizon PE): Bedrock's reach-around placement. With a block in hand
+// Bridging Mod in the game (Starling): Bedrock's reach-around placement. With a block in hand
 // and the crosshair out past the edge of a block into the air (where vanilla has nothing to place
 // against), Use places the block against that block's side, in the gap the view looks into, so a
 // bridge is built walking forward and looking ahead. A see-through outline shows where it goes.

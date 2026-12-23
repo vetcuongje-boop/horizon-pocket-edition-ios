@@ -228,7 +228,7 @@ impl OnlineMode {
     /// friends world authenticates its guests when the host is signed in —
     /// and a guest without an account (whose login names the offline profile
     /// of its name) comes in as that profile, so joining a LAN world needs no
-    /// Microsoft account (Horizon PE); every signed-in guest is still
+    /// Microsoft account (Starling); every signed-in guest is still
     /// authenticated, so a signed-in player can't be passed for.
     pub fn lan() -> Option<Arc<Self>> {
         crate::auth::current()?;

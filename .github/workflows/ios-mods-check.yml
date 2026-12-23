@@ -1,5 +1,5 @@
 name: ios-mods-check
-# Horizon PE (Phase 4 audit helper): the iPhone build with every built-in native mod and the six
+# Starling (Phase 4 audit helper): the iPhone build with every built-in native mod and the six
 # older-format Catalog mods that compile (chat_animation horizon_physics mod_menu fence_perch
 # toggle_sprint eatinganimation) together, as a player's build with all of them. ios.yml's own
 # dispatch can't take that many ids (its run name gets too long), so it is called from here.

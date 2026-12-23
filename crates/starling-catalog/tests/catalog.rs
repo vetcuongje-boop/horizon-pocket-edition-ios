@@ -5,7 +5,7 @@ use starling_catalog::{caution, installed_projects, is_native_mod, is_shader_pac
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-/// Horizon PE: every older-format mod's file the iOS Catalog lists may be downloaded: the
+/// Starling: every older-format mod's file the iOS Catalog lists may be downloaded: the
 /// Shared Worlds + Mods edition's own mods, which this repository keeps
 /// (`raw.githubusercontent.com/<it>/<ref>/packaging/ios/older-bundles/`), were refused before a
 /// byte was read ("isn't on Modrinth's, CurseForge's or Horizon's file servers, or a GitHub
@@ -30,7 +30,7 @@ fn every_older_mod_file_the_ios_catalog_lists_may_be_downloaded() {
         "v1.1.2",
         "main",
     ] {
-        // Horizon PE: `{repo}` is the app's own repository (mod_builds::older_catalog); an app
+        // Starling: `{repo}` is the app's own repository (mod_builds::older_catalog); an app
         // built elsewhere reads the upstream one's.
         let text = text
             .replace("{ref}", at)

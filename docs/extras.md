@@ -53,7 +53,7 @@ in Controls, and adding one would put a non-vanilla mapping into `options.txt`.
 - Displays blocks and entities with a fully bright lightmap, including in dark caves.
 - Turning it off restores the normal lightmap using the current brightness,
   time of day and effects. The brightness slider keeps its normal range.
-- Horizon PE allows it everywhere, multiplayer servers and other players' LAN worlds too (issue #46;
+- Starling allows it everywhere, multiplayer servers and other players' LAN worlds too (issue #46;
   Starling held it off there, #3823): the row is always on the graphics screen and the renderer's flag
   follows the setting (`sync_fullbright`, `game/options.rs`).
 

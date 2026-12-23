@@ -1,6 +1,6 @@
 // Low Health Alert in the game: while the player's health is at or under a threshold, the edges
 // of the screen pulse red; when it first drops there, a line in the action bar and a heartbeat
-// sound say so. Written for Horizon PE's HNMod channel.
+// sound say so. Written for Starling's HNMod channel.
 use super::Game;
 use horizon_client::extras_hud::Corners;
 use horizon_client::hud::HudBatch;

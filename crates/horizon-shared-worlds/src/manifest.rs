@@ -11,7 +11,7 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 
-/// The manifest's format. 2: a copy saved by the 0.9.0 engine (Horizon PE 1.1.0), whose chunks
+/// The manifest's format. 2: a copy saved by the 0.9.0 engine (Starling 1.1.0), whose chunks
 /// and players the 0.8.0 engine (1.0.0) can't be trusted to read: 1.0.0 refuses it and says to
 /// update, where it would have opened it and written it back older. The fields are 1's, so a
 /// copy 1.0.0 saved reads as before.

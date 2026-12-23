@@ -11,7 +11,7 @@ fn horizon_physics_destroy(
     if sway::particle_source() == sway::SRC_KEEP {
         return ::core::ops::ControlFlow::Continue(());
     }
-    // A block a collapse took away: it falls whole, no pieces. Horizon PE (0.20.9): only the
+    // A block a collapse took away: it falls whole, no pieces. Starling (0.20.9): only the
     // window takes the mark: single player's server thread takes blocks away too, and taking the
     // mark there left the window's break of the same block its pieces.
     if game.native_window() && hp::take_silenced(pos) {

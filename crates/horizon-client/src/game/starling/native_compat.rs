@@ -432,7 +432,7 @@ impl Game<'_> {
         }
         for m in mods {
             let mut settings = self.old_native_settings(&m.id);
-            // Horizon PE: and its config files' values, or its On switch (auto_settings.rs).
+            // Starling: and its config files' values, or its On switch (auto_settings.rs).
             self.auto_settings(&m.id, &mut settings);
             let mappings = m
                 .keys
@@ -480,7 +480,7 @@ impl Game<'_> {
         let Some(button) = setting.key.strip_prefix(OLD_BUTTON) else {
             return false;
         };
-        // Horizon PE: a number on the page is a slider (old_button): the drag writes the number
+        // Starling: a number on the page is a slider (old_button): the drag writes the number
         // under the mod's own key, where it reads its settings from. No click, and no asking the
         // buttons again, which would only step the number.
         if let NativeSettingValue::Range { value, step, .. } = setting.value
@@ -488,7 +488,7 @@ impl Game<'_> {
         {
             let id = row.id.clone();
             let key = key.to_owned();
-            // Horizon PE: written as finely as the mod steps (`0.85`, `1.2`), never as
+            // Starling: written as finely as the mod steps (`0.85`, `1.2`), never as
             // `1.2000000000000002`; a drag asks on every pixel, so the file is written only
             // when that number changed.
             let written = written_number(value, step);
@@ -508,7 +508,7 @@ impl Game<'_> {
     /// The page of the mod in row `i` opened: when it is an old mod's, its buttons asked again.
     /// Whether it was one.
     ///
-    /// Horizon PE: an old mod is known by its id too (`native_mods`), not only by buttons it
+    /// Starling: an old mod is known by its id too (`native_mods`), not only by buttons it
     /// already had: a mod that had none when the game started (or other ones) got its buttons
     /// never, and its page stayed empty or stale.
     pub(in crate::game) fn old_native_settings_refresh(&mut self, i: usize) -> bool {
@@ -536,13 +536,13 @@ impl Game<'_> {
         }
         true
     }
-    /// Horizon PE: the ids of the mods made for the old hooks (`native_mods`).
+    /// Starling: the ids of the mods made for the old hooks (`native_mods`).
     fn old_native_ids(&mut self) -> Vec<String> {
         let mut mods = Vec::new();
         self.native_mods(&mut mods);
         mods.into_iter().map(|m| m.id).collect()
     }
-    /// Horizon PE: every old mod's buttons asked again, as the Mods page opens. They were asked
+    /// Starling: every old mod's buttons asked again, as the Mods page opens. They were asked
     /// only as the game started, so the page showed a Settings button only for a mod that had
     /// buttons then, with the labels of then.
     pub(in crate::game) fn refresh_old_native_pages(&mut self) {
@@ -574,7 +574,7 @@ impl Game<'_> {
     }
 }
 
-/// Horizon PE: the separator a mod writes into a button's label to say the label is a number it
+/// Starling: the separator a mod writes into a button's label to say the label is a number it
 /// keeps under a key of its own — `key␟min␟max␟step␟Arm length: 1.500`. The page draws it as
 /// `Arm length` and slides it from min to max in steps of step (`Punchy`, whose arm, item and
 /// camera numbers are sliders now rather than buttons that step one way and wrap round).
@@ -596,7 +596,7 @@ fn old_hint(label: &str) -> Option<(String, f64, f64, f64, String)> {
     Some((key.to_owned(), min, max, step, rest.to_owned()))
 }
 
-/// Horizon PE: a slider's number written as its step needs it: `1.2` for a step of 0.25, `0.85`
+/// Starling: a slider's number written as its step needs it: `1.2` for a step of 0.25, `0.85`
 /// for 0.05, `0.809` for 0.01 — and no long `1.2000000000000002` from the arithmetic.
 fn written_number(value: f64, step: f64) -> String {
     if step >= 1.0 {
@@ -649,7 +649,7 @@ fn old_button(j: usize, label: String) -> NativeSetting {
     }
 }
 
-/// Horizon PE: whether an old mod's button value says a switch, and which way. `ON`/`OFF`, and the
+/// Starling: whether an old mod's button value says a switch, and which way. `ON`/`OFF`, and the
 /// same in the game's language (Jade's buttons say `options.on`/`options.off`, which is `BẬT`/`TẮT`
 /// in Vietnamese) or in a mod's own (Vietnamese `Bật`/`Tắt`, Russian `Вкл`/`Выкл`), in any case.
 /// Before, only `ON`/`OFF` made a switch: anything else was a choice of one value.
@@ -679,7 +679,7 @@ impl Game<'_> {
     pub(in crate::game) fn native_text_width_old(&self, text: &str) -> f32 {
         HudBatch::text_width(&self.gui.atlas, text)
     }
-    /// Horizon PE: a line of text in opaque `rgb`, as `native_text` drew it before its colour
+    /// Starling: a line of text in opaque `rgb`, as `native_text` drew it before its colour
     /// became ARGB (Starling 0.8.0's: the top byte was not read). Horizon's now draws nothing for
     /// a colour without alpha, which is every colour a mod made for the old hooks passes.
     pub(in crate::game) fn native_text_old(
@@ -980,7 +980,7 @@ impl Game<'_> {
     }
     /// A mod's setting `key`.
     ///
-    /// Horizon PE: a mod of the older format registers no settings, and the engine reads and
+    /// Starling: a mod of the older format registers no settings, and the engine reads and
     /// keeps only a registered one: what such a mod kept was dropped, and it started with its
     /// defaults every time (issue 16). A key the mod did not register is read from, and kept
     /// in, its own folder as it always was (`old_mod_settings`).
@@ -1182,7 +1182,7 @@ impl super::Dim {
 mod slider_tests {
     use super::*;
 
-    /// Horizon PE: a mod's number (`Punchy`'s arm and camera numbers) is a slider, and its key
+    /// Starling: a mod's number (`Punchy`'s arm and camera numbers) is a slider, and its key
     /// travels with it, so a drag writes where the mod reads; anything else stays a click.
     #[test]
     fn a_hinted_number_is_a_slider_and_keeps_the_mods_key() {

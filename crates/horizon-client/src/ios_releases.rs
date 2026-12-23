@@ -1,9 +1,9 @@
-//! iOS: where Horizon PE's releases come out, and which of them is an update of this app: for
+//! iOS: where Starling's releases come out, and which of them is an update of this app: for
 //! the update prompt (game/update_offer.rs).
 //!
-//! The app comes in three editions, released side by side in one repository: Horizon PE (tags
-//! `v1.0.0`, `v1.0.1`, ...), Horizon PE: Shared Worlds, which adds shared worlds and voice
-//! chat (tags `v1.0.0-shared-worlds`, ...), and Horizon PE: Shared Worlds + Mods, that one
+//! The app comes in three editions, released side by side in one repository: Starling (tags
+//! `v1.0.0`, `v1.0.1`, ...), Starling: Shared Worlds, which adds shared worlds and voice
+//! chat (tags `v1.0.0-shared-worlds`, ...), and Starling: Shared Worlds + Mods, that one
 //! built with fifteen native mods (tags `v1.0.0-shared-worlds-mods`, ...). An app is only ever
 //! offered its own edition's releases: another's is another game to its player.
 use crate::starling_releases::{Update, newer};
@@ -15,11 +15,11 @@ pub const REPOSITORY: &str = "vetcuongje-boop/horizon-pocket-edition-ios";
 /// An edition of the app.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Edition {
-    /// Horizon PE.
+    /// Starling.
     Standard,
-    /// Horizon PE: Shared Worlds.
+    /// Starling: Shared Worlds.
     SharedWorlds,
-    /// Horizon PE: Shared Worlds + Mods.
+    /// Starling: Shared Worlds + Mods.
     SharedWorldsMods,
 }
 
@@ -67,9 +67,9 @@ impl Edition {
     /// The edition's name, as its players read it.
     pub const fn name(self) -> &'static str {
         match self {
-            Self::Standard => "Horizon PE",
-            Self::SharedWorlds => "Horizon PE: Shared Worlds",
-            Self::SharedWorldsMods => "Horizon PE: Shared Worlds + Mods",
+            Self::Standard => "Starling",
+            Self::SharedWorlds => "Starling: Shared Worlds",
+            Self::SharedWorldsMods => "Starling: Shared Worlds + Mods",
         }
     }
 
@@ -109,7 +109,7 @@ pub fn update_in(releases: &serde_json::Value, edition: Edition, current: &str) 
         if !newer(version, current) || best.as_ref().is_some_and(|b| !newer(version, &b.version)) {
             continue;
         }
-        // Horizon PE: a release of this edition can carry builds beside its own (the no-mods
+        // Starling: a release of this edition can carry builds beside its own (the no-mods
         // build, `...NoMods...`): the edition's own .ipa is the one offered, whatever order
         // GitHub lists them in.
         let Some(ipa) = release["assets"].as_array().and_then(|assets| {
@@ -277,7 +277,7 @@ mod tests {
         assert_eq!(update.name, "HorizonPE-1.1.6-SharedWorldsMods-unsigned.ipa");
     }
 
-    /// This branch is Horizon PE: Shared Worlds + Mods; `main` has this test say Horizon PE,
+    /// This branch is Starling: Shared Worlds + Mods; `main` has this test say Starling,
     /// `shared-worlds` Shared Worlds.
     #[test]
     fn this_source_is_the_shared_worlds_and_mods_edition() {

@@ -395,7 +395,7 @@ fn ask_stop(service: &str, key: &str, device: &str) -> Option<Stop> {
 /// the same build (packaging/mod-builds-worker, `cancel`), and the app stops following it either
 /// way.
 ///
-/// Horizon PE: a stop is never lost. The service is asked until its answer is final
+/// Starling: a stop is never lost. The service is asked until its answer is final
 /// ([`mod_builds::STOP_WAITS`]): a build GitHub does not list yet, a service that can't be reached
 /// or GitHub not answering are asked again. A build said stopped is looked at until GitHub has
 /// stopped it, the service asked again meanwhile (it then stops it by force). The Mods page says

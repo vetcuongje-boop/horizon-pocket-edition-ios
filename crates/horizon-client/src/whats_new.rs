@@ -1,4 +1,4 @@
-//! Horizon PE: what a release brought, said once on the title screen of the first start with it
+//! Starling: what a release brought, said once on the title screen of the first start with it
 //! (game/pocket/whats_new.rs), whether the app was updated or installed new.
 //!
 //! Only what a player notices or asked for: the features, and the faults reported in this
@@ -19,7 +19,7 @@ pub struct Notes {
     /// The releases before, when they are so recent that many never saw their notes: shown
     /// under these, the newest first, below what the card shows at first.
     pub earlier: &'static [Earlier],
-    /// Horizon PE: the card has a "New mods" button, which lists the mods this release added
+    /// Starling: the card has a "New mods" button, which lists the mods this release added
     /// to the Catalog ([`new_mods`]).
     pub mods_list: bool,
 }
@@ -115,7 +115,7 @@ const EARLIER_1_1_2: Earlier = Earlier {
     fixed: FIXED_1_1_2,
 };
 
-// Horizon PE: the Bridge button and Hold Attack speed are played from the touch controls: said
+// Starling: the Bridge button and Hold Attack speed are played from the touch controls: said
 // first, as a Controls part.
 const CONTROLS_1_1_3: &[&str] = &[
     "Bridge button: tap it, then pull the stick back holding Use to bridge fast.",
@@ -428,7 +428,7 @@ pub fn notes(version: &str) -> Option<&'static Notes> {
     NOTES.iter().find(|notes| notes.version == version)
 }
 
-/// Horizon PE: what each mod 1.1.2 added to the Catalog does, by id, in plain words for the
+/// Starling: what each mod 1.1.2 added to the Catalog does, by id, in plain words for the
 /// card's list. The authors' own summaries are the Catalog's; some say nothing on a phone or
 /// only name the mod. Every older-format mod a build of this release takes has its line (tested).
 const NEW_MODS_1_1_2: &[(&str, &str)] = &[
@@ -542,7 +542,7 @@ const NEW_MODS_1_1_2: &[(&str, &str)] = &[
         "waypoints with their names and distances in the world",
     ),
     ("zoom", "zoom in with the zoom button"),
-    // Horizon PE (Phase 3): the rest of native-mods/, and six more of the registry's older mods
+    // Starling (Phase 3): the rest of native-mods/, and six more of the registry's older mods
     // that compile on this engine (native-mods-check).
     (
         "biomecompass",
@@ -632,7 +632,7 @@ const NEW_MODS_1_1_2: &[(&str, &str)] = &[
     ),
 ];
 
-/// Horizon PE: what the card's list of new mods says first: where they are, and how long a
+/// Starling: what the card's list of new mods says first: where they are, and how long a
 /// build with them takes. A mod that takes longer says so on its own line.
 pub fn new_mods_intro() -> String {
     format!(
@@ -642,7 +642,7 @@ pub fn new_mods_intro() -> String {
     )
 }
 
-/// Horizon PE: the mods 1.1.2 added to the Catalog, the older-format ones a build of this
+/// Starling: the mods 1.1.2 added to the Catalog, the older-format ones a build of this
 /// release takes (`mod_builds::older`), one line each for the card's list, by the name the
 /// Catalog gives it: what it does, and the build's time when it needs the whole game built.
 /// `built`: the ids of the mods in this app, which say so instead.

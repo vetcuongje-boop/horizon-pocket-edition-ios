@@ -1,4 +1,4 @@
-//! Horizon PE: a catalog project's description as lines of plain text.
+//! Starling: a catalog project's description as lines of plain text.
 //!
 //! The sources write Markdown (the registry's `description`, Modrinth's body). The catalog's
 //! screen on a phone draws text and nothing else, so this keeps the words and their shape
@@ -21,7 +21,7 @@ pub enum RowState {
     Install,
 }
 
-/// Horizon PE: the kind of mod a tag on the Mods shelf names, on a row and on its page.
+/// Starling: the kind of mod a tag on the Mods shelf names, on a row and on its page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TagKind {
     /// Blocks, items and recipes, installed and done.
@@ -96,7 +96,7 @@ impl Unfinished {
 /// change is told so before, in the author's own words below the note.
 pub fn unfinished(description: &str) -> Option<Unfinished> {
     let text = description.to_lowercase();
-    // Horizon PE: also a mod that says what it does "does not apply yet" (Continuity: "connected
+    // Starling: also a mod that says what it does "does not apply yet" (Continuity: "connected
     // and emissive textures do not apply yet"), which a heading alone said as "parts".
     if text.contains("players see no effect")
         || text.contains("nothing calls")
@@ -111,7 +111,7 @@ pub fn unfinished(description: &str) -> Option<Unfinished> {
         "deviations and gaps",
         "degradations",
         "tracked gap",
-        // Horizon PE: the Vietnamese descriptions' heading (older-descriptions-vi.json).
+        // Starling: the Vietnamese descriptions' heading (older-descriptions-vi.json).
         "chưa làm xong",
     ];
     let parts = text.lines().any(|line| {

@@ -145,7 +145,7 @@ pub(super) fn save_custom_buttons(buttons: Vec<horizon_client::settings::CustomB
     }
 }
 
-/// Horizon PE, iOS: the finger a mouse's left button is to the title's cards
+/// Starling, iOS: the finger a mouse's left button is to the title's cards
 /// (`title_cards_pointer`), apart from any real finger's.
 #[cfg(target_os = "ios")]
 const POINTER_FINGER: u64 = u64::MAX - 7;
@@ -160,7 +160,7 @@ pub(super) struct Touch {
     ai_panel_finger: Option<u64>,
     #[cfg(target_os = "ios")]
     catalog_drag: bool,
-    /// Horizon PE: the part of a chat line a finger's drag has scrolled so far (`chat_scroll`).
+    /// Starling: the part of a chat line a finger's drag has scrolled so far (`chat_scroll`).
     pub(in crate::game) chat_lines: f32,
     /// The finger on a slot and the stack it picked (slots.rs).
     slots: slots::SlotTouch,
@@ -779,7 +779,7 @@ impl Game<'_> {
             let Some([x, y, rotation]) = crate::android::take_gyro() else {
                 return;
             };
-            // Horizon PE: the Bridge button holds the view: the phone's turns are let go.
+            // Starling: the Bridge button holds the view: the phone's turns are let go.
             if self.bridging() {
                 return;
             }
@@ -819,7 +819,7 @@ impl Game<'_> {
         }
     }
 
-    /// Horizon PE, iOS: the title's own cards (a newer release's, the catalog, What's New) and
+    /// Starling, iOS: the title's own cards (a newer release's, the catalog, What's New) and
     /// its Catalog and What's New buttons, in the order they take a finger.
     #[cfg(target_os = "ios")]
     fn title_cards_touch(&mut self, t: &winit::event::Touch) -> bool {
@@ -830,13 +830,13 @@ impl Game<'_> {
             || self.title_whats_new_touch(t)
     }
 
-    /// Horizon PE, iOS: one of the title's own cards is open over it.
+    /// Starling, iOS: one of the title's own cards is open over it.
     #[cfg(target_os = "ios")]
     pub(super) fn title_card_open(&self) -> bool {
         self.update_offer_open() || self.catalog_open() || self.whats_new_open()
     }
 
-    /// Horizon PE, iOS: those cards and buttons read fingers alone, so a mouse could not press
+    /// Starling, iOS: those cards and buttons read fingers alone, so a mouse could not press
     /// them: the virtual mouse's taps (its finger only moves the pointer) and a real mouse's
     /// clicks went to the title under them (the owner's iPhone, 1.1.2's tests). A left button
     /// is a finger where the pointer is to them, and a wheel (the virtual mouse's two fingers)
@@ -914,7 +914,7 @@ impl Game<'_> {
 
     /// A touch event; true when it was taken (the caller passes the rest on).
     ///
-    /// Horizon PE: whatever took the end of a finger, the touch controls let go of it after:
+    /// Starling: whatever took the end of a finger, the touch controls let go of it after:
     /// an end they did not hear (a screen, the hub or a hotbar slide took it) left the Attack
     /// button or the hold that breaks blocks on for good.
     pub(super) fn touch_event(
@@ -957,7 +957,7 @@ impl Game<'_> {
         self.last_input = Instant::now();
         // The offer of the Starling folder, over the title, takes the touches while it shows.
         // iOS: the prompt of a newer release and the catalog (its folder needs no offer, and
-        // its native builds are the Mods page's). Horizon PE: not the virtual mouse's fingers,
+        // its native builds are the Mods page's). Starling: not the virtual mouse's fingers,
         // which move its pointer: its taps come to them as clicks (`title_cards_pointer`).
         #[cfg(target_os = "ios")]
         if self.catalog_open()
@@ -1719,7 +1719,7 @@ impl Game<'_> {
                         self.touch.tapped = Some((now + USE_PULSE * 2, p));
                     }
                     // A mob under the finger is hit, as Bedrock's tap; the rest is used.
-                    // (Horizon PE: with "Hitbox size", a mob the finger just misses too.)
+                    // (Starling: with "Hitbox size", a mob the finger just misses too.)
                     if self.touch_taps() && self.attack_finds_entity() {
                         self.pad.touch_trigger(1, 1.0);
                         self.touch.attack_until = Some(now + USE_PULSE);
@@ -1746,7 +1746,7 @@ impl Game<'_> {
                     .controls
                     .state()
                     .held(horizon_client::gamepad::Button::RightStick)
-                // Horizon PE: the Bridge button crouches while it is on.
+                // Starling: the Bridge button crouches while it is on.
                 || self.bridging();
         }
         self.touch.sneaking

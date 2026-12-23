@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Horizon Pocket Edition, "Starling iOS" under its icon (packaging/ios/project.yml's HorizonPE target,
+  Starling (iOS), "Starling iOS" under its icon (packaging/ios/project.yml's HorizonPE target,
   IOS-SYNC.md): an iOS port of Horizon (Minecraft: Java Edition in Rust) based on Starling, Horizon's Android
   port, drawn with Metal. Its executable, HorizonPE, is the cross-compiled `horizon-ios-game` binary; its
   bundle identifier is starling.ios.vetcuongje. A separate app from Horizon's iOS app (dev.horizon.game): both
@@ -46,7 +46,7 @@
 	<key>MinimumOSVersion</key>
 	<string>15.0</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>Horizon Pocket Edition is an iOS port of Horizon, based on Starling; all MIT licensed. Not an official Minecraft product; not approved by or associated with Mojang or Microsoft.</string>
+	<string>Starling (iOS) is an iOS port of Horizon, based on the Starling Android port; all MIT licensed. Not an official Minecraft product; not approved by or associated with Mojang or Microsoft.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Voice chat with the players of your shared world uses the microphone, only while you turn it on. A native mod built into this app may ask for it too.</string>
 	<key>UIFileSharingEnabled</key>

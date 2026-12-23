@@ -112,7 +112,7 @@ pub fn index() -> Result<Arc<Index>, String> {
     Ok(index)
 }
 
-/// Horizon PE: this port's own copy of the index (packaging/ios/registry/index.json), read when
+/// Starling: this port's own copy of the index (packaging/ios/registry/index.json), read when
 /// Horizon's registry can't be: each mod's newest version, its file at the author's own
 /// repository where that is byte for byte the file the registry listed (the same SHA-256, which
 /// every download is still checked against). On the branch this app was built from.

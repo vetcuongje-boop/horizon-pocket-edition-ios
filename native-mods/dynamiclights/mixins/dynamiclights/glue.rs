@@ -30,7 +30,7 @@ pub(super) fn store(game: &Game<'_>, s: dl::Settings) {
 
 pub(super) fn russian() -> bool {
     let code = horizon_client::lang::code();
-    // Horizon PE: the mod's text in Vietnamese while the game's language is (runtime.rs `t`).
+    // Starling: the mod's text in Vietnamese while the game's language is (runtime.rs `t`).
     dl::set_vietnamese(code.to_ascii_lowercase().starts_with("vi"));
     dl::russian(&code)
 }

@@ -8,6 +8,6 @@ fn enchantmenthints_listed(mods: &mut Vec<crate::game::native_hooks::NativeMod>)
         description: eh::DESCRIPTION.into(),
         keys: Vec::new(),
     });
-    // Horizon PE: in Vietnamese while the game is (hz_vi_enchantmenthints).
+    // Starling: in Vietnamese while the game is (hz_vi_enchantmenthints).
     crate::game::hz_vi_enchantmenthints::rows(&mut mods[vi_from..]);
 }

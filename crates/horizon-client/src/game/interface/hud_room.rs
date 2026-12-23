@@ -56,7 +56,7 @@ impl HudArea {
     }
 }
 
-/// Horizon PE: what is drawn between `begin` and `finish` comes out `zoom` times its size, from
+/// Starling: what is drawn between `begin` and `finish` comes out `zoom` times its size, from
 /// the area's top left corner: inside, the area is that much smaller, so what lays itself out at
 /// its bottom middle (the hotbar) ends at the real bottom middle, only bigger.
 pub(super) struct HudZoom {
@@ -98,7 +98,7 @@ impl HudZoom {
     }
 }
 
-/// Horizon PE: how much higher a hotbar `zoom` times its size reaches, in GUI pixels: what
+/// Starling: how much higher a hotbar `zoom` times its size reaches, in GUI pixels: what
 /// stands on the hotbar (hearts, the experience bar, the held item's name, chat) stands on it
 /// still.
 pub(super) fn hotbar_lift(zoom: f32) -> f32 {
@@ -106,7 +106,7 @@ pub(super) fn hotbar_lift(zoom: f32) -> f32 {
 }
 
 impl Game<'_> {
-    /// Horizon PE: how many times its size the hotbar is drawn (`TouchControls::fit_big_hotbar`).
+    /// Starling: how many times its size the hotbar is drawn (`TouchControls::fit_big_hotbar`).
     pub(super) fn hotbar_zoom(&self) -> f32 {
         #[cfg(any(target_os = "android", target_os = "ios"))]
         {
@@ -118,7 +118,7 @@ impl Game<'_> {
         }
     }
 
-    /// Horizon PE: while a finger slides along the hotbar it covers the slot it is on: the slot
+    /// Starling: while a finger slides along the hotbar it covers the slot it is on: the slot
     /// is shown again above it, twice the hotbar's size, with the item in it. Not with the
     /// player's "Hotbar magnifier" off (`Settings::hotbar_magnifier`).
     pub(super) fn draw_hotbar_pick(&self, batch: &mut HudBatch, zoom: f32, lift: f32) {
@@ -190,7 +190,7 @@ impl Game<'_> {
         self.draw_chat_bar(batch);
         self.draw_command_prompt(batch);
         area.finish(batch);
-        // Horizon PE: over everything a screen draws, as a pointer is.
+        // Starling: over everything a screen draws, as a pointer is.
         #[cfg(target_os = "ios")]
         self.draw_ios_pointer(batch);
     }
@@ -380,7 +380,7 @@ impl Game<'_> {
                     D::SafeVertical.value(&self.settings),
                 ],
             );
-            // Horizon PE: the hotbar, and the HUD on it, stand above the strip iOS keeps at
+            // Starling: the hotbar, and the HUD on it, stand above the strip iOS keeps at
             // the bottom for the home bar: a thumb on the hotbar is then not on the edge the
             // system's own swipes start from. A device with a home button has no strip, and
             // Android has none here.
@@ -477,7 +477,7 @@ impl Game<'_> {
                 .map(|b| (hud_layout::width(font, &b.name.resolve_legacy()) + 1) / 2)
                 .fold(hud_overlays::BOSS_BAR_WIDTH / 2, i32::max);
             let bottom = hud_overlays::boss_bars_bottom(hi, bars.len());
-            // Horizon PE: where Raised has put the boss bars, and how big it draws them. Hidden,
+            // Starling: where Raised has put the boss bars, and how big it draws them. Hidden,
             // they keep nothing out, except where Raised's editor shows them dimmed.
             let look = self.raised_look(horizon_client::raised::BOSSBAR);
             if !look.hidden || self.raised_recording() {
@@ -499,7 +499,7 @@ impl Game<'_> {
     pub(super) fn keep_status_rows(&mut self, draws: &[hud_layout::GuiDraw], w: i32, h: i32) {
         if let Some(top) = hud_layout::draws_top(draws).filter(|top| *top < h) {
             let half = hud_overlays::HOTBAR_HALF_WIDTH;
-            // Horizon PE: the rows stand where Raised has put the hotbar's layer.
+            // Starling: the rows stand where Raised has put the hotbar's layer.
             let [dx, dy] = self.raised_shift(horizon_client::raised::HOTBAR);
             let top = (top + dy).max(0);
             self.ui.room.add(
