@@ -79,6 +79,12 @@ From 1.1.0 the game asks for that build itself. You need no GitHub account, no f
    turns off there like any other, without building again. The downloaded .ipa is deleted once
    the new app runs, or when you press Dismiss.
 
+The game starts with the mods that are on and what those require (`Runtime::switched_on`): one that is off
+loads nothing at all, so what is wrong with it cannot stop the start of a player who never installed it. One
+turned on while the game runs joins at the next start, and Play then asks to open the app again.
+`start-check.yml` plays an app with every mod of `ONE-BUILD-RECIPE.txt` in it on Linux: all of them off, then
+each one on by itself.
+
 A build has every catalog mod turned on in the folder, and keeps the mods this app already has
 that are still on. A mod turned off stops at once; the Mods page then offers a build without it,
 which takes it out of the app. With every catalog mod off, the normal release has none.

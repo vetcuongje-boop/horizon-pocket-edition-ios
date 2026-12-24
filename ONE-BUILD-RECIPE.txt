@@ -6,8 +6,8 @@
 # (the index catalog-mods-check uses) with the other mirror and the local copy
 # merged in. Runtime: ModList::load offers every compiled id as available_only
 # (default NOT installed) -> Install on the launcher catalog page or the
-# in-game mod/horizon page installs; the launcher toggle then shows/hides the
-# mod in Minecraft's mod list.
+# in-game mod/horizon page installs. Only the mods that are on load, at the
+# game's start: one turned on while it runs joins when the app is opened again.
 #
 # gh workflow run ios.yml --repo vetcuongje-boop/horizon-pocket-edition-ios \
 #   --ref arena/c8fdcd7a-horizon-pocket-edition-ios \
