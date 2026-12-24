@@ -71,7 +71,10 @@ impl Runtime {
                 kept.remove(&m.id);
                 continue;
             }
-            owners.extend(m.owned_namespaces().map(|namespace| (namespace, m.id.as_str())));
+            owners.extend(
+                m.owned_namespaces()
+                    .map(|namespace| (namespace, m.id.as_str())),
+            );
         }
         loop {
             let stranded = self
@@ -329,7 +332,10 @@ mod tests {
         assert!(kept(&[]).is_empty());
         assert_eq!(kept(&["other"]), ["other"]);
         assert_eq!(kept(&["addon"]), ["addon", "base"]);
-        assert_eq!(kept(&["addon", "base", "other"]), ["addon", "base", "other"]);
+        assert_eq!(
+            kept(&["addon", "base", "other"]),
+            ["addon", "base", "other"]
+        );
     }
 
     /// Two ports of one mod in the same app stopped every start of it, both of them off.

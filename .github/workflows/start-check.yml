@@ -90,8 +90,8 @@ jobs:
           persist-credentials: false
       - name: The rule's tests and the crates' format
         run: |
-          set -uo pipefail
-          bash tools/ci/rustup_install.sh --profile minimal --component rustfmt
+          set +e -uo pipefail # what failed is said below, as annotations
+          bash tools/ci/rustup_install.sh --profile minimal || exit 1
           cargo test -p horizon-mod-package --lib runtime:: > "$RUNNER_TEMP/test.txt" 2>&1
           tested=$?
           cargo fmt -p horizon-mod-package -p horizon-mod-host -p horizon-ios-game -p horizon-client -- --check \
@@ -134,7 +134,7 @@ jobs:
           save-if: ${{ github.event_name == 'workflow_dispatch' }}
       - name: Build the game with the mods
         run: |
-          set -uo pipefail
+          set +e -uo pipefail # what failed is said below, as annotations
           tar -xzf "$RUNNER_TEMP/kept/wired.tar.gz"
           cargo build --keep-going --profile fast -p horizon-game --bin horizon-client > "$RUNNER_TEMP/build.txt" 2>&1
           code=$?
@@ -151,6 +151,7 @@ jobs:
           fi
           mkdir -p "$RUNNER_TEMP/client"
           cp target/fast/horizon-client "$RUNNER_TEMP/client/"
+          set -e
           tar -C "$RUNNER_TEMP/client" -xzf "$RUNNER_TEMP/kept/catalog.tar.gz"
           tar -C "$RUNNER_TEMP/client" -cf - . | zstd -3 -T0 -o "$RUNNER_TEMP/client.tar.zst"
       - uses: actions/upload-artifact@v4
