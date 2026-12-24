@@ -13,6 +13,7 @@ on:
       - .github/workflows/start-check.yml
       - tools/ci/start_check.py
       - crates/horizon-mod-host/src/loading.rs
+      - crates/horizon-mod-package/src/runtime.rs
       - tools/ios_native_sdk.py
   workflow_dispatch:
 permissions:
@@ -78,6 +79,34 @@ jobs:
           name: start-check-packages
           path: ${{ runner.temp }}/kept/
           retention-days: 7
+
+  # Which of an app's mods a start takes (horizon-mod-package's Runtime::switched_on).
+  rule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: The rule's tests and the crates' format
+        run: |
+          set -uo pipefail
+          bash tools/ci/rustup_install.sh --profile minimal --component rustfmt
+          cargo test -p horizon-mod-package --lib runtime:: > "$RUNNER_TEMP/test.txt" 2>&1
+          tested=$?
+          cargo fmt -p horizon-mod-package -p horizon-mod-host -p horizon-ios-game -p horizon-client -- --check \
+            > "$RUNNER_TEMP/fmt.txt" 2>&1
+          tail -n 40 "$RUNNER_TEMP/test.txt"
+          python3 - "$RUNNER_TEMP" $tested <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, 'tools/ci')
+          import start_check
+          folder, tested = Path(sys.argv[1]), int(sys.argv[2])
+          start_check.say('the rule', (folder / 'test.txt').read_text()[-3000:], 'error' if tested else 'notice')
+          start_check.say('format', (folder / 'fmt.txt').read_text()[:6000] or 'nothing to change', 'notice')
+          PY
+          exit $tested
 
   game:
     needs: packages
@@ -215,6 +244,19 @@ jobs:
         run: |
           python3 tools/ci/start_check.py play --name 'every mod built in, none on' --client "$RUNNER_TEMP/client/horizon-client" \
             --built "$RUNNER_TEMP/client/catalog-mods.json" --resources "$RUNNER_TEMP/resources" --log "$RUNNER_TEMP/logs/off.txt"
+      - name: Two ports of one mod, both on
+        if: ${{ !cancelled() }}
+        run: |
+          python3 tools/ci/start_check.py play --name 'iceandfire and iceandfire_rust on' --client "$RUNNER_TEMP/client/horizon-client" \
+            --built "$RUNNER_TEMP/client/catalog-mods.json" --on iceandfire,iceandfire_rust \
+            --resources "$RUNNER_TEMP/resources" --log "$RUNNER_TEMP/logs/pair.txt"
+      # Not a failure of the app: which mods stop the start of whoever installs them.
+      - name: Each mod on by itself
+        if: ${{ !cancelled() }}
+        run: |
+          xvfb-run -a python3 tools/ci/start_check.py each --client "$RUNNER_TEMP/client/horizon-client" \
+            --built "$RUNNER_TEMP/client/catalog-mods.json" --resources "$RUNNER_TEMP/resources" \
+            --log "$RUNNER_TEMP/logs/each"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

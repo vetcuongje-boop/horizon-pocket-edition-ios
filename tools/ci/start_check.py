@@ -10,7 +10,8 @@ switched off, as an app that was just installed has them (`play`).
     start_check.py mods                       the recipe's catalog mods (ONE-BUILD-RECIPE.txt)
     start_check.py rules FOLDER               what the packages ask of each other
     start_check.py wire                       after `ios_native_sdk.py add`: the desktop's program takes them
-    start_check.py play --client C --resources R [--on ID,ID] [--packages FOLDER]
+    start_check.py play --client C --resources R [--built LIST] [--on ID,ID]
+    start_check.py each --client C --resources R --built LIST
 
 What it finds is said as annotations too: a run's logs can't always be read.
 """
@@ -90,6 +91,9 @@ def wire():
         sys.exit("start_check: horizon-game's main is not the one this knows")
     text = text.replace(old, '    let (entries, slots, native) = built_mods::built();\n'
                              '    horizon_mod_host::main_with(entries, &slots, native.built(), startup);\n')
+    text = text.replace('built_mods::built();\n', 'built_mods::built();\n'
+                        '    let (entries, native) = horizon_mod_host::switched_on(\n'
+                        '        entries, native, &std::env::current_dir().unwrap_or_default());\n')
     text = text.replace('#![forbid(unsafe_code)]\n', '#![forbid(unsafe_code)]\nmod built_mods;\n', 1)
     lib.write_text(text, encoding='utf-8')
     print(f'{len(lines)} mods wired into horizon-game')
@@ -116,27 +120,29 @@ class Memory(threading.Thread):
             time.sleep(0.5)
 
 
-def play(args):
+def start(client, resources, built, on, stay=15):
+    """One start with `on` switched on and the rest of `built` off, up to a world: a report and the log."""
     import test_friends as tf
     import world_upgrade as wu
-    built = json.loads(args.built.read_text())['mods'] if args.built else []
-    on = set(filter(None, args.on.split(',')))
-    report, log = {'run': args.name, 'mods': len(built), 'on': sorted(on)}, ''
-    memory = Memory(args.client)
-    memory.start()
+    report, log = {'on': sorted(on)}, ''
+    memory = Memory(client) if stay else None
+    if memory:
+        memory.start()
     with tempfile.TemporaryDirectory(prefix='sc-', dir='/tmp') as directory:
         home = Path(directory) / 'g'
         home.mkdir()
         (home / 'options.txt').write_text('tutorialStep:5\n', encoding='utf-8')
         (home / 'horizon-mods.txt').write_text(
-            ''.join(f"mod.{m['id']}:{'true' if m['id'] in on else 'false'}\n" for m in built), encoding='utf-8')
+            ''.join(f"mod.{m}:{'true' if m in on else 'false'}\n" for m in built), encoding='utf-8')
         endpoint = home / 'c.sock'
         out = (home / 'client.log').open('w+')
         started = time.monotonic()
+        # One virtual screen for a run of many (`xvfb-run start_check.py each`), else one of its own.
+        screen = [] if os.environ.get('DISPLAY') else ['xvfb-run', '-a']
         process = subprocess.Popen(
-            ['xvfb-run', '-a', str(args.client.resolve()), '--resources', str(args.resources.resolve()),
-             '--render-distance', '4', '--test-terrain', '--control-socket', str(endpoint),
-             '--timeout-seconds', '1500', '--offscreen'], cwd=home,
+            screen + [str(client.resolve()), '--resources', str(resources.resolve()),
+                      '--render-distance', '4', '--test-terrain', '--control-socket', str(endpoint),
+                      '--timeout-seconds', '1500', '--offscreen'], cwd=home,
             env={**tf.game_environment({**os.environ}, home), 'HORIZON_HOME': str(home)},
             stdout=out, stderr=subprocess.STDOUT)
 
@@ -156,22 +162,26 @@ def play(args):
             raise AssertionError(f'no {what} in {seconds} s: {str(last)[:300]}')
 
         try:
-            until('screen', lambda v: v['screen'] == 'title', 900, 'title')
+            until('screen', lambda v: v['screen'] == 'title', 600, 'title')
             report['title_seconds'] = round(time.monotonic() - started, 1)
-            report['title_mb'] = memory.now
+            if memory:
+                report['title_mb'] = memory.now
             tf.command(endpoint, f'open {wu.WORLD} 0 creative')
             opened = time.monotonic()
-            until('status', lambda v: v['player'] is not None and v['pending_chunks'] == 0, 600, 'world')
+            until('status', lambda v: v['player'] is not None and v['pending_chunks'] == 0, 300, 'world')
             report['world_seconds'] = round(time.monotonic() - opened, 1)
-            time.sleep(15)
+            time.sleep(stay or 2)
             until('status', lambda v: v['player'] is not None, 30, 'player after a while')
-            report['world_mb'] = memory.now
+            if memory:
+                report['world_mb'] = memory.now
             report['passed'] = True
         except Exception as error:
             report['passed'] = False
             report['error'] = f'{type(error).__name__}: {error}'
         finally:
-            report['peak_mb'] = memory.peak
+            if memory:
+                report['peak_mb'] = memory.peak
+                memory.done = True
             if process.poll() is None:
                 try:
                     tf.command(endpoint, 'quit', check=False)
@@ -180,16 +190,49 @@ def play(args):
                     process.kill()
             out.seek(0)
             log = out.read()
-            memory.done = True
+    return report, log
+
+
+def built_ids(path):
+    return [m['id'] for m in json.loads(path.read_text())['mods']] if path else []
+
+
+def play(args):
+    report, log = start(args.client, args.resources, built_ids(args.built), set(filter(None, args.on.split(','))))
     if args.log:
         args.log.write_text(log, encoding='utf-8')
     lines = log.splitlines()
-    marks = [l[:300] for l in lines if re.search(r'panicked|ERROR|refused|isolating|validated subset|milestone| MB\b|exit', l)]
+    marks = [l[:300] for l in lines if re.search(r'panicked|ERROR|refused|left out|are on|isolating|validated subset', l)]
     say(f'start: {args.name}', json.dumps(report, indent=1), 'notice' if report['passed'] else 'error')
     say(f'log marks: {args.name}', '\n'.join(marks[:60])[:MOST * 2])
     if not report['passed']:
         say(f'log tail: {args.name}', '\n'.join(l[:400] for l in lines[-45:])[-MOST * 2:], 'error')
         sys.exit(1)
+
+
+def each(args):
+    """Every mod on by itself: which of them a player can install and still start."""
+    from concurrent.futures import ThreadPoolExecutor
+    built = built_ids(args.built)
+    failed = []
+
+    def one(mod):
+        report, log = start(args.client, args.resources, built, {mod}, stay=0)
+        if args.log:
+            args.log.mkdir(parents=True, exist_ok=True)
+            (args.log / f'{mod}.txt').write_text(log, encoding='utf-8')
+        # What the log says went wrong, the last of it: the crash report's own path says nothing.
+        told = [l for l in log.splitlines() if l.strip() and 'crash report' not in l]
+        why = next((l for l in told if 'panicked at' in l), told[-1] if told else '')
+        return mod, report, why
+
+    with ThreadPoolExecutor(args.at_once) as pool:
+        for mod, report, why in pool.map(one, built):
+            print(mod, 'ok' if report['passed'] else report['error'], flush=True)
+            if not report['passed']:
+                failed.append(f"{mod}: {report['error'][:120]} | {why[:260]}")
+    say(f'each mod alone: {len(built) - len(failed)} of {len(built)} start and open a world',
+        '\n'.join(failed) or 'all of them', 'warning' if failed else 'notice')
 
 
 def main():
@@ -205,6 +248,12 @@ def main():
     p.add_argument('--built', type=Path, help="the build's list of catalog mods (ios_native_sdk.py add's output)")
     p.add_argument('--on', default='', help='ids switched on, by commas; every other built mod is off')
     p.add_argument('--log', type=Path)
+    p = ways.add_parser('each')
+    p.add_argument('--client', type=Path, required=True)
+    p.add_argument('--resources', type=Path, required=True)
+    p.add_argument('--built', type=Path, required=True)
+    p.add_argument('--at-once', type=int, default=3)
+    p.add_argument('--log', type=Path)
     args = parser.parse_args()
     if args.way == 'mods':
         print(' '.join(recipe_mods()))
@@ -212,6 +261,8 @@ def main():
         rules(args.folder)
     elif args.way == 'wire':
         wire()
+    elif args.way == 'each':
+        each(args)
     else:
         play(args)
 

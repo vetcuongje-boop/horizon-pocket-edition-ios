@@ -55,6 +55,43 @@ pub fn main_with(
     );
 }
 
+/// Of the code an app was built with, what the player of `game_dir` has on and what that requires
+/// ([`horizon_mod_package::runtime::Runtime::switched_on`]): what is off is not loaded at all.
+pub fn switched_on(
+    mods: Vec<mod_api::ModEntry>,
+    native: horizon_mod_package::runtime::Runtime,
+    game_dir: &std::path::Path,
+) -> (
+    Vec<mod_api::ModEntry>,
+    horizon_mod_package::runtime::Runtime,
+) {
+    let off = horizon_mod_package::mod_list::ModList::load(game_dir).disabled;
+    let carried = native.built();
+    let native = native.switched_on(|id| !off.contains(id));
+    horizon_client::entry::leave_out(
+        carried
+            .iter()
+            // Not one left out for another reason: opening the app again would not change that.
+            .filter(|m| off.contains(m.id) && !native.built().contains(m))
+            .map(|m| m.id.to_owned())
+            .collect(),
+    );
+    let mods = mods
+        .into_iter()
+        .filter(|entry| {
+            let id = entry.fields().id;
+            native.built().iter().any(|built| built.id == id)
+        })
+        .collect();
+    // In stderr.log, before the game's own log opens.
+    eprintln!(
+        "Horizon: {} of the {} mods in this app are on",
+        native.built().len(),
+        carried.len()
+    );
+    (mods, native)
+}
+
 /// The installed code in one dependency order, installed for dispatch: `mods` (the native entries
 /// built in, or the native libraries Starling's Android start opened, android_lib.rs) and
 /// `slots`, their typed listeners. What `entry::start` loads, from `main_with` and from that start.

@@ -7,7 +7,7 @@ mod native_libraries;
 pub use native_libraries::{GAME_BUILD_ID, Opened, RUSTC_VERSION, main, open, packages_beside};
 
 mod loading;
-pub use loading::{code_runtime, load_code, main_with};
+pub use loading::{code_runtime, load_code, main_with, switched_on};
 
 /// Establish main-thread stack capacity before any game startup work.
 pub use horizon_guest_stack::prepare_main as prepare_main_stack;

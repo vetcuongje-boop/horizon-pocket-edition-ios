@@ -249,6 +249,7 @@ impl App {
         horizon_gamecontroller::pocket::ui(10, Some(&self.private));
         let (home, folder, private) =
             (self.home.clone(), self.folder.clone(), self.private.clone());
+        let instance = home.clone();
         // The engine's seal, the mods' instrumentation and platform socket, before anything
         // registers: once a process.
         if let Err(error) = install_platform() {
@@ -292,6 +293,9 @@ impl App {
             // The code mods are the ones this app was built with (iOS runs no code it did not
             // ship with), loaded as the desktop's mod host loads the ones beside its program.
             let (entries, slots, native) = crate::built_mods::built();
+            // Only those the player has on: an app carries the whole catalog, and two of its mods
+            // that can't run together stopped the start even with both off (start_check.py).
+            let (entries, native) = horizon_mod_host::switched_on(entries, native, &instance);
             horizon_client::entry::start(
                 native,
                 move |native, launch| horizon_mod_host::load_code(entries, &slots, native, launch),
@@ -411,8 +415,9 @@ impl App {
                 }
             };
             if self.parked.is_some() {
-                if instance != self.home {
-                    // Never repoint a running engine's workers at another save directory.
+                if instance != self.home || horizon_client::entry::waits_for_start(&instance) {
+                    // Never repoint a running engine's workers at another save directory; and a
+                    // mod turned on since the game started is not loaded in it.
                     self.play_reopen();
                     return;
                 }

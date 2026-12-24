@@ -4,7 +4,10 @@ use crate::{
     mod_list::NATIVE_DIR,
     packages::{self, AdjacentManifest, ReadError},
 };
-use std::path::{Path, PathBuf};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::{Path, PathBuf},
+};
 
 use mod_vocab::__private::native::BuiltMod;
 
@@ -22,6 +25,89 @@ impl Runtime {
 
     pub fn packages(&self) -> &[AdjacentManifest] {
         &self.packages
+    }
+
+    /// The compiled mods `on` says the player runs, with every mod those require. The others leave
+    /// the start whole: no code installed, no content read and no assets fetched for a mod that is
+    /// off. An app carries every mod of its catalog (docs/ios.md), so a start that loads what is
+    /// off as well pays for all of them, and one pair that can't run together stops it. Turning
+    /// one on takes effect at the next start.
+    ///
+    /// Of two that are on and own the same namespace (two ports of one mod) the first runs: the
+    /// content of both is refused as a whole start's error. What requires the other goes with it.
+    pub fn switched_on(self, on: impl Fn(&str) -> bool) -> Self {
+        let mut kept: BTreeSet<String> = self
+            .packages
+            .iter()
+            .map(|package| &package.manifest.id)
+            .filter(|id| on(id))
+            .cloned()
+            .collect();
+        let mut asking: Vec<String> = kept.iter().cloned().collect();
+        while let Some(id) = asking.pop() {
+            let Some(package) = self.packages.iter().find(|p| p.manifest.id == id) else {
+                continue;
+            };
+            for (required, dependency) in &package.manifest.dependencies {
+                if !dependency.details().optional && kept.insert(required.clone()) {
+                    asking.push(required.clone());
+                }
+            }
+        }
+        let mut owners: BTreeMap<&str, &str> = BTreeMap::new();
+        for package in &self.packages {
+            let m = &package.manifest;
+            if !kept.contains(&m.id) {
+                continue;
+            }
+            if let Some((namespace, first)) = m
+                .owned_namespaces()
+                .find_map(|namespace| owners.get_key_value(namespace))
+            {
+                eprintln!(
+                    "Horizon: {} is left out: {first} has its namespace {namespace}; turn one of them off",
+                    m.id
+                );
+                kept.remove(&m.id);
+                continue;
+            }
+            owners.extend(m.owned_namespaces().map(|namespace| (namespace, m.id.as_str())));
+        }
+        loop {
+            let stranded = self
+                .packages
+                .iter()
+                .map(|package| &package.manifest)
+                .filter(|m| kept.contains(&m.id))
+                .find_map(|m| {
+                    let (required, _) = m.dependencies.iter().find(|(id, dependency)| {
+                        !dependency.details().optional
+                            && !kept.contains(*id)
+                            && self.built.iter().any(|built| built.id == id.as_str())
+                    })?;
+                    Some((m.id.clone(), required.clone()))
+                });
+            let Some((id, required)) = stranded else {
+                break;
+            };
+            eprintln!("Horizon: {id} is left out with {required}, which it requires");
+            kept.remove(&id);
+        }
+        let built: Vec<_> = self
+            .built
+            .iter()
+            .filter(|m| kept.contains(m.id))
+            .copied()
+            .collect();
+        Self {
+            // Once a process: the engine takes its mods at its only start.
+            built: Vec::leak(built),
+            packages: self
+                .packages
+                .into_iter()
+                .filter(|package| kept.contains(&package.manifest.id))
+                .collect(),
+        }
     }
 
     pub fn load(executable: &Path, built: &'static [BuiltMod]) -> Result<Self, RuntimeError> {
@@ -196,6 +282,98 @@ mod tests {
             runtime.packages[0].path,
             f.0.join(NATIVE_DIR).join("machines")
         );
+    }
+
+    /// An app's catalog mods are all compiled in, and only the player's run.
+    #[test]
+    fn a_mod_that_is_off_stays_out_of_the_start_unless_one_that_is_on_requires_it() {
+        const APP: &[BuiltMod] = &[
+            BuiltMod {
+                id: "addon",
+                version: "1.0.0",
+                side: Side::Both,
+            },
+            BuiltMod {
+                id: "base",
+                version: "1.0.0",
+                side: Side::Both,
+            },
+            BuiltMod {
+                id: "other",
+                version: "1.0.0",
+                side: Side::Both,
+            },
+        ];
+        let f = Fixture::new("switched");
+        for expected in APP {
+            let path = f.package(*expected, true).join("horizon-mod.toml");
+            if expected.id == "addon" {
+                let text = std::fs::read_to_string(&path).unwrap()
+                    + "[dependencies]\nbase = '^1'\nother = { version = '^1', optional = true }\n";
+                std::fs::write(&path, text).unwrap();
+            }
+        }
+        let kept = |on: &[&str]| {
+            let runtime = Runtime::load(&f.0.join("horizon-engine"), APP)
+                .unwrap()
+                .switched_on(|id| on.contains(&id));
+            let built: Vec<_> = runtime.built().iter().map(|m| m.id).collect();
+            let packages: Vec<_> = runtime
+                .packages()
+                .iter()
+                .map(|p| p.manifest.id.clone())
+                .collect();
+            assert_eq!(built, packages);
+            built
+        };
+        assert!(kept(&[]).is_empty());
+        assert_eq!(kept(&["other"]), ["other"]);
+        assert_eq!(kept(&["addon"]), ["addon", "base"]);
+        assert_eq!(kept(&["addon", "base", "other"]), ["addon", "base", "other"]);
+    }
+
+    /// Two ports of one mod in the same app stopped every start of it, both of them off.
+    #[test]
+    fn of_two_mods_with_one_namespace_the_first_runs_and_the_other_goes_with_what_requires_it() {
+        const APP: &[BuiltMod] = &[
+            BuiltMod {
+                id: "dragons",
+                version: "1.0.0",
+                side: Side::Both,
+            },
+            BuiltMod {
+                id: "dragons_again",
+                version: "1.0.0",
+                side: Side::Both,
+            },
+            BuiltMod {
+                id: "saddles",
+                version: "1.0.0",
+                side: Side::Both,
+            },
+        ];
+        let f = Fixture::new("namespace");
+        for expected in APP {
+            let path = f.package(*expected, true).join("horizon-mod.toml");
+            let text = std::fs::read_to_string(&path).unwrap();
+            let text = match expected.id {
+                "dragons_again" => format!("namespaces = ['dragons']\n{text}"),
+                "saddles" => format!("{text}[dependencies]\ndragons_again = '^1'\n"),
+                _ => text,
+            };
+            std::fs::write(&path, text).unwrap();
+        }
+        let kept = |on: &[&str]| -> Vec<_> {
+            let runtime = Runtime::load(&f.0.join("horizon-engine"), APP)
+                .unwrap()
+                .switched_on(|id| on.contains(&id));
+            runtime.built().iter().map(|m| m.id).collect()
+        };
+        assert!(kept(&[]).is_empty());
+        assert_eq!(kept(&["dragons_again"]), ["dragons_again"]);
+        assert_eq!(kept(&["saddles"]), ["dragons_again", "saddles"]);
+        assert_eq!(kept(&["dragons", "dragons_again"]), ["dragons"]);
+        assert_eq!(kept(&["dragons", "saddles"]), ["dragons"]);
     }
 
     #[test]

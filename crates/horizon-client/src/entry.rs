@@ -86,6 +86,29 @@ fn installation_refusals(patched: &[(&str, &[&str], bool)]) -> Vec<String> {
     }).collect()
 }
 
+/// The mods compiled into this app that were off when the game started, which it then did not
+/// load (`horizon_mod_host::switched_on`): one the player turns on since waits for the next start.
+static LEFT_OUT: std::sync::OnceLock<std::collections::BTreeSet<String>> =
+    std::sync::OnceLock::new();
+
+/// Says which compiled mods this start leaves out; set once, before [`start`].
+pub fn leave_out(ids: std::collections::BTreeSet<String>) {
+    let _ = LEFT_OUT.set(ids);
+}
+
+/// Whether mod `id` is in this app but not in the running game.
+pub fn left_out(id: &str) -> bool {
+    LEFT_OUT.get().is_some_and(|ids| ids.contains(id))
+}
+
+/// Whether the player turned on a mod in `game_dir` that the running game left out.
+pub fn waits_for_start(game_dir: &std::path::Path) -> bool {
+    LEFT_OUT.get().is_some_and(|ids| {
+        let off = horizon_client::mod_list::ModList::load(game_dir).disabled;
+        ids.iter().any(|id| !off.contains(id))
+    })
+}
+
 /// Code-runtime services supplied by the platform at startup.
 pub struct CodeRuntime {
     pub initialize: fn(&[mod_api::PackageInfo]),

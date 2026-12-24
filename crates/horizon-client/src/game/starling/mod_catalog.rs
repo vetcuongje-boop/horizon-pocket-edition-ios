@@ -784,6 +784,12 @@ fn removal_note(native_id: Option<&str>) -> String {
     }
 }
 
+/// What is said of a mod that is in the app but was off when the game started: it was not loaded
+/// then (`entry::left_out`), and code joins the game only at a start.
+fn on_at_next_start(title: &str) -> String {
+    format!("{title} · On · Close the app and open it again to play with it")
+}
+
 /// What removing a native mod compiled into the app says once it is done.
 fn removed_built_in(title: &str) -> String {
     format!("{title} is off. Its implementation stays in this app.")
@@ -2069,11 +2075,15 @@ impl Game<'_> {
         self.sync_native_switches();
         self.refresh_mods_page(None);
         self.catalog.notice = Some((
-            format!(
-                "{} · {}",
-                item.title,
-                if item.enabled { "Off" } else { "On" }
-            ),
+            if !item.enabled && crate::entry::left_out(id) {
+                on_at_next_start(&item.title)
+            } else {
+                format!(
+                    "{} · {}",
+                    item.title,
+                    if item.enabled { "Off" } else { "On" }
+                )
+            },
             false,
         ));
         self.refresh_installed();
@@ -2534,7 +2544,12 @@ impl Game<'_> {
                 self.settings.mods.disabled.remove(id);
                 self.settings.mods.enabled.insert(id.to_owned());
                 self.settings.mods.save(&home);
-                card.notice = Some((format!("{title} · Đã bật · Installed → Off"), false));
+                let said = if crate::entry::left_out(id) {
+                    on_at_next_start(&title)
+                } else {
+                    format!("{title} · Đã bật · Installed → Off")
+                };
+                card.notice = Some((said, false));
                 self.sync_native_switches();
                 self.refresh_installed();
             } else if let Some(mask) = crate::ha_launcher::portable::fallback(id) {
