@@ -34,4 +34,5 @@ pub use ios as android;
 pub mod diagnostics;
 pub mod orb_limits;
 pub mod performance;
+pub mod start_trace;
 pub mod startup_clock;

@@ -122,13 +122,40 @@ pub fn main() {
     let (folder, private) = folders();
     let _ = std::fs::create_dir_all(&folder);
     let _ = std::fs::create_dir_all(&private);
+    // The app's own log of this start, in the game folder's `logs/` (the Files app shows it):
+    // before the launcher's log and before the game's, so a start that ends in an empty window
+    // still says how far it got, and the next one knows not to repeat it (start_trace.rs).
+    let last_start = horizon_client::start_trace::begin(&folder.join("logs"));
+    horizon_client::start_trace::milestone("the folders are found");
     // The launcher, or the game in the instance it chose: one of them a process, as Android's
     // (`ha_launcher::start`). The game phase runs in the instance's folder.
-    let (home, phase) = match horizon_client::ha_launcher::start(&private, &folder) {
+    let (mut home, mut phase) = match horizon_client::ha_launcher::start(&private, &folder) {
         horizon_client::ha_launcher::Start::Game(instance) => (instance, Phase::Game),
         horizon_client::ha_launcher::Start::Launcher => (folder.clone(), Phase::Launcher),
     };
+    // A start that ended in the game before the player saw any of it is not repeated: the
+    // launcher comes up instead, where the settings, the logs and the last start's account are
+    // one Play away, rather than a window that stays empty and then closes.
+    if horizon_client::start_trace::recover_to_launcher(
+        phase == Phase::Game,
+        last_start.as_ref(),
+    ) {
+        let runs = last_start.as_ref().map_or(1, |last| last.runs.saturating_add(1));
+        horizon_client::start_trace::milestone(&format!(
+            "the start before this one ended in the game before it drew a frame ({runs} in a row): the launcher runs instead"
+        ));
+        home = folder.clone();
+        phase = Phase::Launcher;
+    }
+    horizon_client::start_trace::phase(
+        match phase {
+            Phase::Game => horizon_client::start_trace::GAME,
+            Phase::Launcher => horizon_client::start_trace::LAUNCHER,
+        },
+        &home,
+    );
     capture_stderr(&home);
+    horizon_client::start_trace::milestone("the standard error is kept in logs/stderr.log");
     let (args, env) = command_line(&private);
     let ram_limit = ram_limit_mb();
     // SAFETY: no other thread of this program runs yet; the game reads these from its threads
@@ -158,6 +185,7 @@ pub fn main() {
     if !horizon_gamecontroller::audio_session::play_beside_others() {
         eprintln!("Horizon: the audio session is not shared: other apps' sound will stop");
     }
+    horizon_client::start_trace::milestone("the audio session is shared");
     horizon_client::ios::install();
     crate::ai_control::install_ios_hook();
     horizon_protocol::install_system_srv_lookup(crate::dns::query_srv);
@@ -168,9 +196,11 @@ pub fn main() {
         Ok(event_loop) => event_loop,
         Err(e) => {
             eprintln!("Horizon: no event loop: {e}");
+            horizon_client::start_trace::milestone(&format!("no event loop: {e}"));
             return;
         }
     };
+    horizon_client::start_trace::milestone("the event loop is open");
     let mut app = App {
         home,
         folder,
@@ -223,6 +253,8 @@ impl App {
         if self.parked.is_none() {
             horizon_client::logging::init(&private.join("launcher"), "Launcher");
         }
+        horizon_client::start_trace::milestone("the launcher's start: its log is open");
+        horizon_client::start_trace::phase(horizon_client::start_trace::LAUNCHER, &folder);
         log::info!(
             "Horizon: iOS, launcher over game folder {}, private files {}",
             folder.display(),
@@ -233,6 +265,7 @@ impl App {
         });
         let Some(mut launcher) = horizon_client::ios::started_launcher() else {
             log::error!("Horizon: the launcher ended before it started");
+            horizon_client::start_trace::milestone("the launcher ended before it started");
             return;
         };
         on_game_stack(|| {
@@ -247,12 +280,17 @@ impl App {
     fn start_game(&mut self, event_loop: &ActiveEventLoop) {
         horizon_client::ha_launcher::preload::game_started();
         horizon_gamecontroller::pocket::ui(10, Some(&self.private));
+        horizon_client::start_trace::milestone("the game's start");
         let (home, folder, private) =
             (self.home.clone(), self.folder.clone(), self.private.clone());
+        // The launcher's Play starts the game in this process too: the app's marker follows it,
+        // so a game that ends before it draws is one the next start finds.
+        horizon_client::start_trace::phase(horizon_client::start_trace::GAME, &home);
         // The engine's seal, the mods' instrumentation and platform socket, before anything
         // registers: once a process.
         if let Err(error) = install_platform() {
             eprintln!("Horizon: {error}");
+            horizon_client::start_trace::milestone(&format!("the game's start failed: {error}"));
             return;
         }
         // Play with Friends' joining side: without it no invite code joins, and the title's
@@ -304,8 +342,10 @@ impl App {
             let why = horizon_client::ios::take_failure()
                 .unwrap_or_else(|| "the game ended before it started".to_owned());
             log::error!("Horizon: {why}");
+            horizon_client::start_trace::milestone(&format!("the game's start ended: {why}"));
             return;
         };
+        horizon_client::start_trace::milestone("the game is running");
         // The game is on its way: the launch request is kept no longer, so a start that never
         // reaches the game falls back to the launcher instead of retrying the game. (`private`
         // moved into the start's log line above; the field holds the same folder.)
@@ -570,9 +610,13 @@ impl App {
     fn resumed_inner(&mut self, event_loop: &ActiveEventLoop) {
         if !self.started {
             self.started = true;
+            horizon_client::start_trace::milestone("the app is in front");
             // A 120 Hz screen runs an app at 60 unless the app asks for more.
             if let Some(rate) = horizon_gamecontroller::request_high_frame_rate() {
                 log::info!("Horizon: asked iOS for {rate} frames a second");
+                horizon_client::start_trace::milestone(&format!(
+                    "asked iOS for {rate} frames a second"
+                ));
             }
             match self.phase {
                 Phase::Game => self.start_game(event_loop),
@@ -626,11 +670,13 @@ impl App {
     }
 
     fn suspended_inner(&mut self, event_loop: &ActiveEventLoop) {
+        horizon_client::start_trace::milestone("the app went to the background");
         crate::ai_control::on_app_suspended();
         self.with_handler(event_loop, |game| game.suspended(event_loop));
     }
 
     fn exiting_inner(&mut self, event_loop: &ActiveEventLoop) {
+        horizon_client::start_trace::milestone("the app ends");
         crate::ai_control::on_app_exit();
         if let Some(mut game) = self.parked.take() {
             on_game_stack(|| game.exiting(event_loop));
@@ -642,6 +688,7 @@ impl App {
 
     fn memory_warning_inner(&mut self, event_loop: &ActiveEventLoop) {
         log::warn!("Horizon: iOS is short of memory: freeing what the game does not use");
+        horizon_client::start_trace::milestone("iOS is short of memory");
         horizon_client::ha_launcher::preload::discard();
         horizon_threads::release_free_memory();
         if let Some(game) = self.parked.as_mut() {

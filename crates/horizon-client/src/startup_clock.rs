@@ -26,10 +26,12 @@ fn line(what: &str, elapsed: Duration) -> String {
 }
 
 /// Logs a moment of the start with the time since the app began; nothing where [`begin`] was
-/// never called.
+/// never called. The app's own log has it as well ([`crate::start_trace`]), which exists before
+/// the game's log does: the start that never reaches the logger still says how far it got.
 pub fn milestone(what: &str) {
     if let Some(elapsed) = since_begin() {
         log::info!("{}", line(what, elapsed));
+        crate::start_trace::milestone(what);
     }
 }
 
