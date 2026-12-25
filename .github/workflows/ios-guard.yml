@@ -159,6 +159,8 @@ jobs:
           run gamepad cargo test -p horizon-client-input --lib -- gamepad::
           # The frame cap on an iPhone's screen: the screen asked for the cap's rate paces it.
           run display-pacing cargo test -p horizon-client-input --lib -- display_pacing:: cap_pacing::
+          # What the app records of a start, and the frame cap's own decision on a slow run.
+          run start-trace cargo test -p horizon-client --lib -- start_trace:: frame_cap_tests::
           # A phone's shader packs: terrain's depth pass and its two parts in one program
           # (Starling's fix after 0.9.0, which drew terrain without the pack).
           run shaders cargo test -p horizon-shaders --lib -- the_prepass_output_goes_past_the_varyings

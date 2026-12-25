@@ -22,7 +22,8 @@ What differs from Android, because iOS does not allow it or does it another way:
   checks it against the SHA-256 GitHub gives, and opens the share sheet on it for the sideloading
   app, since iOS lets no app install another by itself. An app built in a fork, or with native
   mods, is told how to update there instead. There is no separate recovery window before the
-  game starts.
+  game starts: a start that ends before it shows anything comes up in the launcher instead
+  (below).
 - **Memory:** the project asks iOS for a higher memory ceiling (`HorizonPE.entitlements`:
   `increased-memory-limit` and `extended-virtual-addressing`), but an unsigned IPA carries no
   entitlements: they take effect only if the tool that signs the app for the device includes
@@ -38,6 +39,26 @@ rendering and dynamic internal resolution. The 60/120 target is a resolution sca
 not a frame limit. The display and Metal may still pace presentation. In Advanced > Overlay,
 select Full Stats. Its six switches control the Metal adapter name, CPU and GPU frame times,
 memory, world workload, and thermal readings. Missing hardware counters are not estimates.
+
+A run that stays a quarter under its frame cap writes one line about itself, at most once a
+minute, in the game folder's `logs/start.log` (below): the cap, the screen's rate, the rate iOS
+runs the app at, the resolution scale and the render distance. A phone at a handful of frames a
+second is then a bug report with its numbers already in it.
+
+### When a start doesn't finish
+
+The app writes `logs/start.log` in the game folder (the Files app's "Horizon PE" folder) from
+the first line of its start, before the launcher's own log and before the game's: one line per
+step with the milliseconds since the app began, so a start that shows an empty window and then
+ends still says where it stopped. The start before the last one is kept as
+`logs/previous-start.log`. For a report about a start that never reached the launcher or the
+title, attach those two, and the `logs/` files of the instance it opens (the game's
+`latest.log` and `previous.log`, and `stderr.log`).
+
+A start that ended in the game before it drew a frame (the system ending the app for memory, a
+crash the game can't catch) is not repeated: the next start comes up in the launcher instead,
+where the settings, the logs and the last instance are one Play away. Nothing is lost by it —
+the instance's worlds and settings are the same ones Play opens.
 
 ### Local mod packages
 

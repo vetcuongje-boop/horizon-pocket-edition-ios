@@ -12383,7 +12383,9 @@ impl Game<'_> {
         self.diagnostic_heartbeat();
     }
     fn platform_first_frame(&self) {
-        #[cfg(target_os = "android")]
+        // iOS: the app's own log notes it, and a start that never comes this far is one the next
+        // start doesn't repeat (ios.rs `first_frame_shown`, start_trace.rs).
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         crate::android::first_frame_shown();
     }
 }

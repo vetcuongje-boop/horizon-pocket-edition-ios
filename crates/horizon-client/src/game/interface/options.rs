@@ -48,6 +48,15 @@ fn menu_frame_cap(limit: i32, has_screen: bool, unlock_fps: bool) -> i32 {
     }
 }
 
+/// Horizon PE: whether frames at `fps` are far under the cap `cap` (a quarter of it), the frame
+/// rate no phone player chose: a run that slow goes into the app's own log with what it costs
+/// (`Game::note_slow_run`), so a bug report about it carries the numbers. (Built everywhere, so
+/// every build's lint reads it; iOS alone asks.)
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+fn slow_run(fps: f64, cap: i32) -> bool {
+    (1..260).contains(&cap) && fps * 4.0 < f64::from(cap)
+}
+
 impl Game<'_> {
     // Use one policy for CPU pacing, direct redraws and Metal scratch frames.
     pub(super) fn gameplay_view(&self) -> bool {
@@ -1382,12 +1391,18 @@ impl Game<'_> {
         // Horizon PE: a cap of half the screen's highest rate is held the screen's way while
         // frames fit it, the timer's once they miss it (`window::CapPacing`; kept between starts).
         static PACING: Mutex<Option<CapPacing>> = Mutex::new(None);
+        // A screen that reports no rate (0 mHz) is every iPhone's 60: asked for 0 Hz, the display
+        // link would run the whole app at one frame a second (`prefer_display_rate`, whose rate
+        // is the screen's own where the cap is higher). `limit_frame` guards its own read the
+        // same way.
         let highest = self
             .window
             .as_ref()
             .and_then(|w| w.current_monitor())
             .and_then(|m| m.refresh_rate_millihertz())
+            .filter(|&mhz| mhz > 0)
             .map_or(60.0, |mhz| f64::from(mhz) / 1000.0);
+        self.note_slow_run(limit, highest);
         // Direct redraws may render to a scratch target between two presents.
         // Pace every such frame, not just frames which acquired a drawable.
         if !self.settings.vsync {
@@ -1433,6 +1448,59 @@ impl Game<'_> {
         }
         // The shared frame limiter owns the deadline; do not sleep twice.
         pacing.started(std::time::Instant::now());
+    }
+
+    /// Horizon PE, iOS: a run that stays far under its frame cap says so, at most once a minute,
+    /// in the app's own log (`horizon_client::start_trace`): a phone that plays at a handful of
+    /// frames a second is a bug report, and the log a player can reach from the Files app
+    /// carries what the report needs — the cap, the screen's rate and the rate iOS runs the app
+    /// at, the resolution scale and the render distance. The game's own log has the line too.
+    #[cfg(target_os = "ios")]
+    fn note_slow_run(&self, cap: i32, highest: f64) {
+        use std::sync::{Mutex, PoisonError};
+        use std::time::{Duration, Instant};
+        /// Frames are counted over this long before their rate is read.
+        const WINDOW: Duration = Duration::from_secs(5);
+        /// A window that outlived this began before the app was in the background: no
+        /// measurement, and it starts again.
+        const STALE: Duration = Duration::from_secs(15);
+        /// The next line waits this long after one.
+        const AGAIN: Duration = Duration::from_secs(60);
+        /// The window's start, its frames, and the last line's moment.
+        static RUN: Mutex<Option<(Instant, u32, Option<Instant>)>> = Mutex::new(None);
+        let now = Instant::now();
+        let mut kept = RUN.lock().unwrap_or_else(PoisonError::into_inner);
+        let (since, frames, reported) = (*kept).unwrap_or((now, 0, None));
+        let frames = frames.saturating_add(1);
+        let elapsed = now.saturating_duration_since(since);
+        if elapsed > STALE {
+            *kept = Some((now, frames, reported));
+            return;
+        }
+        if elapsed < WINDOW {
+            *kept = Some((since, frames, reported));
+            return;
+        }
+        let fps = f64::from(frames) / elapsed.as_secs_f64();
+        let due = reported.is_none_or(|at| now.saturating_duration_since(at) >= AGAIN);
+        if !(slow_run(fps, cap) && due) {
+            *kept = Some((now, 0, reported));
+            return;
+        }
+        *kept = Some((now, 0, Some(now)));
+        drop(kept);
+        // The display link's own rate: the screen shows what it asks for, so a low one here is
+        // the whole app's frame rate, not the world's.
+        let link = horizon_gamecontroller::display_frame_rate().unwrap_or(0.0);
+        let line = format!(
+            "slow: {fps:.1} frames a second at a cap of {cap}, the screen {highest:.0} Hz and iOS at {link:.0} Hz, vsync {}, resolution scale {}%, render distance {}, battery mode {}",
+            self.settings.vsync,
+            self.settings.horizon.resolution_scale,
+            self.settings.render_distance,
+            self.settings.horizon.battery,
+        );
+        log::info!("Horizon: {line}");
+        horizon_client::start_trace::milestone(&line);
     }
 
     /// Horizon PE: what `display_paced`'s frame cap pacing (`window::CapPacing`) is told of this
@@ -1745,7 +1813,7 @@ mod controller_context_tests {
 }
 
 #[cfg(test)]
-mod menu_frame_cap_tests {
+mod frame_cap_tests {
     use super::menu_frame_cap;
 
     /// A phone's menu over the world draws at most 60 FPS; the world itself, and a computer's
@@ -1767,5 +1835,19 @@ mod menu_frame_cap_tests {
         );
         assert_eq!(menu_frame_cap(30, true, true), 30);
         assert_eq!(menu_frame_cap(300, false, true), 300);
+    }
+
+    /// Only a run a quarter under its cap is slow: a cap of 60 at 20 frames a second is, at 30 it
+    /// is not, and "Unlimited" (260) is never counted, since nothing holds it to a rate.
+    #[test]
+    fn a_run_a_quarter_under_its_cap_is_slow() {
+        use super::slow_run;
+        assert!(slow_run(3.0, 60));
+        assert!(slow_run(14.9, 60));
+        assert!(!slow_run(15.0, 60));
+        assert!(!slow_run(60.0, 60));
+        assert!(slow_run(3.0, 30));
+        assert!(!slow_run(3.0, 260));
+        assert!(!slow_run(3.0, 0));
     }
 }

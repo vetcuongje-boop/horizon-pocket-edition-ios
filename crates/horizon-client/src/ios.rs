@@ -86,6 +86,7 @@ pub fn started_game() -> Option<Handler> {
 /// The start failed before it had a game: the app shows `why` instead of ending.
 pub fn game_failed(why: &str) {
     *FAILURE.lock().unwrap_or_else(PoisonError::into_inner) = Some(why.to_owned());
+    crate::start_trace::milestone(&format!("the game's start failed: {why}"));
 }
 
 /// Why the last start failed, once.
@@ -128,9 +129,13 @@ pub fn started_launcher() -> Option<Handler> {
     LAUNCHER.with(|slot| slot.borrow_mut().take())
 }
 
-/// The launcher drew its first frame. iOS shows the window itself; there is no starting window
-/// to dismiss and no launch request to keep for a recovery.
-pub fn first_frame_shown() {}
+/// The launcher or the game drew its first frame. iOS shows the window itself; there is no
+/// starting window to dismiss and no launch request to keep for a recovery. The app's own log
+/// notes it ([`crate::start_trace`]): a start that never comes this far is one the next start
+/// doesn't repeat.
+pub fn first_frame_shown() {
+    crate::start_trace::drawn();
+}
 
 /// The launcher's display choices (cutout, orientation, rotation, aspect): iOS turns the
 /// interface itself and insets the sensor housing, so there is nothing to apply.
