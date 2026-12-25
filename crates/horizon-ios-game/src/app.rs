@@ -181,6 +181,7 @@ pub fn main() {
         started: false,
         closing: false,
         autoplay_done: false,
+        pending_game: false,
     };
     if let Err(e) = event_loop.run_app(&mut app) {
         eprintln!("Horizon: the event loop failed: {e}");
@@ -212,6 +213,12 @@ struct App {
     closing: bool,
     /// The Simulator's autoplay pressed Play already (HORIZON_LAUNCHER_AUTOPLAY).
     autoplay_done: bool,
+    /// The game's start is deferred from the first `resumed` to the first `about_to_wait`: iOS
+    /// gives a foreground app a wall-clock allowance (~19.5 s) to create its scene and ends it
+    /// (SIGKILL, no log) when the main thread is still in the game's start — reading the compiled
+    /// mod packages blocks it past that. The scene is active by `about_to_wait`, so the start runs
+    /// there instead. Set once, consumed once.
+    pending_game: bool,
 }
 
 impl App {
@@ -581,7 +588,14 @@ impl App {
                 log::info!("Horizon: asked iOS for {rate} frames a second");
             }
             match self.phase {
-                Phase::Game => self.start_game(event_loop),
+                Phase::Game => {
+                    // The scene must be created and active before the game's heavy start: iOS
+                    // gives a foreground app ~19.5 s of wall clock to create its scene and ends it
+                    // (SIGKILL, no log) when the main thread is still in the game's start — reading
+                    // the compiled mod packages blocks it past that. `about_to_wait` runs once the
+                    // scene is active, so the start goes there instead.
+                    self.pending_game = true;
+                }
                 Phase::Launcher => self.start_launcher(event_loop),
             }
             self.after_callback(event_loop);
@@ -617,6 +631,20 @@ impl App {
         // which the game installs from.
         for file in winit::platform::ios::take_opened_files() {
             horizon_client::ios::put_in_inbox(&file.path);
+        }
+        // The scene is active now, so the deferred game start runs (see `pending_game`): its heavy
+        // read of the compiled mod packages must not block the scene's creation on the main thread.
+        if self.pending_game {
+            self.pending_game = false;
+            self.start_game(event_loop);
+            if self.handler.is_none() {
+                // The game never made it: ask to reopen into the game (the launch request the
+                // launcher wrote is still there for the next start to find).
+                log::warn!("Horizon: the game did not start in this process: asking to reopen");
+                self.play_reopen();
+            }
+            self.after_callback(event_loop);
+            return;
         }
         if self.closing {
             // The notice was answered: the app closes, and its next start goes on.
