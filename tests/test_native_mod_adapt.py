@@ -555,7 +555,7 @@ class GameQueues(unittest.TestCase):
         new = adapt.legacy_booleans(strict, Path("viahorizon/release_codec.rs"))
         self.assertIn(
             "pub fn boolean(r: &mut Reader<'_>) -> Result<bool> {\r\n"
-            "    // Horizon PE: as the Java game reads one, any byte but 0 being true.\r\n"
+            "    // Starling: as the Java game reads one, any byte but 0 being true.\r\n"
             "    Ok(r.u8()? != 0)\r\n"
             "}\r\n",
             new,

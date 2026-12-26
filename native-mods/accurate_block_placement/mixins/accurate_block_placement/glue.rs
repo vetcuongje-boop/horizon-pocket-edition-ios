@@ -1,4 +1,4 @@
-// Accurate Block Placement Reborn in the game (Horizon PE): placing blocks with Use held, timed to
+// Accurate Block Placement Reborn in the game (Starling): placing blocks with Use held, timed to
 // the view instead of the clock. Vanilla places a held block every four ticks: moving the view
 // fast skips spots, and holding it still piles blocks up toward the player. Here:
 //

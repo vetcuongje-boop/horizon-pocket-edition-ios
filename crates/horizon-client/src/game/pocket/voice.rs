@@ -1192,7 +1192,7 @@ impl Game<'_> {
                     self.voice.mic_wanted = false;
                     self.voice_line(tr(
                         "mic_denied",
-                        "The microphone isn't allowed. Allow it in the Settings app (Horizon PE > Microphone), then turn it on again here.",
+                        "The microphone isn't allowed. Allow it in the Settings app (Starling iOS > Microphone), then turn it on again here.",
                     ));
                 }
                 // The player is being asked.

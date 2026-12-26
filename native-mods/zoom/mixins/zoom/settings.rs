@@ -8,6 +8,6 @@ fn zoom_page(game: &mut crate::game::Game<'_>, mod_id: &str, buttons: &mut Vec<S
     let game = &*game;
     let settings = zoom::settings(|key| game.native_setting(zoom::ID, key));
     buttons.extend(settings.labels());
-    // Horizon PE: in Vietnamese while the game is (hz_vi_zoom).
+    // Starling: in Vietnamese while the game is (hz_vi_zoom).
     crate::game::hz_vi_zoom::buttons(&mut buttons[vi_from..]);
 }

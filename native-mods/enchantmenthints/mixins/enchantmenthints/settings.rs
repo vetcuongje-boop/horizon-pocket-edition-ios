@@ -8,6 +8,6 @@ fn enchantmenthints_page(
     if mod_id == crate::game::enchantmenthints::ID {
         buttons.extend(game.enchantmenthints_settings());
     }
-    // Horizon PE: in Vietnamese while the game is (hz_vi_enchantmenthints).
+    // Starling: in Vietnamese while the game is (hz_vi_enchantmenthints).
     crate::game::hz_vi_enchantmenthints::buttons(&mut buttons[vi_from..]);
 }

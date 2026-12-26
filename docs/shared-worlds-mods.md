@@ -1,7 +1,7 @@
-# Horizon PE: Shared Worlds + Mods
+# Starling: Shared Worlds + Mods
 
 > **This page is about one edition.** Download it from the [README](../README.md#download). It is
-> Horizon PE: Shared Worlds ([shared worlds and voice chat](shared-worlds.md)) with 27 native
+> Starling: Shared Worlds ([shared worlds and voice chat](shared-worlds.md)) with 27 native
 > mods compiled in, buttons for them, and defaults chosen for a phone. Punchy PE
 > and Lively Hands are optional Catalog entries, not built into the default app.
 
@@ -62,7 +62,7 @@ this edition, with LiteMiner; Install one, then Build, and the build service com
 | Punchy PE | 1.0.1 | First-person clips after Punchy!: sword combo, critical hit, mining by tool, chewing, placing reach, switch dip, lantern swing, idle inspect | this fork | MIT | [`native-mods/punchy_pe`](../native-mods/punchy_pe) |
 | Lively Hands | 1.0.1 | First-person hands that sway, bob, lean and punch as you move; stable spring steps at low mobile frame rates | this fork | MIT | [`native-mods/lively_hands`](../native-mods/lively_hands) |
 
-Nine of them differ from their authors' releases here, each marked "Horizon PE" in its source:
+Nine of them differ from their authors' releases here, each marked "Starling" in its source:
 Coordinates HUD, Armor Status and Enchantment Hints ([below](#what-was-changed-in-three-mods)), and
 the starting values of TreeFall, Status Effect HUD, Jade, Zoom and Waymap
 ([What is set for you](#what-is-set-for-you)); SmartF3's F3 screen keeps the touch controls on
@@ -153,7 +153,7 @@ stays against the hotbar or its corner.
 
 ## In a shared world
 
-Friends on this edition and friends on Horizon PE: Shared Worlds play in the same shared world.
+Friends on this edition and friends on Starling: Shared Worlds play in the same shared world.
 None of the 27 built-in mods adds a block or an item of its own, so nothing is missing for anyone.
 
 | Works for you wherever you are | Works only while the **host** has it |

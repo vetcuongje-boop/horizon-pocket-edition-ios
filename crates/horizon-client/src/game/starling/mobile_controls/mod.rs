@@ -39,20 +39,20 @@ pub(super) struct MobileControls {
     was_in_menu: Option<bool>,
     /// The options changed the touch settings since they were last written (`mobile_options_apply`).
     touch_unsaved: bool,
-    /// Horizon PE: the press of the Attack button being held (`attack_hold_step`).
+    /// Starling: the press of the Attack button being held (`attack_hold_step`).
     attack_hold: horizon_client::android_controls::pocket::AttackHold,
-    /// Horizon PE: the finger that landed on the hotbar and slides along it.
+    /// Starling: the finger that landed on the hotbar and slides along it.
     pub hotbar: horizon_client::android_controls::pocket::HotbarSlide,
-    /// Horizon PE: the hold of the Use button that is placing blocks (`place_hold_step`).
+    /// Starling: the hold of the Use button that is placing blocks (`place_hold_step`).
     place_hold: horizon_client::android_controls::pocket::PlaceHold,
-    /// Horizon PE: the Bridge button's hold on the view, while it is on (`bridge_step`).
+    /// Starling: the Bridge button's hold on the view, while it is on (`bridge_step`).
     bridge: Option<Bridging>,
-    /// Horizon PE: "Sound on silent" as the audio session has it (None: as the app started).
+    /// Starling: "Sound on silent" as the audio session has it (None: as the app started).
     #[cfg(target_os = "ios")]
     silent_applied: Option<bool>,
 }
 
-/// Horizon PE: the Bridge button on (`pocket::BridgeView`).
+/// Starling: the Bridge button on (`pocket::BridgeView`).
 #[derive(Clone, Copy, Debug)]
 struct Bridging {
     /// The side of the block stood on that blocks go on.
@@ -281,7 +281,7 @@ impl Game<'_> {
     /// sliders as much as the controls' own. Writing the layout puts ~37 KB on shared storage after
     /// reading the default one back, ~50 ms a time on a POCO F6 Pro: the touch events that queued
     /// behind each write kept the game frozen for as long as a finger moved any slider, 0.1 to 3.5 s.
-    /// Horizon PE: what a held Attack button does this frame; the attack trigger's value while
+    /// Starling: what a held Attack button does this frame; the attack trigger's value while
     /// it is held (None: the button is up, the trigger is whatever else made it). The rules are
     /// `pocket::AttackHold`'s.
     fn attack_hold_step(&mut self, held: bool) -> Option<f32> {
@@ -308,7 +308,7 @@ impl Game<'_> {
         }
         Some(if step.mine { 1.0 } else { 0.0 })
     }
-    /// Horizon PE: "Hold Attack speed": the time from one hit to the next a held Attack keeps on
+    /// Starling: "Hold Attack speed": the time from one hit to the next a held Attack keeps on
     /// another's server (a multiplayer server, a friend's LAN world), where the setting is for
     /// Hypixel, whose fights don't use the recharge. None: it waits for the recharge, as it does
     /// in the player's own worlds (single player, a LAN world they host), whose fights use it.
@@ -321,7 +321,7 @@ impl Game<'_> {
             self.mobile.controls.settings.hold_attack_rate,
         )
     }
-    /// Horizon PE: a use of the Use mapping is about to act. `repeat`: it is the repeat of a
+    /// Starling: a use of the Use mapping is about to act. `repeat`: it is the repeat of a
     /// button that is still held, not a press. A press chooses its side anew. A repeat with a
     /// block in hand keeps to the side of the hold's first block (`pocket::PlaceHold`): false
     /// when the crosshair is on another side, and then nothing at all is used this tick, so
@@ -330,7 +330,7 @@ impl Game<'_> {
     /// Only for the touch controls and only for blocks: a tool swept over the ground, a mouse
     /// and a controller act as they always did.
     pub(in crate::game) fn place_hold_step(&mut self, repeat: bool) -> bool {
-        // Horizon PE: the Bridge button: a block goes on the bridge's side and nowhere else, at
+        // Starling: the Bridge button: a block goes on the bridge's side and nowhere else, at
         // the press as at each repeat (never on top of the block stood on, which the crosshair
         // is on until the player comes to its edge). What else a hand holds is left alone.
         if let Some(bridge) = self.mobile.bridge {
@@ -359,17 +359,17 @@ impl Game<'_> {
             .chain(self.offhand.as_ref())
             .any(|s| self.items().get(&s.item).is_some_and(|i| i.block.is_some()))
     }
-    /// Horizon PE: the Bridge button holds the view (for the gyroscope, and crouch).
+    /// Starling: the Bridge button holds the view (for the gyroscope, and crouch).
     pub(in crate::game) fn bridging(&self) -> bool {
         self.mobile.bridge.is_some()
     }
-    /// Horizon PE: while the Bridge button is on, the eighths of a turn its view is to the right
+    /// Starling: while the Bridge button is on, the eighths of a turn its view is to the right
     /// of straight back along the bridge: the movement keys turn as many to the left, so pulling
     /// the stick back walks straight along the bridge (`sprint::Keys::turned`).
     pub(in crate::game) fn bridge_turn(&self) -> Option<i32> {
         self.mobile.bridge.map(|b| b.turn)
     }
-    /// Horizon PE: the Bridge button (`pocket::BridgeView`) this frame: a tap (`tapped`) turns
+    /// Starling: the Bridge button (`pocket::BridgeView`) this frame: a tap (`tapped`) turns
     /// it on, or off. It ends by itself when the player looks elsewhere (a swipe, the server
     /// turning them), dies, leaves the world or its dimension, rides, flies, swims or glides.
     /// While it is on they crouch, given back as soon as they are in play after a screen.
@@ -480,18 +480,18 @@ impl Game<'_> {
         self.titles
             .set_overlay(horizon_client::text::Text::literal(line), false);
     }
-    /// Horizon PE: a use on the side `face` of a block did something.
+    /// Starling: a use on the side `face` of a block did something.
     pub(in crate::game) fn place_hold_used(&mut self, face: [i32; 3]) {
         self.mobile.place_hold.used(face);
     }
-    /// Horizon PE: the Use mapping is up.
+    /// Starling: the Use mapping is up.
     pub(in crate::game) fn place_hold_release(&mut self) {
         self.mobile.place_hold.reset();
     }
-    /// Horizon PE: the room a bigger hotbar has this frame: the surface in pixels, the HUD's
+    /// Starling: the room a bigger hotbar has this frame: the surface in pixels, the HUD's
     /// area in it, pixels to a GUI pixel and pixels to a millimetre (0: the hotbar stays as it
     /// is, as with a mouse or a controller in hand, outside a world, or watching as a spectator).
-    /// Horizon PE: tells the touch controls where the game draws the "H" and "..." buttons at the
+    /// Starling: tells the touch controls where the game draws the "H" and "..." buttons at the
     /// factory, and the buttons where the player put them (`MenuXform`): drawn and touched with
     /// it this frame.
     fn menu_buttons_sync(&mut self, in_menu: bool) {
@@ -711,7 +711,7 @@ impl Game<'_> {
             0.
         };
         self.android_poll_keyboard();
-        // Horizon PE: the mods hear the keys the touch controls hold (pocket/touch_mod_keys.rs).
+        // Starling: the mods hear the keys the touch controls hold (pocket/touch_mod_keys.rs).
         self.touch_keys_for_mods_frame();
         let now = Instant::now();
         let dt = self
@@ -721,7 +721,7 @@ impl Game<'_> {
             .map_or(0., |at| now.duration_since(at).as_secs_f32().min(0.2));
         let in_menu = self.pad_in_menu() || (cfg!(target_os = "ios") && self.catalog_open());
         self.menu_buttons_sync(in_menu);
-        // Horizon PE: "Sound on silent": the iPhone's silent switch silences the game or not.
+        // Starling: "Sound on silent": the iPhone's silent switch silences the game or not.
         #[cfg(target_os = "ios")]
         {
             let want = self.mobile.controls.settings.sound_on_silent;
@@ -873,7 +873,7 @@ impl Game<'_> {
         // Zoomed while the button says so (tapped on, or a finger on it), in play.
         let zoom = tc.zoom_held() && !in_menu && !editing && self.focused;
         if let Some(held_use) = tap {
-            // Horizon PE: and with "Hitbox size" the creature the tap just misses.
+            // Starling: and with "Hitbox size" the creature the tap just misses.
             if self.attack_finds_entity() && self.using.is_none() && self.screen == Screen::Playing
             {
                 self.remote_start_attack();
@@ -885,7 +885,7 @@ impl Game<'_> {
             state.triggers[1] = trigger;
         }
         self.pad.set_touch_state(state);
-        // Horizon PE: the Bridge button: on or off, kept while it may be.
+        // Starling: the Bridge button: on or off, kept while it may be.
         self.bridge_step(bridge_tapped && shown && !in_menu && !editing);
         self.mobile.controls.bridge_on = self.mobile.bridge.is_some();
         // The chat and camera buttons act as their mappings, not as the D-pad buttons that held
@@ -945,7 +945,7 @@ impl Game<'_> {
         }
         self.touch_gyro();
     }
-    /// Horizon PE, iOS: the virtual mouse's pointer again, over the title's own cards, which
+    /// Starling, iOS: the virtual mouse's pointer again, over the title's own cards, which
     /// are drawn after it (`draw_phone_offers`): it showed under them, where it could not be
     /// aimed at their buttons.
     #[cfg(target_os = "ios")]
@@ -1011,7 +1011,7 @@ impl Game<'_> {
             return;
         }
         let tc = &self.mobile.controls;
-        // Horizon PE: the Rec button's recording view: the top bar ("...", Rec, Mouse, Back)
+        // Starling: the Rec button's recording view: the top bar ("...", Rec, Mouse, Back)
         // and the hub's "H" draw nothing, over a world or over a menu's own buttons; the
         // touch buttons themselves answer to `TouchControls::visible`, which is false for
         // every one of them off a menu. A menu keeps its buttons: they are needed to leave.
@@ -1099,7 +1099,7 @@ impl Game<'_> {
             t.location.x as f32 / w.max(1) as f32,
             t.location.y as f32 / h.max(1) as f32,
         ];
-        // Horizon PE: the recording view (the Rec button): the corner the touch buttons were
+        // Starling: the recording view (the Rec button): the corner the touch buttons were
         // in brings them back, a tap there is the only one they take. Everything else is
         // theirs to the world again: the camera turns under a finger as with F1's HUD hidden,
         // and no button is under one. A menu keeps its own buttons (`touch_menu_owns` above
@@ -1143,7 +1143,7 @@ impl Game<'_> {
         if !recording || self.pad_in_menu() {
             match self.android_aux_touch(t, events, id) {
                 Ok(true) => {
-                    // Horizon PE: which touch this ate (the reports say "clicks but nothing
+                    // Starling: which touch this ate (the reports say "clicks but nothing
                     // opens": a tap this consumes never reaches the menu behind it).
                     log::debug!(
                         "Horizon: touch {:?} at ({:.0},{:.0}) eaten by aux controls",
@@ -1269,7 +1269,7 @@ impl Game<'_> {
             return;
         }
         let [left, top, right, bottom] = self.hud_safe_insets(&b);
-        // Horizon PE: the finger that landed on the hotbar picks the slot in its column for as
+        // Starling: the finger that landed on the hotbar picks the slot in its column for as
         // long as it stays down, so a thumb slides to the slot it wants and lifts. Every event
         // of that finger ends here; no other finger's does (`pocket::HotbarSlide`).
         let started = t.phase == TouchPhase::Started;
@@ -1347,7 +1347,7 @@ impl Game<'_> {
                 (self.cursor.1 + delta[1] * b.height * speed).clamp(0., b.height),
             );
         }
-        // Horizon PE: steering from a held Attack button turns slower while the crosshair is on
+        // Starling: steering from a held Attack button turns slower while the crosshair is on
         // a creature, so a thumb stays on it. Nothing turns the view for the player.
         let on_creature = self.mobile.attack_hold.held() && {
             use horizon_client::android_controls::pocket::HoldTarget as Target;
@@ -1639,7 +1639,7 @@ impl Game<'_> {
             if mapping == "key.sneak" || mapping == "key.sprint" {
                 let slot = usize::from(mapping == "key.sprint");
                 let key = [KeyCode::ShiftLeft, KeyCode::ControlLeft][slot];
-                // Horizon PE: and the mods hear it (pocket/touch_mod_keys.rs).
+                // Starling: and the mods hear it (pocket/touch_mod_keys.rs).
                 self.touch_key_for_mods(key, down);
                 if down {
                     self.mobile.custom_keys.insert(key);
@@ -1699,7 +1699,7 @@ impl Game<'_> {
             return;
         }
         if let Some(wheel) = scroll_button_wheel(name) {
-            // Horizon PE: one wheel notch, through what the mouse wheel goes through
+            // Starling: one wheel notch, through what the mouse wheel goes through
             // (game.rs's scroll and `hotbar_step`): a mod made for the old hooks
             // (`native_wheel`), then a mod's `MouseScrolling` (LiteMiner turns its shape
             // there), may take it before the hotbar does. Up is the wheel's +1, the slot
@@ -1791,7 +1791,7 @@ impl Game<'_> {
             return;
         }
         self.native_panel_key_event(key, down, false);
-        // Horizon PE: and the mods made with the mod API (pocket/touch_mod_keys.rs).
+        // Starling: and the mods made with the mod API (pocket/touch_mod_keys.rs).
         if down {
             self.touch_key_for_mods(key, true);
         }
@@ -2190,7 +2190,7 @@ impl Game<'_> {
             return Ok(true);
         }
         if t.phase == TouchPhase::Cancelled {
-            // Horizon PE: LMB and RMB moved by a finger the system then took away (a swipe
+            // Starling: LMB and RMB moved by a finger the system then took away (a swipe
             // from the screen's edge) stay where they were left, the next start too.
             let moving = self.mobile.ui.mouse_grip.is_some();
             self.mobile.ui.cancel();
@@ -2920,7 +2920,7 @@ impl Game<'_> {
             return;
         }
         let Some(b) = self.gui_batch() else {
-            // Horizon PE: a silent return here drops the tap with no click and no action.
+            // Starling: a silent return here drops the tap with no click and no action.
             log::warn!(
                 "Horizon: menu touch {:?} at ({:.0},{:.0}) dropped: no gui batch",
                 t.phase,
@@ -3006,7 +3006,7 @@ impl Game<'_> {
         };
         match gesture {
             Gesture::Tap => {
-                // Horizon PE: the tap became a click pair here; say so, with the phase that
+                // Starling: the tap became a click pair here; say so, with the phase that
                 // decided it (a tap turned into a scroll logs nothing today).
                 if t.phase == TouchPhase::Ended {
                     log::info!(
@@ -3065,7 +3065,7 @@ impl Game<'_> {
         let Some(b) = self.gui_batch() else {
             return;
         };
-        // Horizon PE: a second finger beside the pointer's scrolls what the pointer is on (two
+        // Starling: a second finger beside the pointer's scrolls what the pointer is on (two
         // fingers moved together, as on a trackpad); the virtual mouse had no way to scroll.
         // Its steps are the direct touch's: 18 GUI pixels a wheel step.
         let at = [t.location.x as f32 / b.scale, t.location.y as f32 / b.scale];
@@ -3143,7 +3143,7 @@ impl Game<'_> {
             InputOrigin::User,
         );
         if t.phase == TouchPhase::Ended {
-            // Horizon PE: in the chat a tap decides the keyboard with the virtual mouse too, by
+            // Starling: in the chat a tap decides the keyboard with the virtual mouse too, by
             // where the finger tapped: off the chat's line puts it away, as without the mouse.
             if !cfg!(target_os = "ios") && self.screen == Screen::Chat {
                 self.keyboard_after_tap(t, [t.location.x as f32, t.location.y as f32]);

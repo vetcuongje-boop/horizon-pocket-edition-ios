@@ -4,6 +4,6 @@ fn wrench_page(game: &mut crate::game::Game<'_>, mod_id: &str, buttons: &mut Vec
     if mod_id == crate::game::wrench::ID {
         buttons.extend(game.wrench_settings());
     }
-    // Horizon PE: in Vietnamese while the game is (hz_vi_wrench).
+    // Starling: in Vietnamese while the game is (hz_vi_wrench).
     crate::game::hz_vi_wrench::buttons(&mut buttons[vi_from..]);
 }

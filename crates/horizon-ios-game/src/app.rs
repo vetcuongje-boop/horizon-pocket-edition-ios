@@ -303,6 +303,7 @@ impl App {
         let Some(mut game) = game else {
             let why = horizon_client::ios::take_failure()
                 .unwrap_or_else(|| "the game ended before it started".to_owned());
+            eprintln!("Horizon: the game did not start in this process: {why}");
             log::error!("Horizon: {why}");
             return;
         };

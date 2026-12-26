@@ -25,7 +25,7 @@ file = "crates/horizon-client/src/game.rs"
 name = "smartf3_native"
 source = "native.rs"
 
-# Horizon PE: the mod's text in Vietnamese while the game's language is (vi.rs).
+# Starling: the mod's text in Vietnamese while the game's language is (vi.rs).
 [[module]]
 id = "vi"
 file = "crates/horizon-client/src/game.rs"
@@ -35,7 +35,7 @@ source = "vi.rs"
 # Pinned: SmartF3's screen replaces the vanilla debug screen. There is no
 # hook point for it: native_hud is drawn under menus, chat and toasts, not under
 # F1 with a menu open, and cannot keep the vanilla text from being drawn too.
-# Horizon PE: the hook is on `debug_keys::Game::draw_debug_overlay` itself, the
+# Starling: the hook is on `debug_keys::Game::draw_debug_overlay` itself, the
 # step of `Game::hud` that draws the vanilla screen (native.rs
 # `smartf3_overlay`). The mod's own hooked its caller `Game::hud` and ran a copy
 # of it, since the overlay's body had macros then (horizon-mixins refuses them:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Horizon PE: the Catalog's entries for the older-format mods a player may add
+"""Starling: the Catalog's entries for the older-format mods a player may add
 (packaging/ios/registry/older-catalog.json), in the registry index's own format, so the catalog
 reads them as it reads the registry's (horizon-mod-package `Index::parse`, whose every rule they
 keep: a name, a licence, an https source, a plain .hnmod file at an https address, its SHA-256 and
@@ -38,7 +38,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-# Horizon PE: the repository is the app's own (`{repo}`, which mod_builds::older_catalog fills in
+# Starling: the repository is the app's own (`{repo}`, which mod_builds::older_catalog fills in
 # with the one the app was built from, as `{ref}`): a fork's Catalog downloads the fork's files.
 REPOSITORY = '{repo}'
 BUNDLES = Path('packaging/ios/older-bundles')
@@ -72,77 +72,77 @@ IN_REPO = {
     'waymap': ('Waymap', 'Waypoints you name and colour, in the world and on a minimap', ['Aron'], 'MIT',
                'https://github.com/Lauch2/horizon-waymap-mod'),
     'zoom': ('Zoom', 'Hold a key to zoom in', ['Horizon'], 'MIT', 'https://github.com/horizon-rust/horizon-mods'),
-    # Horizon PE: the rest of native-mods/ (its README.md): built into this edition, in the Catalog
+    # Starling: the rest of native-mods/ (its README.md): built into this edition, in the Catalog
     # so a player can read what each one does.
     'biomecompass': ('BiomeCompass', 'Find the nearest biome you name', ['d3grando'], 'MIT',
                      'https://github.com/d3grando/biomecompass'),
     'connected_textures': ('ContinuityHorizon', 'Connected textures for glass, bookshelves and more',
                            ['tariksabanuz'], 'MIT', 'https://github.com/tariksabanuz/ContinuityHorizon'),
-    'day_clock': ('Day Clock', "The world's day and time of day in a corner", ['Horizon PE'], 'MIT',
+    'day_clock': ('Day Clock', "The world's day and time of day in a corner", ['Starling'], 'MIT',
                   'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
-    'death_coords': ('Death Coordinates', 'Where you died, kept and shown until you are back', ['Horizon PE'],
+    'death_coords': ('Death Coordinates', 'Where you died, kept and shown until you are back', ['Starling'],
                      'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
     'durability_notifier': ('Durability Notifier', 'Says when a tool or armour is about to break',
-                            ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
-    'footsteps': ('Footsteps', 'Richer footstep sounds: heel and toe, armour, plants, water', ['Horizon PE'],
+                            ['Starling'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'footsteps': ('Footsteps', 'Richer footstep sounds: heel and toe, armour, plants, water', ['Starling'],
                   'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
-    'freecam': ('Freecam', 'The camera leaves the player and flies on its own', ['Horizon PE'], 'MIT',
+    'freecam': ('Freecam', 'The camera leaves the player and flies on its own', ['Starling'], 'MIT',
                 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
-    'freelook': ('Freelook', 'Look around the player while they keep their direction', ['Horizon PE'], 'MIT',
+    'freelook': ('Freelook', 'Look around the player while they keep their direction', ['Starling'], 'MIT',
                  'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
-    'lively_hands': ('Lively Hands', 'First-person hands that sway, bob and punch', ['Horizon PE'], 'MIT',
+    'lively_hands': ('Lively Hands', 'First-person hands that sway, bob and punch', ['Starling'], 'MIT',
                      'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
     'light_overlay': ('Light Overlay', 'The block under the crosshair and its mob-spawn light level',
-                      ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
-    'physics': ('Physics', 'Blocks shatter into pieces, items roll, structures collapse', ['Horizon PE'], 'MIT',
+                      ['Starling'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'physics': ('Physics', 'Blocks shatter into pieces, items roll, structures collapse', ['Starling'], 'MIT',
                 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
     'sound_physics': ('Sound Physics', 'Occlusion, muffling, reverb and echoes on the game sounds',
-                      ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
-    'vein_miner': ('Vein Miner', 'Sneak and break an ore: the whole vein goes', ['Horizon PE'], 'MIT',
+                      ['Starling'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'vein_miner': ('Vein Miner', 'Sneak and break an ore: the whole vein goes', ['Starling'], 'MIT',
                    'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
-    # Horizon PE (2026-12-05): older-format mods of other authors, fixed here (native-mods/<id>):
+    # Starling (2026-12-05): older-format mods of other authors, fixed here (native-mods/<id>):
     # Horizon Physics 0.20.10 (its cape held by the player and kept in check, tunable cloth and
     # water, collapses in single player; it tells the edition's Physics, Block Debris and
     # TreeFall each part of its work it does) and Toggle Sprint 1.0.1 (not
     # toggled on to start with, and it lets go only of the keys it held).
     'horizon_physics': ('Horizon Physics', 'PhysicsMod-style physics: crumbling blocks, ragdolls, falling trees',
-                        ['tariksabanuz', 'Horizon PE'], 'MIT', 'https://github.com/tariksabanuz/PhysicsModHorizon'),
+                        ['tariksabanuz', 'Starling'], 'MIT', 'https://github.com/tariksabanuz/PhysicsModHorizon'),
     'toggle_sprint': ('Toggle Sprint', 'Sprint and sneak without holding a key, with a status line',
-                      ['CayMac', 'Horizon PE'], 'MIT', 'https://github.com/CayMac97/toggle-sprint'),
-    # Horizon PE: the HNMod channel (packaging/ios/older-mods.json's `"channel": "hnmod"`): the
+                      ['CayMac', 'Starling'], 'MIT', 'https://github.com/CayMac97/toggle-sprint'),
+    # Starling: the HNMod channel (packaging/ios/older-mods.json's `"channel": "hnmod"`): the
     # .hnmod mods made or ported for this edition, under a Catalog filter of their own.
     'liteminer': ('LiteMiner', 'Press K and mine: the vein, a tunnel, a staircase or a 3x3 goes',
-                  ['bartekchomik26-dotcom', 'Horizon PE'], 'MIT',
+                  ['bartekchomik26-dotcom', 'Starling'], 'MIT',
                   'https://github.com/bartekchomik26-dotcom/Liteminer-rust'),
-    'block_counter': ('Block Counter', 'The blocks you broke, this session and in all', ['Horizon PE'], 'MIT',
+    'block_counter': ('Block Counter', 'The blocks you broke, this session and in all', ['Starling'], 'MIT',
                       'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
     'low_health_alert': ('Low Health Alert', 'Red edges and a heartbeat when your health runs low',
-                         ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+                         ['Starling'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
     'fps_hud': ('FPS & CPS HUD', 'Frames a second, coloured by how smooth, and clicks a second',
-                ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
-    # Horizon PE (2026-12-05): ports of Modrinth mods, written anew for this edition.
+                ['Starling'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    # Starling (2026-12-05): ports of Modrinth mods, written anew for this edition.
     'accurate_block_placement': ('Accurate Block Placement Reborn',
                                  'Hold Use with a block: every new spot you look at gets one at once',
-                                 ['Horizon PE'], 'MIT',
+                                 ['Starling'], 'MIT',
                                  'https://github.com/KadTheHunter/AccurateBlockPlacement-Reborn'),
     'bridgingmod_pe': ('Bridging Mod', 'Bedrock-style bridging: place blocks into the gap you look at, with a preview',
-                       ['Horizon PE'], 'MIT', 'https://github.com/squeeglii/BridgingMod'),
-    # Horizon PE (2026-12-05): first-person animations after Punchy! and the Actions & Stuff
+                       ['Starling'], 'MIT', 'https://github.com/squeeglii/BridgingMod'),
+    # Starling (2026-12-05): first-person animations after Punchy! and the Actions & Stuff
     # add-on, written anew (both originals are ARR or paid: none of their files are used).
     'auto_tool': ('Auto Tool', 'Select the most suitable tool from the hotbar.',
-                  ['Horizon PE'], 'See source', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+                  ['Starling'], 'See source', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
     'orbital': ('Orbital', 'Orbital Laser mod for Minecraft 26.3. Already included in the Mods edition.',
-                  ['Horizon PE'], 'See source', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+                  ['Starling'], 'See source', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
     'punchy': ('Punchy', 'First-person hand movements and camera animation.',
-                  ['Horizon PE'], 'See source', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+                  ['Starling'], 'See source', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
     'wrench': ('Wrench', 'Rotate supported blocks with a stick.',
-                  ['Horizon PE'], 'See source', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+                  ['Starling'], 'See source', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
 }
 
-# Horizon PE: a mod the registry names by its repository, by the name its README gives it.
+# Starling: a mod the registry names by its repository, by the name its README gives it.
 NAMES = {'chat_animation': 'Chat Animation', 'horizon_physics': 'Horizon Physics'}
 
-# Horizon PE: each mod's name, summary and description in Vietnamese
+# Starling: each mod's name, summary and description in Vietnamese
 # (packaging/ios/registry/older-descriptions-vi.json: {id: {name, summary, description}}), shown
 # while the game's language is Vietnamese (mod_builds::older_catalog); a mod without them is
 # shown in English.
@@ -197,7 +197,7 @@ def main():
     if missing:
         raise SystemExit(f'older_catalog: no description in registry/older-descriptions.json for {", ".join(missing)}')
     registry = {p['id']: p for p in json.loads(Path('packaging/ios/registry/older.json').read_text(encoding='utf-8'))['projects']}
-    # Horizon PE: the `api` each file says of itself, for a mod older.json lists without one: read
+    # Starling: the `api` each file says of itself, for a mod older.json lists without one: read
     # from the file by the older-mods-meta workflow (packaging/ios/registry/older-apis.json).
     apis_file = Path('packaging/ios/registry/older-apis.json')
     apis = json.loads(apis_file.read_text(encoding='utf-8')) if apis_file.is_file() else {}
@@ -232,7 +232,7 @@ def main():
                     manifest = json.loads(archive.read('horizon-native.json'))
             api = native_api(manifest)
             file_name = f'{mod}-{version}.hnmod'
-            # Horizon PE: a version packaged before stays the bytes it was: an app already
+            # Starling: a version packaged before stays the bytes it was: an app already
             # installed reads this branch's file against the SHA-256 it was built with. A mod's
             # changed sources (its Vietnamese, ...) reach its builds from native-mods/ itself.
             kept = BUNDLES / file_name
@@ -263,7 +263,7 @@ def main():
             'summary': summary.lstrip('\\ ').strip() or name,
             'description': described[mod].strip(),
             'authors': authors, 'license': licence, 'source': source,
-            # Horizon PE: what the Catalog's search finds each by, beside its words.
+            # Starling: what the Catalog's search finds each by, beside its words.
             'tags': ['native', 'rust'] + (['hnmod'] if want.get('channel') == 'hnmod' else []),
             'versions': [{'version': version, 'api': api, 'game': GAME, 'file': file}],
         }

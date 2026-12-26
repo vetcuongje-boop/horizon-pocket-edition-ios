@@ -255,7 +255,7 @@ impl TouchControls {
     pub fn fit_placement(&self, p: Placement) -> Placement {
         self.keep_clear(self.fit_on_screen(p))
     }
-    /// `p` at the size the player's button scale gives it, and on the screen. (Horizon PE:
+    /// `p` at the size the player's button scale gives it, and on the screen. (Starling:
     /// apart from `keep_clear`, for the one button that is not moved for the camera cutout.)
     pub(super) fn fit_on_screen(&self, mut p: Placement) -> Placement {
         p.size = (p.size * self.settings.button_scale)
@@ -327,7 +327,7 @@ impl TouchControls {
         }
     }
     pub fn custom_at(&self, point: [f32; 2]) -> Option<usize> {
-        // Horizon PE: hidden for a recording, no custom button is under a finger.
+        // Starling: hidden for a recording, no custom button is under a finger.
         if self.recording_hidden {
             return None;
         }
@@ -357,7 +357,7 @@ impl TouchControls {
                 let _ = was_passthrough;
                 return true;
             }
-            // Horizon PE: a press made by sliding onto a button lasts while the finger is over
+            // Starling: a press made by sliding onto a button lasts while the finger is over
             // it: off it, the key is let go, though the finger is still down. A press made by
             // touching the button is held until the finger lifts.
             let off = !started
@@ -370,7 +370,7 @@ impl TouchControls {
                 self.swiped.remove(&id);
                 self.release_custom_key(key);
             } else {
-                // Horizon PE: a finger that holds a button and moves onto another with Swipe on
+                // Starling: a finger that holds a button and moves onto another with Swipe on
                 // lets go of the first and presses the second, so a row of them plays as the
                 // finger slides along it. A pass-through hold keeps looking and keeps its button.
                 if !started
@@ -406,7 +406,7 @@ impl TouchControls {
                 return true;
             }
         }
-        // Horizon PE: a finger that activated a Single button (or reached a Toggle one by a
+        // Starling: a finger that activated a Single button (or reached a Toggle one by a
         // swipe) stays with it: it takes no other press on it, and moves on to a Swipe button.
         if let Some(single::Once {
             on: single::Spent::Custom(index),
@@ -479,7 +479,7 @@ impl TouchControls {
                 }
                 return false;
             }
-            // Horizon PE: Single activates the button once and holds nothing: the finger is spent
+            // Starling: Single activates the button once and holds nothing: the finger is spent
             // on it until it has left the button and come back (single.rs).
             if placement.is_single() && key != "mouse.virtual.toggle" {
                 self.pulse(&std::iter::once(key).chain(extras).collect::<Vec<_>>());

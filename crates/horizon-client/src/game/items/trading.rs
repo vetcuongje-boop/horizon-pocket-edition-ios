@@ -24,7 +24,7 @@ pub(super) struct MerchantState {
     pub(super) session: Box<merchant::Session>,
     /// The offer list's scroll offset.
     pub(super) scroll: usize,
-    /// Horizon PE: the part of a row a finger's drag has moved the list so far
+    /// Starling: the part of a row a finger's drag has moved the list so far
     /// (`merchant_finger_scroll`).
     pub(super) finger_rows: f32,
     /// The scroller is held by the mouse (`isDragging`).
@@ -652,7 +652,7 @@ impl Game<'_> {
             m.scroll = drag_scroll(y, m.session.offers.len());
         }
     }
-    /// Horizon PE: a finger's drag over the offers. Its steps are parts of a row, which
+    /// Starling: a finger's drag over the offers. Its steps are parts of a row, which
     /// `MerchantScreen.mouseScrolled`'s truncation turned into nothing going down (the list could
     /// not be scrolled to the later offers) and a whole row per event going up. They add up here,
     /// and the list moves by the whole rows.
@@ -997,7 +997,7 @@ fn scrolled(scroll: usize, max: usize, d: f32) -> usize {
     ((scroll as f64 - f64::from(d)) as i32).clamp(0, max as i32) as usize
 }
 
-/// Horizon PE: `d` more of a finger's drag on top of `kept`: the whole rows to scroll by, and the
+/// Starling: `d` more of a finger's drag on top of `kept`: the whole rows to scroll by, and the
 /// part of a row kept for the next step.
 fn finger_rows(kept: f32, d: f32) -> (f32, f32) {
     let sum = kept + d;
@@ -1012,7 +1012,7 @@ mod tests {
     /// clamped, so the list moves by as many rows as the event's delta and a
     /// fractional delta still moves one row (the truncation is after the
     /// subtraction). Horizon moved exactly one row per event.
-    /// Horizon PE: a finger scrolls the offers both ways, a row per row dragged.
+    /// Starling: a finger scrolls the offers both ways, a row per row dragged.
     #[test]
     fn a_finger_scrolls_the_offers_both_ways() {
         let drag = |mut scroll: usize, step: f32| {

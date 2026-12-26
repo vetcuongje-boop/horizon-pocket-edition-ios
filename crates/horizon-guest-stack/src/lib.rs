@@ -21,7 +21,7 @@ pub fn builder() -> std::thread::Builder {
     worker
 }
 
-/// Horizon PE: a worker's stack on iOS. An iPhone's app has a few GB of address space, not a
+/// Starling: a worker's stack on iOS. An iPhone's app has a few GB of address space, not a
 /// desktop's or 64-bit Android's (without an entitlement a sideloaded app can't have), and the
 /// worker pools are dozens of threads: 136 MiB each would be most of it. iOS runs no wasm mod (no
 /// code but the app's own), which is what the reservation is for; the game's own code ran on

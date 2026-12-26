@@ -128,7 +128,7 @@ impl OptionsUi {
             let layout = self.built_layout(s, w, h);
             let (_, top, bottom, _) = layout.parts();
             self.size = (w, h);
-            // Horizon PE: while a mod's slider is dragged, its page is drawn without the menu
+            // Starling: while a mod's slider is dragged, its page is drawn without the menu
             // behind it, so the hands it tunes (`Punchy`'s arm sliders) show round the widgets.
             let dimmed = self.native_slider_hold == Some(page);
             if !dimmed {
@@ -228,7 +228,7 @@ impl OptionsUi {
     }
     /// Paint deferred overlays and consume this frame's continuation.
     pub fn draw_overlays(&mut self, batch: &mut HudBatch, atlas: &HudAtlas, cursor: (f32, f32)) {
-        // Horizon PE: while a mod's slider is dragged the page is drawn over the live game
+        // Starling: while a mod's slider is dragged the page is drawn over the live game
         // (`draw_background` keeps the menu away then); a light band over the title says the
         // menu will come back when the finger lifts, and keeps the text legible.
         if self

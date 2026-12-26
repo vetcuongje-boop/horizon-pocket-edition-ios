@@ -482,7 +482,7 @@ impl Game<'_> {
             .is_some_and(|t| matches!(t.mode, Mode::Main))
     }
 
-    /// Horizon PE (iOS): the title screen's Catalog button (mods, resource packs and shader
+    /// Starling (iOS): the title screen's Catalog button (mods, resource packs and shader
     /// packs, one tap from the main menu): x, y and width in GUI pixels. It is one of the menu's
     /// own buttons, the twin of Customize... on the other side: left of the menu's 200 wide
     /// column where the player stands on its right, at the same height. None off the title's

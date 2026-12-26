@@ -1,5 +1,5 @@
 name: route-together
-# Horizon PE: every older-format mod the release builds the 5-minute way, in one build, played.
+# Starling: every older-format mod the release builds the 5-minute way, in one build, played.
 #
 # native-route-play builds and plays each mod alone. A player's build may have any of them
 # together: their patched functions are made in one call (horizon-pe-patch), so two that patch

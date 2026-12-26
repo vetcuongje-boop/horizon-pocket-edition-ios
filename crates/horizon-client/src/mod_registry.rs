@@ -46,7 +46,7 @@ pub fn location() -> String {
         .unwrap_or_else(|| INDEX_URL.to_owned())
 }
 
-/// Horizon PE: this port's own copy of the index (packaging/ios/registry/index.json), read when
+/// Starling: this port's own copy of the index (packaging/ios/registry/index.json), read when
 /// Horizon's registry can't be: each mod's newest version, its file at the author's own
 /// repository where that is byte for byte the file the registry listed (the same SHA-256, which
 /// every download is still checked against). On the branch this app was built from.
@@ -72,7 +72,7 @@ pub fn load_index(home: &Path, at: &str) -> Result<Index, String> {
     };
     let read = |at: &str| fetch_text(at).and_then(|text| parse(&text).map(|index| (index, text)));
     let fetched = read(at).or_else(|e| {
-        // Horizon PE: the registry's own place has a stand-in (`fallback_location`).
+        // Starling: the registry's own place has a stand-in (`fallback_location`).
         if at != INDEX_URL {
             return Err(e);
         }

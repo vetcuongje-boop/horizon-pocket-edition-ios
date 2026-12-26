@@ -1612,7 +1612,7 @@ impl Loading {
                 if let Some(r) = &mut self.renderer {
                     r.resize(size.width, size.height);
                 }
-                // Horizon PE: the boot renderer draws the setup and loading screens before the
+                // Starling: the boot renderer draws the setup and loading screens before the
                 // game's own is built, and it kept the size the window opened with: a phone
                 // turned from portrait while the game's files loaded showed the rest stretched.
                 if let Some(boot) = &mut self.boot_renderer {

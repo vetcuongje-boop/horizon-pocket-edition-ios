@@ -7271,7 +7271,7 @@ impl Game<'_> {
         if self.player.is_none() {
             return Ok(());
         }
-        // Horizon PE: the Bridge button turns the view an eighth of a turn off the bridge: the
+        // Starling: the Bridge button turns the view an eighth of a turn off the bridge: the
         // keys turn back by as much, so the stick walks along the bridge as it did before
         // (pulled back, on two keys: the game's faster diagonal crouch).
         #[cfg(any(target_os = "android", target_os = "ios"))]
@@ -9823,7 +9823,7 @@ impl Game<'_> {
             return;
         }
         let (attack, use_item) = (self.left, self.right);
-        // Horizon PE: the hold that built one way ends with the button.
+        // Starling: the hold that built one way ends with the button.
         #[cfg(any(target_os = "android", target_os = "ios"))]
         if !use_item {
             self.place_hold_release();
@@ -11524,7 +11524,7 @@ impl horizon_client::interaction_input::TargetUseWorld for RemoteUseWorld<'_, '_
                 return false;
             }
         }
-        // Horizon PE: the side a hold's first block went on is the hold's (`place_hold_step`).
+        // Starling: the side a hold's first block went on is the hold's (`place_hold_step`).
         #[cfg(any(target_os = "android", target_os = "ios"))]
         let face = self.0.pick().map(|hit| hit.face);
         let used = self.0.remote_use_block(Hand::Main);

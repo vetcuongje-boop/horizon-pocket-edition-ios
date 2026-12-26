@@ -9,7 +9,7 @@ pub(crate) use launch_options::Options;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 use loading_screen::missing_resources;
 use loading_screen::{App, Loading, run_event_loop, unclean_start_recovery};
-// Horizon PE: on iOS the app owns the event loop and takes the game from the loader
+// Starling: on iOS the app owns the event loop and takes the game from the loader
 // (`resource_loader::take_game`), which so makes none of its own.
 #[cfg(not(target_os = "ios"))]
 use loading_screen::{event_loop, leave_fullscreen_after};
@@ -5020,7 +5020,7 @@ impl Game<'_> {
         self.draw_whats_new(batch);
         self.draw_update_offer(batch);
         self.draw_catalog(batch);
-        // Horizon PE: the virtual mouse's pointer, over them.
+        // Starling: the virtual mouse's pointer, over them.
         self.draw_pointer_over_cards(batch);
         // AI control in-game panel (floating, collapsible).
         self.draw_ai_control_panel(batch);
@@ -5149,9 +5149,9 @@ impl Game<'_> {
                 );
             }
             self.draw_title_player(&mut batch);
-            // Horizon PE: the title's Catalog button, on iOS (own_skin.rs).
+            // Starling: the title's Catalog button, on iOS (own_skin.rs).
             self.draw_title_catalog(&mut batch);
-            // Horizon PE: and the button that shows this release's notes again (whats_new.rs).
+            // Starling: and the button that shows this release's notes again (whats_new.rs).
             #[cfg(target_os = "ios")]
             self.draw_title_whats_new(&mut batch);
             self.draw_build_badge(&mut batch);
@@ -5186,7 +5186,7 @@ impl Game<'_> {
             self.native_render_gui_pre(&mut gui_canceled);
         }
         // RenderGuiEvent.Pre: a mod's cancel hides the HUD as F1 does.
-        // Horizon PE: while the Rec button has everything hidden for a recording
+        // Starling: while the Rec button has everything hidden for a recording
         // (`mobile.ui.recording_hidden`), the HUD goes with the touch buttons: a clean view.
         // The touch controls exist on Android and iOS only; elsewhere nothing records.
         #[cfg(any(target_os = "android", target_os = "ios"))]
@@ -5224,14 +5224,14 @@ impl Game<'_> {
         };
         let margins = self.hud_safe_insets(&batch);
         let area = hud_room::HudArea::begin(&mut batch, margins);
-        // Horizon PE: a hotbar drawn bigger for a thumb reaches higher: the rest of the HUD
+        // Starling: a hotbar drawn bigger for a thumb reaches higher: the rest of the HUD
         // lays itself out in what is left above it, so the hearts, the experience bar, the held
         // item's name and chat stand on the hotbar as they always do.
         let hotbar_zoom = if spectator { 1.0 } else { self.hotbar_zoom() };
         let hotbar_lift = hud_room::hotbar_lift(hotbar_zoom);
         batch.height -= hotbar_lift;
         let (w, h) = (batch.width, batch.height);
-        // Horizon PE: Raised's editor measures what each layer draws in this area.
+        // Starling: Raised's editor measures what each layer draws in this area.
         self.raised_note_area(margins, [w, h]);
         let (wi, hi) = (w as i32, h as i32);
         self.ui.room = self.hud_room(w, h, show_hud);
@@ -5241,7 +5241,7 @@ impl Game<'_> {
                     g.draw_spectator_hotbar(batch);
                 } else {
                     let partial = g.clock.fraction() as f32;
-                    // Horizon PE: the hotbar at the size a thumb needs (`hotbar_zoom`).
+                    // Starling: the hotbar at the size a thumb needs (`hotbar_zoom`).
                     let zoomed = hud_room::HudZoom::begin(batch, hotbar_zoom, hotbar_lift);
                     let (wi, hi) = (batch.width as i32, batch.height as i32);
                     let inputs = hud_layout::HotbarInputs {
@@ -5262,7 +5262,7 @@ impl Game<'_> {
                         &inputs,
                         MOBILE_PLATFORM.then_some(g.settings.touch.attack_indicator_left),
                     );
-                    // Horizon PE: Raised's selection indicator.
+                    // Starling: Raised's selection indicator.
                     g.raised_mend_hotbar(&mut draws);
                     hud_layout::paint(batch, &g.gui.atlas, &draws);
                     for d in &draws {
@@ -9383,7 +9383,7 @@ impl Game<'_> {
         // physical key. GLFW's char callback types it in the focused text field (`charTyped`),
         // and every screen's key handler here would drop it for want of a key code.
         //
-        // Horizon PE: every character of an iPhone's own keyboard comes this way (its keys
+        // Starling: every character of an iPhone's own keyboard comes this way (its keys
         // have no key codes). The open screen's character hooks hear each one first, as they
         // hear a key's characters (`ScreenEvent.CharacterTyped.Pre`): a native mod's own
         // screen has no text box of the game's, and its fields are typed in through them.
@@ -9770,7 +9770,7 @@ impl Game<'_> {
                     if let Some(r) = &mut self.renderer {
                         r.resize(size.width, size.height);
                     }
-                    // Horizon PE: the window's size against the surface's, kept in the log
+                    // Starling: the window's size against the surface's, kept in the log
                     // for the tap reports (a first-touch flap showed as draw 926->428->926).
                     let after = self
                         .renderer
@@ -10007,7 +10007,7 @@ impl Game<'_> {
                         && !bundle
                         && !self.tweak_scroll(d, self.inventory_target().0)
                     {
-                        // Horizon PE: a finger's steps are parts of a row (the merchant's offers).
+                        // Starling: a finger's steps are parts of a row (the merchant's offers).
                         if finger {
                             self.station_finger_scroll(d);
                         } else {
@@ -10102,7 +10102,7 @@ impl Game<'_> {
                     button: MouseButton::Left,
                     ..
                 } if self.title_player_at(self.cursor) => self.press_title_player(),
-                // Horizon PE: a mouse on the title's Catalog button (a finger: mod_catalog.rs).
+                // Starling: a mouse on the title's Catalog button (a finger: mod_catalog.rs).
                 WindowEvent::MouseInput {
                     state: ElementState::Pressed,
                     button: MouseButton::Left,
@@ -10127,7 +10127,7 @@ impl Game<'_> {
                         let rules = t.press_rules(atlas, self.cursor, (b.width, b.height));
                         (clicked.0, clicked.1 || rules)
                     });
-                    // Horizon PE: whether a title tap reached this arm at all (a tap eaten
+                    // Starling: whether a title tap reached this arm at all (a tap eaten
                     // upstream logs nothing here), and where it landed.
                     log::info!(
                         "Horizon: title press at cursor ({:.0},{:.0}) batch {}x{} sound {sound}",

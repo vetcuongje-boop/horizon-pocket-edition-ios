@@ -268,7 +268,7 @@ const BIND_LAYOUT: u32 = 2;
 /// The layout from which the file, not the default, says where the opener is.
 const OPENER_LAYOUT: u32 = 2;
 
-/// Horizon PE: Shared Worlds + Mods: the keys of the mods it is built with. Zoom's, held; the
+/// Starling: Shared Worlds + Mods: the keys of the mods it is built with. Zoom's, held; the
 /// list of Waymap's waypoints; a waypoint here.
 pub const ZOOM: &str = "pad.zoom";
 pub const WAYPOINTS: &str = "pad.waypoints";
@@ -331,7 +331,7 @@ pub enum Route {
         next: bool,
     },
     Radial,
-    /// Horizon PE: Shared Worlds + Mods: Zoom's key, for as long as the button is held.
+    /// Starling: Shared Worlds + Mods: Zoom's key, for as long as the button is held.
     Zoom,
     /// Waymap's list of waypoints, and a waypoint where the player stands: a press each.
     Waypoints,
@@ -949,7 +949,7 @@ impl PadSettings {
         // nothing they saved shares a button with the radial menu's opener. They can bind one
         // in the binds list.
         //
-        // Horizon PE: Shared Worlds + Mods: nothing to put back here. This edition's defaults are
+        // Starling: Shared Worlds + Mods: nothing to put back here. This edition's defaults are
         // its 1.0.0's (drop on B, the perspective on the D-pad's up, chat on its right, the mods on
         // its left and down and on View, no opener for the radial menu), so a file from then reads
         // as it did; Starling's own puts its 0.8.0 buttons back at this point.

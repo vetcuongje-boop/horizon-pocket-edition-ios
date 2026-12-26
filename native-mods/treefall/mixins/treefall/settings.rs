@@ -4,6 +4,6 @@ fn treefall_page(game: &mut crate::game::Game<'_>, mod_id: &str, buttons: &mut V
     if mod_id == crate::game::treefall::ID {
         buttons.extend(game.treefall_settings());
     }
-    // Horizon PE: in Vietnamese while the game is (hz_vi_treefall).
+    // Starling: in Vietnamese while the game is (hz_vi_treefall).
     crate::game::hz_vi_treefall::buttons(&mut buttons[vi_from..]);
 }

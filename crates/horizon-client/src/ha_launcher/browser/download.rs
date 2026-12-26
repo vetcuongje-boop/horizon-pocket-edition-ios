@@ -38,14 +38,14 @@ pub fn github_release_asset(url: &str) -> bool {
         if [owner, repo, tag, name].iter().all(|p| plain(p)))
 }
 
-/// Horizon PE: a file of the older-format mods the iOS port keeps for its Catalog
+/// Starling: a file of the older-format mods the iOS port keeps for its Catalog
 /// (`packaging/ios/older-bundles/`, written by its tools/older_catalog.py), in that repository at
 /// any of its branches or tags (`{ref}`: the one the app was built from). They are the Shared
 /// Worlds + Mods edition's own mods, which have no release of their author's to come from. Only
 /// that folder of that repository on GitHub's file host is vouched for, nothing else there; the
 /// index's SHA-256 pins the bytes, as for a release asset.
 ///
-/// Horizon PE: that repository, or the one the app was built from (`HORIZON_IOS_REPO`, ios.yml's:
+/// Starling: that repository, or the one the app was built from (`HORIZON_IOS_REPO`, ios.yml's:
 /// a fork keeps its own files, which its Catalog names).
 pub fn ios_older_bundle(url: &str) -> bool {
     const REPOSITORY: &str =

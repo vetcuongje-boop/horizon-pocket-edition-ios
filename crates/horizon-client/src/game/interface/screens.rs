@@ -229,7 +229,7 @@ fn pause_icon_focus_ids(friends: bool) -> Vec<u8> {
         .collect()
 }
 const SPLIT_SETTINGS: &str = "horizon.pages.split_settings";
-/// Horizon PE: the pause menu's Mods row: the same Options > Mods list the title screen keeps,
+/// Starling: the pause menu's Mods row: the same Options > Mods list the title screen keeps,
 /// a tap from inside a world, so the mod list is everywhere the player is (the ModMenu ask).
 const MODS_ROW: &str = "horizon.pages.mods";
 /// The Mods row's button id in the pause menu (30 is Splitscreen's, 31 the launcher's).
@@ -523,7 +523,7 @@ impl Game<'_> {
             // PauseScreen: `new SocialInteractionsScreen(this)`.
             15 => self.open_social(true),
             30 => self.open_split_settings(),
-            // Horizon PE: the Mods row: the same list Options > Mods shows, from the pause menu.
+            // Starling: the Mods row: the same list Options > Mods shows, from the pause menu.
             32 => self.open_options_at(false, horizon_client::options_ui::Page::Mods),
             // The world saves and the game ends as Quit does; the app starts again in the
             // launcher (android::finish_and_exit).

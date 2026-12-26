@@ -76,7 +76,7 @@ impl Game<'_> {
         nearest_entity(hits, self.block_distance())
     }
 
-    /// Horizon PE: what a held Attack button finds under the crosshair (mobile_controls).
+    /// Starling: what a held Attack button finds under the crosshair (mobile_controls).
     #[cfg(any(target_os = "android", target_os = "ios"))]
     pub(in crate::game) fn held_attack_target(
         &self,

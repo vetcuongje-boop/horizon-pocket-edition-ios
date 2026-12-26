@@ -360,7 +360,7 @@ fn code_packages_never_reach_the_content_browser_install_path() {
     fs::remove_dir_all(home).unwrap();
 }
 
-/// Horizon PE: the copy of the index this port reads when the registry is away
+/// Starling: the copy of the index this port reads when the registry is away
 /// (`fallback_location`) is an index the game takes, and every file it names is a release file
 /// of a repository on GitHub, which the downloads allow.
 #[test]

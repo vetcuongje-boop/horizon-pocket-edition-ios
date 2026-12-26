@@ -110,7 +110,7 @@ pub struct Settings {
     pub cape_range: f32,
     /// No cape while a chest piece is worn.
     pub hide_cape: bool,
-    /// Horizon PE (0.20.9): how the cape moves, each from low to high. How firmly the cloth keeps
+    /// Starling (0.20.9): how the cape moves, each from low to high. How firmly the cloth keeps
     /// its shape (0.1 limp, 1 stiff).
     pub cape_stiffness: f32,
     /// How quickly a swing dies down (0 free, 1 calm), and how closely the cloth keeps up with
@@ -123,7 +123,7 @@ pub struct Settings {
     pub cape_swing: f32,
     /// How heavy the cloth hangs (gravity on it, 0.2 light, 2 heavy).
     pub cape_weight: f32,
-    /// Horizon PE (0.20.9): pieces in water. How strongly water lifts them (below 1 they sink
+    /// Starling (0.20.9): pieces in water. How strongly water lifts them (below 1 they sink
     /// slowly, above 1 they float with part of them above the surface).
     pub water_buoyancy: f32,
     /// How thick the water is to move through (0 like air, 3 like syrup).
@@ -1410,7 +1410,7 @@ pub struct Physics {
     pub resolution: f64,
     /// Big mobs' joints hold more, tiny mobs stay whole when fractured.
     pub ragdoll_fix: bool,
-    /// Horizon PE (0.20.9): Water Buoyancy and Water Thickness (Liquid Settings).
+    /// Starling (0.20.9): Water Buoyancy and Water Thickness (Liquid Settings).
     pub water_buoyancy: f64,
     pub water_drag: f64,
 }
@@ -1571,7 +1571,7 @@ impl Physics {
                 b.pq = b.q;
                 let c = b.x;
                 b.v.y -= gravity * h;
-                // Horizon PE (0.20.9): water lifts a piece by how much of it is under the
+                // Starling (0.20.9): water lifts a piece by how much of it is under the
                 // surface (Archimedes: a piece half in feels half the lift), so pieces bob up and
                 // float at the surface, or sink slowly with Water Buoyancy below 1; and the water
                 // holds them back the faster they go (drag that grows with speed), turning them
@@ -2783,7 +2783,7 @@ pub fn collapse(blocks: &[Falling], foot: [i32; 3], push: [f64; 2]) {
     });
 }
 
-/// Horizon PE (0.20.9): a collapse that single player's server thread brought down (every
+/// Starling (0.20.9): a collapse that single player's server thread brought down (every
 /// single-player world runs on one, and the window, joined to it, never breaks a block itself, so
 /// a collapse that waited for the window's own break never came). The server thread has no
 /// picture to take the blocks' sprites from: it hands the window each fallen block's place and
@@ -4530,7 +4530,7 @@ fn tube(pts: &[V3], half: f64, colors: [u32; 2], light: u32, uv: [f32; 2], out: 
 /// the last frame's camera), `pivot` where it hangs from (the neck). Draws the cloth into `out`
 /// and returns true, or returns false when the game should draw its own (not a cape we know how
 /// to read, or a second drawing of the same player this frame, as in the inventory).
-/// Horizon PE: `origin` is what `rest` is drawn from, in the world as the cloth is simulated:
+/// Starling: `origin` is what `rest` is drawn from, in the world as the cloth is simulated:
 /// the player's place this frame less the neck's place in `rest` (cape.rs), so the cloth moves
 /// only as the player does, whatever the camera does between frames.
 pub fn cape(id: u32, rest: &[Vertex], pivot: [f32; 3], origin: [f64; 3], out: &mut Vec<Vertex>) -> bool {
@@ -4611,7 +4611,7 @@ pub fn cape(id: u32, rest: &[Vertex], pivot: [f32; 3], origin: [f64; 3], out: &m
             let h = dt.clamp(0.0, 0.05) / steps as f64;
             let at = |r: usize, c: usize| r * CAPE_W + c;
             let top_mid = (tl + tr) * 0.5;
-            // Horizon PE (0.20.9): Cloth Settings tune the cape from low to high, and the cape
+            // Starling (0.20.9): Cloth Settings tune the cape from low to high, and the cape
             // is held in check: it swung round wildly and streamed out far behind the player.
             let stiffness = f64::from(st.cape_stiffness.clamp(0.1, 1.0));
             let damping = f64::from(st.cape_damping.clamp(0.0, 1.0));

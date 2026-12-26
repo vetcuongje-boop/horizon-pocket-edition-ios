@@ -220,7 +220,7 @@ fn nothing_is_installed_when_a_check_fails() {
     fs::remove_dir_all(&home).unwrap();
 }
 
-/// Horizon PE: a resource pack that asks for a Java mod (Entity Texture Features, as Patrix 32x
+/// Starling: a resource pack that asks for a Java mod (Entity Texture Features, as Patrix 32x
 /// does) installs without it; the same pack asking for another resource pack brings that one.
 #[test]
 fn a_pack_that_needs_a_java_mod_installs_without_it() {

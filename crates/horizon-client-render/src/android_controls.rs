@@ -39,12 +39,12 @@ pub mod editor;
 pub use custom::CustomButton;
 pub use editor::{Editor, EditorDragKind, PickerStep};
 pub mod layout;
-/// Horizon PE: this port's own rules for the controls (pocket.rs).
+/// Starling: this port's own rules for the controls (pocket.rs).
 pub mod pocket;
-/// Horizon PE: a button's Single mode, and swipe presses that last while the finger is over the
+/// Starling: a button's Single mode, and swipe presses that last while the finger is over the
 /// button (single.rs).
 mod single;
-/// Horizon PE: "Hitbox size", the attack that just misses and still lands (wide_hits.rs).
+/// Starling: "Hitbox size", the attack that just misses and still lands (wide_hits.rs).
 pub mod wide_hits;
 pub use layout::{
     Control, ControlStyle, JoystickMoveArea, JoystickStyle, Mode, Placement, PresetMeta, Settings,
@@ -195,7 +195,7 @@ enum Role {
     Button(Button),
 }
 
-/// Horizon PE: where the player put the game's own "H" and "..." buttons (`Control::MenuButtons`):
+/// Starling: where the player put the game's own "H" and "..." buttons (`Control::MenuButtons`):
 /// what was drawn at the factory's place is scaled about a point (`about`, the centre of where
 /// the buttons stand at the factory), moved by `shift` (GUI pixels) and faded by `alpha`; a touch
 /// is asked of the buttons as it would have been where they were first drawn (`unmoved`).
@@ -267,7 +267,7 @@ const TOP_ROW: [(Control, f32); 11] = [
     (Control::Perspective, 0.58),
     (Control::Waypoints, 0.62),
     (Control::AddWaypoint, 0.66),
-    // Horizon PE: the Bridge button (`TouchControls::placement` stands it next after the
+    // Starling: the Bridge button (`TouchControls::placement` stands it next after the
     // last shown), then the voice menu and push-to-talk.
     (Control::Bridge, 0.70),
     (Control::VoiceMenu, 0.74),
@@ -289,7 +289,7 @@ pub struct TouchControls {
     /// the two waypoint buttons (game/pocket/mod_keys.rs).
     pub zoom_available: bool,
     pub waypoints_available: bool,
-    /// Horizon PE: what this app has of the controls not every app has: voice chat (the
+    /// Starling: what this app has of the controls not every app has: voice chat (the
     /// Shared Worlds editions), a zoom mod and a waypoint mod (game/pocket/mod_keys.rs). A
     /// control of what it lacks is neither shown nor listed in the editor (`in_app`).
     pub voice_in_app: bool,
@@ -312,7 +312,7 @@ pub struct TouchControls {
     key_drawer_open: Option<u8>,
     key_drawer_since: Option<Instant>,
     custom_fingers: BTreeMap<u64, String>,
-    /// Horizon PE: the fingers whose custom button was pressed by sliding onto it (Hold mode), and
+    /// Starling: the fingers whose custom button was pressed by sliding onto it (Hold mode), and
     /// which button: let go once the finger is off it. And the fingers that spent their touch on a
     /// Single button (single.rs).
     swiped: BTreeMap<u64, usize>,
@@ -340,9 +340,9 @@ pub struct TouchControls {
     /// A waypoint button was tapped: the list of waypoints, a new waypoint here.
     pub waypoints_requested: bool,
     pub add_waypoint_requested: bool,
-    /// Horizon PE: the Bridge button was tapped: on, or off again (the game's `bridge_step`).
+    /// Starling: the Bridge button was tapped: on, or off again (the game's `bridge_step`).
     pub bridge_requested: bool,
-    /// Horizon PE: the game holds the view for bridging: the button shows it on, and a thumb
+    /// Starling: the game holds the view for bridging: the button shows it on, and a thumb
     /// steering from Use or Attack turns nothing (a swipe to look still does, and ends it).
     pub bridge_on: bool,
     /// The finger on the zoom button: zoomed in for as long as it stays down.
@@ -358,20 +358,20 @@ pub struct TouchControls {
     pub swimming: bool,
     pub mounted: bool,
     pub sneaking: bool,
-    /// Horizon PE: the player is sprinting, by the button's press or on their own (auto sprint):
+    /// Starling: the player is sprinting, by the button's press or on their own (auto sprint):
     /// the Sprint button shows it, as the Sneak button shows a toggled crouch.
     pub sprinting: bool,
     pub toggle_crouch: bool,
-    /// Horizon PE: the controller's own "toggle sneak" is on: a press of the sneak button flips
+    /// Starling: the controller's own "toggle sneak" is on: a press of the sneak button flips
     /// sneaking by itself, as `toggle_crouch` does.
     pub pad_toggle_sneak: bool,
-    /// Horizon PE: the hotbar's size, and where the Inventory button goes for it
+    /// Starling: the hotbar's size, and where the Inventory button goes for it
     /// (`fit_big_hotbar`).
     pub hotbar_fit: pocket::HotbarFit,
-    /// Horizon PE: where the game draws the "H" and "..." buttons at the factory (x, y, width,
+    /// Starling: where the game draws the "H" and "..." buttons at the factory (x, y, width,
     /// height as fractions of the screen), told by the game each frame; 0 until it has.
     pub menu_cluster: [f32; 4],
-    /// Horizon PE: what the layout's entry for the menu buttons was set to, with the mode it was
+    /// Starling: what the layout's entry for the menu buttons was set to, with the mode it was
     /// set for, while the editor shows them at the factory's place (`sync_menu_buttons`).
     menu_mirror: Option<(usize, layout::Placement)>,
     /// Snapshotted by a world gesture; drift cannot turn eating into mining.
@@ -382,7 +382,7 @@ pub struct TouchControls {
     last_marker: Option<([f32; 2], Instant)>,
     last_sneak_tap: Option<Instant>,
     sprint_latched: bool,
-    /// Horizon PE: the Rec button hid every touch button for a recording: `visible` is false
+    /// Starling: the Rec button hid every touch button for a recording: `visible` is false
     /// for all of them (drawn, hit and grabbed for nothing), while the camera still turns
     /// under a finger. Kept in step with `TouchUi::recording_hidden` at the two taps that
     /// change it; not saved, so a fresh start shows the buttons again.
@@ -693,7 +693,7 @@ impl TouchControls {
         }
         false
     }
-    /// Horizon PE: a finger has ended: let go of whatever it held in the controls, whichever
+    /// Starling: a finger has ended: let go of whatever it held in the controls, whichever
     /// part of the game took its end event (a screen, the hub, a hotbar slide). An end the
     /// controls never heard left the Attack button, or the hold on the world that breaks blocks,
     /// down for good: on servers the character kept attacking and breaking until an inventory
@@ -754,7 +754,7 @@ impl TouchControls {
             p.visible_in_game
         }
     }
-    /// Horizon PE: whether this app has what control `c` is for (`voice_in_app`): every app
+    /// Starling: whether this app has what control `c` is for (`voice_in_app`): every app
     /// has the others. One it lacks is never shown, in the editor neither.
     pub fn in_app(&self, c: Control) -> bool {
         match c {
@@ -766,7 +766,7 @@ impl TouchControls {
         }
     }
     pub fn visible(&self, c: Control) -> bool {
-        // Horizon PE: the Rec button hides every touch button for a recording: nothing draws
+        // Starling: the Rec button hides every touch button for a recording: nothing draws
         // under it and no finger grabs one, while `update` still turns the camera.
         if self.recording_hidden {
             return false;
@@ -774,7 +774,7 @@ impl TouchControls {
         if !self.in_app(c) {
             return false;
         }
-        // Horizon PE: the menu buttons are drawn and touched by the game itself, never as a
+        // Starling: the menu buttons are drawn and touched by the game itself, never as a
         // control of these: the editor shows them to be placed.
         if c == Control::MenuButtons {
             return self.editor.is_some()
@@ -899,7 +899,7 @@ impl TouchControls {
                 }
             }
         }
-        // Horizon PE: the Bridge button at its factory place is the top row's last: next after
+        // Starling: the Bridge button at its factory place is the top row's last: next after
         // the last of the row shown (the microphone and a mod's two show only at times), with no
         // gap before it and none of them under it. Upright, the row above places it with the
         // rest. With none of the row shown it stays at its own place.
@@ -940,7 +940,7 @@ impl TouchControls {
                 p.center[0] = 0.5 + (x - 0.5) * (wide * 1.05 / 0.04);
             }
         }
-        // Horizon PE: the zoom button at its factory place stands under the hub's
+        // Starling: the zoom button at its factory place stands under the hub's
         // button, which the camera cutout does not move. Moved out of the cutout's strip, it
         // stood under the hub with the phone one way up and beside it the other way (the
         // owner's report of 2026-11-27). It is fitted to the screen and left there: the corner
@@ -951,7 +951,7 @@ impl TouchControls {
         } else {
             self.fit_placement(p)
         };
-        // Horizon PE: the factory's Inventory button stands at the end of a hotbar that grew
+        // Starling: the factory's Inventory button stands at the end of a hotbar that grew
         // over its place (`fit_big_hotbar`). One the player moved stays where they put it.
         if c == Control::Inventory
             && let Some(x) = self.hotbar_fit.inventory_x
@@ -959,7 +959,7 @@ impl TouchControls {
         {
             p.center[0] = x;
         }
-        // Horizon PE: the D-pad's middle button stands in the middle of the D-pad as it is shown.
+        // Starling: the D-pad's middle button stands in the middle of the D-pad as it is shown.
         // Each control is fitted to the screen and moved out of the camera cutout's strip on its
         // own, so a D-pad that reached into the strip (every iPhone's landscape sides) moved over
         // and the button in its middle did not: it stood off the middle, over an arrow. One the
@@ -980,17 +980,17 @@ impl TouchControls {
         }
         p
     }
-    /// Horizon PE: the Zoom button is where the factory put it, under the hub's button.
+    /// Starling: the Zoom button is where the factory put it, under the hub's button.
     fn zoom_is_factory(&self) -> bool {
         let saved = self.settings.layouts[self.settings.mode.index()][Control::Zoom as usize];
         saved.center == [0.0225, 0.135] && saved.size == 0.075
     }
-    /// Horizon PE: the Bridge button is where the factory put it, the top row's last.
+    /// Starling: the Bridge button is where the factory put it, the top row's last.
     fn bridge_is_factory(&self) -> bool {
         let saved = self.settings.layouts[self.settings.mode.index()][Control::Bridge as usize];
         saved.center == [0.70, 0.055] && saved.size == 0.075
     }
-    /// Horizon PE: the player has placed the menu buttons in this layout. Not so while the layout's
+    /// Starling: the player has placed the menu buttons in this layout. Not so while the layout's
     /// entry is what the editor was shown (`sync_menu_buttons`), or the factory's mark.
     fn menu_buttons_placed_now(&self) -> bool {
         let mode = self.settings.mode.index();
@@ -1003,7 +1003,7 @@ impl TouchControls {
         }
         matches!(self.menu_mirror, Some((m, mirror)) if m == mode && !same_place(&raw, &mirror))
     }
-    /// Horizon PE: the menu buttons stand where the game draws them, as the factory has it.
+    /// Starling: the menu buttons stand where the game draws them, as the factory has it.
     pub fn menu_buttons_factory(&self) -> bool {
         !self.menu_buttons_placed_now()
     }
@@ -1041,7 +1041,7 @@ impl TouchControls {
         });
         p
     }
-    /// Horizon PE: every frame, before the menu buttons are drawn or touched. While the editor is
+    /// Starling: every frame, before the menu buttons are drawn or touched. While the editor is
     /// open and they stand where the factory draws them, the layout's entry is set to that place
     /// (what the editor then changes starts from where the buttons are); when the entry has
     /// changed from it, the player placed them (`menu_buttons_placed`); when the editor is shut
@@ -1090,7 +1090,7 @@ impl TouchControls {
             self.settings.layouts[mode][slot] = mark;
         }
     }
-    /// Horizon PE: where the game's "H" and "..." buttons are drawn and touched this frame, from
+    /// Starling: where the game's "H" and "..." buttons are drawn and touched this frame, from
     /// where the player put them: `gui` is the screen's size in GUI pixels.
     pub fn menu_buttons_xform(&self, gui: [f32; 2], in_menu: bool) -> MenuXform {
         if self.settings.control_style != ControlStyle::Mcpe {
@@ -1130,13 +1130,13 @@ impl TouchControls {
             shown,
         }
     }
-    /// Horizon PE: the Inventory button is where the factory put it, at the hotbar's right end
+    /// Starling: the Inventory button is where the factory put it, at the hotbar's right end
     /// (the left one for a left hand).
     fn inventory_is_factory(&self) -> bool {
         let saved = self.settings.layouts[self.settings.mode.index()][Control::Inventory as usize];
         saved.center == [0.73, 0.95] && saved.size == 0.075
     }
-    /// Horizon PE: sizes the hotbar for a thumb (`pocket::fit_hotbar`) on a `surface` of pixels
+    /// Starling: sizes the hotbar for a thumb (`pocket::fit_hotbar`) on a `surface` of pixels
     /// whose HUD is in `area` (x, y, width, height in pixels) at `gui` pixels to a GUI pixel.
     /// `px_per_mm` 0 (the size of a pixel is not known, or the bigger hotbar is off) leaves it.
     pub fn fit_big_hotbar(&mut self, surface: [f32; 2], area: [f32; 4], gui: f32, px_per_mm: f32) {
@@ -1179,7 +1179,7 @@ impl TouchControls {
             left_handed: self.settings.left_handed,
         });
     }
-    /// Horizon PE: the rectangles (x, y, width, height as fractions of the surface) of the buttons
+    /// Starling: the rectangles (x, y, width, height as fractions of the surface) of the buttons
     /// shown in the control scheme in use that the hotbar keeps clear of.
     fn hotbar_obstacles(&self, obstacles: &mut Vec<[f32; 4]>) {
         let aspect = self.aspect();
@@ -1201,7 +1201,7 @@ impl TouchControls {
             }
         }
     }
-    /// Horizon PE: a finger landing at `point` on the hotbar's strip is the hotbar's: no button
+    /// Starling: a finger landing at `point` on the hotbar's strip is the hotbar's: no button
     /// is there, or only the room a joystick may appear in (the hotbar is not that room).
     pub fn hotbar_takes(&self, point: [f32; 2]) -> bool {
         self.custom_at(point).is_none()
@@ -1234,7 +1234,7 @@ impl TouchControls {
         if self.hud_opacity_scale <= 0.001 && self.editor.is_none() {
             return;
         }
-        // Horizon PE: hidden for a recording, not one of the controls draws — the drawer
+        // Starling: hidden for a recording, not one of the controls draws — the drawer
         // (`draw_drawer`) with them. Off a menu only: over a menu the buttons it needs stay.
         if self.recording_hidden && !self.in_menu {
             return;
@@ -1581,7 +1581,7 @@ impl TouchControls {
         if !self.settings.drawer.enabled {
             return;
         }
-        // Horizon PE: hidden for a recording, the drawer is not there either — matching
+        // Starling: hidden for a recording, the drawer is not there either — matching
         // where its handle takes no taps (`update`).
         if self.recording_hidden {
             return;
@@ -1644,7 +1644,7 @@ impl TouchControls {
         [[(w.u0 + w.u1) / 2.0, (w.v0 + w.v1) / 2.0]; 4]
     }
 
-    /// Horizon PE: whether a finger holds the Attack button itself (not a hold on the world, nor
+    /// Starling: whether a finger holds the Attack button itself (not a hold on the world, nor
     /// a custom button): the game decides what such a hold does (`attack_hold_step`).
     pub fn attack_button_held(&self) -> bool {
         self.fingers
@@ -1858,7 +1858,7 @@ impl TouchControls {
                         Role::Ignore
                     }
                 }
-                // Horizon PE: a Sprint button set to Single presses once, whatever "Toggle Sprint" says.
+                // Starling: a Sprint button set to Single presses once, whatever "Toggle Sprint" says.
                 Some(Control::Sprint)
                     if !self.placement(Control::Sprint).is_single()
                         && (self.local_sprint
@@ -1869,7 +1869,7 @@ impl TouchControls {
                     Role::Ignore
                 }
                 Some(Control::Sneak) if self.vertical_movement => Role::Button(Button::RightStick),
-                // Horizon PE: not Sneak where the game's own Sneak option is Toggle: the key
+                // Starling: not Sneak where the game's own Sneak option is Toggle: the key
                 // toggles there already, and a latch on top of it would take two taps.
                 Some(c)
                     if self.placement(c).toggleable
@@ -1883,7 +1883,7 @@ impl TouchControls {
                     if self.placement(c).passthrough {
                         self.passthrough_fingers.insert(id);
                     }
-                    // Horizon PE: Single presses once and holds nothing (`spend_press`).
+                    // Starling: Single presses once and holds nothing (`spend_press`).
                     if self.placement(c).is_single() && Self::button(c).is_some() {
                         self.once.insert(
                             id,
@@ -1956,7 +1956,7 @@ impl TouchControls {
             {
                 let d = [point[0] - previous[0], point[1] - previous[1]];
                 *previous = point;
-                // Horizon PE: the Bridge button holds the view: a thumb steering from Use or
+                // Starling: the Bridge button holds the view: a thumb steering from Use or
                 // Attack turns nothing while it is on.
                 if view_held { [0.0; 2] } else { d }
             } else {
@@ -2464,7 +2464,7 @@ fn zoom_button(b: &mut HudBatch, a: &HudAtlas, [x, y, w, h]: [f32; 4], on: bool,
     pixel_glyph(b, a, inner, &GLASS, if on { gold } else { color });
 }
 
-/// Horizon PE: the Bridge button: the plate of its neighbours in the top row with a row of
+/// Starling: the Bridge button: the plate of its neighbours in the top row with a row of
 /// blocks and an arrow the way it grows on it, gold while bridging (as the zoom's glass while
 /// zoomed).
 fn bridge_button(b: &mut HudBatch, a: &HudAtlas, [x, y, w, h]: [f32; 4], on: bool, color: u32) {
@@ -3098,7 +3098,7 @@ fn line(
     }
 }
 /// Starling utility plates, with monochrome glyphs matching the other controls.
-/// Horizon PE: two entries of the layout for the menu buttons are the same place to the player:
+/// Starling: two entries of the layout for the menu buttons are the same place to the player:
 /// the editor writes back what it read, rounded a little in its own way.
 fn same_place(a: &layout::Placement, b: &layout::Placement) -> bool {
     let near = |x: f32, y: f32| (x - y).abs() < 1e-4;
@@ -3112,7 +3112,7 @@ fn same_place(a: &layout::Placement, b: &layout::Placement) -> bool {
         && a.visible_in_menu == b.visible_in_menu
 }
 
-/// Horizon PE: the menu buttons in the editor: the "H" and the "..." as the game draws them, side
+/// Starling: the menu buttons in the editor: the "H" and the "..." as the game draws them, side
 /// by side in the box they stand in (the game's own two, 33 and 33 GUI pixels with 3 between).
 fn menu_buttons_box(b: &mut HudBatch, a: &HudAtlas, [x, y, w, h]: [f32; 4], color: u32) {
     let each = w * 33.0 / 69.0;
@@ -3395,7 +3395,7 @@ mod tests {
         let restored: Settings = serde_json::from_value(old).unwrap();
         assert_eq!(restored.layouts[0][0].center, [0.2, 0.7]);
         assert!(!restored.offhand_button);
-        // Horizon PE: a file from before the hotbar magnifier's switch: it stays on.
+        // Starling: a file from before the hotbar magnifier's switch: it stays on.
         assert!(restored.hotbar_magnifier);
         let mut t = TouchControls::default();
         assert!(!t.visible(Control::Offhand));
@@ -3550,7 +3550,7 @@ mod tests {
         t.update(4, point, false, true);
         assert!(!t.poll_state().held(Button::LeftStick));
     }
-    /// Horizon PE: a finger that ended where the controls did not hear it (a screen, the hub, a
+    /// Starling: a finger that ended where the controls did not hear it (a screen, the hub, a
     /// hotbar slide took the end) is let go of all the same: the Attack button it held and the
     /// hold on the world it made, which breaks blocks, stop; another finger's stay as they are.
     #[test]
@@ -3754,7 +3754,7 @@ mod tests {
         touch.clear();
         assert!(!touch.debug_requested && !touch.perspective_requested);
     }
-    /// Horizon PE: the Bridge button: hidden until "Bridge button" is on, then the top row's
+    /// Starling: the Bridge button: hidden until "Bridge button" is on, then the top row's
     /// last (out of the way of a thumb looking around) and clear of every other button, a tap
     /// asks for it and is nothing else's, a thumb steering from Use turns nothing while bridging
     /// (a swipe to look still does), and layouts saved before it load whole, with it hidden at
@@ -4326,7 +4326,7 @@ mod tests {
             let mut t = TouchControls::default();
             t.settings.mode = mode;
             t.toggle_crouch = false;
-            // Horizon PE: Sneak is a switch from the factory; this is the hold a player sets.
+            // Starling: Sneak is a switch from the factory; this is the hold a player sets.
             let slot = t.settings.slot(Control::Sneak);
             t.settings.layouts[mode.index()][slot].toggleable = false;
             let point = t.settings.placement(Control::Sneak).center;
@@ -4343,7 +4343,7 @@ mod tests {
             assert!(!t.poll_state().held(Button::RightStick));
         }
     }
-    /// Horizon PE: where the game flips sneaking on each press of its key (the controller's
+    /// Starling: where the game flips sneaking on each press of its key (the controller's
     /// "toggle sneak", on from the factory, or the Sneak option set to Toggle), a tap is one
     /// press and nothing more. A latch of the button's own on top of that made every second
     /// tap do nothing.
@@ -4365,7 +4365,7 @@ mod tests {
             }
         }
     }
-    /// Horizon PE: with the factory layout on a small iPhone the hotbar grows, the Inventory
+    /// Starling: with the factory layout on a small iPhone the hotbar grows, the Inventory
     /// button stands at its end, and nothing is under anything else.
     #[test]
     fn the_big_hotbar_fits_the_factory_layout_on_small_and_large_phones() {
@@ -4413,7 +4413,7 @@ mod tests {
             assert_eq!(t.hotbar_fit, pocket::HotbarFit::default());
         }
     }
-    /// Horizon PE: "Hotbar size" means the same in the D-pad scheme as in the joystick ones: the
+    /// Starling: "Hotbar size" means the same in the D-pad scheme as in the joystick ones: the
     /// hotbar grows as much in each (it kept clear of the buttons of the scheme in use alone, and
     /// on a big phone the D-pad scheme allowed a bigger one: its Sneak button is not beside it).
     #[test]
@@ -4494,7 +4494,7 @@ mod tests {
         t.update(2, [0.87, 0.66], true, false);
         assert_eq!(t.state().left, [0.0, 1.0]);
     }
-    /// Horizon PE: the button in the D-pad's middle stays in its middle when the D-pad is moved
+    /// Starling: the button in the D-pad's middle stays in its middle when the D-pad is moved
     /// out of the camera cutout's strip (both sides of an iPhone held sideways): each control was
     /// moved out of it on its own, so the D-pad moved over and its middle button did not, and
     /// stood off the middle, over an arrow. The same with the two swapped and left-handed.
@@ -4537,7 +4537,7 @@ mod tests {
             assert!(!t.settings.in_dpad_middle(Control::Sneak));
         }
     }
-    /// Horizon PE: dragging the D-pad in the editor takes the button in its middle along, while
+    /// Starling: dragging the D-pad in the editor takes the button in its middle along, while
     /// that button is still in the middle; one placed elsewhere is left.
     #[test]
     fn the_dpads_middle_button_goes_with_the_dpad_in_the_editor() {
@@ -4783,7 +4783,7 @@ mod tests {
     /// off (or held); the two waypoint buttons right of the top row, taps. Each is there only
     /// while a mod it is for is in the app and on (and in the editor while one is in the app),
     /// and a layout saved before them loads whole with them at their places.
-    /// Horizon PE: the game's "H" and "..." buttons stand where it draws them until the player
+    /// Starling: the game's "H" and "..." buttons stand where it draws them until the player
     /// places them, whatever the screen: nothing moved, scaled or faded; the editor lists them
     /// but a play does not take them for controls.
     #[test]
@@ -4816,7 +4816,7 @@ mod tests {
         );
     }
 
-    /// Horizon PE: in the editor the menu buttons are a box to move, size and fade like the
+    /// Starling: in the editor the menu buttons are a box to move, size and fade like the
     /// others; a tap on it places nothing, a drag does, and Reset gives the factory's back.
     #[test]
     fn the_menu_buttons_are_placed_in_the_editor() {
@@ -4880,7 +4880,7 @@ mod tests {
         assert!(!touch.settings.menu_buttons_placed[mode]);
     }
 
-    /// Horizon PE: a screen the editor was shut on without a change leaves the layout's entry as
+    /// Starling: a screen the editor was shut on without a change leaves the layout's entry as
     /// the factory has it, so it is saved so; Cancel after a change does too.
     #[test]
     fn the_menu_buttons_entry_is_the_marks_again_when_the_editor_shuts_unchanged() {
@@ -4910,7 +4910,7 @@ mod tests {
         assert!(!touch.settings.menu_buttons_placed[mode]);
     }
 
-    /// Horizon PE: the transform of the menu buttons moves a drawing, and a touch is asked of the
+    /// Starling: the transform of the menu buttons moves a drawing, and a touch is asked of the
     /// place the drawing came from.
     #[test]
     fn a_menu_buttons_transform_and_its_touches_agree() {

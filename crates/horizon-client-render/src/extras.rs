@@ -154,7 +154,7 @@ impl Default for Extras {
             pack_browser: false,
             pregen: false,
             fullbright: false,
-            // Horizon PE: Shared Worlds + Mods has dynamic lights, the Mouse Tweaks controls and
+            // Starling: Shared Worlds + Mods has dynamic lights, the Mouse Tweaks controls and
             // the sort buttons on from the first start.
             dynamic_lights: true,
             zoom: false,

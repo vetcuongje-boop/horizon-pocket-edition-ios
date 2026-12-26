@@ -1,4 +1,4 @@
-//! Horizon PE: the keys the touch buttons hold, as the mods hear of them.
+//! Starling: the keys the touch buttons hold, as the mods hear of them.
 //!
 //! A mod made with the mod API hears keys on one route (`key_input`): its own key mappings
 //! (`is_down`, `consume_click`) and its `input_key` hook. A keyboard's keys take that route and

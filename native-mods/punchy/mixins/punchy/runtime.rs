@@ -1466,7 +1466,7 @@ const ITEM_SCALE: (&str, &str, f32, f32, f32, f32) =
 // to `true` restores the body layer without touching anything else.
 const BODY_ANIMATION_ENABLED: bool = false;
 
-// Horizon PE: false keeps the hands exactly where the game draws them in first person. The
+// Starling: false keeps the hands exactly where the game draws them in first person. The
 // procedural gait and arm motion this ports from Punchy (a bob, a roll and a lean keyed to the
 // walk phase) read as a jitter in the hands on a phone, worst right after a jump: with the
 // setting off, only the third-person camera framing (`camera_distance`, `camera_pose`) moves.
@@ -1668,7 +1668,7 @@ fn first_person_locomotion(game: &Game<'_>, action_active: bool) -> (Mat4, [Mat4
     let Some(player) = game.player.as_ref() else {
         return (Mat4::IDENTITY, [Mat4::IDENTITY; 2]);
     };
-    // Horizon PE: the hands stay where vanilla puts them in first person. The gait this
+    // Starling: the hands stay where vanilla puts them in first person. The gait this
     // function used to weave into them (`first_person_gait`: a roll and a bob that the
     // client's own view bobbing already does) shook them whenever the player jumped, so
     // nothing here moves a hand now. Only the third-person framing below is kept.
@@ -2388,7 +2388,7 @@ pub(super) fn settings(game: &Game<'_>, buttons: &mut Vec<String>) {
             "Punchy"
         }
     ));
-    // Horizon PE: every number is a slider on the page, under the mod's own key
+    // Starling: every number is a slider on the page, under the mod's own key
     // (`native_compat::old_button`): the label says min, max and step, then how it prints the
     // value. The drag writes the key, and `arm_number` reads it back here.
     let slider = |buttons: &mut Vec<String>,
@@ -2609,7 +2609,7 @@ fn hand_delta(s: &State, left: bool, alpha: f32) -> Mat4 {
         * bone_delta(s, &format!("{side}_arm"), alpha)
         * flip
 }
-// Horizon PE: this drew a second, whole set of first-person arms over the ones
+// Starling: this drew a second, whole set of first-person arms over the ones
 // `punchy_geometry::render` already builds (its `arms` loop), with the gait and arm-motion layer
 // that shook them when the player jumped. Nothing calls it now: the geometry's arms are the
 // first-person hands. It is kept, turned off, so the layer can come back as it was.

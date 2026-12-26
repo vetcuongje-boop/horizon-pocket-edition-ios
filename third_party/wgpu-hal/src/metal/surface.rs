@@ -175,7 +175,7 @@ impl super::Surface {
             };
             Some(info)
         }
-        // Horizon PE: an iPhone's or iPad's screen, from UIScreen (iOS 16).
+        // Starling: an iPhone's or iPad's screen, from UIScreen (iOS 16).
         #[cfg(target_os = "ios")]
         {
             use objc2::rc::Retained;

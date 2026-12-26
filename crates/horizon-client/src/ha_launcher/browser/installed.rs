@@ -191,7 +191,7 @@ fn add(
             continue;
         }
         if needed.kind.folder().is_none() {
-            // Horizon PE: a resource pack that asks for a Java mod (Entity Texture Features, Entity
+            // Starling: a resource pack that asks for a Java mod (Entity Texture Features, Entity
             // Model Features...) installs without it: the game reads many of those mods' files
             // itself, and what it does not read does not show. A refusal kept players from packs
             // that look right without the mod (Patrix 32x, issue 42). A mod that needs a mod

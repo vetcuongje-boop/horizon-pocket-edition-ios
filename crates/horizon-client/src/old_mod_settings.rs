@@ -1,4 +1,4 @@
-//! Horizon PE: the settings of a native mod of the older format (the Mods edition's fifteen).
+//! Starling: the settings of a native mod of the older format (the Mods edition's fifteen).
 //!
 //! A mod keeps each setting as a file named by its key in its own folder
 //! (`horizon-mods/.horizon-mod-data/<id>/`). The engine now reads and writes only a setting the

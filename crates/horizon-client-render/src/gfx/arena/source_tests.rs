@@ -104,7 +104,7 @@ fn terrain_source_arena_gpu_grow_move_recycle_and_refusal() {
         bytemuck::cast_slice::<_, u8>(&geometry)
     );
 
-    // Horizon PE: a compact range's sources lie one a slot from its start, a record's each
+    // Starling: a compact range's sources lie one a slot from its start, a record's each
     // (`write_sources`' `apart`), and the slots after them are unknown.
     let mut encoder = device.create_command_encoder(&Default::default());
     let mut uploads = super::super::upload::Uploads::new(&device);

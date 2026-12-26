@@ -6,9 +6,9 @@
    "kind": "native-mod",
    "name": "Accurate Block Placement Reborn",
    "summary": "Hold Use with a block: every new spot you look at gets one at once",
-   "description": "Placing blocks with Use held, timed to your view instead of the clock. Vanilla places a held block every four ticks: move fast and spots are skipped, hold still and blocks pile up toward you. Here:\n\n- **A new spot, a block**: the moment your view comes to a new block side, the block goes there, however fast you move: bridging, walls, floors, sweeping a row.\n- **No extra blocks**: while your view stays on the block you just placed, nothing more is placed.\n- **Building backwards** (toward yourself) or a tower while jumping: one block a step.\n- **A single tap stays one block.** Doors, chests and tools are used at the game's own rate.\n\n## On a phone\n\nHold the Use button with a block and drag your view along: each new spot gets its block. Options > Mods > Accurate Block Placement Reborn turns it, backwards building and servers on or off.\n\n## Good to know\n\nBy default it works only in your own worlds (single player, a LAN or shared world you host); on someone else's server it places at the game's own rate unless you turn on \"Also on other servers\", so it cannot trip an anticheat. Its behaviour follows Accurate Block Placement: Reborn (Clayborn, Flourick, schwar and KadTheHunter, MIT), written anew for this edition's HNMod channel (Horizon PE), MIT licence.",
+   "description": "Placing blocks with Use held, timed to your view instead of the clock. Vanilla places a held block every four ticks: move fast and spots are skipped, hold still and blocks pile up toward you. Here:\n\n- **A new spot, a block**: the moment your view comes to a new block side, the block goes there, however fast you move: bridging, walls, floors, sweeping a row.\n- **No extra blocks**: while your view stays on the block you just placed, nothing more is placed.\n- **Building backwards** (toward yourself) or a tower while jumping: one block a step.\n- **A single tap stays one block.** Doors, chests and tools are used at the game's own rate.\n\n## On a phone\n\nHold the Use button with a block and drag your view along: each new spot gets its block. Options > Mods > Accurate Block Placement Reborn turns it, backwards building and servers on or off.\n\n## Good to know\n\nBy default it works only in your own worlds (single player, a LAN or shared world you host); on someone else's server it places at the game's own rate unless you turn on \"Also on other servers\", so it cannot trip an anticheat. Its behaviour follows Accurate Block Placement: Reborn (Clayborn, Flourick, schwar and KadTheHunter, MIT), written anew for this edition's HNMod channel (Starling), MIT licence.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/KadTheHunter/AccurateBlockPlacement-Reborn",
@@ -32,7 +32,7 @@
    ],
    "name_vi": "Accurate Block Placement Reborn (Đặt khối chính xác)",
    "summary_vi": "Giữ nút Dùng với khối: mỗi chỗ mới bạn nhìn tới được đặt khối ngay",
-   "description_vi": "Đặt khối khi giữ nút Dùng theo tầm nhìn của bạn thay vì theo đồng hồ. Bản gốc của game đặt một khối mỗi bốn tick: di chuyển nhanh thì bị sót chỗ, đứng yên thì khối chồng dồn về phía bạn. Với mod này:\n\n- **Chỗ mới, khối mới**: ngay khi tầm nhìn tới một mặt khối mới, khối được đặt vào đó, nhanh mấy cũng không sót: xây cầu, tường, sàn, quét theo hàng.\n- **Không thừa khối**: nhìn yên vào khối vừa đặt thì không đặt thêm.\n- **Xây lùi** (về phía bạn) hoặc vừa nhảy vừa xây cột: mỗi bước một khối.\n- **Chạm một lần vẫn là một khối.** Cửa, rương và dụng cụ dùng như thường.\n\n## Trên điện thoại\n\nCầm khối, giữ nút Dùng rồi kéo tầm nhìn đi: mỗi chỗ mới được đặt khối. Tùy chọn > Mod > Accurate Block Placement Reborn có công tắc bật/tắt, xây lùi và chạy trên server khác.\n\n## Nên biết\n\nMặc định mod chỉ chạy trong thế giới của bạn (chơi đơn, thế giới LAN hoặc thế giới chung do bạn làm chủ); trên server của người khác khối được đặt theo tốc độ gốc của game, trừ khi bạn bật \"Cả trên server người khác\", nên không bị anticheat bắt. Cách hoạt động theo Accurate Block Placement: Reborn (Clayborn, Flourick, schwar và KadTheHunter, MIT), viết mới cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+   "description_vi": "Đặt khối khi giữ nút Dùng theo tầm nhìn của bạn thay vì theo đồng hồ. Bản gốc của game đặt một khối mỗi bốn tick: di chuyển nhanh thì bị sót chỗ, đứng yên thì khối chồng dồn về phía bạn. Với mod này:\n\n- **Chỗ mới, khối mới**: ngay khi tầm nhìn tới một mặt khối mới, khối được đặt vào đó, nhanh mấy cũng không sót: xây cầu, tường, sàn, quét theo hàng.\n- **Không thừa khối**: nhìn yên vào khối vừa đặt thì không đặt thêm.\n- **Xây lùi** (về phía bạn) hoặc vừa nhảy vừa xây cột: mỗi bước một khối.\n- **Chạm một lần vẫn là một khối.** Cửa, rương và dụng cụ dùng như thường.\n\n## Trên điện thoại\n\nCầm khối, giữ nút Dùng rồi kéo tầm nhìn đi: mỗi chỗ mới được đặt khối. Tùy chọn > Mod > Accurate Block Placement Reborn có công tắc bật/tắt, xây lùi và chạy trên server khác.\n\n## Nên biết\n\nMặc định mod chỉ chạy trong thế giới của bạn (chơi đơn, thế giới LAN hoặc thế giới chung do bạn làm chủ); trên server của người khác khối được đặt theo tốc độ gốc của game, trừ khi bạn bật \"Cả trên server người khác\", nên không bị anticheat bắt. Cách hoạt động theo Accurate Block Placement: Reborn (Clayborn, Flourick, schwar và KadTheHunter, MIT), viết mới cho kênh HNMod của bản này (Starling), giấy phép MIT."
   },
   {
    "id": "appleskin",
@@ -195,9 +195,9 @@
    "kind": "native-mod",
    "name": "Block Counter",
    "summary": "The blocks you broke, this session and in all",
-   "description": "Counts the blocks you break and shows them in a corner of the screen: this session's count, and a total kept between sessions.\n\n- The corner, the total line and whether the box shows at all can be set.\n- This session's count and the total can each be reset from its page.\n\n## On a phone\n\nNothing to press: install it, build, and break blocks. Options > Mods > Block Counter has its settings and the reset buttons.\n\n## Good to know\n\nIt counts the blocks you break in your own worlds and in a LAN or shared world you host (not a guest's, nor on someone else's server).\n\nMade for this edition's HNMod channel (Horizon PE), MIT licence.",
+   "description": "Counts the blocks you break and shows them in a corner of the screen: this session's count, and a total kept between sessions.\n\n- The corner, the total line and whether the box shows at all can be set.\n- This session's count and the total can each be reset from its page.\n\n## On a phone\n\nNothing to press: install it, build, and break blocks. Options > Mods > Block Counter has its settings and the reset buttons.\n\n## Good to know\n\nIt counts the blocks you break in your own worlds and in a LAN or shared world you host (not a guest's, nor on someone else's server).\n\nMade for this edition's HNMod channel (Starling), MIT licence.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
@@ -221,16 +221,16 @@
    ],
    "name_vi": "Block Counter (Đếm khối)",
    "summary_vi": "Số khối bạn đã phá, lần chơi này và tổng, ở góc màn hình",
-   "description_vi": "Đếm số khối bạn phá và hiện ở một góc màn hình: số của lần chơi này, và tổng được giữ qua các lần chơi.\n\n- Chỉnh được góc, dòng tổng, và có hiện ô hay không.\n- Số của lần chơi này và số tổng đều đặt lại được trong trang của mod.\n\n## Trên điện thoại\n\nKhông cần bấm gì: cài, build rồi phá khối. Tùy chọn > Mod > Block Counter có phần cài đặt và nút đặt lại.\n\n## Nên biết\n\nMod đếm khối bạn phá trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ (không đếm của khách, cũng không đếm trên máy chủ của người khác).\n\nLàm cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+   "description_vi": "Đếm số khối bạn phá và hiện ở một góc màn hình: số của lần chơi này, và tổng được giữ qua các lần chơi.\n\n- Chỉnh được góc, dòng tổng, và có hiện ô hay không.\n- Số của lần chơi này và số tổng đều đặt lại được trong trang của mod.\n\n## Trên điện thoại\n\nKhông cần bấm gì: cài, build rồi phá khối. Tùy chọn > Mod > Block Counter có phần cài đặt và nút đặt lại.\n\n## Nên biết\n\nMod đếm khối bạn phá trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ (không đếm của khách, cũng không đếm trên máy chủ của người khác).\n\nLàm cho kênh HNMod của bản này (Starling), giấy phép MIT."
   },
   {
    "id": "bridgingmod_pe",
    "kind": "native-mod",
    "name": "Bridging Mod",
    "summary": "Bedrock-style bridging: place blocks into the gap you look at, with a preview",
-   "description": "Bedrock-style bridging (reach-around), as squeeglii's Bridging Mod does it. With a block in hand, look out past the edge of a block into the gap and press Use: the block goes against the side of the block next to it, right where you look, so you build a bridge walking forward and looking ahead.\n\n- **A preview**: a white outline shows where the block will go.\n- **Level or a step down**: the gap at your feet's level, or one block lower.\n- **Only while sneaking** if you like (off by default).\n\n## On a phone\n\nHold a block, look ahead past the edge (the outline shows) and press or hold Use while walking forward. Options > Mods > Bridging Mod has its settings.\n\n## Good to know\n\nIt is done on your side as an ordinary placement against a block's side, so it works in single player, on LAN and on servers with no mod there. It replaces the registry's Bridging Mod 0.2.2, which waited for a right click in the air that this edition never sends with a block in hand. Its behaviour follows Bridging Mod (squeeglii, MIT), written anew for this edition's HNMod channel (Horizon PE), MIT licence.",
+   "description": "Bedrock-style bridging (reach-around), as squeeglii's Bridging Mod does it. With a block in hand, look out past the edge of a block into the gap and press Use: the block goes against the side of the block next to it, right where you look, so you build a bridge walking forward and looking ahead.\n\n- **A preview**: a white outline shows where the block will go.\n- **Level or a step down**: the gap at your feet's level, or one block lower.\n- **Only while sneaking** if you like (off by default).\n\n## On a phone\n\nHold a block, look ahead past the edge (the outline shows) and press or hold Use while walking forward. Options > Mods > Bridging Mod has its settings.\n\n## Good to know\n\nIt is done on your side as an ordinary placement against a block's side, so it works in single player, on LAN and on servers with no mod there. It replaces the registry's Bridging Mod 0.2.2, which waited for a right click in the air that this edition never sends with a block in hand. Its behaviour follows Bridging Mod (squeeglii, MIT), written anew for this edition's HNMod channel (Starling), MIT licence.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/squeeglii/BridgingMod",
@@ -254,7 +254,7 @@
    ],
    "name_vi": "Bridging Mod (Xây cầu kiểu Bedrock)",
    "summary_vi": "Xây cầu kiểu Bedrock: đặt khối vào khoảng trống bạn nhìn, có khung xem trước",
-   "description_vi": "Xây cầu kiểu Bedrock (reach-around), giống Bridging Mod của squeeglii. Cầm một khối, nhìn ra khỏi mép khối vào khoảng trống rồi bấm Dùng: khối được đặt vào cạnh của khối bên cạnh, đúng chỗ bạn nhìn, nên vừa đi tới vừa nhìn phía trước là xây được cầu.\n\n- **Xem trước**: một khung trắng cho thấy khối sẽ được đặt ở đâu.\n- **Ngang chân hoặc thấp hơn một bậc**: khoảng trống ngang chân bạn, hoặc thấp hơn một khối.\n- **Chỉ khi ngồi (Sneak)** nếu bạn muốn (mặc định tắt).\n\n## Trên điện thoại\n\nCầm khối, nhìn ra phía trước qua mép khối (khung trắng hiện ra) rồi bấm hoặc giữ nút Dùng trong khi đi tới. Tùy chọn > Mod > Bridging Mod có phần cài đặt.\n\n## Nên biết\n\nMod chạy ở phía bạn như một lần đặt khối bình thường vào cạnh khối, nên chạy được cả chơi đơn, LAN và server không cài mod. Mod này thay cho Bridging Mod 0.2.2 trên registry, bản đó chờ một cú bấm chuột phải vào không khí mà bản này không bao giờ gửi khi cầm khối. Cách hoạt động theo Bridging Mod (squeeglii, MIT), viết mới cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+   "description_vi": "Xây cầu kiểu Bedrock (reach-around), giống Bridging Mod của squeeglii. Cầm một khối, nhìn ra khỏi mép khối vào khoảng trống rồi bấm Dùng: khối được đặt vào cạnh của khối bên cạnh, đúng chỗ bạn nhìn, nên vừa đi tới vừa nhìn phía trước là xây được cầu.\n\n- **Xem trước**: một khung trắng cho thấy khối sẽ được đặt ở đâu.\n- **Ngang chân hoặc thấp hơn một bậc**: khoảng trống ngang chân bạn, hoặc thấp hơn một khối.\n- **Chỉ khi ngồi (Sneak)** nếu bạn muốn (mặc định tắt).\n\n## Trên điện thoại\n\nCầm khối, nhìn ra phía trước qua mép khối (khung trắng hiện ra) rồi bấm hoặc giữ nút Dùng trong khi đi tới. Tùy chọn > Mod > Bridging Mod có phần cài đặt.\n\n## Nên biết\n\nMod chạy ở phía bạn như một lần đặt khối bình thường vào cạnh khối, nên chạy được cả chơi đơn, LAN và server không cài mod. Mod này thay cho Bridging Mod 0.2.2 trên registry, bản đó chờ một cú bấm chuột phải vào không khí mà bản này không bao giờ gửi khi cầm khối. Cách hoạt động theo Bridging Mod (squeeglii, MIT), viết mới cho kênh HNMod của bản này (Starling), giấy phép MIT."
   },
   {
    "id": "chat_animation",
@@ -387,9 +387,9 @@
    "kind": "native-mod",
    "name": "Day Clock",
    "summary": "The world's day and time of day in a corner",
-   "description": "The world's day number and time of day, in a corner of the screen, as a clock reads them: Day 12, 18:30.\n\n- 24-hour or 12-hour time, and the real time of your phone beside it if you want.\n- Outside the Overworld (the Nether, the End) only the day shows, as clocks do not work there.\n\n## On a phone\n\nOptions > Mods > Day Clock sets the corner and the real time beside it.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "description": "The world's day number and time of day, in a corner of the screen, as a clock reads them: Day 12, 18:30.\n\n- 24-hour or 12-hour time, and the real time of your phone beside it if you want.\n- Outside the Overworld (the Nether, the End) only the day shows, as clocks do not work there.\n\n## On a phone\n\nOptions > Mods > Day Clock sets the corner and the real time beside it.\n\nMade for this edition (Starling), MIT licence.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
@@ -412,16 +412,16 @@
    ],
    "name_vi": "Day Clock (Đồng hồ ngày)",
    "summary_vi": "Ngày và giờ của thế giới ở một góc màn hình",
-   "description_vi": "Số ngày và giờ trong ngày của thế giới, ở một góc màn hình, như đồng hồ trong game: Ngày 12, 18:30.\n\n- Giờ 24 tiếng hoặc 12 tiếng, và giờ thật của điện thoại bên cạnh nếu muốn.\n- Ngoài Overworld (Nether, The End) chỉ hiện số ngày, vì đồng hồ không chạy ở đó.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Day Clock chọn góc hiển thị và giờ thật bên cạnh.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+   "description_vi": "Số ngày và giờ trong ngày của thế giới, ở một góc màn hình, như đồng hồ trong game: Ngày 12, 18:30.\n\n- Giờ 24 tiếng hoặc 12 tiếng, và giờ thật của điện thoại bên cạnh nếu muốn.\n- Ngoài Overworld (Nether, The End) chỉ hiện số ngày, vì đồng hồ không chạy ở đó.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Day Clock chọn góc hiển thị và giờ thật bên cạnh.\n\nLàm riêng cho bản này (Starling), giấy phép MIT."
   },
   {
    "id": "death_coords",
    "kind": "native-mod",
    "name": "Death Coordinates",
    "summary": "Where you died, kept and shown until you are back",
-   "description": "When you die, where it happened is kept for that world, said in the chat and shown in a corner of the screen with the distance and compass direction to it, until you are back there.\n\n- Each world keeps its own last death place.\n- The line goes away by itself once you reach the spot and pick your things up.\n\n## On a phone\n\nIt works by itself. Options > Mods > Death Coordinates chooses the corner (any of four).\n\nMade for this edition (Horizon PE), MIT licence.",
+   "description": "When you die, where it happened is kept for that world, said in the chat and shown in a corner of the screen with the distance and compass direction to it, until you are back there.\n\n- Each world keeps its own last death place.\n- The line goes away by itself once you reach the spot and pick your things up.\n\n## On a phone\n\nIt works by itself. Options > Mods > Death Coordinates chooses the corner (any of four).\n\nMade for this edition (Starling), MIT licence.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
@@ -444,7 +444,7 @@
    ],
    "name_vi": "Death Coordinates (Tọa độ nơi chết)",
    "summary_vi": "Nơi bạn chết, được ghi nhớ và hiện cho tới khi bạn quay lại",
-   "description_vi": "Khi bạn chết, nơi xảy ra được lưu cho thế giới đó, báo trong chat và hiện ở một góc màn hình kèm khoảng cách và hướng la bàn tới đó, cho tới khi bạn quay lại.\n\n- Mỗi thế giới giữ nơi chết gần nhất của riêng nó.\n- Dòng thông tin tự biến mất khi bạn tới chỗ đó và nhặt lại đồ.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Death Coordinates chọn góc hiển thị (một trong bốn góc).\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+   "description_vi": "Khi bạn chết, nơi xảy ra được lưu cho thế giới đó, báo trong chat và hiện ở một góc màn hình kèm khoảng cách và hướng la bàn tới đó, cho tới khi bạn quay lại.\n\n- Mỗi thế giới giữ nơi chết gần nhất của riêng nó.\n- Dòng thông tin tự biến mất khi bạn tới chỗ đó và nhặt lại đồ.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Death Coordinates chọn góc hiển thị (một trong bốn góc).\n\nLàm riêng cho bản này (Starling), giấy phép MIT."
   },
   {
    "id": "distant_horizons",
@@ -482,9 +482,9 @@
    "kind": "native-mod",
    "name": "Durability Notifier",
    "summary": "Says when a tool or armour is about to break",
-   "description": "Your held tools and your armour are watched while you play: when one wears down past a share you choose (5 to 25%), and again when it is about to break, a line in the action bar and a sound say so.\n\n- Tools in either hand and each piece of armour.\n- No more losing a diamond pickaxe without noticing.\n\n## On a phone\n\nIt works by itself. Options > Mods > Durability Notifier has its settings.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "description": "Your held tools and your armour are watched while you play: when one wears down past a share you choose (5 to 25%), and again when it is about to break, a line in the action bar and a sound say so.\n\n- Tools in either hand and each piece of armour.\n- No more losing a diamond pickaxe without noticing.\n\n## On a phone\n\nIt works by itself. Options > Mods > Durability Notifier has its settings.\n\nMade for this edition (Starling), MIT licence.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
@@ -507,7 +507,7 @@
    ],
    "name_vi": "Durability Notifier (Báo độ bền)",
    "summary_vi": "Báo khi công cụ hoặc giáp sắp hỏng",
-   "description_vi": "Công cụ trên tay và bộ giáp của bạn được theo dõi trong lúc chơi: khi một món mòn quá mức bạn chọn (5 đến 25%), và một lần nữa khi sắp hỏng, một dòng trên thanh thông báo và một âm thanh sẽ báo cho bạn.\n\n- Công cụ ở cả hai tay và từng món giáp.\n- Không còn mất cây cuốc kim cương mà không hay biết.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Durability Notifier có phần cài đặt.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+   "description_vi": "Công cụ trên tay và bộ giáp của bạn được theo dõi trong lúc chơi: khi một món mòn quá mức bạn chọn (5 đến 25%), và một lần nữa khi sắp hỏng, một dòng trên thanh thông báo và một âm thanh sẽ báo cho bạn.\n\n- Công cụ ở cả hai tay và từng món giáp.\n- Không còn mất cây cuốc kim cương mà không hay biết.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Durability Notifier có phần cài đặt.\n\nLàm riêng cho bản này (Starling), giấy phép MIT."
   },
   {
    "id": "dynamiclights",
@@ -700,9 +700,9 @@
    "kind": "native-mod",
    "name": "Footsteps",
    "summary": "Richer footstep sounds: heel and toe, armour, plants, water",
-   "description": "Richer footsteps, in the spirit of Presence Footsteps: layers over the game's own step sounds.\n\n- **Heel and toe** on each step, faster when you run.\n- **Armour** that clinks by its material, from leather to netherite.\n- **Plants** that rustle as you walk through grass and leaves, **wading** and wet feet in water, and a thud on landing.\n\n## On a phone\n\nIt works by itself. Options > Mods > Footsteps sets the volume, and turns the armour sounds, the plants and water, and the landing thud on or off.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "description": "Richer footsteps, in the spirit of Presence Footsteps: layers over the game's own step sounds.\n\n- **Heel and toe** on each step, faster when you run.\n- **Armour** that clinks by its material, from leather to netherite.\n- **Plants** that rustle as you walk through grass and leaves, **wading** and wet feet in water, and a thud on landing.\n\n## On a phone\n\nIt works by itself. Options > Mods > Footsteps sets the volume, and turns the armour sounds, the plants and water, and the landing thud on or off.\n\nMade for this edition (Starling), MIT licence.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
@@ -725,16 +725,16 @@
    ],
    "name_vi": "Footsteps (Tiếng bước chân)",
    "summary_vi": "Tiếng bước chân sống động: gót và mũi chân, giáp, cây cỏ, nước",
-   "description_vi": "Tiếng bước chân phong phú hơn, theo tinh thần Presence Footsteps: thêm các lớp âm thanh lên tiếng bước chân gốc của game.\n\n- **Gót và mũi chân** ở mỗi bước, nhanh hơn khi chạy.\n- **Giáp** kêu lách cách theo chất liệu, từ da tới netherite.\n- **Cây cỏ** xào xạc khi đi qua cỏ và lá, **lội nước** và chân ướt, và tiếng thịch khi tiếp đất.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Footsteps chỉnh âm lượng, và bật tắt tiếng giáp, tiếng cây cỏ và nước, cùng tiếng tiếp đất.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+   "description_vi": "Tiếng bước chân phong phú hơn, theo tinh thần Presence Footsteps: thêm các lớp âm thanh lên tiếng bước chân gốc của game.\n\n- **Gót và mũi chân** ở mỗi bước, nhanh hơn khi chạy.\n- **Giáp** kêu lách cách theo chất liệu, từ da tới netherite.\n- **Cây cỏ** xào xạc khi đi qua cỏ và lá, **lội nước** và chân ướt, và tiếng thịch khi tiếp đất.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Footsteps chỉnh âm lượng, và bật tắt tiếng giáp, tiếng cây cỏ và nước, cùng tiếng tiếp đất.\n\nLàm riêng cho bản này (Starling), giấy phép MIT."
   },
   {
    "id": "fps_hud",
    "kind": "native-mod",
    "name": "FPS & CPS HUD",
    "summary": "Frames a second, coloured by how smooth, and clicks a second",
-   "description": "Frames a second in a corner of the screen, green when smooth (50 and up), yellow from 30, red under it.\n\n- A second line with the 1% low and the slowest frame of the last seconds, if you want it.\n- Clicks a second (attack and use), for PvP, if you want it.\n- The corner and the box behind the text can be set.\n\n## On a phone\n\nNothing to press: install it and build. Options > Mods > FPS & CPS HUD has its settings.\n\nMade for this edition's HNMod channel (Horizon PE), MIT licence.",
+   "description": "Frames a second in a corner of the screen, green when smooth (50 and up), yellow from 30, red under it.\n\n- A second line with the 1% low and the slowest frame of the last seconds, if you want it.\n- Clicks a second (attack and use), for PvP, if you want it.\n- The corner and the box behind the text can be set.\n\n## On a phone\n\nNothing to press: install it and build. Options > Mods > FPS & CPS HUD has its settings.\n\nMade for this edition's HNMod channel (Starling), MIT licence.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
@@ -758,16 +758,16 @@
    ],
    "name_vi": "FPS & CPS HUD (Hiện FPS)",
    "summary_vi": "FPS đổi màu theo độ mượt, FPS thấp và số lần bấm mỗi giây",
-   "description_vi": "Hiện số khung hình mỗi giây ở một góc màn hình, xanh khi mượt (từ 50), vàng từ 30, đỏ khi dưới 30.\n\n- Thêm dòng 1% thấp và khung hình chậm nhất mấy giây gần đây, nếu muốn.\n- Số lần bấm mỗi giây (đánh và dùng) cho PvP, nếu muốn.\n- Chỉnh được góc và nền sau chữ.\n\n## Trên điện thoại\n\nKhông cần bấm gì: cài rồi build. Tùy chọn > Mod > FPS & CPS HUD có phần cài đặt.\n\nLàm cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+   "description_vi": "Hiện số khung hình mỗi giây ở một góc màn hình, xanh khi mượt (từ 50), vàng từ 30, đỏ khi dưới 30.\n\n- Thêm dòng 1% thấp và khung hình chậm nhất mấy giây gần đây, nếu muốn.\n- Số lần bấm mỗi giây (đánh và dùng) cho PvP, nếu muốn.\n- Chỉnh được góc và nền sau chữ.\n\n## Trên điện thoại\n\nKhông cần bấm gì: cài rồi build. Tùy chọn > Mod > FPS & CPS HUD có phần cài đặt.\n\nLàm cho kênh HNMod của bản này (Starling), giấy phép MIT."
   },
   {
    "id": "freecam",
    "kind": "native-mod",
    "name": "Freecam",
    "summary": "The camera leaves the player and flies on its own",
-   "description": "The camera leaves your player and flies on its own, so you can look at a build from any side or around a corner, while your player stays where it is.\n\n- The movement keys move the camera, not your player; the wheel sets its speed.\n- Press the key again and the view snaps back to your player.\n\n## On a phone\n\nIts key (U) can go on a touch button of your own: add one in the layout editor (H > Controls) and give it the key. Options > Mods > Freecam also has a button that turns it on and off.\n\n## Good to know\n\nSome servers forbid freecam: follow their rules.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "description": "The camera leaves your player and flies on its own, so you can look at a build from any side or around a corner, while your player stays where it is.\n\n- The movement keys move the camera, not your player; the wheel sets its speed.\n- Press the key again and the view snaps back to your player.\n\n## On a phone\n\nIts key (U) can go on a touch button of your own: add one in the layout editor (H > Controls) and give it the key. Options > Mods > Freecam also has a button that turns it on and off.\n\n## Good to know\n\nSome servers forbid freecam: follow their rules.\n\nMade for this edition (Starling), MIT licence.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
@@ -790,16 +790,16 @@
    ],
    "name_vi": "Freecam (Camera tự do)",
    "summary_vi": "Camera rời khỏi nhân vật và bay tự do",
-   "description_vi": "Camera rời khỏi nhân vật và tự bay, để bạn ngắm công trình từ mọi phía hay nhìn quanh góc khuất, trong khi nhân vật đứng yên tại chỗ.\n\n- Các phím di chuyển điều khiển camera, không phải nhân vật; con lăn chỉnh tốc độ.\n- Bấm phím lần nữa để góc nhìn quay về nhân vật.\n\n## Trên điện thoại\n\nPhím của mod (U) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Freecam cũng có nút bật tắt.\n\n## Nên biết\n\nMột số máy chủ cấm freecam: hãy tuân theo luật của họ.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+   "description_vi": "Camera rời khỏi nhân vật và tự bay, để bạn ngắm công trình từ mọi phía hay nhìn quanh góc khuất, trong khi nhân vật đứng yên tại chỗ.\n\n- Các phím di chuyển điều khiển camera, không phải nhân vật; con lăn chỉnh tốc độ.\n- Bấm phím lần nữa để góc nhìn quay về nhân vật.\n\n## Trên điện thoại\n\nPhím của mod (U) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Freecam cũng có nút bật tắt.\n\n## Nên biết\n\nMột số máy chủ cấm freecam: hãy tuân theo luật của họ.\n\nLàm riêng cho bản này (Starling), giấy phép MIT."
   },
   {
    "id": "freelook",
    "kind": "native-mod",
    "name": "Freelook",
    "summary": "Look around the player while they keep their direction",
-   "description": "Look around your player while they keep walking the same way, as with Perspective and Freelook mods: the view eases back when you let go.\n\n- Hold the key (Left Alt) or set it to toggle.\n- Works in first and third person.\n\n## On a phone\n\nIts key can go on a touch button of your own: add one in the layout editor (H > Controls) and give it the key. Options > Mods > Freelook chooses hold or toggle, and the view it starts from.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "description": "Look around your player while they keep walking the same way, as with Perspective and Freelook mods: the view eases back when you let go.\n\n- Hold the key (Left Alt) or set it to toggle.\n- Works in first and third person.\n\n## On a phone\n\nIts key can go on a touch button of your own: add one in the layout editor (H > Controls) and give it the key. Options > Mods > Freelook chooses hold or toggle, and the view it starts from.\n\nMade for this edition (Starling), MIT licence.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
@@ -822,7 +822,7 @@
    ],
    "name_vi": "Freelook (Nhìn tự do)",
    "summary_vi": "Nhìn quanh nhân vật trong khi vẫn đi thẳng hướng cũ",
-   "description_vi": "Nhìn quanh nhân vật trong khi nhân vật vẫn đi đúng hướng cũ, như các mod Perspective và Freelook: góc nhìn nhẹ nhàng trở lại khi bạn thả ra.\n\n- Giữ phím (Left Alt) hoặc đặt chế độ bật tắt.\n- Chạy ở cả góc nhìn thứ nhất và thứ ba.\n\n## Trên điện thoại\n\nPhím của mod có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Freelook chọn giữ hay bật tắt, và góc nhìn bắt đầu.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+   "description_vi": "Nhìn quanh nhân vật trong khi nhân vật vẫn đi đúng hướng cũ, như các mod Perspective và Freelook: góc nhìn nhẹ nhàng trở lại khi bạn thả ra.\n\n- Giữ phím (Left Alt) hoặc đặt chế độ bật tắt.\n- Chạy ở cả góc nhìn thứ nhất và thứ ba.\n\n## Trên điện thoại\n\nPhím của mod có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Freelook chọn giữ hay bật tắt, và góc nhìn bắt đầu.\n\nLàm riêng cho bản này (Starling), giấy phép MIT."
   },
   {
    "id": "fullbright_horizon",
@@ -922,10 +922,10 @@
    "kind": "native-mod",
    "name": "Horizon Physics",
    "summary": "PhysicsMod-style physics: crumbling blocks, ragdolls, falling trees",
-   "description": "PhysicsMod-style physics, written from scratch for Horizon:\n\n- **Crumbling blocks**: a broken block falls apart into pieces of its own texture that tumble, bounce and pile up.\n- **Collapsing**: cut a tree's trunk and it tips over; take a bridge's pillar and the bridge comes down.\n- **Mob ragdolls**, **item physics**, **explosions** that throw blocks, **smoke and fire**, **snow** that keeps footprints, **ropes** and **cloth capes**, and **water** with real waves.\n\n## On a phone\n\nA Physics Settings button on the Options screen opens its own screen, with a live picture of each category. A quick setup shows on the title screen the first time.\n\n## Good to know\n\nIt is heavy work for a phone: start with the light presets. While it is on, this edition's Physics, Block Debris and TreeFall leave it the blocks, the collapses and the trees, so nothing happens twice and a cut tree tips over. Horizon PE's 0.20.9 is tariksabanuz's 0.20.7 with a calm cape (it hangs steady when the camera moves, never flips or streams out far, and Cloth Settings tune its stiffness, damping, wind push, swing and weight from low to high), pieces that float or sink in water by how much of them is under, and collapses and falling trees that work in single player. It needs the whole game built: a build with it takes 30 to 60 minutes.",
+   "description": "PhysicsMod-style physics, written from scratch for Horizon:\n\n- **Crumbling blocks**: a broken block falls apart into pieces of its own texture that tumble, bounce and pile up.\n- **Collapsing**: cut a tree's trunk and it tips over; take a bridge's pillar and the bridge comes down.\n- **Mob ragdolls**, **item physics**, **explosions** that throw blocks, **smoke and fire**, **snow** that keeps footprints, **ropes** and **cloth capes**, and **water** with real waves.\n\n## On a phone\n\nA Physics Settings button on the Options screen opens its own screen, with a live picture of each category. A quick setup shows on the title screen the first time.\n\n## Good to know\n\nIt is heavy work for a phone: start with the light presets. While it is on, this edition's Physics, Block Debris and TreeFall leave it the blocks, the collapses and the trees, so nothing happens twice and a cut tree tips over. Starling's 0.20.9 is tariksabanuz's 0.20.7 with a calm cape (it hangs steady when the camera moves, never flips or streams out far, and Cloth Settings tune its stiffness, damping, wind push, swing and weight from low to high), pieces that float or sink in water by how much of them is under, and collapses and falling trees that work in single player. It needs the whole game built: a build with it takes 30 to 60 minutes.",
    "authors": [
     "tariksabanuz",
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/tariksabanuz/PhysicsModHorizon",
@@ -947,7 +947,7 @@
     }
    ],
    "summary_vi": "Vật lý kiểu PhysicsMod: khối vỡ vụn, ragdoll, cây đổ, khói, tuyết và sóng",
-   "description_vi": "Vật lý theo kiểu PhysicsMod, viết mới hoàn toàn cho Horizon:\n\n- **Khối vỡ vụn**: khối bị phá rã thành mảnh mang texture của chính nó, lộn nhào, nảy và chất đống.\n- **Sụp đổ**: chặt thân cây thì cây ngã; phá trụ cầu thì cầu sập.\n- **Ragdoll cho mob**, **vật lý vật phẩm**, **vụ nổ** hất tung khối, **khói và lửa**, **tuyết** in dấu chân, **dây** và **áo choàng vải**, và **nước** có sóng thật.\n\n## Trên điện thoại\n\nNút Physics Settings trên màn hình Tùy chọn mở màn hình riêng của mod, có hình minh họa trực tiếp cho từng mục. Lần đầu chạy, màn hình chính sẽ hiện phần thiết lập nhanh.\n\n## Nên biết\n\nMod rất nặng cho điện thoại: hãy bắt đầu với các mức nhẹ. Khi mod đang bật, Physics, Block Debris và TreeFall của bản này nhường lại phần khối vỡ, sụp đổ và chặt cây cho nó, nên không có gì xảy ra hai lần và cây bị chặt sẽ ngã xuống. Bản 0.20.9 của Horizon PE là bản 0.20.7 của tariksabanuz, với áo choàng êm (không giật khi camera di chuyển, không lật hay bay quá xa, và trong Cloth Settings chỉnh được độ cứng, độ giảm dao động, lực gió, góc lắc tối đa và độ nặng từ thấp đến cao), mảnh vỡ nổi hoặc chìm trong nước theo phần ngập dưới mặt nước, và sập công trình, cây đổ chạy được cả khi chơi đơn. Cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
+   "description_vi": "Vật lý theo kiểu PhysicsMod, viết mới hoàn toàn cho Horizon:\n\n- **Khối vỡ vụn**: khối bị phá rã thành mảnh mang texture của chính nó, lộn nhào, nảy và chất đống.\n- **Sụp đổ**: chặt thân cây thì cây ngã; phá trụ cầu thì cầu sập.\n- **Ragdoll cho mob**, **vật lý vật phẩm**, **vụ nổ** hất tung khối, **khói và lửa**, **tuyết** in dấu chân, **dây** và **áo choàng vải**, và **nước** có sóng thật.\n\n## Trên điện thoại\n\nNút Physics Settings trên màn hình Tùy chọn mở màn hình riêng của mod, có hình minh họa trực tiếp cho từng mục. Lần đầu chạy, màn hình chính sẽ hiện phần thiết lập nhanh.\n\n## Nên biết\n\nMod rất nặng cho điện thoại: hãy bắt đầu với các mức nhẹ. Khi mod đang bật, Physics, Block Debris và TreeFall của bản này nhường lại phần khối vỡ, sụp đổ và chặt cây cho nó, nên không có gì xảy ra hai lần và cây bị chặt sẽ ngã xuống. Bản 0.20.9 của Starling là bản 0.20.7 của tariksabanuz, với áo choàng êm (không giật khi camera di chuyển, không lật hay bay quá xa, và trong Cloth Settings chỉnh được độ cứng, độ giảm dao động, lực gió, góc lắc tối đa và độ nặng từ thấp đến cao), mảnh vỡ nổi hoặc chìm trong nước theo phần ngập dưới mặt nước, và sập công trình, cây đổ chạy được cả khi chơi đơn. Cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
   },
   {
    "id": "inventory_profiles",
@@ -1081,7 +1081,7 @@
    "summary": "The block under the crosshair and its mob-spawn light level",
    "description": "Shows where monsters can spawn, as the Java mods Light Overlay and MiniHUD do:\n\n- **Red**: monsters can spawn there at any time (caves, under a roof).\n- **Yellow**: at night or in a storm.\n- Crosses on the blocks, light levels as numbers (0 to 15), or both.\n\n## On a phone\n\nIts key (F7) turns it on and off, and can go on a touch button of your own: add one in the layout\neditor (H > Controls) and give it the key. Options > Mods > Light Overlay sets how far around you it\nlooks (8 to 20 blocks) and which light counts as dark.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
@@ -1113,7 +1113,7 @@
    "description": "Vein mining with shapes, after Liteminer by Kaf: turn it on, break one block and the rest of the shape goes with it, through the game's own breaking (tool wear, drops, experience).\n\n- Five shapes: Shapeless (the whole vein), Small Tunnel, Staircase Up, Staircase Down and 3x3.\n- The blocks that would go are outlined, and a line by the crosshair says the shape and how many.\n- Drops can come together at the block you broke; a block limit, tool protection, hunger cost and lists of blocks and tools are in its configuration (/liteminer).\n\n## On a phone\n\nAdd custom touch buttons for the K key and for Scroll Up and Scroll Down. Press K to turn it on (press again to turn it off), then Scroll Up or Down to change the shape while it is on, and break a block.\n\n## Good to know\n\nIt changes the world itself, so it works in your own worlds and in a LAN or shared world you host. Ported to this edition from bartekchomik26-dotcom's LiteMiner for Horizon, MIT licence.",
    "authors": [
     "bartekchomik26-dotcom",
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/bartekchomik26-dotcom/Liteminer-rust",
@@ -1144,9 +1144,9 @@
    "kind": "native-mod",
    "name": "Lively Hands",
    "summary": "First-person hands that sway, bob and punch",
-   "description": "Your first-person hands come alive, in the spirit of Punchy! and living hands: spring physics on the hands' view.\n\n- They sway and bob with your steps, lean in when you sprint and sink when you sneak.\n- They float on a jump, dip on landing, trail a quick turn, punch with each swing and breathe when you stand still.\n\n## On a phone\n\nIt works by itself. Options > Mods > Lively Hands sets how strong it is (subtle, normal, strong) and turns the sprint pose, the punch and the breathing on or off.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "description": "Your first-person hands come alive, in the spirit of Punchy! and living hands: spring physics on the hands' view.\n\n- They sway and bob with your steps, lean in when you sprint and sink when you sneak.\n- They float on a jump, dip on landing, trail a quick turn, punch with each swing and breathe when you stand still.\n\n## On a phone\n\nIt works by itself. Options > Mods > Lively Hands sets how strong it is (subtle, normal, strong) and turns the sprint pose, the punch and the breathing on or off.\n\nMade for this edition (Starling), MIT licence.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
@@ -1170,7 +1170,7 @@
    ],
    "name_vi": "Lively Hands (Đôi tay sống động)",
    "summary_vi": "Tay ở góc nhìn thứ nhất đung đưa, nhún và đấm",
-   "description_vi": "Đôi tay ở góc nhìn thứ nhất trở nên sống động, theo tinh thần Punchy! và living hands: vật lý lò xo cho góc nhìn của tay.\n\n- Tay đung đưa và nhún theo bước chân, nghiêng tới khi chạy nhanh và hạ xuống khi ngồi.\n- Nổi lên khi nhảy, chùng xuống khi tiếp đất, trễ theo cú xoay nhanh, đấm theo mỗi lần vung và thở khi đứng yên.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Lively Hands chỉnh độ mạnh (nhẹ, thường, mạnh) và bật tắt tư thế chạy nhanh, cú đấm và nhịp thở.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+   "description_vi": "Đôi tay ở góc nhìn thứ nhất trở nên sống động, theo tinh thần Punchy! và living hands: vật lý lò xo cho góc nhìn của tay.\n\n- Tay đung đưa và nhún theo bước chân, nghiêng tới khi chạy nhanh và hạ xuống khi ngồi.\n- Nổi lên khi nhảy, chùng xuống khi tiếp đất, trễ theo cú xoay nhanh, đấm theo mỗi lần vung và thở khi đứng yên.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Lively Hands chỉnh độ mạnh (nhẹ, thường, mạnh) và bật tắt tư thế chạy nhanh, cú đấm và nhịp thở.\n\nLàm riêng cho bản này (Starling), giấy phép MIT."
   },
   {
    "id": "lookat",
@@ -1208,9 +1208,9 @@
    "kind": "native-mod",
    "name": "Low Health Alert",
    "summary": "Red edges and a heartbeat when your health runs low",
-   "description": "Warns you when your health runs low: the edges of the screen pulse red, faster the lower it gets, and when it first drops a line in the action bar and a heartbeat sound say so.\n\n- The level it warns at: 2, 3, 4, 5 or 6 hearts or less (3 to start with).\n- The red edges, the heartbeat, and a heartbeat that keeps beating while health stays low can each be turned on or off.\n- Quiet in creative and spectator.\n\n## On a phone\n\nNothing to press: install it and build. Options > Mods > Low Health Alert sets the level and the sound.\n\nMade for this edition's HNMod channel (Horizon PE), MIT licence.",
+   "description": "Warns you when your health runs low: the edges of the screen pulse red, faster the lower it gets, and when it first drops a line in the action bar and a heartbeat sound say so.\n\n- The level it warns at: 2, 3, 4, 5 or 6 hearts or less (3 to start with).\n- The red edges, the heartbeat, and a heartbeat that keeps beating while health stays low can each be turned on or off.\n- Quiet in creative and spectator.\n\n## On a phone\n\nNothing to press: install it and build. Options > Mods > Low Health Alert sets the level and the sound.\n\nMade for this edition's HNMod channel (Starling), MIT licence.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
@@ -1234,7 +1234,7 @@
    ],
    "name_vi": "Low Health Alert (Cảnh báo máu thấp)",
    "summary_vi": "Viền đỏ nhấp nháy và tiếng tim đập khi máu thấp",
-   "description_vi": "Báo khi máu bạn xuống thấp: viền màn hình nhấp nháy đỏ, càng ít máu càng nhanh, và lúc vừa tụt xuống có dòng nhắc trên thanh hành động kèm tiếng tim đập.\n\n- Mức báo: từ 2, 3, 4, 5 hoặc 6 tim trở xuống (mặc định 3 tim).\n- Viền đỏ, tiếng tim đập, và tim đập liên tục khi máu vẫn thấp đều bật tắt riêng được.\n- Im lặng ở chế độ sáng tạo và khán giả.\n\n## Trên điện thoại\n\nKhông cần bấm gì: cài rồi build. Tùy chọn > Mod > Low Health Alert chỉnh mức báo và âm thanh.\n\nLàm cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+   "description_vi": "Báo khi máu bạn xuống thấp: viền màn hình nhấp nháy đỏ, càng ít máu càng nhanh, và lúc vừa tụt xuống có dòng nhắc trên thanh hành động kèm tiếng tim đập.\n\n- Mức báo: từ 2, 3, 4, 5 hoặc 6 tim trở xuống (mặc định 3 tim).\n- Viền đỏ, tiếng tim đập, và tim đập liên tục khi máu vẫn thấp đều bật tắt riêng được.\n- Im lặng ở chế độ sáng tạo và khán giả.\n\n## Trên điện thoại\n\nKhông cần bấm gì: cài rồi build. Tùy chọn > Mod > Low Health Alert chỉnh mức báo và âm thanh.\n\nLàm cho kênh HNMod của bản này (Starling), giấy phép MIT."
   },
   {
    "id": "mod_menu",
@@ -1489,9 +1489,9 @@
    "kind": "native-mod",
    "name": "Sound Physics",
    "summary": "Occlusion, muffling, reverb and echoes on the game sounds",
-   "description": "Sounds as they would be in the real world, measured against the blocks around you each frame, in the spirit of Sound Physics Remastered.\n\n- **Occlusion**: sounds behind blocks are quieter and muffled by what the blocks are made of. Wool absorbs, stone stops, glass barely does.\n- **Reverb**: caves and stone rooms ring; under water everything is dull.\n- **Echoes**: far walls, cliffs and hillsides send a sound back after the time it takes there and back.\n\n## On a phone\n\nIt works by itself. Options > Mods > Sound Physics turns occlusion, reverb and the distant echo on or off, and sets how strong they are.\n\n## Good to know\n\nIt measures with rays every frame: on an older phone, turn the distant echo off if the frame rate drops.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "description": "Sounds as they would be in the real world, measured against the blocks around you each frame, in the spirit of Sound Physics Remastered.\n\n- **Occlusion**: sounds behind blocks are quieter and muffled by what the blocks are made of. Wool absorbs, stone stops, glass barely does.\n- **Reverb**: caves and stone rooms ring; under water everything is dull.\n- **Echoes**: far walls, cliffs and hillsides send a sound back after the time it takes there and back.\n\n## On a phone\n\nIt works by itself. Options > Mods > Sound Physics turns occlusion, reverb and the distant echo on or off, and sets how strong they are.\n\n## Good to know\n\nIt measures with rays every frame: on an older phone, turn the distant echo off if the frame rate drops.\n\nMade for this edition (Starling), MIT licence.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
@@ -1514,7 +1514,7 @@
    ],
    "name_vi": "Sound Physics (Vật lý âm thanh)",
    "summary_vi": "Che khuất, làm đục, vang và tiếng vọng cho âm thanh trong game",
-   "description_vi": "Âm thanh như ngoài đời thật, được đo theo các khối quanh bạn mỗi khung hình, theo tinh thần Sound Physics Remastered.\n\n- **Che khuất**: âm thanh sau khối nhỏ hơn và đục đi theo chất liệu của khối. Len hút âm, đá chặn âm, kính gần như không cản.\n- **Vang**: hang động và phòng đá vang vọng; dưới nước mọi thứ đều đục.\n- **Tiếng vọng**: tường xa, vách đá và sườn đồi dội âm thanh trở lại sau đúng thời gian đi và về.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Sound Physics bật tắt che khuất, vang và tiếng vọng xa, và chỉnh độ mạnh.\n\n## Nên biết\n\nMod đo bằng tia mỗi khung hình: trên điện thoại cũ, hãy tắt tiếng vọng xa nếu khung hình bị tụt.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+   "description_vi": "Âm thanh như ngoài đời thật, được đo theo các khối quanh bạn mỗi khung hình, theo tinh thần Sound Physics Remastered.\n\n- **Che khuất**: âm thanh sau khối nhỏ hơn và đục đi theo chất liệu của khối. Len hút âm, đá chặn âm, kính gần như không cản.\n- **Vang**: hang động và phòng đá vang vọng; dưới nước mọi thứ đều đục.\n- **Tiếng vọng**: tường xa, vách đá và sườn đồi dội âm thanh trở lại sau đúng thời gian đi và về.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Sound Physics bật tắt che khuất, vang và tiếng vọng xa, và chỉnh độ mạnh.\n\n## Nên biết\n\nMod đo bằng tia mỗi khung hình: trên điện thoại cũ, hãy tắt tiếng vọng xa nếu khung hình bị tụt.\n\nLàm riêng cho bản này (Starling), giấy phép MIT."
   },
   {
    "id": "status_effect_hud",
@@ -1583,10 +1583,10 @@
    "kind": "native-mod",
    "name": "Toggle Sprint",
    "summary": "Sprint and sneak without holding a key, with a status line",
-   "description": "Toggle sprint and toggle sneak, as Better Sprinting and the Lunar or Badlion ToggleSprint do:\n\n- **Toggle** sprinting and sneaking without holding a key; sneaking pauses while an inventory is open.\n- **A status line** in a corner: Sprinting (Toggled), Sneaking (Key Held), Flying, Swimming, Gliding or Riding.\n- **Creative flight boost**: fly 1 to 4 times faster while sprinting.\n\n## On a phone\n\nIts keys (V to sprint, C to sneak) can go on touch buttons of your own: add one in the layout editor (H > Controls) and give it the key. Options > Mods > Toggle Sprint sets the corner, the box, the colour and the flight boost.\n\n## Good to know\n\nSprinting is not toggled on to start with: press V (or the button you gave it) to turn it on. Horizon PE's 1.0.1 also leaves the touch controls' own sneak and sprint alone. It needs the whole game built: a build with it takes 30 to 60 minutes, not about 5.",
+   "description": "Toggle sprint and toggle sneak, as Better Sprinting and the Lunar or Badlion ToggleSprint do:\n\n- **Toggle** sprinting and sneaking without holding a key; sneaking pauses while an inventory is open.\n- **A status line** in a corner: Sprinting (Toggled), Sneaking (Key Held), Flying, Swimming, Gliding or Riding.\n- **Creative flight boost**: fly 1 to 4 times faster while sprinting.\n\n## On a phone\n\nIts keys (V to sprint, C to sneak) can go on touch buttons of your own: add one in the layout editor (H > Controls) and give it the key. Options > Mods > Toggle Sprint sets the corner, the box, the colour and the flight boost.\n\n## Good to know\n\nSprinting is not toggled on to start with: press V (or the button you gave it) to turn it on. Starling's 1.0.1 also leaves the touch controls' own sneak and sprint alone. It needs the whole game built: a build with it takes 30 to 60 minutes, not about 5.",
    "authors": [
     "CayMac",
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/CayMac97/toggle-sprint",
@@ -1608,7 +1608,7 @@
     }
    ],
    "summary_vi": "Bật tắt chạy nhanh và ngồi, kèm dòng trạng thái và tăng tốc bay",
-   "description_vi": "Bật tắt chạy nhanh và ngồi, như Better Sprinting và ToggleSprint của Lunar hay Badlion:\n\n- **Bật tắt** chạy nhanh và ngồi mà không cần giữ phím; ngồi tạm dừng khi mở túi đồ.\n- **Dòng trạng thái** ở một góc: Sprinting (Toggled), Sneaking (Key Held), Flying, Swimming, Gliding hoặc Riding.\n- **Tăng tốc bay ở chế độ sáng tạo**: bay nhanh gấp 1 đến 4 lần khi chạy nhanh.\n\n## Trên điện thoại\n\nCác phím của mod (V chạy nhanh, C ngồi) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Toggle Sprint chọn góc, khung nền, màu chữ và mức tăng tốc bay.\n\n## Nên biết\n\nChạy nhanh không còn tự bật sẵn: bấm V (hoặc nút bạn đã gán) để bật. Bản 1.0.1 của Horizon PE cũng không còn chặn nút ngồi và chạy nhanh của điều khiển cảm ứng. Cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
+   "description_vi": "Bật tắt chạy nhanh và ngồi, như Better Sprinting và ToggleSprint của Lunar hay Badlion:\n\n- **Bật tắt** chạy nhanh và ngồi mà không cần giữ phím; ngồi tạm dừng khi mở túi đồ.\n- **Dòng trạng thái** ở một góc: Sprinting (Toggled), Sneaking (Key Held), Flying, Swimming, Gliding hoặc Riding.\n- **Tăng tốc bay ở chế độ sáng tạo**: bay nhanh gấp 1 đến 4 lần khi chạy nhanh.\n\n## Trên điện thoại\n\nCác phím của mod (V chạy nhanh, C ngồi) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Toggle Sprint chọn góc, khung nền, màu chữ và mức tăng tốc bay.\n\n## Nên biết\n\nChạy nhanh không còn tự bật sẵn: bấm V (hoặc nút bạn đã gán) để bật. Bản 1.0.1 của Starling cũng không còn chặn nút ngồi và chạy nhanh của điều khiển cảm ứng. Cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
   },
   {
    "id": "treefall",
@@ -1646,9 +1646,9 @@
    "kind": "native-mod",
    "name": "Vein Miner",
    "summary": "Sneak and break an ore: the whole vein goes",
-   "description": "Sneak and break an ore: the touching blocks of it (deepslate ores too) are broken with it, through the game's own breaking, so the tool wears, everything drops and experience is given.\n\n- Only when the tool in your hand can mine that ore.\n- A block limit, always on (without sneaking), any-block veins and tool protection (it stops before the tool breaks) can be set.\n\n## On a phone\n\nHold the sneak button and break the ore. Options > Mods > Vein Miner has its settings.\n\n## Good to know\n\nIt changes the world itself, so it works in your own worlds and in a LAN or shared world you host. On someone else's server it works only if that server has it.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "description": "Sneak and break an ore: the touching blocks of it (deepslate ores too) are broken with it, through the game's own breaking, so the tool wears, everything drops and experience is given.\n\n- Only when the tool in your hand can mine that ore.\n- A block limit, always on (without sneaking), any-block veins and tool protection (it stops before the tool breaks) can be set.\n\n## On a phone\n\nHold the sneak button and break the ore. Options > Mods > Vein Miner has its settings.\n\n## Good to know\n\nIt changes the world itself, so it works in your own worlds and in a LAN or shared world you host. On someone else's server it works only if that server has it.\n\nMade for this edition (Starling), MIT licence.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "MIT",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
@@ -1671,7 +1671,7 @@
    ],
    "name_vi": "Vein Miner (Đào cả mạch)",
    "summary_vi": "Ngồi xuống và phá quặng: cả mạch quặng đi theo",
-   "description_vi": "Ngồi xuống và phá một khối quặng: các khối quặng chạm nhau (cả quặng deepslate) bị phá theo, qua cơ chế phá khối của chính game, nên công cụ bị mòn, mọi thứ đều rơi và bạn nhận kinh nghiệm.\n\n- Chỉ khi công cụ trên tay đào được loại quặng đó.\n- Có thể chỉnh giới hạn số khối, luôn bật (không cần ngồi), đào mạch mọi loại khối, và bảo vệ công cụ (dừng trước khi công cụ hỏng).\n\n## Trên điện thoại\n\nGiữ nút ngồi và phá khối quặng. Tùy chọn > Mod > Vein Miner có phần cài đặt.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+   "description_vi": "Ngồi xuống và phá một khối quặng: các khối quặng chạm nhau (cả quặng deepslate) bị phá theo, qua cơ chế phá khối của chính game, nên công cụ bị mòn, mọi thứ đều rơi và bạn nhận kinh nghiệm.\n\n- Chỉ khi công cụ trên tay đào được loại quặng đó.\n- Có thể chỉnh giới hạn số khối, luôn bật (không cần ngồi), đào mạch mọi loại khối, và bảo vệ công cụ (dừng trước khi công cụ hỏng).\n\n## Trên điện thoại\n\nGiữ nút ngồi và phá khối quặng. Tùy chọn > Mod > Vein Miner có phần cài đặt.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod.\n\nLàm riêng cho bản này (Starling), giấy phép MIT."
   },
   {
    "id": "veinminer",
@@ -1964,7 +1964,7 @@
    "summary": "Select the most suitable tool from the hotbar.",
    "description": "Select the most suitable tool from the hotbar.\n\n## On a phone\n\nThis native mod must be compiled into the app. If it is already included in your edition, enable it in Mods instead. Otherwise install the package, choose Build, and install the resulting IPA.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "See source",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
@@ -1995,7 +1995,7 @@
    "summary": "Orbital Laser mod for Minecraft 26.3. Already included in the Mods edition.",
    "description": "Orbital Laser mod for Minecraft 26.3. Already included in the Mods edition.\n\n## On a phone\n\nThis native mod must be compiled into the app. If it is already included in your edition, enable it in Mods instead. Otherwise install the package, choose Build, and install the resulting IPA.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "See source",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
@@ -2026,7 +2026,7 @@
    "summary": "Block fragments, falling structures and rolling items.",
    "description": "Block fragments, falling structures and rolling items.\n\n## On a phone\n\nThis native mod must be compiled into the app. If it is already included in your edition, enable it in Mods instead. Otherwise install the package, choose Build, and install the resulting IPA.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "See source",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
@@ -2057,7 +2057,7 @@
    "summary": "First-person hand movements and camera animation.",
    "description": "First-person hand movements and camera animation.\n\n## On a phone\n\nThis native mod must be compiled into the app. If it is already included in your edition, enable it in Mods instead. Otherwise install the package, choose Build, and install the resulting IPA.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "See source",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
@@ -2088,7 +2088,7 @@
    "summary": "Rotate supported blocks with a stick.",
    "description": "Rotate supported blocks with a stick.\n\n## On a phone\n\nThis native mod must be compiled into the app. If it is already included in your edition, enable it in Mods instead. Otherwise install the package, choose Build, and install the resulting IPA.",
    "authors": [
-    "Horizon PE"
+    "Starling"
    ],
    "license": "See source",
    "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",

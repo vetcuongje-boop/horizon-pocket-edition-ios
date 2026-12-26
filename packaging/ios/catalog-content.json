@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-19",
+ "checked": "2026-12-26",
  "mods": {
   "additional_lights": "3.1.4",
   "arsenal": "0.2.1",
@@ -12,7 +12,6 @@
   "betterwitchhuts": "0.2.0",
   "cratedelight": "26.07.01-horizon.3",
   "day_counter": "1.0.0",
-  "deepbore_quarry": "0.1.0",
   "ends_delight": "2.5-horizon.4",
   "factory_blocks": "1.4.2",
   "flesh_to_leather": "1.0.0",
@@ -45,7 +44,6 @@
   "vaststar": "0.1.1",
   "vastunify": "0.1.0",
   "voltz": "0.3.0",
-  "wayfarer_stones": "0.6.1",
   "xtonesreworked": "1.1.1-1.21.1",
   "mostructures": "0.1.1"
  }

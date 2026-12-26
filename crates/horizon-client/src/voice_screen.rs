@@ -488,7 +488,7 @@ mod tests {
                 ..View::default()
             },
             View {
-                note: Some("Allow the microphone in Settings > Horizon PE > Microphone, then turn it on again here.".into()),
+                note: Some("Allow the microphone in Settings > Starling iOS > Microphone, then turn it on again here.".into()),
                 ..busy()
             },
             View {

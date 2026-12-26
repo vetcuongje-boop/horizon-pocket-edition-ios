@@ -5,6 +5,6 @@ fn official_appleskin_page(game: &mut crate::game::Game<'_>, mod_id: &str, butto
         return;
     }
     buttons.extend(game.appleskin_settings());
-    // Horizon PE: in Vietnamese while the game is (hz_vi_appleskin).
+    // Starling: in Vietnamese while the game is (hz_vi_appleskin).
     crate::game::hz_vi_appleskin::buttons(&mut buttons[vi_from..]);
 }

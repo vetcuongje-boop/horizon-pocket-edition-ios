@@ -1,5 +1,5 @@
 // Block Counter in the game: the blocks this device's player breaks, this session and in all
-// (kept between sessions), in a box in a corner. Written for Horizon PE's HNMod channel.
+// (kept between sessions), in a box in a corner. Written for Starling's HNMod channel.
 use super::Game;
 use horizon_client::extras::Corner;
 use horizon_client::extras_hud::Corners;

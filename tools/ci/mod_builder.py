@@ -853,7 +853,7 @@ def self_test() -> None:
                 z.writestr("Payload/HorizonPE.app/HorizonPE", b"program")
                 z.writestr("Payload/HorizonPE.app/Info.plist", plist)
                 z.writestr("Payload/HorizonPE.app/assets/engine-data.zip", tables.getvalue())
-        both = {"CFBundleVersion": "9", "CFBundleName": "Horizon PE"}
+        both = {"CFBundleVersion": "9", "CFBundleName": "Starling"}
         packed(work / "c.ipa", plistlib.dumps(both, fmt=plistlib.FMT_XML, sort_keys=True), (2026, 1, 1, 0, 0, 0))
         packed(work / "d.ipa", plistlib.dumps(both, fmt=plistlib.FMT_XML, sort_keys=False), (2026, 1, 2, 0, 0, 0))
         report, real = compare(work / "c.ipa", work / "d.ipa")

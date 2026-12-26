@@ -8,6 +8,6 @@ fn official_coords_hud_listed(mods: &mut Vec<crate::game::native_hooks::NativeMo
         description: m::DESCRIPTION.into(),
         keys: Vec::new(),
     });
-    // Horizon PE: in Vietnamese while the game is (hz_vi_coords_hud).
+    // Starling: in Vietnamese while the game is (hz_vi_coords_hud).
     crate::game::hz_vi_coords_hud::rows(&mut mods[vi_from..]);
 }

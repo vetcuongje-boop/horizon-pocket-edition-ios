@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Horizon PE: the files of the older-format mods the Catalog lists that this repository does not
+"""Starling: the files of the older-format mods the Catalog lists that this repository does not
 keep (packaging/ios/registry/older-catalog.json), fetched from their authors' releases into DIR
 and checked by size and SHA-256: so the install check the Catalog makes runs on every one of them
 (mod_builds `every_older_mod_file_passes_the_catalogs_install_check`, in ios-guard).

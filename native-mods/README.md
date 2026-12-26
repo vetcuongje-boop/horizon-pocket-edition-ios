@@ -9,7 +9,7 @@ bartekchomik26-dotcom's LiteMiner 1.0.0 for Horizon
 this fork (below). `block_counter`, `low_health_alert`, `fps_hud`, `accurate_block_placement`,
 `bridgingmod_pe`, `punchy_pe` and `lively_hands` are this fork's mods of the
 Catalog's HNMod channel (below): not in every build, a player installs them and presses Build.
-The other fifteen are the mods Horizon PE: Shared Worlds + Mods
+The other fifteen are the mods Starling: Shared Worlds + Mods
 is built with (`docs/shared-worlds-mods.md`): each folder is its author's bundle for Minecraft 26.3
 as published in Horizon's mod registry (https://horizon-rust.github.io/horizon-mods), unpacked.
 `tools/ios_native_mods.py` builds a mod id from its folder here before it asks the registry, so the
@@ -68,7 +68,7 @@ Punchy PE and Lively Hands add view-space transforms to Horizon's existing hand/
 `horizon_physics` (tariksabanuz's Horizon Physics 0.20.7, https://github.com/tariksabanuz/PhysicsModHorizon,
 tag v4.8) and `toggle_sprint` (CayMac's Toggle Sprint 1.0.0, https://github.com/CayMac97/toggle-sprint)
 are Catalog mods a player installs (`packaging/ios/older-mods.json`), kept here with fixes, each
-marked "Horizon PE" in its source, so a build takes them from these folders:
+marked "Starling" in its source, so a build takes them from these folders:
 
 - Horizon Physics 0.20.8: the cloth cape is held by the player's own place this frame, not by last
   frame's camera (the camera moves between frames, most in third person, and the cloth took each
@@ -115,14 +115,14 @@ keys of Freecam and Freelook are listed on their pages and can be bound to a tou
 
 ## Changed here
 
-None of the fifteen is quite as its author released it any more, nor is `wrench`: Horizon PE says
+None of the fifteen is quite as its author released it any more, nor is `wrench`: Starling says
 each one's row in Options > Mods, its keys and its settings buttons in Vietnamese while the game's
 language is Vietnamese (`vi_vn`), and leaves its English as it was otherwise (its tests read that).
 The Vietnamese is a `vi.rs` beside the mod's sources (a table of its texts, used by its `list` and
 `settings` helpers); Better Dynamic Lights has it in its own `runtime.rs` (`t`, set from `glue.rs`),
 so its settings screen is Vietnamese too, and Jade has a `data/lang/vi_vn.json` beside the jar's
 languages. A text the table lacks stays English. Nine of them have more changes, below. Every
-change is marked "Horizon PE" in the source it is in.
+change is marked "Starling" in the source it is in.
 
 | Mod | Change |
 | --- | --- |

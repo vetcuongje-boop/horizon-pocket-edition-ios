@@ -33,7 +33,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             enabled: true,
-            // Horizon PE: bottom left from the first start (the mod's own default is top right).
+            // Starling: bottom left from the first start (the mod's own default is top right).
             position: 2,
             style: 0,
             show_bars: true,

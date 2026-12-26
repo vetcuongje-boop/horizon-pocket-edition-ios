@@ -5268,7 +5268,7 @@ texture=wide",
         assert_eq!(atlas.sprites["starling:gui/sprites/touch/pause"].w, 32);
         let _ = fs::remove_dir_all(root);
     }
-    /// Horizon PE: the same downloaded controls with a server's pack loaded (the game's files and
+    /// Starling: the same downloaded controls with a server's pack loaded (the game's files and
     /// the pack merged into one list by `packs::resources`, as on joining a server that sends
     /// one): still in the atlas, not left to their stand-in art (the owner's report on CubeCraft,
     /// 2026-12-02), and the pack's own textures beside them.

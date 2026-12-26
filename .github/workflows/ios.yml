@@ -2,7 +2,7 @@ name: ios
 # Short: the full native-mods list makes the name (and the concurrency group) too long for a
 # dispatch with many ids; the run's jobs still name what they build.
 run-name: iOS · ${{ inputs.artifact || github.sha }}
-# Horizon Pocket Edition (iOS): Horizon for iPhone and iPad, based on Starling (IOS-SYNC.md), on every push
+# Starling (iOS): Horizon for iPhone and iPad, based on Starling (IOS-SYNC.md), on every push
 # to main:
 #   ipa: `horizon-ios-game` cross-compiled for aarch64-apple-ios and linted; the game files Starling's
 #        Android app prepares with Java, prepared here (tools/ios_prepare.py) and proved to come back on
@@ -105,8 +105,11 @@ concurrency:
   # group of its own. A player waits on that build, and the caller already makes the same request
   # wait for the first. (A called workflow's `inputs` are not all there when this is read: two
   # builds once stopped each other.) A direct dispatch with mods gets a group of its own by run id:
-  # the mods list makes the composed group too long to start.
-  group: ${{ inputs.edition == 'experimental-26.4' && format('engine264-{0}', github.run_id) || github.workflow == 'ios' && (inputs.mods && format('ios-direct-{0}', github.run_id) || format('ios-{0}-{1}-{2}', github.ref, inputs.mods, inputs.catalog_mods)) || format('ios-called-{0}', github.run_id) }}
+  # the mods list makes the composed group too long to start. The runner label is in
+  # the group as well: while GitHub's macOS pools are short, one dispatch per pool
+  # waits at once, and the pool that gets a runner builds - a cancelled acquisition
+  # on one label never stops the run that is actually building.
+  group: ${{ inputs.edition == 'experimental-26.4' && format('engine264-{0}', github.run_id) || github.workflow == 'ios' && (inputs.mods && format('ios-direct-{0}', github.run_id) || format('ios-{0}-{1}-{2}-{3}', github.ref, inputs.mods, inputs.catalog_mods, inputs.runner)) || format('ios-called-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.workflow == 'ios' }}
 env:
   HORIZON_TELEMETRY_URL: "off"
@@ -482,7 +485,7 @@ jobs:
           shown=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
           id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
           test -n "$shown" || { echo '::error::the app has no version'; exit 1; }
-          echo "::notice::Horizon PE $shown (build $GITHUB_RUN_NUMBER), $id"
+          echo "::notice::Starling $shown (build $GITHUB_RUN_NUMBER), $id"
           for asset in engine-data.zip lowbudget.zip StarlingVisuals.zip; do
             test -f "$app/assets/$asset" || { echo "::error::the app has no assets/$asset"; exit 1; }
           done

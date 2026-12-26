@@ -1,4 +1,4 @@
-//! Horizon PE: the patch crates of mods that change game functions (`[[native.mixin]]`,
+//! Starling: the patch crates of mods that change game functions (`[[native.mixin]]`,
 //! `[[native.module]]`, `[[native.bridge]]`), written for a build that compiles them with Cargo.
 //!
 //! Horizon's launcher builds such mods against a prebuilt game without compiling the game again

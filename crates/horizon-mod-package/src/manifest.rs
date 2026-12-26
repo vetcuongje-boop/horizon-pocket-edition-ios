@@ -119,6 +119,24 @@ pub struct Manifest {
     /// Free-form values other mods read through `PackageInfo::property`.
     #[serde(default)]
     pub properties: std::collections::BTreeMap<String, Property>,
+    /// The Java mod this one ports (`ported_from = { id = "chat_heads", version = "1.3.4",
+    /// license = "MPL-2.0", url = "https://modrinth.com/mod/chat-heads" }`): a native port's
+    /// origin, so the package reads whatever the registry published it with.
+    #[serde(default)]
+    pub ported_from: Option<PortedFrom>,
+}
+
+/// A port's origin: the Java mod (`id` as its Modrinth slug), the version it ports, its
+/// licence and the page it comes from. Pure attribution — nothing loads from it.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PortedFrom {
+    pub id: String,
+    pub version: String,
+    #[serde(default)]
+    pub license: String,
+    #[serde(default)]
+    pub url: String,
 }
 
 /// The most `[properties]` keys a manifest may declare.
@@ -1636,6 +1654,21 @@ capabilities = ["registries"]
             accepted.is_empty(),
             "accepted unknown native fields: {accepted:?}"
         );
+    }
+
+    #[test]
+    fn a_ports_origin_reads_and_is_kept_as_attribution() {
+        // chat_heads 0.1.1 in the registry ships exactly this; refusing it isolated every
+        // built-in package on device (the launcher's "isolating invalid built-in packages").
+        let manifest = Manifest::parse(&format!(
+            "{EXAMPLE}ported_from = {{ id = 'chat_heads', version = '1.3.4', license = 'MPL-2.0', url = 'https://modrinth.com/mod/chat-heads' }}\n"
+        ))
+        .unwrap();
+        let port = manifest.ported_from.unwrap();
+        assert_eq!(port.id, "chat_heads");
+        assert_eq!(port.version, "1.3.4");
+        assert_eq!(port.license, "MPL-2.0");
+        assert_eq!(port.url, "https://modrinth.com/mod/chat-heads");
     }
 
     #[test]

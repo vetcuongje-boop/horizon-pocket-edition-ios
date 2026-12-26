@@ -1,5 +1,5 @@
 // Native host glue for Orbital Laser v0.5.20: bridges `orbital_core::horizon_sdk::__host`
-// to Horizon PE's client, renderer (`render_slots`), `orbital_shapes`, `orbital_support`,
+// to Starling's client, renderer (`render_slots`), `orbital_shapes`, `orbital_support`,
 // and the windowed `orbital:work` / `orbital:answer` wire + server-side chunk-edit queue.
 
 use crate::game::Game;

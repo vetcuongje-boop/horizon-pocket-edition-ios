@@ -58,7 +58,7 @@ pub(super) const NO_ANSWER: &str =
 const SERVER_THREAD_STACK: usize =
     horizon_guest_stack::GUEST_STACK_BYTES + horizon_guest_stack::HOST_HEADROOM;
 
-/// Horizon PE: iOS runs no wasm mod and has little address space (`horizon_guest_stack::builder`).
+/// Starling: iOS runs no wasm mod and has little address space (`horizon_guest_stack::builder`).
 /// The one server thread gets what the game's own thread has there (horizon-ios-game `GAME_STACK`).
 #[cfg(target_os = "ios")]
 const SERVER_THREAD_STACK: usize = 64 * 1024 * 1024;

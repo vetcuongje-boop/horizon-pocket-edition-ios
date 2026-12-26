@@ -1,4 +1,4 @@
-//! Horizon PE's mod builds, the app's side (game/pocket/native_builds_ios.rs draws and follows
+//! Starling's mod builds, the app's side (game/pocket/native_builds_ios.rs draws and follows
 //! them): what is asked of the mod builds service (packaging/mod-builds-worker) and what it
 //! answers.
 //!
@@ -165,7 +165,7 @@ pub struct Older {
     /// It needs the whole game compiled with it ([`FULL_MINUTES`]), not the 5-minute build: a
     /// build with it is that long, whatever else it has.
     pub full: bool,
-    /// Horizon PE: listed in the Catalog's own HNMod channel (older-mods.json's
+    /// Starling: listed in the Catalog's own HNMod channel (older-mods.json's
     /// `"channel": "hnmod"`: the .hnmod mods made for this edition), not under Older.
     pub hnmod: bool,
 }
@@ -280,7 +280,7 @@ pub fn phone_catalog() -> String {
 /// repository (a Mods edition mod's, packaged) is downloaded from the branch or tag the app was
 /// built from, which has it.
 ///
-/// Horizon PE: the repository too (`{repo}`): the one the app was built from (`HORIZON_IOS_REPO`,
+/// Starling: the repository too (`{repo}`): the one the app was built from (`HORIZON_IOS_REPO`,
 /// ios.yml's), whose branch has the files, else the upstream one. And in the game's language:
 /// an entry's Vietnamese name, summary and description (`name_vi`, ...) while it is Vietnamese,
 /// its English otherwise and for whatever has no Vietnamese.
@@ -334,7 +334,7 @@ fn in_vietnamese(text: String) -> String {
     serde_json::to_string(&index).unwrap_or(text)
 }
 
-/// Horizon PE: the repository this port came from, whose files an app built elsewhere reads.
+/// Starling: the repository this port came from, whose files an app built elsewhere reads.
 pub const UPSTREAM_REPO: &str = "shopifygav222/horizon-pocket-edition-ios";
 
 /// Whether the game's language is Vietnamese (`vi_vn`).
@@ -639,10 +639,10 @@ pub const FULL_MINUTES: &str = "30 to 60";
 /// ([`USUAL_MINUTES`], [`FULL_MINUTES`]; a test keeps them the same).
 pub const OLDER_TAG: &str = "OLDER · 5 MIN";
 pub const OLDER_FULL_TAG: &str = "OLDER · 30-60 MIN";
-/// Horizon PE: the same for a mod of the HNMod channel ([`Older::hnmod`]).
+/// Starling: the same for a mod of the HNMod channel ([`Older::hnmod`]).
 pub const HNMOD_TAG: &str = "HNMOD · 5 MIN";
 pub const HNMOD_FULL_TAG: &str = "HNMOD · 30-60 MIN";
-/// Horizon PE: older-mods.json's `channel` of the Catalog's HNMod channel.
+/// Starling: older-mods.json's `channel` of the Catalog's HNMod channel.
 pub const HNMOD_CHANNEL: &str = "hnmod";
 
 /// What the Mods page says while a build waits its turn, `minutes` after it was asked for.
@@ -1187,7 +1187,7 @@ mod tests {
         assert!(packaged >= 26, "only {packaged} packaged mods");
     }
 
-    /// Horizon PE: in Vietnamese every older mod's entry has its own name, summary and page
+    /// Starling: in Vietnamese every older mod's entry has its own name, summary and page
     /// (packaging/ios/registry/older-descriptions-vi.json), the same mod and file as in English,
     /// still an index the catalog reads; a field without Vietnamese stays English.
     #[test]
@@ -1224,7 +1224,7 @@ mod tests {
         assert_eq!(in_vietnamese("not json".into()), "not json");
     }
 
-    /// Horizon PE: the Catalog's HNMod channel lists the .hnmod mods made for this edition, each
+    /// Starling: the Catalog's HNMod channel lists the .hnmod mods made for this edition, each
     /// with its file kept here and the channel's tag in the catalog, and nothing else.
     #[test]
     fn the_hnmod_channel_lists_this_editions_hnmods() {
@@ -1266,7 +1266,7 @@ mod tests {
         assert!(HNMOD_TAG.starts_with("HNMOD · ") && HNMOD_FULL_TAG.ends_with("30-60 MIN"));
     }
 
-    /// Horizon PE: a file this repository keeps is downloaded from the repository the app was
+    /// Starling: a file this repository keeps is downloaded from the repository the app was
     /// built from, or the upstream one: never a `{repo}` left in an address.
     #[test]
     fn the_older_mods_files_name_a_repository() {
@@ -1331,7 +1331,7 @@ mod tests {
         for (id, older) in list {
             assert!(names_a_mod(id, &older.version), "{id}@{}", older.version);
         }
-        // Left out by the owner: never offered. Horizon PE: this fork's owner listed
+        // Left out by the owner: never offered. Starling: this fork's owner listed
         // toggle_sprint, eatinganimation and fence_perch again (tools/older_mods_list.py).
         assert!(!list.contains_key("serverify"), "serverify");
     }

@@ -8,6 +8,6 @@ fn treefall_listed(mods: &mut Vec<crate::game::native_hooks::NativeMod>) {
         description: tf::DESCRIPTION.into(),
         keys: Vec::new(),
     });
-    // Horizon PE: in Vietnamese while the game is (hz_vi_treefall).
+    // Starling: in Vietnamese while the game is (hz_vi_treefall).
     crate::game::hz_vi_treefall::rows(&mut mods[vi_from..]);
 }

@@ -342,12 +342,12 @@ fn mb(bytes: u64) -> String {
 
 /// The setup's title, with the app's name (`APP_NAME`).
 const SET_UP: &str = if cfg!(target_os = "ios") {
-    "Set up Horizon PE"
+    "Set up Starling iOS"
 } else {
     "Set up Starling"
 };
 const STARTING: &str = if cfg!(target_os = "ios") {
-    "Starting Horizon PE"
+    "Starting Starling iOS"
 } else {
     "Starting Starling"
 };

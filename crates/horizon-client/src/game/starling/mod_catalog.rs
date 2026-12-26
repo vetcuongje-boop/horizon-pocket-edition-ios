@@ -124,16 +124,16 @@ enum Act {
     RemoveLocal(usize),
     /// Turns off the Installed view's row: a native mod compiled into the app.
     ToggleLocalMod(usize),
-    /// Horizon PE: opens the mod's own settings page (its menu).
+    /// Starling: opens the mod's own settings page (its menu).
     ModSettings(String),
-    /// Horizon PE: lists the Mods shelf's mods of one kind, or all of them.
+    /// Starling: lists the Mods shelf's mods of one kind, or all of them.
     Kinds(Kinds),
-    /// Horizon PE: opens the row's own page, and leaves it.
+    /// Starling: opens the row's own page, and leaves it.
     Details(usize),
     Back,
 }
 
-/// Horizon PE: which of the Mods shelf's mods the list shows.
+/// Starling: which of the Mods shelf's mods the list shows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum Kinds {
     #[default]
@@ -142,9 +142,9 @@ enum Kinds {
     Native,
     /// Mods that only add content: they load as they are.
     Content,
-    /// Horizon PE (iOS): the older-format mods, each with how long a build with it takes.
+    /// Starling (iOS): the older-format mods, each with how long a build with it takes.
     Older,
-    /// Horizon PE (iOS): the HNMod channel, the .hnmod mods made for this edition
+    /// Starling (iOS): the HNMod channel, the .hnmod mods made for this edition
     /// (`mod_builds::Older::hnmod`), built into the app as the older ones are.
     Hnmod,
 }
@@ -179,7 +179,7 @@ impl Kinds {
     }
 }
 
-/// Horizon PE: an older-format mod this release builds into the iPhone's app, and how
+/// Starling: an older-format mod this release builds into the iPhone's app, and how
 /// (`mod_builds::older`); None for any other project, and off iOS.
 fn older_of(project: &Project) -> Option<&'static horizon_client::mod_builds::Older> {
     if !cfg!(target_os = "ios") || !starling_catalog::is_native_mod(project) {
@@ -188,7 +188,7 @@ fn older_of(project: &Project) -> Option<&'static horizon_client::mod_builds::Ol
     horizon_client::mod_builds::older().get(&project.id)
 }
 
-/// Horizon PE: what an older-format mod's page says of it: how long a build with it takes.
+/// Starling: what an older-format mod's page says of it: how long a build with it takes.
 fn older_note(older: &horizon_client::mod_builds::Older) -> String {
     if cfg!(target_os = "ios") {
         return "Native archive: only bundled code or a supported local adapter can run. Use Launcher > Mods > Import file. No online builds.".into();
@@ -220,7 +220,7 @@ fn older_note(older: &horizon_client::mod_builds::Older) -> String {
     }
 }
 
-/// Horizon PE: the rows of the list that show: all of them, or the Mods shelf's of one kind.
+/// Starling: the rows of the list that show: all of them, or the Mods shelf's of one kind.
 fn listed(card: &Catalog, rows: &[Project]) -> Vec<usize> {
     let kinds = match card.shelf {
         Shelf::Mods => card.kinds,
@@ -232,7 +232,7 @@ fn listed(card: &Catalog, rows: &[Project]) -> Vec<usize> {
 const TAG_TEXT: f32 = 17.0;
 const TAG_H: f32 = 28.0;
 
-/// Horizon PE: what kind of mod `project` is, as its row and its page say it: the word, its
+/// Starling: what kind of mod `project` is, as its row and its page say it: the word, its
 /// plate's colour and its ink. None off the Mods shelf.
 /// In the game's language (`starling.catalog.tag.*`), English where it has none.
 fn kind_tag(card: &Catalog, project: &Project) -> Option<(String, u32, u32)> {
@@ -244,7 +244,7 @@ fn kind_tag(card: &Catalog, project: &Project) -> Option<(String, u32, u32)> {
     let mut key = None;
     let (words, kind) = if let Some(older) = older_of(project) {
         // The build time, said on the row: the whole difference an older mod makes.
-        // Horizon PE: a mod of the HNMod channel says so instead of OLDER.
+        // Starling: a mod of the HNMod channel says so instead of OLDER.
         if older.hnmod {
             key = Some(if older.full {
                 "starling.catalog.tag.hnmod_full"
@@ -285,7 +285,7 @@ fn tag(ui: &mut Ui<'_>, x: f32, y: f32, (text, fill, ink): (String, u32, u32)) -
     width
 }
 
-/// Horizon PE: a project's own page, over the list: everything its row has no room for.
+/// Starling: a project's own page, over the list: everything its row has no room for.
 struct Page {
     project: Project,
     /// Its row in the list: what Install and Remove act on.
@@ -350,17 +350,17 @@ struct PageText {
     lines: Vec<(Style, String)>,
 }
 
-/// Horizon PE: what the page of a native mod says when it is compiled into this app.
+/// Starling: what the page of a native mod says when it is compiled into this app.
 fn built_in_note() -> &'static str {
     "Built into this app. Enable or disable in Options > Mods."
 }
 
-/// Horizon PE: whether `project` is a native mod compiled into this app.
+/// Starling: whether `project` is a native mod compiled into this app.
 fn compiled_in(card: &Catalog, project: &Project) -> bool {
     starling_catalog::is_native_mod(project) && card.built.contains(&project.id)
 }
 
-/// Horizon PE: what `project`'s row and page say where its button is.
+/// Starling: what `project`'s row and page say where its button is.
 fn state_of(card: &Catalog, shared: &Shared, project: &Project) -> RowState {
     if cfg!(target_os = "ios")
         && compiled_in(card, project)
@@ -489,7 +489,7 @@ fn versions_line(project: &Project) -> String {
     parts.join(" \u{b7} ")
 }
 
-/// Horizon PE: a project's page, in the list's place: its picture with what it is and who made
+/// Starling: a project's page, in the list's place: its picture with what it is and who made
 /// it, then its text (`page_lines`), which a finger scrolls. Its height goes to `card.page_h`.
 fn draw_page(
     ui: &mut Ui<'_>,
@@ -565,7 +565,7 @@ fn draw_page(
     card.page_h.set(y + page.scroll.offset - top + 16.0);
 }
 
-/// Horizon PE: what stands over a project's page: the way back, its name, and its button (the
+/// Starling: what stands over a project's page: the way back, its name, and its button (the
 /// row's own: Install, or Installed with Remove).
 fn draw_page_head(
     ui: &mut Ui<'_>,
@@ -586,7 +586,7 @@ fn draw_page_head(
             label(ui, said, color::MUTED, "Installed");
             button(ui, rect, "Remove", false, Act::Remove(page.index), drawn);
         }
-        // Horizon PE: compiled into the app, with no file here to remove.
+        // Starling: compiled into the app, with no file here to remove.
         RowState::BuiltIn => {
             let off = card.disabled_built.contains(&project.id);
             button(
@@ -1003,7 +1003,7 @@ struct Shared {
     line: String,
     fraction: f32,
     finished: Option<(String, Result<Done, String>)>,
-    /// Horizon PE: the description of the project whose page is open (its id, then its lines),
+    /// Starling: the description of the project whose page is open (its id, then its lines),
     /// once its source has answered.
     page: Option<(String, Vec<Line>)>,
 }
@@ -1011,7 +1011,7 @@ struct Shared {
 #[derive(Default)]
 pub(super) struct Catalog {
     shown: bool,
-    /// Horizon PE (iOS): a native mod was added since the screen opened: closing it opens the
+    /// Starling (iOS): a native mod was added since the screen opened: closing it opens the
     /// Mods page, whose top has the build (`catalog_closed`).
     #[cfg(target_os = "ios")]
     native_added: bool,
@@ -1027,7 +1027,7 @@ pub(super) struct Catalog {
     /// The projects installed from here whose file is there, by id, and when that was looked at.
     installed: HashSet<String>,
     checked_at: Option<Instant>,
-    /// Horizon PE (iOS): the native mods compiled into this app, by id. Their rows say Installed
+    /// Starling (iOS): the native mods compiled into this app, by id. Their rows say Installed
     /// whether a file of theirs is in the game folder or not.
     built: HashSet<String>,
     disabled_built: HashSet<String>,
@@ -1046,9 +1046,9 @@ pub(super) struct Catalog {
     shared: Arc<Mutex<Shared>>,
     /// The buttons as last drawn (UI units), with what each does.
     buttons: RefCell<Vec<([f32; 4], Act)>>,
-    /// Horizon PE: which of the Mods shelf's mods the list shows.
+    /// Starling: which of the Mods shelf's mods the list shows.
     kinds: Kinds,
-    /// Horizon PE: the project whose page is open over the list, that page's text as last
+    /// Starling: the project whose page is open over the list, that page's text as last
     /// wrapped, and how tall it was drawn.
     page: Option<Page>,
     page_text: RefCell<Option<PageText>>,
@@ -1354,7 +1354,7 @@ fn draw_list(
         let y = top + at as f32 * ROW_H - scrolled;
         let row = ROW_H - ROW_GAP;
         ui.rounded(MARGIN, y, row_w, row, 12.0, color::raised());
-        // Horizon PE: what kind of mod it is has a tag of its own, on the next line.
+        // Starling: what kind of mod it is has a tag of its own, on the next line.
         let title = project.title.clone();
         picture(
             ui,
@@ -1419,7 +1419,7 @@ fn draw_list(
                     drawn.push((part, Act::Remove(i)));
                 }
             }
-            // Horizon PE: compiled into the app, with no file here to remove.
+            // Starling: compiled into the app, with no file here to remove.
             RowState::BuiltIn => {
                 let off = card.disabled_built.contains(&project.id);
                 plate(ui, rect, if off { "Enable" } else { "Disable" }, off);
@@ -1434,7 +1434,7 @@ fn draw_list(
                 }
             }
         }
-        // Horizon PE: a tap on the row, off its button (which is found first), opens its page.
+        // Starling: a tap on the row, off its button (which is found first), opens its page.
         let whole = [MARGIN, y, row_w, row];
         if let Some(part) = list::shown_part(whole, top, bottom) {
             drawn.push((part, Act::Details(i)));
@@ -1739,7 +1739,7 @@ fn draw_foot(
 ) {
     let foot = ui.h - FOOT_H + 7.0;
     let mut right = edge;
-    // Horizon PE: the Mods shelf lists every mod, or those of one kind.
+    // Starling: the Mods shelf lists every mod, or those of one kind.
     if card.shelf == Shelf::Mods && !card.view_installed && card.page.is_none() {
         for (kinds, name) in KINDS.iter().rev() {
             let width = ui.measure(Face::Semibold, BUTTON_TEXT, name) + 36.0;
@@ -1790,7 +1790,7 @@ fn draw_foot(
     }
 }
 
-/// Horizon PE: a finger on the title screen's Catalog button (own_skin.rs draws it, as the
+/// Starling: a finger on the title screen's Catalog button (own_skin.rs draws it, as the
 /// menu's other buttons): lifting on it opens the catalog.
 #[cfg(target_os = "ios")]
 impl Game<'_> {
@@ -1851,7 +1851,7 @@ impl Game<'_> {
             return false;
         }
         if card.removing.take().is_none() && card.removing_local.take().is_none() {
-            // Horizon PE: a project's page closes before the screen does.
+            // Starling: a project's page closes before the screen does.
             if card.page.take().is_none() {
                 card.shown = false;
                 card.typing = false;
@@ -1862,7 +1862,7 @@ impl Game<'_> {
         true
     }
 
-    /// Horizon PE (iOS): the screen has just closed. A native mod plays only once it is built
+    /// Starling (iOS): the screen has just closed. A native mod plays only once it is built
     /// into the app, so if one was added while the screen was open the Mods page opens now, its
     /// top having the build. Until then the player goes on looking for mods.
     #[cfg(target_os = "ios")]
@@ -1874,7 +1874,7 @@ impl Game<'_> {
         }
     }
 
-    /// Horizon PE: opens the page of the list's row `index`, and asks its source for its
+    /// Starling: opens the page of the list's row `index`, and asks its source for its
     /// description on a thread of its own (the summary shows until it comes, and stays if it
     /// does not).
     fn catalog_open_page(&mut self, index: usize) {
@@ -1906,7 +1906,7 @@ impl Game<'_> {
                     .map(|details| details.body)
                     .filter(|body| !body.trim().is_empty())
                     .unwrap_or_else(|| project.summary.clone());
-                // Horizon PE: with the note of a mod whose author says it is unfinished.
+                // Starling: with the note of a mod whose author says it is unfinished.
                 let lines = horizon_client::catalog_page::noted_lines(&body);
                 let mut s = worker.lock().unwrap_or_else(PoisonError::into_inner);
                 s.page = Some((project.id, lines));
@@ -2326,7 +2326,7 @@ impl Game<'_> {
     fn catalog_list_size(&self) -> (f32, f32) {
         let [w, h] = self.touch_size();
         let view = h as f32 / density(w as f32, h as f32) - HEAD_H - FOOT_H;
-        // Horizon PE: an open page is what scrolls, as tall as it was last drawn.
+        // Starling: an open page is what scrolls, as tall as it was last drawn.
         if self.catalog.page.is_some() {
             return (view, self.catalog.page_h.get());
         }
@@ -2348,7 +2348,7 @@ impl Game<'_> {
         let card = &self.catalog;
         let ahead = view + 3.0 * ROW_H;
         let wanted: Vec<(String, PictureSource)> = if let Some(page) = &card.page {
-            // Horizon PE: an open page shows its project's picture and no other.
+            // Starling: an open page shows its project's picture and no other.
             let icon = page.project.icon.clone();
             icon.map(|url| (url.clone(), PictureSource::Url(url)))
                 .into_iter()
@@ -2408,7 +2408,7 @@ impl Game<'_> {
     fn catalog_keep_up(&mut self) {
         let (view, content) = self.catalog_list_size();
         let card = &mut self.catalog;
-        // Horizon PE: an open page keeps inside its own ends, and the list waits under it.
+        // Starling: an open page keeps inside its own ends, and the list waits under it.
         if let Some(page) = card.page.as_mut() {
             page.scroll.clamp(content - view);
             return;
@@ -2434,7 +2434,7 @@ impl Game<'_> {
         if self.catalog.typing && self.keyboard_put_away("catalog") {
             self.catalog.typing = false;
         }
-        // Horizon PE: a new list would take the open page's row from under it.
+        // Starling: a new list would take the open page's row from under it.
         if self.catalog.page.is_none()
             && self
                 .catalog
@@ -2465,7 +2465,7 @@ impl Game<'_> {
                 match done {
                     Done::NativeMod => {
                         self.list_new_native_mods();
-                        // Horizon PE (iOS): the Mods page opens when the screen closes.
+                        // Starling (iOS): the Mods page opens when the screen closes.
                         #[cfg(target_os = "ios")]
                         {
                             self.catalog.native_added = true;
@@ -2673,7 +2673,7 @@ impl Game<'_> {
         *card.buttons.borrow_mut() = drawn;
     }
 
-    /// Horizon PE: a wheel (a mouse's, or the virtual mouse's two fingers) scrolls the list,
+    /// Starling: a wheel (a mouse's, or the virtual mouse's two fingers) scrolls the list,
     /// or the page open over it, as a finger's drag does. False while the catalog is shut.
     #[cfg(target_os = "ios")]
     pub(super) fn catalog_wheel(&mut self, delta: &winit::event::MouseScrollDelta) -> bool {
@@ -2710,7 +2710,7 @@ impl Game<'_> {
         let (view, content) = self.catalog_list_size();
         let most = content - view;
         let card = &mut self.catalog;
-        // Horizon PE: an open page is what a finger scrolls.
+        // Starling: an open page is what a finger scrolls.
         let scroller = match card.page.as_mut() {
             Some(page) => &mut page.scroll,
             None => &mut card.list,

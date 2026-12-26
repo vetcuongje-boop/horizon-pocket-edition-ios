@@ -273,7 +273,7 @@ bindings = [
   { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
 ]
 
-# Horizon PE: `/jade` on a server's console (the hook `perform_console_command`) is not hooked.
+# Starling: `/jade` on a server's console (the hook `perform_console_command`) is not hooked.
 # The 0.9.0 engine has no such hook, and a phone has no server console: the command in chat
 # (`perform_command`, above) is the one there is.
 
@@ -282,7 +282,7 @@ bindings = [
 [[injection]]
 id = "rule-world-open"
 kind = "HEAD"
-# Horizon PE (0.9.0 engine): `server_started` is where `world_lifecycle`'s WorldOpenReady was.
+# Starling (0.9.0 engine): `server_started` is where `world_lifecycle`'s WorldOpenReady was.
 hook = "server_started"
 hook_version = 1
 helper = "rule_world_open.rs"

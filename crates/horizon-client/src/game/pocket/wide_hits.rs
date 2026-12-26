@@ -1,4 +1,4 @@
-//! Horizon PE: "Hitbox size" (the Touch page; this port's issue 11). An attack from the touch
+//! Starling: "Hitbox size" (the Touch page; this port's issue 11). An attack from the touch
 //! controls that just misses a player or a creature still lands on it. The rules, and their
 //! tests, are `horizon_client::android_controls::wide_hits`'s; here is what only the game knows:
 //! when the setting applies at all, which bodies there are, and whether one can be seen.

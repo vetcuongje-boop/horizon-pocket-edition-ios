@@ -1268,7 +1268,7 @@ impl Game<'_> {
         self.merchant_scroll(d);
         self.station_scroll_rest(d);
     }
-    /// Horizon PE: `station_scroll` for a finger's drag, whose steps are parts of a row: the
+    /// Starling: `station_scroll` for a finger's drag, whose steps are parts of a row: the
     /// merchant's offers count them up (`merchant_finger_scroll`); the others take any step.
     pub(super) fn station_finger_scroll(&mut self, d: f32) {
         self.merchant_finger_scroll(d);

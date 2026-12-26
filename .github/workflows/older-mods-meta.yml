@@ -1,5 +1,5 @@
 name: older-mods-meta
-# Horizon PE: what the Catalog's entry of an older-format mod must say of its file
+# Starling: what the Catalog's entry of an older-format mod must say of its file
 # (packaging/ios/registry/older-catalog.json, tools/older_catalog.py), read from the file itself:
 # each mod of packaging/ios/registry/older.json without an `api` is downloaded from its author's
 # release, checked against the size and SHA-256 listed there, and its horizon-native.json read

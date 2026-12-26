@@ -4,7 +4,7 @@
 //! the app's event loop, which UIKit makes once a process (horizon-ios-game runs it).
 //!
 //! Every UIKit, Security and CoreMotion call is horizon-gamecontroller's: this crate forbids
-//! unsafe code. The game folder is the app's Documents, the Files app's "Horizon PE" folder, as
+//! unsafe code. The game folder is the app's Documents, the Files app's "Starling" folder, as
 //! Android's is `Starling` in shared storage; the private files (resources, caches, the import
 //! inbox) are in Library/Application Support, as Android's are in the app's own files.
 use std::cell::{Cell, RefCell};
@@ -132,9 +132,15 @@ pub fn started_launcher() -> Option<Handler> {
 /// to dismiss and no launch request to keep for a recovery.
 pub fn first_frame_shown() {}
 
-/// The launcher's display choices (cutout, orientation, rotation, aspect): iOS turns the
-/// interface itself and insets the sensor housing, so there is nothing to apply.
-pub(crate) fn apply_display_settings(_settings: &crate::settings::Settings) {}
+/// The launcher's display choices (cutout, rotation, aspect): iOS turns the interface
+/// itself and insets the sensor housing, so there is nothing to apply — except
+/// Orientation, which is forced here so the game's Dọc/Ngang choice wins over the
+/// system rotation lock instead of doing nothing.
+pub(crate) fn apply_display_settings(settings: &crate::settings::Settings) {
+    use crate::android_display::DisplayOption as D;
+    let mode = D::Orientation.value(settings);
+    horizon_gamecontroller::pocket::force_interface_orientation(mode);
+}
 
 /// The pad that drives the launcher, read now: the one iOS last saw used. `None` when no pad
 /// with a full gamepad profile is connected.
@@ -505,7 +511,7 @@ fn zip_to_inbox(folder: &Path) -> std::io::Result<()> {
     }
 }
 
-/// Files' view of `dir`: the app's Documents are its "Horizon PE" folder there.
+/// Files' view of `dir`: the app's Documents are its "Starling" folder there.
 fn open_folder(dir: &Path) -> bool {
     horizon_gamecontroller::open_url(&format!("shareddocuments://{}", url_path(dir)))
 }

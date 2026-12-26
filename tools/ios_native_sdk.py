@@ -357,7 +357,7 @@ def package_manifest(p: dict) -> str:
 
 
 ENTRY = '''
-/// Horizon PE: this mod's entry for the app's program, which it is compiled into
+/// Starling: this mod's entry for the app's program, which it is compiled into
 /// (tools/ios_native_sdk.py; crates/horizon-ios-game/src/built_mods.rs).
 #[doc(hidden)]
 pub mod horizon_pe_entry {{
@@ -542,15 +542,34 @@ CODE = (".wasm", ".so", ".dylib", ".dll", ".jar")
 
 def content(index: Path, report: Path) -> None:
     """Which of the catalog's content mods (kind "mod") an iPhone runs: the ones whose package is
-    content alone. The index does not say which carry code, so each package is opened."""
+    content alone. The index does not say which carry code, so each package is opened.
+
+    Two parts of a mod ship in the same package namespace: the assets half, which the native half
+    superseded (the registry's own description names the switch), and the native half. The
+    assets package cannot be installed beside the native one — they use the same namespace — so
+    it is refused here, not left to fail in the game.
+    """
     data = json.loads(index.read_text(encoding="utf-8"))
     listed = sorted((p for p in data["projects"] if p.get("kind") == "mod"), key=lambda p: p["id"])
+    native_bases = {
+        p["id"][:-len("_native")]
+        for p in data["projects"]
+        if p.get("kind") == "native-mod" and p["id"].endswith("_native")
+    }
     rows = {}
     for project in listed:
         versions = project.get("versions") or []
         if not versions:
             continue
         row = {"version": versions[0].get("version", "")}
+        if project["id"] in native_bases:
+            row["refused"] = (
+                f"its native sibling {project['id']}_native carries the same namespace and content; "
+                "install that instead"
+            )
+            rows[project["id"]] = row
+            print(f"{project['id']} {row['version']}: {row['refused']}", file=sys.stderr)
+            continue
         try:
             files = members(fetch(versions[0]["file"]))
             code = sorted(name for name in files if name.lower().endswith(CODE))

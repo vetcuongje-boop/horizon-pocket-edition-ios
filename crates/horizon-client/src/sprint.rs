@@ -57,7 +57,7 @@ impl Keys {
         }
         self
     }
-    /// Horizon PE: the movement keys and the stick's vector turned `eighths` eighths of a turn to
+    /// Starling: the movement keys and the stick's vector turned `eighths` eighths of a turn to
     /// the left: with the view turned as many eighths to the right (the Bridge button's,
     /// `pocket::BridgeView::turn`), they walk the way they did before it turned. Opposite keys
     /// cancel as `keyboard_direction` has them; the keys stay among their eight directions.

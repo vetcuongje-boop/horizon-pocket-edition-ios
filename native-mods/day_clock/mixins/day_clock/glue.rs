@@ -1,6 +1,6 @@
 // Day Clock in the game: the world's day and its time of day (as a clock item would read it)
 // in a box in a corner, with the real time too if wanted, as Day Counter and Better Clock do.
-// Written anew for Horizon PE.
+// Written anew for Starling.
 use super::Game;
 use horizon_client::extras::Corner;
 use horizon_client::extras_hud::Corners;

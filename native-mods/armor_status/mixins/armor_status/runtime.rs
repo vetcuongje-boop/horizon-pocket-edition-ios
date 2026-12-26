@@ -1,7 +1,7 @@
 // ArmorStatusHUD native mod for Horizon: displays equipped armor pieces and
 // held items with their true 1:1 Java durability color coding (Green > 50%,
 // Yellow 25-50%, Orange 10-25%, Red < 10%) and configurable positioning.
-// Horizon PE: the display's size is a setting (50% to 150%), and it starts left
+// Starling: the display's size is a setting (50% to 150%), and it starts left
 // of the hotbar without its box.
 // This file is both the standalone Cargo library (for unit tests) and the
 // runtime module injected into `crates/horizon-client/src/game.rs`.
@@ -42,7 +42,7 @@ pub const FORMATS: [&str; 3] = [
 pub const SIZES: [u32; 10] = [50, 60, 70, 75, 80, 90, 100, 110, 125, 150];
 /// `SIZES`' 100%.
 pub const SIZE_FULL: usize = 6;
-/// The size until the player chooses: 80% (Horizon PE).
+/// The size until the player chooses: 80% (Starling).
 pub const SIZE_DEFAULT: usize = 4;
 
 pub const HANDS: [&str; 4] = [

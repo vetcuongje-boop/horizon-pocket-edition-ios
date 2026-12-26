@@ -4,7 +4,7 @@
 // the box. This file is both the mod's Cargo library (its tests) and the
 // module the bundle adds to the game.
 //
-// Horizon PE: the box can be put at any height on the left edge (its settings
+// Starling: the box can be put at any height on the left edge (its settings
 // page, or `/coords y <number>`), so that nothing covers it; the page says the
 // height it is at, to set the same on another phone.
 
@@ -55,7 +55,7 @@ pub fn shown_label(shown: bool) -> String {
 }
 
 /// Where the box is until the player says: 58 from the top, under the touch
-/// controls' hub button and clear of it (Horizon PE).
+/// controls' hub button and clear of it (Starling).
 pub const DEFAULT_Y: i32 = 58;
 
 /// The stored `y` value: the box's height from the top of the screen in GUI

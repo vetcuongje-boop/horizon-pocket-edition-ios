@@ -84,7 +84,7 @@ impl Game<'_> {
         }
     }
 
-    /// Horizon PE, iOS: a mouse moved or clicked that the window does not hold (its raw events,
+    /// Starling, iOS: a mouse moved or clicked that the window does not hold (its raw events,
     /// which come whether it is held or not). On an iPhone that is all a mouse says until the
     /// window holds it: there is no pointer to move over the window. The mouse becomes the input,
     /// and while playing the window takes it, as it would have when the world opened had the
@@ -111,7 +111,7 @@ impl Game<'_> {
         }
     }
 
-    /// Horizon PE, iOS: the mouse's pointer on a device that shows none (an iPhone), where winit
+    /// Starling, iOS: the mouse's pointer on a device that shows none (an iPhone), where winit
     /// keeps it (`drawn_pointer`): over every screen, where the game takes the cursor to be.
     #[cfg(target_os = "ios")]
     pub(super) fn draw_ios_pointer(&self, batch: &mut horizon_client::hud::HudBatch) {

@@ -1448,7 +1448,7 @@ impl Game<'_> {
         // ChatScreen.mouseScrolled: `hasShiftDown`, either Shift key.
         let shift = self.has_shift_down();
         let amount = amount.clamp(-1.0, 1.0) * if shift { 1.0 } else { 7.0 };
-        // Horizon PE: a finger's steps add up to whole lines. Each alone is under a line, which
+        // Starling: a finger's steps add up to whole lines. Each alone is under a line, which
         // the truncation below made nothing: the chat only moved under a fast drag.
         let amount = if finger {
             let sum = self.touch.chat_lines + amount;

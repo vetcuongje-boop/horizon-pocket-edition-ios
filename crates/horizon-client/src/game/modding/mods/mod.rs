@@ -1095,7 +1095,7 @@ pub(super) fn content_root(
     register_block_entity_types(overlay.root.prepared(), &overlay.mods)?;
     if overlay.announce {
         horizon_protocol::mod_list::set_local(overlay.announced);
-        // Horizon PE: Options > Mods' switches decide what a connection announces,
+        // Starling: Options > Mods' switches decide what a connection announces,
         // so a mod turned off is not offered to a server (a join with it off passes
         // a server that does not have it).
         if let Some(switches) = &sources.code_switches {
@@ -2049,7 +2049,7 @@ impl Game<'_> {
             .borrow_mut()
             .retire_disabled(&self.settings.mods.disabled);
         self.mods.apply_code_switches(&self.settings.mods.disabled);
-        // Horizon PE: the same switches over what a connection announces: a mod
+        // Starling: the same switches over what a connection announces: a mod
         // turned off leaves the mod list a join sends, without a restart.
         horizon_protocol::mod_list::set_disabled(&self.settings.mods.disabled);
     }

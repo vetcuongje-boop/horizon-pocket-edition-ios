@@ -1,5 +1,5 @@
 name: viahorizon-play
-# Horizon PE: ViaHorizon (hhhhsffd/viahorizon 0.8.8-dev, GPL-3.0-or-later), which lets the game
+# Starling: ViaHorizon (hhhhsffd/viahorizon 0.8.8-dev, GPL-3.0-or-later), which lets the game
 # join servers of older Minecraft versions, built into the desktop game the full way (the game
 # compiled with it, as the Mods edition's built-in mods are: it replaces trait methods of the
 # crates below the game, which the 5-minute route can't), played as any older mod is, then made

@@ -25,7 +25,7 @@ use std::{
 /// Frames to draw into: a pair being drawn, a pair being handed over and a pair being shown.
 const FRAMES: usize = 6;
 
-/// Horizon PE: winit runs a window's calls on the main thread on iOS and macOS, and the caller
+/// Starling: winit runs a window's calls on the main thread on iOS and macOS, and the caller
 /// waits there for it (`maybe_wait_on_main`), even `pre_present_notify`, which does nothing on
 /// either. The main thread waits for the present thread's frames (`frames`), so the present
 /// thread must not call the window there: the game froze within half a second of a world
@@ -449,7 +449,7 @@ impl Presenter {
         config: &wgpu::SurfaceConfiguration,
     ) -> Self {
         // None waiting: the renderer hands a pair over only as the thread takes it, so a real
-        // frame starts for the screen as soon as it is drawn. Horizon PE: with one pair waiting
+        // frame starts for the screen as soon as it is drawn. Starling: with one pair waiting
         // the renderer ran a whole real frame ahead of the screen, on top of the half frame a
         // made frame costs, and touch felt late (the owner's iPhone, 1.1.2's tests).
         let (send, receive) = mpsc::sync_channel::<Pair>(0);

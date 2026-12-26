@@ -509,15 +509,8 @@ impl Language {
     pub fn load(sources: &[&dyn ResourceSource], code: &str) -> Self {
         let crate_files = CRATE_FILES.get().copied().unwrap_or_default();
         let mut language = Self::load_with(sources, code, crate_files);
-        // iOS: this port is Horizon Pocket Edition, which the strings that name the app say;
-        // the credits keep naming Starling.
-        if cfg!(target_os = "ios") {
-            for (key, value) in &mut language.map {
-                if !key.starts_with("starling.credits") && value.contains("Starling") {
-                    *value = value.replace("Starling", "Horizon PE");
-                }
-            }
-        }
+        // iOS: the app is Starling (APP_NAME in horizon-client-render), so the language files'
+        // own "Starling" reads as itself here; no renaming of the strings is needed.
         language
     }
 

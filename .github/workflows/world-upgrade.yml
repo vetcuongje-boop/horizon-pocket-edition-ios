@@ -141,7 +141,7 @@ jobs:
           python3 port/tools/world_upgrade.py --xvfb --offscreen \
             --old-client old/target/fast/horizon-client --old-resources resources-old \
             --new-client port/target/fast/horizon-client --new-resources resources-port
-      # Horizon PE: and this source may not be slower to load than the engine it is built on
+      # Starling: and this source may not be slower to load than the engine it is built on
       # (tools/load_times.py): start to title, and opening a saved world, by turns, with the
       # release before beside them.
       - name: This source loads as fast as its engine

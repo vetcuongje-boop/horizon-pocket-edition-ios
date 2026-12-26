@@ -1,4 +1,4 @@
-<h1 align="center">Horizon Pocket Edition</h1>
+<h1 align="center">Starling (iOS)</h1>
 
 <p align="center"><b>Minecraft: Java Edition 26.3 on iPhone and iPad.</b><br>Native. No Java, no emulation.</p>
 
@@ -21,7 +21,7 @@
 - **Mods, shaders and resource packs** from a catalog inside the game.
 - **Shared worlds and voice chat** with your friends, with no server to rent.
 
-Horizon PE is a port of [Horizon](https://github.com/ludovic111/horizon), Minecraft's Java game
+Starling is a port of [Horizon](https://github.com/ludovic111/horizon), Minecraft's Java game
 rewritten in Rust, based on [Starling](https://github.com/starling-client/starling), Horizon's
 Android port.
 
@@ -47,7 +47,7 @@ Pick one. They are the same game; each adds to the one before it.
 
 | Edition | For you if | Download |
 | --- | --- | --- |
-| **Horizon PE** | You play alone, on servers, or with friends by invite code | [**1.1.4**](https://github.com/shopifygav222/horizon-pocket-edition-ios/releases/download/v1.1.4/HorizonPE-1.1.4.ipa) |
+| **Starling** | You play alone, on servers, or with friends by invite code | [**1.1.4**](https://github.com/shopifygav222/horizon-pocket-edition-ios/releases/download/v1.1.4/HorizonPE-1.1.4.ipa) |
 | **Shared Worlds** | Your group wants one world any of you can open, and voice chat in it | [**1.1.4**](https://github.com/shopifygav222/horizon-pocket-edition-ios/releases/download/v1.1.4-shared-worlds/HorizonPE-1.1.4-SharedWorlds.ipa) |
 | **Shared Worlds + Mods** | You want that, plus 27 mods ready from the first start and the Build button for more | [**1.1.7**](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/download/v1.1.7-shared-worlds-mods/HorizonPE-1.1.7-SharedWorldsMods-unsigned.ipa) ([no mods built in](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/download/v1.1.7-shared-worlds-mods/HorizonPE-1.1.7-SharedWorldsNoMods-unsigned.ipa)) |
 
@@ -55,7 +55,7 @@ Pick one. They are the same game; each adds to the one before it.
 ([vetcuongje-boop](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios)): the Build button
 (install mods from the Catalog, press Build, and this fork's service makes an app with them), the
 HNMod channel, LiteMiner, Freecam 1.0.1 and more fixes ([its release page](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/latest)).
-It comes as Shared Worlds + Mods, with a no-mods build beside it; Horizon PE and Shared Worlds are at 1.1.4.
+It comes as Shared Worlds + Mods, with a no-mods build beside it; Starling and Shared Worlds are at 1.1.4.
 **On 1.1.6? Update:** the app offers 1.1.7 at its next start, or install the file over it.
 An app installed from it is offered the fork's next release when it comes out.
 
@@ -78,8 +78,8 @@ accounts stay.
 | --- | --- |
 | **Updates** | The title screen shows a card when a new version is out. Tap **Update**. Nothing is lost |
 | **Free Apple ID** | The app must be refreshed every 7 days. SideStore and AltStore do it for you |
-| **Your files** | Files app > **On My iPhone > Horizon PE**: worlds are in `saves` |
-| **Add a world, pack or skin** | Open its file with Horizon PE from Files or Safari |
+| **Your files** | Files app > **On My iPhone > Starling iOS**: worlds are in `saves` |
+| **Add a world, pack or skin** | Open its file with Starling from Files or Safari |
 
 ## 3. Controls
 
@@ -283,7 +283,7 @@ GitHub builds the app; no Mac is needed. Run the [`ios`](.github/workflows/ios.y
 
 | Branch | Edition |
 | --- | --- |
-| [`main`](https://github.com/shopifygav222/horizon-pocket-edition-ios/tree/main) | Horizon PE |
+| [`main`](https://github.com/shopifygav222/horizon-pocket-edition-ios/tree/main) | Starling |
 | [`shared-worlds`](https://github.com/shopifygav222/horizon-pocket-edition-ios/tree/shared-worlds) | Shared Worlds |
 | [`shared-worlds-mods`](https://github.com/shopifygav222/horizon-pocket-edition-ios/tree/shared-worlds-mods) | Shared Worlds + Mods |
 

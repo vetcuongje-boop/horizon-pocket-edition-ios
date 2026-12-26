@@ -763,7 +763,7 @@ pub(crate) fn stage_with_manifest(
 ) -> Result<(Staged, Vec<GamePoint>), String> {
     let (scanned, list) = scan(root)?;
     let mut points = all_points(&scanned, &list, wire)?;
-    // Horizon PE: with a list of the functions mods patch, only those are points (pe_slots.rs).
+    // Starling: with a list of the functions mods patch, only those are points (pe_slots.rs).
     points.retain(|(_, found)| crate::pe_slots::allowed(&found.target()));
     let mut records = points
         .iter()

@@ -2,7 +2,7 @@
 // switches to the stack that breaks the aimed block fastest among the ones that may harvest
 // it — the game's own tool rules decide (mining_speed / correct_for_drops), so a pickaxe
 // takes stone, an axe a log, and nothing switches where the bare hand is already enough.
-// Written for Horizon PE's HNMod channel; the behaviour is the classic Auto Tool mod's, the
+// Written for Starling's HNMod channel; the behaviour is the classic Auto Tool mod's, the
 // code is this mod's own.
 use super::Game;
 use horizon_client::mod_api::NativeMod;

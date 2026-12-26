@@ -849,7 +849,7 @@ jobs:
           test -n "$shown" || { echo '::error::the app has no version'; exit 1; }
           test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = "$BUILD_NUMBER" \
             || { echo '::error::the app has another build number'; exit 1; }
-          echo "::notice::Horizon PE $shown (build $BUILD_NUMBER), $id"
+          echo "::notice::Starling $shown (build $BUILD_NUMBER), $id"
           for asset in engine-data.zip lowbudget.zip StarlingVisuals.zip; do
             test -f "$app/assets/$asset" || { echo "::error::the app has no assets/$asset"; exit 1; }
           done

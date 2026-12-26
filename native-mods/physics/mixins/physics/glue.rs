@@ -1,5 +1,5 @@
 // Physics Mod in the game: a port of the Physics Mod's destructible, dynamic
-// world to Horizon PE.
+// world to Starling.
 //
 // Four physics systems run together:
 //
@@ -199,7 +199,7 @@ enum Part {
     Items,
 }
 
-/// Horizon PE (1.1.0): whether the mod does its work: on in Options > Mods (1.0.0 read only its
+/// Starling (1.1.0): whether the mod does its work: on in Options > Mods (1.0.0 read only its
 /// own switch), and Horizon Physics not doing that part in the build (with both, a block broke
 /// into pieces twice and a collapse came down twice). 1.1.1: it steps aside only for the part
 /// Horizon Physics does this frame (1.1.0 stood aside whenever Horizon Physics was on at all,
@@ -733,7 +733,7 @@ thread_local! {
     static COLLAPSING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// `native_player_destroyed_block`: a player broke the block at `pos`. Horizon PE (1.1.0): what it
+/// `native_player_destroyed_block`: a player broke the block at `pos`. Starling (1.1.0): what it
 /// held up and that no longer reaches the ground (a bridge whose pillar was taken, a tree whose
 /// trunk was cut, a roof without its walls) comes down: each block of it bursts into falling
 /// pieces and is taken out of the world as if broken (its drops fall, in survival). 1.0.0 only

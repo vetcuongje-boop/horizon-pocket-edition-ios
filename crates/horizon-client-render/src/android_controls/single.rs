@@ -1,4 +1,4 @@
-//! Horizon PE: a button's Single mode, and the presses a finger makes by sliding onto a Swipe
+//! Starling: a button's Single mode, and the presses a finger makes by sliding onto a Swipe
 //! button, which last only while the finger is over it.
 //!
 //! Single: a touch activates the button once, however long it is kept down. The finger is then
