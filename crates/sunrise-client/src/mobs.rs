@@ -5,6 +5,7 @@ pub mod cem;
 pub mod cem_anim;
 pub mod model;
 pub mod model_layers;
+pub mod punchy_motion;
 pub mod random_textures;
 pub mod render;
 pub mod skin;

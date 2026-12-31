@@ -9,6 +9,10 @@
 //! entity's `var.*` / `varb.*`, which persist from frame to frame, the `global_var.*` /
 //! `global_varb.*` every entity shares, and `render.*`, which nothing reads back yet.
 
+#[path = "cem_anim_trace.rs"]
+mod trace;
+pub use trace::{hand_pose as trace_hand_pose, start as start_trace};
+
 use super::{Mob, MobSyncedRef, Part, anim::Poses, anim::State};
 use crate::fast_hash::{FxHashMap, FxHashSet};
 use std::{

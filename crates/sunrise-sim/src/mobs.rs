@@ -16,10 +16,7 @@ pub mod bat;
 pub mod bee;
 pub mod body_anim;
 pub mod brain;
-#[path = "cem_anim_trace.rs"]
-pub mod cem_anim;
 pub mod breeze;
-pub mod punchy_motion;
 pub mod camel;
 pub mod caravan;
 pub mod combat;
