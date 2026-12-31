@@ -36,7 +36,7 @@ jobs:
     - name: Run tests
       run: |
         set -o pipefail
-        CARGO_TERM_COLOR=never cargo test --verbose 2>&1 | tee test.log || {
+        CARGO_TERM_COLOR=never cargo test --verbose -j 2 2>&1 | tee test.log || {
           rc=$?
           sed 's/\x1b\[[0-9;]*m//g' test.log > plain-test.log
           awk 'index($0, "error[") == 1 || index($0, "error:") == 1 { gsub(/%/, "%25"); sub(/\r$/, ""); out = out $0 "%0A"; want = 1; next } want && /^ +--> / { gsub(/%/, "%25"); sub(/\r$/, ""); out = out $0 "%0A"; want = 0 } END { print "::error::TEST-HEADERS " substr(out, 1, 60000) }' plain-test.log || true
