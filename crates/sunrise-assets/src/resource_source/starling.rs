@@ -15,6 +15,18 @@ impl ResourceSource {
                 Err(error) if error.kind() == io::ErrorKind::NotFound => fs::read(root.join(name)),
                 read => read,
             },
+            // Starling: through a merged list of packs (a server's or a chosen pack loaded,
+            // `packs::resources`) to the layer the file is in, which asks its disk the same way:
+            // the downloaded touch controls are listed from the game folder's disk, and read
+            // only as `read` read them, the pack's GUI atlas lacked them and the controls drew
+            // their stand-in art (the owner's report on CubeCraft, 2026-12-02).
+            Storage::Index(files, ..) if stays_inside(name) => match files.get(name).map(|r| &r.0) {
+                Some(ResourceStorage::File { source, name }) => source.read_loose(name),
+                _ => self.read(name),
+            },
+            Storage::Prefix { source, prefix } if stays_inside(name) => {
+                source.read_loose(&format!("{prefix}{name}"))
+            }
             _ => self.read(name),
         }
     }
