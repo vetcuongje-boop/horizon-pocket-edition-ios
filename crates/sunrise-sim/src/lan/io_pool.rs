@@ -425,6 +425,41 @@ impl Outbox {
         }
         self.push_one(body, end)
     }
+    /// Queue `body` (already counted in `pending`) ahead of everything that waits for the
+    /// thread, behind what came this way before it, and wake the thread: voice chat's lane
+    /// (`conn::PlayerSender::send_now`), whose frames are worth nothing late and have no order
+    /// with the game's packets. At most `most` wait this way: past it the oldest goes, so a
+    /// connection that doesn't keep up carries what is said now. Nothing follows an end.
+    /// (Ported from pocket's io_pool, adapted to `queued_body`/`finish_list`.)
+    pub(super) fn push_first(&self, body: Body, most: usize) {
+        let mut q = self.queue();
+        if matches!(q.at, At::Closed) || q.end.is_some() {
+            drop(q);
+            drop(self.queued_body(body));
+            return;
+        }
+        if q.express >= most.max(1) {
+            q.bodies.remove(0);
+            q.express -= 1;
+            #[cfg(feature = "net-trace")]
+            if !q.trace.is_empty() {
+                q.trace.remove(0);
+            }
+        }
+        let at = q.express;
+        q.bodies.insert(at, self.queued_body(body));
+        q.express += 1;
+        #[cfg(feature = "net-trace")]
+        if let Some(clock) = self.capture_clock.get() {
+            let stamp = clock.load(Ordering::Relaxed);
+            if q.trace.len() > at {
+                q.trace.insert(at, stamp);
+            } else {
+                q.trace.push(stamp);
+            }
+        }
+        self.finish_list(q);
+    }
     #[cfg(test)]
     pub(super) fn push(&self, mut bodies: Vec<Body>, end: Option<End>) -> bool {
         self.push_drain(&mut bodies, end)

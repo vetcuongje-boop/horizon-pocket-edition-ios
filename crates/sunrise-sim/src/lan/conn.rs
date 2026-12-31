@@ -1007,6 +1007,24 @@ impl PlayerSender {
     pub fn send(&self, body: Vec<u8>) {
         self.send_body(body.into());
     }
+    /// Send `body` ahead of everything queued for this player, from any thread and outside
+    /// the tick's order: for voice chat alone, whose frames are worth nothing late and have
+    /// no order with the game's packets. The packets the tick holds are not touched. A
+    /// connection with no room left drops the frame rather than closing. (Ported from pocket;
+    /// Sunrise kept the express lane's const and test but had dropped this method.)
+    pub fn send_now(&self, body: Vec<u8>) {
+        match &self.to {
+            To::Disabled => {}
+            // A test's channel: out at once, whatever the tick holds.
+            To::Channel(tx) => drop(tx.send(Out::Packet(body))),
+            To::Pool(outbox, _) => {
+                let body = Body::from(body);
+                if self.reserve(io_pool::charge(body.retained())) {
+                    outbox.push_first(body, EXPRESS_MOST);
+                }
+            }
+        }
+    }
     pub(super) fn send_body(&self, body: Body) {
         self.queue_body(body, true);
     }
