@@ -157,8 +157,8 @@ impl ControlStyle {
     }
     pub fn storage_subdir(self) -> &'static str {
         match self {
-            Self::Mcpe => "control/mcpe",
-            Self::GoyControl => "control/goycontrol",
+            Self::Mcpe => "controls/mcpe",
+            Self::GoyControl => "controls/goycontrol",
         }
     }
 }
@@ -1096,7 +1096,7 @@ impl Settings {
         }
     }
 
-    /// Storage directory for a control system (`control/mcpe` or `control/goycontrol`).
+    /// Storage directory for a control system (`controls/mcpe` or `controls/goycontrol`).
     pub fn system_dir(game_home: &std::path::Path, style: ControlStyle) -> std::path::PathBuf {
         game_home.join(style.storage_subdir())
     }
@@ -1770,8 +1770,8 @@ impl Settings {
         Some(out)
     }
 
-    /// Ensures the independent storage directory for `style` (`control/mcpe` or
-    /// `control/goycontrol`) exists, guarantees its protected `default.json` is intact,
+    /// Ensures the independent storage directory for `style` (`controls/mcpe` or
+    /// `controls/goycontrol`) exists, guarantees its protected `default.json` is intact,
     /// and migrates any legacy user profiles from `controlmap/` that match `style`.
     pub fn ensure_system_storage(game_home: &std::path::Path, style: ControlStyle) {
         let sys_dir = Self::system_dir(game_home, style);
@@ -3276,12 +3276,12 @@ mod tests {
         assert_eq!(mcpe_copy.system, ControlStyle::Mcpe);
         assert!(!mcpe_copy.is_default);
         assert!(
-            tmp.join("control/mcpe/my-mcpe-layout.json").is_file(),
-            "MCPE preset stored in control/mcpe/"
+            tmp.join("controls/mcpe/my-mcpe-layout.json").is_file(),
+            "MCPE preset stored in controls/mcpe/"
         );
         assert!(
-            !tmp.join("control/goycontrol/my-mcpe-layout.json").is_file(),
-            "MCPE preset never leaks into control/goycontrol/"
+            !tmp.join("controls/goycontrol/my-mcpe-layout.json").is_file(),
+            "MCPE preset never leaks into controls/goycontrol/"
         );
 
         // Select MCPE custom preset and modify Jump position, then Replace existing preset
@@ -3302,8 +3302,8 @@ mod tests {
             .save_new_preset(&tmp, "Claw Pro", "4-finger GoyControl claw")
             .unwrap();
         assert_eq!(goy_new.id, "claw-pro");
-        assert!(tmp.join("control/goycontrol/claw-pro.json").is_file());
-        assert!(!tmp.join("control/mcpe/claw-pro.json").is_file());
+        assert!(tmp.join("controls/goycontrol/claw-pro.json").is_file());
+        assert!(!tmp.join("controls/mcpe/claw-pro.json").is_file());
 
         // Switch back to MCPE: immediately restores "my-mcpe-layout" and its Jump position,
         // while remembering GoyControl's "claw-pro"
@@ -3347,7 +3347,7 @@ mod tests {
         settings
             .delete_preset(&tmp, ControlStyle::Mcpe, &first.id)
             .unwrap();
-        assert!(!tmp.join(format!("control/mcpe/{}.json", first.id)).exists());
+        assert!(!tmp.join(format!("controls/mcpe/{}.json", first.id)).exists());
         assert_eq!(settings.preset_id, second.id);
 
         // The active one goes too: Default takes its place, here and remembered.
