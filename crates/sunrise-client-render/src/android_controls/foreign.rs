@@ -19,7 +19,8 @@ const SCREEN: [f32; 2] = [2400.0, 1080.0];
 const DENSITY: f32 = 2.75;
 /// A bigger file is no layout.
 const MOST: u64 = 4 << 20;
-/// The custom buttons a preset keeps (`Settings::sanitize`).
+/// The custom buttons an imported preset keeps; a preset file itself keeps more
+/// (`layout::MAX_CUSTOM_BUTTONS`, `Settings::sanitize`).
 const MOST_BUTTONS: usize = Settings::MOST_CUSTOM_BUTTONS;
 
 /// The launcher a layout is from, as its format tells.

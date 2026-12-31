@@ -636,7 +636,7 @@ impl TouchControls {
             return true;
         }
         if e.palette && started && layout::contains([0.22, 0.84, 0.56, 0.07], p) {
-            if self.settings.custom_buttons.len() < Settings::MOST_CUSTOM_BUTTONS {
+            if self.settings.custom_buttons.len() < layout::MAX_CUSTOM_BUTTONS {
                 let index = self.settings.custom_buttons.len();
                 self.settings
                     .custom_buttons

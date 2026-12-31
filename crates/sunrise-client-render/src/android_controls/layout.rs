@@ -1063,11 +1063,11 @@ impl Settings {
         Self::default()
     }
 
-    /// Protected factory Default layout for GoyControl.
-    /// The custom buttons a preset keeps. 32 left out dozens of an imported Pojav or Zalith
-    /// layout's buttons, and Add did nothing past it (#1367).
+    /// The custom buttons a foreign-layout import (`foreign`) keeps; a preset file itself
+    /// keeps [`MAX_CUSTOM_BUTTONS`] (`sanitize`), and the editors' Add stops there.
     pub const MOST_CUSTOM_BUTTONS: usize = 64;
 
+    /// Protected factory Default layout for GoyControl.
     pub fn default_goycontrol() -> Self {
         let mut s = Self {
             control_style: ControlStyle::GoyControl,
@@ -1308,7 +1308,7 @@ impl Settings {
         } else {
             32.0
         };
-        self.custom_buttons.truncate(Self::MOST_CUSTOM_BUTTONS);
+        self.custom_buttons.truncate(MAX_CUSTOM_BUTTONS);
         for button in &mut self.custom_buttons {
             if button.key.is_empty() {
                 button.key = "key.keyboard.unknown".into();
@@ -1793,6 +1793,12 @@ impl Settings {
         });
         // Keep legacy originals intact; copy only missing presets.
         for legacy_dir in [game_home.join("controlmap"), old] {
+            // `controls/<style>` is this style's own folder now: migrating it into
+            // itself would copy a hand-placed file to its canonical name before the
+            // rename below can take the original away.
+            if legacy_dir == sys_dir {
+                continue;
+            }
             for entry in std::fs::read_dir(&legacy_dir)
                 .into_iter()
                 .flatten()

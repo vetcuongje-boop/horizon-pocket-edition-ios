@@ -1037,6 +1037,7 @@ impl TouchControls {
         }
         if ended {
             self.passthrough_fingers.remove(&id);
+            self.once.remove(&id);
             if let Some((
                 Role::Look {
                     start,
@@ -1164,9 +1165,12 @@ impl TouchControls {
                         Role::Ignore
                     }
                 }
+                // Starling: a Sprint button set to Single presses once, whatever "Toggle Sprint" says.
                 Some(Control::Sprint)
-                    if self.settings.sprint_toggle
-                        || self.placement(Control::Sprint).toggleable =>
+                    if !self.placement(Control::Sprint).is_single()
+                        && (self.local_sprint
+                            || self.settings.sprint_toggle
+                            || self.placement(Control::Sprint).toggleable) =>
                 {
                     self.sprint_latched = !self.sprint_latched;
                     Role::Ignore
@@ -1179,6 +1183,16 @@ impl TouchControls {
                 Some(c) => {
                     if self.placement(c).passthrough {
                         self.passthrough_fingers.insert(id);
+                    }
+                    // Starling: Single presses once and holds nothing (`spend_press`).
+                    if self.placement(c).is_single() && Self::button(c).is_some() {
+                        self.once.insert(
+                            id,
+                            single::Once {
+                                on: single::Spent::Control(c),
+                                left: false,
+                            },
+                        );
                     }
                     Self::button(c).map_or(Role::Ignore, Role::Button)
                 }
@@ -1197,6 +1211,7 @@ impl TouchControls {
                     Button::RightTrigger => self.pending.triggers[1] = 1.0,
                     _ => self.pending.set(button, true),
                 }
+                self.spend_press(id, point);
             }
             return [0.0; 2];
         }
@@ -1251,9 +1266,11 @@ impl TouchControls {
         [0.0; 2]
     }
     pub fn clear(&mut self) {
+        self.clicked = false;
         self.cancel_editor_gesture();
         self.inventory_shift = false;
         self.clear_custom();
+        self.once.clear();
         self.fingers.clear();
         self.passthrough_fingers.clear();
         self.latched_controls = 0;

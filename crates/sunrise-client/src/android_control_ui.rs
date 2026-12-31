@@ -8184,7 +8184,7 @@ pub fn touch_hud_editor(
                         }
                         3 => {
                             // + Add Button (supported in BOTH MCPE and GoyControl modes!)
-                            let most = crate::android_controls::Settings::MOST_CUSTOM_BUTTONS;
+                            let most = crate::android_controls::layout::MAX_CUSTOM_BUTTONS;
                             if tc.settings.custom_buttons.len() >= most {
                                 // It did nothing at all here before (#1367).
                                 ed.status_msg = Some(format!(

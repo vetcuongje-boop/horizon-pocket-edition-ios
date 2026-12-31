@@ -356,45 +356,100 @@ impl TouchControls {
         if let Some(key) = self.custom_fingers.get(&id).cloned() {
             if ended {
                 self.custom_fingers.remove(&id);
-                self.fingers.remove(&id);
+                self.swiped.remove(&id);
+                self.once.remove(&id);
+                let was_passthrough = self
+                    .fingers
+                    .remove(&id)
+                    .is_some_and(|(r, _)| matches!(r, Role::Look { .. }));
                 self.release_custom_key(key);
+                let _ = was_passthrough;
                 return true;
             }
-            // If this custom button has Pass-through enabled in gameplay, let TouchControls::update
-            // also compute camera look delta for this finger!
-            let passthrough = !self.in_menu
+            // Starling: a press made by sliding onto a button lasts while the finger is over
+            // it: off it, the key is let go, though the finger is still down. A press made by
+            // touching the button is held until the finger lifts.
+            let off = !started
                 && self
-                    .fingers
+                    .swiped
                     .get(&id)
-                    .is_some_and(|(r, _)| matches!(r, Role::Look { .. }));
-            // A finger that slides off its button onto another swipeable one lets go of the first
-            // and presses the second, as a finger from outside does. Before, a held finger kept
-            // its first button whatever it slid onto (#1173, #554: swiping from a hotbar + Use
-            // button to the next did only the first). A pass-through button's finger turns the
-            // view and stays.
-            if !started
-                && !passthrough
-                && let Some(index) = self.custom_at(point)
-                && self.custom_placement(index).swipeable
-                && let Some(btn) = self.settings.custom_buttons.get(index)
-            {
-                let active = btn.active_tokens();
-                if let Some(next) = active.first().cloned()
-                    && next != key
-                    && !self.custom_fingers.values().any(|k| *k == next)
-                    && !self.latched_custom.contains(&next)
+                    .is_some_and(|&index| !self.over_custom(index, point));
+            if off {
+                self.custom_fingers.remove(&id);
+                self.swiped.remove(&id);
+                self.release_custom_key(key);
+            } else {
+                // Starling: a finger that holds a button and moves onto another with Swipe on
+                // lets go of the first and presses the second, so a row of them plays as the
+                // finger slides along it. A pass-through hold keeps looking and keeps its button.
+                if !started
+                    && let Some(index) = self.custom_at(point)
+                    && let Some(target) = self.swipe_target(index)
+                    && target.0 != key
+                    && (self.in_menu || !self.custom_key_passes_through(&key))
                 {
                     self.custom_fingers.remove(&id);
+                    self.swiped.remove(&id);
                     self.release_custom_key(key);
-                    self.custom_fingers.insert(id, next.clone());
-                    self.custom_events.push((next, true));
-                    for extra in active.into_iter().skip(1) {
-                        self.custom_events.push((extra, true));
-                    }
-                    self.clicked = true;
+                    self.swipe_press(id, index, target);
                 }
+                // If this custom button has Pass-through enabled in gameplay, let
+                // TouchControls::update also compute camera look delta for this finger!
+                if !self.in_menu
+                    && self
+                        .fingers
+                        .get(&id)
+                        .is_some_and(|(r, _)| matches!(r, Role::Look { .. }))
+                {
+                    return false;
+                }
+                // A finger that slid onto the button keeps being the stick, the Attack button or
+                // the shield it was, as it moves over it.
+                if self.swiped.contains_key(&id)
+                    && self.fingers.get(&id).is_some_and(|(r, _)| {
+                        matches!(r, Role::Move(_) | Role::Button(_) | Role::Shield)
+                    })
+                {
+                    return false;
+                }
+                return true;
             }
-            return !passthrough;
+        }
+        // Starling: a finger that activated a Single button (or reached a Toggle one by a
+        // swipe) stays with it: it takes no other press on it, and moves on to a Swipe button.
+        if let Some(single::Once {
+            on: single::Spent::Custom(index),
+            left,
+        }) = self.once.get(&id).copied()
+        {
+            if ended {
+                self.once.remove(&id);
+                self.passthrough_fingers.remove(&id);
+                self.fingers.remove(&id);
+                return true;
+            }
+            if !started
+                && let Some(next) = self.custom_at(point)
+                && next != index
+                && let Some(target) = self.swipe_target(next)
+            {
+                self.swipe_press(id, next, target);
+                return false;
+            }
+            // Off its button the finger is free to do whatever else it was doing; on it, a finger
+            // that is the stick, the Attack button, the shield or the view goes on being it.
+            if left
+                || (!self.in_menu
+                    && self.fingers.get(&id).is_some_and(|(r, _)| {
+                        matches!(
+                            r,
+                            Role::Look { .. } | Role::Move(_) | Role::Button(_) | Role::Shield
+                        )
+                    }))
+            {
+                return false;
+            }
+            return true;
         }
         // Swipeable custom buttons activate when a moving finger slides over them.
         if !started
