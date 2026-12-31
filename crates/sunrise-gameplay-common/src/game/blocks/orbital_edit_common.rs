@@ -1,13 +1,21 @@
 //! Starling: Orbital Laser's bulk block edits and column reads on the shared game.
 //! The window queues them (`starling/orbital_support.rs` in the client crate) and the
-//! server thread applies them in the owner's level; they live on `CommonGame` so both
-//! reach them: the client for its own world, the server through `ServerGame`'s deref.
+//! server thread applies them in the owner's level; they live here as an extension of
+//! every side game (`OrbitalEditExt`, like `SharedGameExt1`) so both reach them: the
+//! client for its own world, the server through `ServerGame`. The turn names the world
+//! (`lp.common.lv.world`); the game the registries and hooks.
 //! A removed jukebox's song only the server can stop, so the apply reports those
 //! positions (`removed_jukeboxes`) and the server caller stops them.
 use mod_api::Heightmap;
+use std::{
+    collections::{HashMap, HashSet},
+    time::Instant,
+};
 use sunrise_command::{Reader, args::BlockInput, block};
-use sunrise_level::fast_hash::FxHashMap;
-use sunrise_world::registry::BlockStateId;
+use sunrise_level::fast_hash::{FxHashMap, FxHashSet};
+use sunrise_world::registry::{BlockRegistry, BlockStateId};
+
+use crate::game::native_hooks::SharedGameExt1 as _;
 
 #[derive(Clone, Debug)]
 pub struct OrbitalBlockRun {
@@ -27,6 +35,55 @@ pub struct OrbitalBlockEdit {
     pub runs: Vec<OrbitalBlockRun>,
 }
 
+/// One column read's answer: the palette of state names `blocks` indexes, the surface
+/// base of each column and the blocks and biome tints read per column.
+#[derive(Clone, Debug)]
+pub struct OrbitalColumnBlocks {
+    pub tag: u32,
+    pub palette: Vec<String>,
+    pub bases: Vec<Option<i32>>,
+    pub blocks: Vec<u16>,
+    pub tints: Vec<u32>,
+}
+
+fn heightmap_code(h: Heightmap) -> u8 {
+    if h == Heightmap::WorldSurface {
+        0
+    } else if h == Heightmap::MotionBlocking {
+        1
+    } else {
+        2
+    }
+}
+
+/// BlockPredicateArgument test, against the registry and the block tags:
+/// a `#tag` is looked up by its path in `tags[0]`, then by its whole id in
+/// `tags[1]` (as `Game::block_matches` reads them). (Ported from pocket's commands.)
+fn block_input_matches(
+    registry: &BlockRegistry,
+    tags: [&HashMap<String, HashSet<String>>; 2],
+    b: &BlockInput,
+    state: BlockStateId,
+) -> bool {
+    let Some(s) = registry.state(state) else {
+        return false;
+    };
+    let name_ok = if b.tag {
+        let tag = b.id.trim_start_matches("minecraft:");
+        tags[0]
+            .get(tag)
+            .or_else(|| tags[1].get(&b.id))
+            .is_some_and(|set| {
+                set.contains(&s.name) || set.contains(s.name.trim_start_matches("minecraft:"))
+            })
+    } else {
+        s.name == b.id
+    };
+    name_ok
+        && b.properties
+            .iter()
+            .all(|(k, v)| s.properties.get(k) == Some(v))
+}
 
 impl crate::game::CommonGame<'_> {
     /// The state `b` names in this game's registry (`argument.block.id.invalid` when
@@ -45,9 +102,13 @@ impl crate::game::CommonGame<'_> {
             .resolve(&state)
             .map_err(|_| sunrise_command::CommandError::tr("argument.block.id.invalid", &[&b.id]))
     }
+}
 
-    pub fn orbital_apply_edit_here(
+/// Orbital's bulk edits and column reads on whichever side game runs them.
+pub trait OrbitalEditExt<'g>: crate::game::SideGame<'g> {
+    fn orbital_apply_edit_here(
         &mut self,
+        lp: &mut crate::game::Turn<Self::TurnSide>,
         edit: &OrbitalBlockEdit,
         removed_jukeboxes: &mut Vec<[i32; 3]>,
     ) -> Result<u64, String> {
@@ -76,7 +137,7 @@ impl crate::game::CommonGame<'_> {
             .iter()
             .map(|f| parse(f, true))
             .collect::<Result<Vec<_>, _>>()?;
-        let min_y = self.level.shape.min_y;
+        let min_y = lp.common.lv.world.shape.min_y;
         let mut heights: FxHashMap<(i32, i32, u8), i32> = FxHashMap::default();
         let mut runs = Vec::with_capacity(edit.runs.len());
         for r in &edit.runs {
@@ -96,61 +157,73 @@ impl crate::game::CommonGame<'_> {
                 Some(h) => {
                     let key = (r.x, r.z, heightmap_code(h));
                     let top = *heights.entry(key).or_insert_with(|| {
-                        self.loaded_column_heights(&[(r.x, r.z)], h)[0].unwrap_or(min_y)
+                        self.loaded_column_heights(&lp.common.lv.world, &[(r.x, r.z)], h)[0]
+                            .unwrap_or(min_y)
                     });
                     i64::from(top) + i64::from(r.y)
                 }
             };
             let clamp = |v: i64| v.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
-            runs.push(Run {
+            runs.push(sunrise_level::block_edit::Run {
                 x: r.x,
                 z: r.z,
                 y0: clamp(base),
                 y1: clamp(base + i64::from(r.height) - 1),
                 state,
-                only: r.only.map(|f| f as u16),
+                only: r.only.map(|f| f as usize),
             });
         }
-        self.ensure_stateful_entity_table();
-        let stateful = self.level.block_entities.stateful_entities();
+        self.ensure_stateful_entity_table(lp);
+        let stateful = lp.common.lv.world.block_entities.stateful_entities();
         let registry = self.pack.assets.registry;
+        let facts = self.res.shared_facts();
+        let watched: Vec<bool> = self.level_data.sculk_watched.to_vec();
+        // Whether a state would make a block entity, worked out before the edit runs:
+        // the `tracked` check below cannot borrow the turn (its `new_block_entity`
+        // asks the level's hook with it) while `edit_runs` holds the world mutably.
+        // Only states the cheaper checks pass on are asked, as the check itself does.
+        let mut entity_exists = vec![false; registry.len()];
+        for id in 0..registry.len() as u32 {
+            let s = BlockStateId(id);
+            if !watched.get(id as usize).copied().unwrap_or(false)
+                && !facts.get(s).block_entity
+                && !stateful.get(id as usize).copied().unwrap_or(false)
+                && self.new_block_entity_for_state(lp, s).is_some()
+            {
+                entity_exists[id as usize] = true;
+            }
+        }
         // Starling TODO(sunrise-sync): the world's own tables
         // (`Side::world_tables`) are not reachable from here yet; the pack
         // tables stand in.
         let world_items = self.res.items();
         let tags = [&self.res.items().block_tags, &world_items.block_tags];
-        let facts = self.res.facts();
-        let watched = &self.level_data.sculk_watched;
-        let out = self.level.edit_runs(
+        let out = lp.common.lv.world.edit_runs(
             &runs,
             |f, s| {
-                block_input_matches(
-                    registry,
-                    tags,
-                    &filters[f as usize],
-                    BlockStateId(s),
-                )
+                block_input_matches(registry, tags, &filters[f], BlockStateId(s))
             },
             |s| {
-                let f = facts.get(BlockStateId(s));
                 watched.get(s as usize).copied().unwrap_or(false)
-                    || f.block_entity
+                    || facts.get(BlockStateId(s)).block_entity
                     || stateful.get(s as usize).copied().unwrap_or(false)
-                    || self.new_block_entity_for_state(BlockStateId(s)).is_some()
+                    || entity_exists.get(s as usize).copied().unwrap_or(false)
             },
         );
         let mut none_entities: FxHashSet<u32> = FxHashSet::default();
         for &((x, y, z), old, new) in &out.tracked {
-            let watches = |id: u32| {
-                self.common
-                    .level_data
-                    .sculk_watched
-                    .get(id as usize)
-                    .copied()
-                    .unwrap_or(false)
+            let watched_now = {
+                let watches = |id: u32| {
+                    self.level_data
+                        .sculk_watched
+                        .get(id as usize)
+                        .copied()
+                        .unwrap_or(false)
+                };
+                watches(old) || watches(new)
             };
-            if watches(old) || watches(new) {
-                self.level.watched_writes.push(
+            if watched_now {
+                lp.common.lv.world.watched_writes.push(
                     sunrise_level::world::WatchedWrite::from_retiring(
                         (x, y, z),
                         old,
@@ -161,13 +234,15 @@ impl crate::game::CommonGame<'_> {
                     ),
                 );
             }
-            self.level.block_entities.state_changed((x, y, z), old, new);
+            lp.common.lv.world.block_entities.state_changed((x, y, z), old, new);
             let (was, now) = (
                 self.res.facts().get(BlockStateId(old)).name.clone(),
                 self.res.facts().get(BlockStateId(new)).name.clone(),
             );
             let fits = was == now
-                && self
+                && lp
+                    .common
+                    .lv
                     .world
                     .block_entities
                     .get(&(x, y, z))
@@ -176,11 +251,15 @@ impl crate::game::CommonGame<'_> {
                 if was != now {
                     removed_jukeboxes.push([x, y, z]);
                 }
-                self.level.block_entities.remove(&(x, y, z));
+                lp.common.lv.world.block_entities.remove(&(x, y, z));
                 if !none_entities.contains(&new) {
-                    match self.new_block_entity_for_state(BlockStateId(new)) {
+                    match self.new_block_entity_for_state(lp, BlockStateId(new)) {
                         Some(entity) => {
-                            self.level.block_entities.insert((x, y, z), entity);
+                            lp.common
+                                .lv
+                                .world
+                                .block_entities
+                                .insert((x, y, z), entity);
                         }
                         None => {
                             none_entities.insert(new);
@@ -189,13 +268,15 @@ impl crate::game::CommonGame<'_> {
                 }
             }
         }
-                Ok(out.changed)
+        Ok(out.changed)
     }
 
-    /// Queue an asynchronous surface-height read on the world's authoritative thread.
-
-    pub fn orbital_read_columns_here(
+    /// Read the blocks and biome tints of `columns` around their surface on `heightmap`:
+    /// `below` blocks under the surface base and `above` over it, states named as the
+    /// palette's full property strings when one of `states` matches whole.
+    fn orbital_read_columns_here(
         &self,
+        lp: &crate::game::Turn<Self::TurnSide>,
         columns: &[(i32, i32)],
         heightmap: Heightmap,
         (below, above): (u32, u32),
@@ -218,7 +299,8 @@ impl crate::game::CommonGame<'_> {
         // tables stand in.
         let world_items = self.res.items();
         let tags = [&self.res.items().block_tags, &world_items.block_tags];
-        let bases = self.loaded_column_heights(columns, heightmap);
+        let world = &lp.common.lv.world;
+        let bases = self.loaded_column_heights(world, columns, heightmap);
         let per = below.saturating_add(above) as usize;
         if per == 0 || columns.len().saturating_mul(per) > (1 << 20) {
             return OrbitalColumnBlocks {
@@ -250,13 +332,13 @@ impl crate::game::CommonGame<'_> {
                 i as u16
             })
         };
-        let min_y = self.level.shape.min_y;
-        let top = min_y + self.level.shape.height - 1;
+        let min_y = world.shape.min_y;
+        let top = min_y + world.shape.height - 1;
         let biomes = self.res.biomes();
         let mut tints = Vec::with_capacity(columns.len() * 3);
         for (&(x, z), base) in columns.iter().zip(&bases) {
             match base.and_then(|b| {
-                self.level
+                world
                     .chunks
                     .get(&(x >> 4, z >> 4))
                     .map(|c| c.biome(x, b - 1, z))
@@ -276,15 +358,15 @@ impl crate::game::CommonGame<'_> {
                     let y0 = b - below as i32;
                     for y in y0..y0 + per as i32 {
                         let s = if (min_y..=top).contains(&y) {
-                            self.level.block(x, y, z)
+                            world.block(x, y, z)
                         } else {
-                            self.level.air
+                            world.air
                         };
                         blocks.push(index(s));
                     }
                 }
                 None => {
-                    let air = index(self.level.air);
+                    let air = index(world.air);
                     blocks.extend(std::iter::repeat_n(air, per));
                 }
             }
@@ -304,6 +386,6 @@ impl crate::game::CommonGame<'_> {
             tints,
         }
     }
-
-    /// Human-readable status of Orbital's 84 MB sound pack for `Options > Mods`.
 }
+
+impl<'g, G: crate::game::SideGame<'g>> OrbitalEditExt<'g> for G {}

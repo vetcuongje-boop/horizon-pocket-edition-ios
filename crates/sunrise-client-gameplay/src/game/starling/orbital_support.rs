@@ -51,7 +51,7 @@ const SOUND_MCMETA: &[u8] =
 // Starling: the edit shapes live on the shared game (`orbital_edit_common`): the
 // server thread applies them there, this side queues them.
 pub(crate) use sunrise_gameplay_common::game::orbital_edit_common::{
-    OrbitalBlockEdit, OrbitalBlockRun,
+    OrbitalBlockEdit, OrbitalBlockRun, OrbitalColumnBlocks, OrbitalEditExt,
 };
 
 #[allow(dead_code)]
@@ -59,16 +59,6 @@ pub(crate) use sunrise_gameplay_common::game::orbital_edit_common::{
 pub(crate) struct OrbitalSurfaceHeights {
     pub tag: u32,
     pub heights: Vec<Option<i32>>,
-}
-
-#[allow(dead_code)]
-#[derive(Clone, Debug)]
-pub(crate) struct OrbitalColumnBlocks {
-    pub tag: u32,
-    pub palette: Vec<String>,
-    pub bases: Vec<Option<i32>>,
-    pub blocks: Vec<u16>,
-    pub tints: Vec<u32>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -322,15 +312,17 @@ pub(crate) fn orbital_set_player_flying_speed(&mut self, player: u128, speed: Op
 
     /// Read surface heights in `dimension` when it is the level being ticked.
     pub(crate) fn orbital_surface_heights_in(
-        &self,
+        &mut self,
         dimension: &str,
         columns: &[(i32, i32)],
         heightmap: Heightmap,
     ) -> Result<Vec<Option<i32>>, String> {
-        if !self.native_level_open(dimension) {
+        if !self.native_level_open(dimension) || self.here.is_none() {
             return Err(format!("{dimension} is not the level being ticked"));
         }
-        Ok(self.loaded_column_heights(columns, heightmap))
+        Ok(self.with_here(|g, turn| {
+            g.loaded_column_heights(&turn.common.lv.world, columns, heightmap)
+        }))
     }
 
     /// Whether the HUD is currently hidden (`F1` / hide GUI).
@@ -768,29 +760,31 @@ fn orbital_owner_flying_speed(&mut self, speed: f32) {
         dimension: &str,
         edit: &OrbitalBlockEdit,
     ) -> Result<u64, String> {
-        if !self.native_level_open(dimension) {
+        if !self.native_level_open(dimension) || self.here.is_none() {
             return Err(format!("{dimension} is not the level being ticked"));
         }
-        self.orbital_apply_edit_here(edit, &mut Vec::new())
+        self.with_here(|g, turn| g.orbital_apply_edit_here(turn, edit, &mut Vec::new()))
     }
 
     /// Read columns and optional full property states in `dimension` when it is being ticked.
     pub(crate) fn orbital_read_columns_in(
-        &self,
+        &mut self,
         dimension: &str,
         columns: &[(i32, i32)],
         heightmap: Heightmap,
         span: (u32, u32),
         states: &[String],
     ) -> Result<OrbitalColumnBlocks, String> {
-        if !self.native_level_open(dimension) {
+        if !self.native_level_open(dimension) || self.here.is_none() {
             return Err(format!("{dimension} is not the level being ticked"));
         }
         let per = span.0.saturating_add(span.1) as usize;
         if per == 0 || columns.len().saturating_mul(per) > (1 << 20) {
             return Err("column read span is empty or exceeds 1048576 blocks".into());
         }
-        Ok(self.orbital_read_columns_here(columns, heightmap, span, states))
+        Ok(self.with_here(|g, turn| {
+            g.orbital_read_columns_here(turn, columns, heightmap, span, states)
+        }))
     }
 
     fn orbital_try_forceload(&mut self, dimension: &str, line: &str) -> bool {
@@ -858,7 +852,7 @@ fn orbital_owner_flying_speed(&mut self, speed: f32) {
                 // caller retries on a later tick), never applied to another level.
                 let mut removed = Vec::new();
                 let _ = g.in_owner_level(lp, |g, lp| {
-                    if let Err(e) = g.orbital_apply_edit_here(&edit, &mut removed) {
+                    if let Err(e) = g.orbital_apply_edit_here(lp, &edit, &mut removed) {
                         log::warn!("[orbital] edit-blocks left out: {e}");
                     }
                     for pos in &removed {
@@ -871,7 +865,10 @@ fn orbital_owner_flying_speed(&mut self, speed: f32) {
         if self.client.remote.is_some() {
             return;
         }
-        if let Err(e) = self.orbital_apply_edit_here(&edit, &mut Vec::new()) {
+        if self.here.is_some()
+            && let Err(e) =
+                self.with_here(|g, turn| g.orbital_apply_edit_here(turn, &edit, &mut Vec::new()))
+        {
             log::warn!("[orbital] edit-blocks left out: {e}");
         }
     }
@@ -890,8 +887,9 @@ fn orbital_owner_flying_speed(&mut self, speed: f32) {
         };
         if let Some(server) = &self.client.integrated {
             server.execute(move |g, lp| {
-                let heights = g
-                    .in_owner_level(lp, |g, _lp| g.loaded_column_heights(&columns, heightmap))
+                let heights = g.in_owner_level(lp, |g, lp| {
+                    g.loaded_column_heights(&lp.common.lv.world, &columns, heightmap)
+                })
                     .unwrap_or_else(|_| vec![None; columns.len()]);
                 finish(heights);
             });
@@ -901,7 +899,15 @@ fn orbital_owner_flying_speed(&mut self, speed: f32) {
             finish(vec![None; columns.len()]);
             return;
         }
-        finish(self.loaded_column_heights(&columns, heightmap));
+        if self.here.is_some() {
+            finish(
+                self.with_here(|g, turn| {
+                    g.loaded_column_heights(&turn.common.lv.world, &columns, heightmap)
+                }),
+            );
+        } else {
+            finish(vec![None; columns.len()]);
+        }
     }
 
     /// Drain completed surface-height answers.
@@ -933,8 +939,8 @@ fn orbital_owner_flying_speed(&mut self, speed: f32) {
         if let Some(server) = &self.client.integrated {
             server.execute(move |g, lp| {
                 let out = g
-                    .in_owner_level(lp, |g, _lp| {
-                        g.orbital_read_columns_here(&columns, heightmap, span, &states)
+                    .in_owner_level(lp, |g, lp| {
+                        g.orbital_read_columns_here(lp, &columns, heightmap, span, &states)
                     })
                     .unwrap_or_else(|_| {
                         let per = span.0.saturating_add(span.1) as usize;
@@ -961,7 +967,22 @@ fn orbital_owner_flying_speed(&mut self, speed: f32) {
             });
             return;
         }
-        finish(self.orbital_read_columns_here(&columns, heightmap, span, &states));
+        if self.here.is_some() {
+            finish(
+                self.with_here(|g, turn| {
+                    g.orbital_read_columns_here(turn, &columns, heightmap, span, &states)
+                }),
+            );
+        } else {
+            let per = span.0.saturating_add(span.1) as usize;
+            finish(OrbitalColumnBlocks {
+                tag: 0,
+                palette: Vec::new(),
+                bases: vec![None; columns.len()],
+                blocks: vec![0; columns.len().saturating_mul(per)],
+                tints: vec![0; columns.len().saturating_mul(3)],
+            });
+        }
     }
 
     /// Drain completed column block/state answers.
