@@ -24,8 +24,8 @@ const HOSTS: [&str; 6] = [
     "https://cdn.modrinth.com/",
     "https://edge.forgecdn.net/",
     "https://mediafilez.forgecdn.net/",
-    horizon_mod_package::index::FILE_HOST,
-    horizon_addresses::MOD_MIRROR_FILES,
+    sunrise_mod_package::index::FILE_HOST,
+    sunrise_addresses::MOD_MIRROR_FILES,
     // The registry's files at their address before the move to horizon-rust (GitHub redirects it).
     "https://github.com/ludovic111/horizon-mods/releases/download/",
 ];
