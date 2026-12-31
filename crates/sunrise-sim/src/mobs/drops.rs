@@ -662,8 +662,8 @@ mod tests {
             let mut witch = mob("minecraft:witch", Species::Witch);
             witch.extra.set_main_hand(Some(name.into()));
             let stack = slot_item(&witch, "mainhand").unwrap();
-            assert_eq!(stack.item, "minecraft:potion", "{name}");
-            assert_eq!(stack.potion.as_deref(), Some(name), "{name}");
+            assert_eq!(&*stack.item, "minecraft:potion", "{name}");
+            assert_eq!(stack.potion(), Some(name), "{name}");
             // The chance of a held item above one keeps it through any death.
             witch.extra.drop_chances = Some(Box::new([2.0; 8]));
             let drops = drop_preserved_equipment(&mut witch);
@@ -676,7 +676,7 @@ mod tests {
         witch.extra.set_main_hand(Some("minecraft:potion".into()));
         let stack = slot_item(&witch, "mainhand").unwrap();
         assert_eq!(
-            (stack.item.as_str(), stack.potion),
+            (&*stack.item, stack.potion()),
             ("minecraft:potion", None)
         );
     }

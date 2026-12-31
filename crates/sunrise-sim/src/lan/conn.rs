@@ -1839,7 +1839,21 @@ fn serve_login(
     // handleHello: online mode authenticates first; offline mode, and the
     // integrated server's own player through memory, derive the profile
     // from the name.
-    let online = shared.config.online.as_ref().filter(|_| !c.is_memory());
+    // A shared world's host (and a LAN world, `OnlineMode::lan`) lets a player without an
+    // account in as the offline profile of its name (what such a player's login names);
+    // any other login is authenticated.
+    let offline_guest = !c.is_memory()
+        && shared
+            .config
+            .online
+            .as_ref()
+            .is_some_and(|o| o.offline_guests)
+        && hello.uuid == offline_uuid(&hello.name);
+    let online = shared
+        .config
+        .online
+        .as_ref()
+        .filter(|_| !c.is_memory() && !offline_guest);
     // `ServerLoginPacketListenerImpl.handleHello`: the integrated server's own player
     // (the name matches `getSingleplayerProfile`) logs in as that profile — the account's
     // UUID — never as an offline profile made from the name. Other memory logins stay offline.
@@ -4490,7 +4504,7 @@ mod tests {
         let config = crate::lan::NetConfig {
             announce: false,
             listen: true,
-            online: crate::lan::OnlineMode::shared_world(),
+            online: crate::lan::OnlineMode::shared_world(Arc::new(|_, _, _| Ok(None))),
             ..crate::lan::NetConfig::lan(0, "Island".into(), 8)
         };
         let lan =
@@ -4513,7 +4527,9 @@ mod tests {
         let lan_world = crate::lan::NetConfig {
             announce: false,
             listen: true,
-            online: crate::lan::OnlineMode::generate(false).ok().map(Arc::new),
+            online: crate::lan::OnlineMode::generate(false, Arc::new(|_, _, _| Ok(None)))
+                .ok()
+                .map(Arc::new),
             ..crate::lan::NetConfig::lan(0, "World".into(), 8)
         };
         let other =
@@ -5184,6 +5200,7 @@ mod tests {
 
     fn pressure_conn(lan: &crate::lan::Lan, conn: u32) -> PlayConn {
         PlayConn {
+            voice: false,
             sync: Arc::new(SyncData::empty()),
             payload_sender: PlayerSender::disabled(),
             payload_endpoint: crate::raw_payloads::Endpoint::shared_server(Arc::new(

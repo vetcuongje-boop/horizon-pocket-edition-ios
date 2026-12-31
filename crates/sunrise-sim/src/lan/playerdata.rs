@@ -2219,10 +2219,10 @@ mod tests {
         let dir = world("guest-signed-in");
         let offline = sunrise_protocol::crypto::offline_uuid("Alex");
         let account = 0xacc0_0000_0000_0000_0000_0000_0000_0001;
-        save(&holding(offline, "minecraft:diamond", 5), &dir);
+        holding(offline, "minecraft:diamond", 5).save_to(&dir);
         let mut g = guest();
         g.uuid = account;
-        assert!(load(&mut g, &dir), "the offline file is found by name");
+        assert!(g.load_from(&dir), "the offline file is found by name");
         assert_eq!(first_item(&g), Some(("minecraft:diamond", 5)));
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -2235,12 +2235,12 @@ mod tests {
         // The visit under the account: new here, and written down.
         let mut g = guest();
         g.uuid = account;
-        assert!(!load(&mut g, &dir));
-        save(&holding(account, "minecraft:gold_ingot", 7), &dir);
+        assert!(!g.load_from(&dir));
+        holding(account, "minecraft:gold_ingot", 7).save_to(&dir);
         // The next one, the host signed out: found through the name.
         let mut g = guest();
         g.uuid = offline;
-        assert!(load(&mut g, &dir));
+        assert!(g.load_from(&dir));
         assert_eq!(first_item(&g), Some(("minecraft:gold_ingot", 7)));
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -2253,9 +2253,9 @@ mod tests {
         // The account's visit first, so the name is written down with it.
         let mut g = guest();
         g.uuid = account;
-        assert!(!load(&mut g, &dir));
-        save(&holding(offline, "minecraft:diamond", 5), &dir);
-        save(&holding(account, "minecraft:gold_ingot", 7), &dir);
+        assert!(!g.load_from(&dir));
+        holding(offline, "minecraft:diamond", 5).save_to(&dir);
+        holding(account, "minecraft:gold_ingot", 7).save_to(&dir);
         let long_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
         std::fs::File::options()
             .write(true)
@@ -2266,7 +2266,7 @@ mod tests {
         for uuid in [offline, account] {
             let mut g = guest();
             g.uuid = uuid;
-            assert!(load(&mut g, &dir));
+            assert!(g.load_from(&dir));
             assert_eq!(
                 first_item(&g),
                 Some(("minecraft:gold_ingot", 7)),
@@ -2282,12 +2282,12 @@ mod tests {
     fn a_guest_saved_under_its_account_is_found_by_the_uuid_its_login_said() {
         let dir = world("guest-claimed");
         let account = 0x1234_5678_9abc_4def_8123_4567_89ab_cdef;
-        save(&holding(account, "minecraft:diamond", 5), &dir);
+        holding(account, "minecraft:diamond", 5).save_to(&dir);
         let mut g = guest();
         g.name = "Claimant".into();
         g.uuid = sunrise_protocol::crypto::offline_uuid("Claimant");
         claim("Claimant", account);
-        assert!(load(&mut g, &dir));
+        assert!(g.load_from(&dir));
         assert_eq!(first_item(&g), Some(("minecraft:diamond", 5)));
         // Written down: the next visit finds it without the login's word.
         assert_eq!(
@@ -2303,13 +2303,13 @@ mod tests {
         let dir = world("guest-claimed-own");
         let account = 0x1234_5678_9abc_4def_8123_4567_89ab_cdee;
         let offline = sunrise_protocol::crypto::offline_uuid("Keeper");
-        save(&holding(account, "minecraft:diamond", 5), &dir);
-        save(&holding(offline, "minecraft:gold_ingot", 7), &dir);
+        holding(account, "minecraft:diamond", 5).save_to(&dir);
+        holding(offline, "minecraft:gold_ingot", 7).save_to(&dir);
         let mut g = guest();
         g.name = "Keeper".into();
         g.uuid = offline;
         claim("Keeper", account);
-        assert!(load(&mut g, &dir));
+        assert!(g.load_from(&dir));
         assert_eq!(first_item(&g), Some(("minecraft:gold_ingot", 7)));
         // An offline UUID (version 3) is nobody's account: not kept.
         claim("Nobody", sunrise_protocol::crypto::offline_uuid("Other"));

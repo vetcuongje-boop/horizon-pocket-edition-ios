@@ -295,6 +295,11 @@ pub struct OnlineMode {
     pub public_der: Vec<u8>,
     /// prevent-proxy-connections: the session service also checks the address.
     pub prevent_proxy: bool,
+    /// A shared world's host (and a LAN world, [`OnlineMode::lan`]): a player without an
+    /// account (whose login names the offline profile of its name) comes in as that offline
+    /// profile; every other one is still authenticated, so a signed-in player can't be
+    /// passed for.
+    pub offline_guests: bool,
     pub verify: SessionVerifier,
 }
 
@@ -307,12 +312,31 @@ impl OnlineMode {
             public_der: key.public_der(),
             key,
             prevent_proxy,
+            offline_guests: false,
             verify,
         })
     }
+    /// A shared world's host, signed in or not: signed-in players are authenticated as
+    /// anywhere (their own UUIDs, whoever hosts), players without an account join as the
+    /// offline profile of their name.
+    pub fn shared_world(verify: SessionVerifier) -> Option<Arc<Self>> {
+        Self::generate(false, verify)
+            .map_err(|e| log::warn!("The shared world stays in offline mode: {e}"))
+            .ok()
+            .map(|online| {
+                Arc::new(Self {
+                    offline_guests: true,
+                    ..online
+                })
+            })
+    }
     /// IntegratedServer.initServer (`setUsesAuthentication(true)`): a LAN or
-    /// friends world authenticates its guests when the host is signed in;
-    /// an offline name hosts in offline mode.
+    /// friends world authenticates its guests when the host is signed in —
+    /// and a guest without an account (whose login names the offline profile
+    /// of its name) comes in as that profile, so joining a LAN world needs no
+    /// Microsoft account (Starling); every signed-in guest is still
+    /// authenticated, so a signed-in player can't be passed for. An offline
+    /// name hosts in offline mode.
     pub fn lan(signed_in: bool, verify: SessionVerifier) -> Option<Arc<Self>> {
         if !signed_in {
             return None;
@@ -320,7 +344,12 @@ impl OnlineMode {
         Self::generate(false, verify)
             .map_err(|e| log::warn!("LAN stays in offline mode: {e}"))
             .ok()
-            .map(Arc::new)
+            .map(|online| {
+                Arc::new(Self {
+                    offline_guests: true,
+                    ..online
+                })
+            })
     }
 }
 
