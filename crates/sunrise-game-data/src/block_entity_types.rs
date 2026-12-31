@@ -370,7 +370,7 @@ mod tests {
     #[test]
     fn a_reload_with_other_mods_keeps_the_installed_table() {
         let table = |blocks: BTreeMap<String, String>| {
-            BlockEntityTypes::new(blocks, vec!["mod:own".into(), "mod:other".into()])
+            BlockEntityTypes::new(blocks, vec!["mod:own".into(), "mod:other".into()], [])
         };
         let slot = OnceLock::new();
         assert!(keep_or_freeze(
