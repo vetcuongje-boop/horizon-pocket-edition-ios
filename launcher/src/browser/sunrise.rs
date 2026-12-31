@@ -648,7 +648,11 @@ impl Source for Registry {
         let p = index
             .project(&project.id)
             .ok_or_else(|| format!("{} isn't in Sunrise's registry.", project.title))?;
-        let newest = p.versions.first();
+        let newest = crate::PINNED
+            .get()
+            .and_then(|pins| pinned_in(&index, p, pins))
+            .and_then(Result::ok)
+            .or_else(|| p.versions.first());
         let mut body = p.description.clone();
         if let Some(v) = newest.filter(|v| !v.capabilities.is_empty()) {
             body.push_str("\n\n## What it may do\n\n");
@@ -804,7 +808,7 @@ fn install_from(
     let p = index
         .project(&project.id)
         .ok_or_else(|| format!("{} isn't in Sunrise's registry.", project.title))?;
-    let v = newest(index, p)?;
+    let v = version_to_install(index, p)?;
     install_version(index, local, p, v, home, progress).map(|e| vec![e])
 }
 
@@ -844,6 +848,18 @@ fn fetch_datapack_from(
 /// as on the desktop, it changes nothing.
 pub static BUILT: std::sync::OnceLock<fn() -> std::collections::BTreeSet<String>> =
     std::sync::OnceLock::new();
+
+/// The version of `p` to install: the one it is pinned to ([`crate::pin_versions`]) and nothing
+/// else, or its newest ([`newest`]) when it isn't pinned.
+fn version_to_install<'a>(
+    index: &Index,
+    p: &'a index::Project,
+) -> Result<&'a index::Version, String> {
+    match crate::PINNED.get().and_then(|pins| pinned_in(index, p, pins)) {
+        Some(pinned) => pinned,
+        None => newest(index, p),
+    }
+}
 
 /// A project's newest version for this game that wasn't taken down. Starling: a native mod's
 /// newest version among those its store built for this game ([`BUILT`]), which compile against
