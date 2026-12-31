@@ -363,7 +363,7 @@ impl crate::game::ServerGame<'_> {
     /// saved and written first; the changed files are then copied aside while nothing
     /// writes to them, and upload behind the game. False when it was put off (an upload
     /// still runs, or a write came in between): the caller tries again soon.
-    pub(crate) fn shared_checkpoint(
+    pub fn shared_checkpoint(
         &mut self,
         lp: &mut crate::game::server_side::ServerTurn,
         hosting: &horizon_shared_worlds::session::Hosting,
