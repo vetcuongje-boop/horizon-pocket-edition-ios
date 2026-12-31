@@ -6,7 +6,10 @@
 //! and `varint_size` from [`sunrise_core::vanilla_bytes`].
 use crate::{Error, Result};
 use std::marker::PhantomData;
-use sunrise_core::{identifier, nbt, nbt::Tag, vanilla_bytes::Writer};
+use sunrise_core::{identifier, nbt, nbt::Tag};
+/// The outgoing writer (re-exported so `crate::buf::Writer` is the one type packets and
+/// `mod_net` build with; it was already the `Writer` this module writes with).
+pub use sunrise_core::vanilla_bytes::Writer;
 
 /// Vanilla's default NBT quota for network tags (NbtAccounter.defaultQuota).
 pub const NBT_QUOTA: usize = nbt::Limits::network().max_bytes;
@@ -1258,39 +1261,3 @@ mod tests {
     }
 }
 
-/// The writing half of [`Reader`]: the same length-prefixed shapes `Reader` reads
-/// (a VarInt count, then the bytes), for payloads built in memory.
-#[derive(Default)]
-pub struct Writer {
-    pub data: Vec<u8>,
-}
-
-impl Writer {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn varint(&mut self, mut value: u32) {
-        loop {
-            let mut byte = (value & 0x7F) as u8;
-            value >>= 7;
-            if value != 0 {
-                byte |= 0x80;
-            }
-            self.data.push(byte);
-            if value == 0 {
-                break;
-            }
-        }
-    }
-
-    pub fn string(&mut self, text: &str) {
-        self.varint(text.len() as u32);
-        self.data.extend_from_slice(text.as_bytes());
-    }
-
-    pub fn byte_array(&mut self, bytes: &[u8]) {
-        self.varint(bytes.len() as u32);
-        self.data.extend_from_slice(bytes);
-    }
-}
