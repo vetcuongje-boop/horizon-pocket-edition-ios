@@ -432,8 +432,7 @@ pub enum MotionEvent {
     /// around a drowning player (8, or the count a mod set).
     Drown(i32),
 }
-#[derive(Clone)]
-p/// How many ticks running sneak must be held to break free of a mod's carry (half a second), and
+/// How many ticks running sneak must be held to break free of a mod's carry (half a second), and
 /// the most of its motion across they keep once let go (blocks a tick).
 pub const CARRY_BREAK_TICKS: u8 = 10;
 pub const CARRY_KEEP: f64 = 0.45;
@@ -463,7 +462,8 @@ impl CarryState {
     }
 }
 
-ub struct PlayerMotion {
+#[derive(Clone)]
+pub struct PlayerMotion {
     /// Entity-owned random stream, independent of the level. Like mobs, a new
     /// body seeds it from its initial identity/position without drawing from the
     /// level. It lives with this body (including guest turns), not player NBT.

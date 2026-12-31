@@ -383,6 +383,12 @@ impl Default for TouchControls {
 }
 
 impl TouchControls {
+    /// Starling: the Inventory button is where the factory put it, at the hotbar's right end
+    /// (the left one for a left hand).
+    fn inventory_is_factory(&self) -> bool {
+        let saved = self.settings.layouts[self.settings.mode.index()][Control::Inventory as usize];
+        saved.center == [0.73, 0.95] && saved.size == 0.075
+    }
     /// Starling: the rectangles (x, y, width, height as fractions of the surface) of the
     /// buttons shown in the control scheme in use that the hotbar keeps clear of.
     fn hotbar_obstacles(&self, obstacles: &mut Vec<[f32; 4]>) {

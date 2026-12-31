@@ -338,7 +338,7 @@ fn the_native_game_page_says_which_game_runs_above_the_mods_and_its_buttons_act(
     let now = "Now: Starling 0.8.0 from the APK, without native mods.";
     let old = "The build with Wrench was made for an earlier install of Starling, so it no \
                longer loads. Compile again.";
-    s.mods.native_game = Some(NativeGame parts: vec![], {
+    s.mods.native_game = Some(NativeGame { parts: vec![],
         lines: vec![(now.into(), false), (old.into(), true)],
         buttons: vec![
             ("Compile".into(), NativeGameAct::Compile),

@@ -4642,7 +4642,7 @@ impl OptionsUi {
                                 s.shader_options = None;
                                 events.push(Event::OpenShaderOptions);
                             }
-                            if *p == Page::Mods || *p == Page::NativeGame parts: vec![], {
+                            if *p == Page::Mods || *p == Page::NativeGame {
                                 events.push(Event::ListMods);
                             }
                             if *p == Page::Music {
@@ -6133,7 +6133,7 @@ impl OptionsUi {
                                 s.shader_options = None;
                                 events.push(Event::OpenShaderOptions);
                             }
-                            if p == Page::Mods || p == Page::NativeGame parts: vec![], {
+                            if p == Page::Mods || p == Page::NativeGame {
                                 events.push(Event::ListMods);
                             }
                             if p == Page::Music {
