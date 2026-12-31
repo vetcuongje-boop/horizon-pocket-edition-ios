@@ -3734,6 +3734,7 @@ in VertexData {{ {member} }} vIn;
             &preprocess(&pack, "gbuffers_terrain.fsh", &m),
             Target::Buffers,
             &both,
+            crate::post::DEVICELESS_INTERFACE_LIMITS,
         )
         .unwrap_or_else(|e| panic!("{e:?}"));
         // Translated and valid: the two outputs at one place were refused.

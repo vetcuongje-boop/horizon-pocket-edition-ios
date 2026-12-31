@@ -466,7 +466,7 @@ mod tests {
             &Macros::standard(),
         );
         let mut m = Macros::standard();
-        assert!(m.define_features(&properties).is_empty());
+        assert!(m.define_features(&properties));
         assert!(m.is_defined("IRIS_FEATURE_BLOCK_EMISSION_ATTRIBUTE"));
     }
 
@@ -478,7 +478,7 @@ mod tests {
             &Macros::standard(),
         );
         let mut m = Macros::standard();
-        let notes = m.define_features(&properties);
+        m.define_features(&properties);
         assert!(m.is_defined("IRIS_FEATURE_COMPUTE_SHADERS"));
         assert!(m.is_defined("IRIS_FEATURE_SEPARATE_HARDWARE_SAMPLERS"));
         assert!(!m.is_defined("IRIS_FEATURE_NOT_A_FEATURE"));
@@ -488,12 +488,12 @@ mod tests {
         );
         // HIGHER_SHADOWCOLOR: Iris 1.11.7 defines it for `iris.features.optional` (probe p7951c).
         let mut m = Macros::default();
-        let notes = m.define_features(&crate::Properties::parse(
+        let defined = m.define_features(&crate::Properties::parse(
             "iris.features.optional = HIGHER_SHADOWCOLOR\n\
              iris.features.required = HIGHER_SHADOWCOLOR\n",
             &Macros::default(),
         ));
-        assert!(m.is_defined("IRIS_FEATURE_HIGHER_SHADOWCOLOR") && notes.is_empty());
+        assert!(m.is_defined("IRIS_FEATURE_HIGHER_SHADOWCOLOR") && defined);
     }
 
     /// Iris 1.11.7, with probe packs of our own (#8996): a feature name matches in any case, and
