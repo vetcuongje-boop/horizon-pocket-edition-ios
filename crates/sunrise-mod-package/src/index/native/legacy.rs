@@ -358,7 +358,7 @@ mod tests {
         );
         assert!(holds(&path) && super::super::holds(&path));
         let any = super::super::Any::read(&path).unwrap();
-        assert_eq!((any.id(), any.version()), ("veinminer", "0.3.0"));
+        assert_eq!((any.id(), any.version().as_str()), ("veinminer", "0.3.0"));
         let facts = crate::index::inspect(&crate::index::Kind::NativeMod, &path);
         std::fs::remove_file(&path).unwrap();
         assert_eq!(facts.unwrap().id.as_deref(), Some("veinminer"));
