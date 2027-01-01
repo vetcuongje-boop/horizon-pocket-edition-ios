@@ -82,7 +82,7 @@ pub fn ios_older_bundle(url: &str) -> bool {
     };
     let (at, name) = if let Some(pair) = rest.rsplit_once(FOLDER) {
         pair
-    } else if let Some((at, name)) = rest.rsplit_once("/mods/horizon/") {
+    } else if let Some((at, name)) = rest.rsplit_once("/mods/horizon/").or_else(|| rest.rsplit_once("/mods/sunrise/")) {
         (at, name)
     } else {
         return false;
@@ -97,7 +97,7 @@ pub fn ios_older_bundle(url: &str) -> bool {
     at.split('/').all(plain)
         && plain(name)
         && (name.ends_with(".hnmod")
-            || (rest.contains("/mods/horizon/") && name.ends_with(".hmod")))
+            || ((rest.contains("/mods/horizon/") || rest.contains("/mods/sunrise/")) && name.ends_with(".hmod")))
 }
 
 /// Bigger than any pack these sources serve (Modrinth caps uploads at 500 MiB).

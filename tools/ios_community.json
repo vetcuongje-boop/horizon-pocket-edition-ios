@@ -1,13 +1,13 @@
 {
   "musica@1.16.0": {
-    "local": "mods/horizon/sources/musica-1.16.0.zip",
-    "size": 1155772,
-    "sha256": "e40b8c54a4a9d4d942ad3f00f74677599e8652c4df850b8025704ea2329cdb6c"
+    "local": "mods/sunrise/sources/musica-1.16.0.zip",
+    "size": 1089382,
+    "sha256": "cf69d4ff970f1a6c22bd3405636eec02cc7f86203016f2cce7584d2b9026b280"
   },
   "building_generator@0.8.0": {
-    "local": "mods/horizon/sources/building-generator-7bae699-vi.zip",
-    "size": 626849,
-    "sha256": "1b212b73e2f21b10eeba064732c74b009d4e174b3d4474d602d9d437f8af0237"
+    "local": "mods/sunrise/sources/building-generator-7bae699-vi.zip",
+    "size": 597094,
+    "sha256": "e4331ea4db5139add0ad32f807db36009f55f7891a5f2da71fa88927b4372392"
   },
   "cpm_horizon@0.4.1": {
     "repo": "Zeropainter2386/cpm-horizon",
@@ -34,7 +34,7 @@
     "sha256": "9173aa72eddb1fbf933ae9deb05b47a8def2f689b27910077be829b3317d4095"
   },
   "kungfukitty@0.0.3": {
-    "local": "mods/horizon/kungfukitty-0.0.3.hmod",
+    "local": "mods/sunrise/kungfukitty-0.0.3.hmod",
     "size": 23673,
     "sha256": "c3351d1ddaf3560ac7975106c6289602af9edf1c2fbd640a1940300170ddb0d7"
   }

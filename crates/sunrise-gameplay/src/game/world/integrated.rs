@@ -595,7 +595,7 @@ impl crate::game::ServerGame<'_> {
 
 /// Why there is no owner to act for; no caller runs in another level instead.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::game::server_side) enum OwnerRefusal {
+pub enum OwnerRefusal {
     NoServer,
     NoHost,
     NotPresent,

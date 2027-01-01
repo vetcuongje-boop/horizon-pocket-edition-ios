@@ -25,7 +25,7 @@
      "game": "26.3",
      "file": {
       "name": "GalaxyProLine-HorizonPlayerDollPhysics.V0.1.hmod",
-      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/GalaxyProLine-HorizonPlayerDollPhysics.V0.1.hmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/sunrise/GalaxyProLine-HorizonPlayerDollPhysics.V0.1.hmod",
       "size": 253236,
       "sha256": "2a8312ffc060911376d074d1f9312aa9de73e9d1a587d6e66c62979fec1707b0"
      }
@@ -58,7 +58,7 @@
      "game": "26.3",
      "file": {
       "name": "ambientsounds.hmod",
-      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/ambientsounds.hmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/sunrise/ambientsounds.hmod",
       "size": 2082364,
       "sha256": "0e9b878c64ab353c07291286fb78929f01352d01dd09f070a168c05bd3e14213"
      }
@@ -90,7 +90,7 @@
      "game": "26.3",
      "file": {
       "name": "effortless.hmod",
-      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/effortless.hmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/sunrise/effortless.hmod",
       "size": 101218,
       "sha256": "5bafa5c0bf74e6759b00cc4436ffbaadf7942628be95c3450677e7abc17f37e7"
      }
@@ -121,7 +121,7 @@
      "game": "26.3",
      "file": {
       "name": "navis_camera-0.1.0.hmod",
-      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/navis_camera-0.1.0.hmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/sunrise/navis_camera-0.1.0.hmod",
       "size": 31939,
       "sha256": "5b9d30a0186d4512ba4018173cee865e46b744d147ca76d368e9d42950572ada"
      }

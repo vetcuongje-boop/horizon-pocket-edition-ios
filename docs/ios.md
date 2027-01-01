@@ -41,7 +41,7 @@ memory, world workload, and thermal readings. Missing hardware counters are not 
 
 ### Local mod packages
 
-`mods/horizon/catalog.json` tracks each archived package, including historical versions and
+`mods/sunrise/catalog.json` tracks each archived package, including historical versions and
 internal fixtures that are not installable mods. Run `python3 tools/check_ios_local_mods.py`
 (Python 3.11+) to check the mirror and manifests without compiling or executing mod code.
 For a direct `ios` dispatch use `mods` for bundle IDs (e.g. `fast_trading`) and `catalog_mods`

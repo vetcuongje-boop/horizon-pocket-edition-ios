@@ -27,7 +27,7 @@
       "name": "ans_beyond-1.0.0.hnmod",
       "size": 387566,
       "sha256": "9518aa2e375b35f530d50e919556d5f331a612047c1004ac06191471ec6e6190",
-      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/ans_beyond-1.0.0.hnmod"
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/sunrise/ans_beyond-1.0.0.hnmod"
      }
     }
    ]
@@ -58,7 +58,7 @@
       "name": "gui_tween-0.1.2-ios.hnmod",
       "size": 71634,
       "sha256": "ef473599f22cb9434c5b5d3de6a90e9665338a42b60c2ae021b8ae4adca29c7b",
-      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/gui_tween-0.1.2-ios.hnmod"
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/sunrise/gui_tween-0.1.2-ios.hnmod"
      }
     }
    ]
@@ -89,7 +89,7 @@
       "name": "shooting_star-0.13.0-ios.hnmod",
       "size": 78729,
       "sha256": "4cdff07802af64ef6ccfad5d660d123c4261e87cd98192022e9321089bbfd160",
-      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/shooting_star-0.13.0-ios.hnmod"
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/sunrise/shooting_star-0.13.0-ios.hnmod"
      }
     }
    ]
@@ -334,7 +334,7 @@
      "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
-      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/kungfukitty-0.0.3.hmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/mods/sunrise/kungfukitty-0.0.3.hmod",
       "size": 23673,
       "sha256": "c3351d1ddaf3560ac7975106c6289602af9edf1c2fbd640a1940300170ddb0d7",
       "name": "kungfukitty-0.0.3.hmod"

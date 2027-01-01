@@ -31,7 +31,7 @@ def bundle(key):
     raw = data.getvalue()
     write(OUT / name, raw)
     return meta, dict(name=name, size=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
-                      url='https://raw.githubusercontent.com/{repo}/{ref}/mods/horizon/' + name)
+                      url='https://raw.githubusercontent.com/{repo}/{ref}/mods/sunrise/' + name)
 
 
 def main():

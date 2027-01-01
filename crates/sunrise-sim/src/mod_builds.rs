@@ -1190,7 +1190,7 @@ mod tests {
             );
             assert!(v.api.starts_with("native-1/"), "{}: {}", p.id, v.api);
             let kept = root.join("packaging/ios/older-bundles").join(&v.file.name);
-            let local = root.join("mods/horizon").join(&v.file.name);
+            let local = root.join("mods/sunrise").join(&v.file.name);
             let path = if local.is_file() {
                 local
             } else if kept.is_file() {
@@ -1229,8 +1229,8 @@ mod tests {
             if !file.url.starts_with("https://raw.githubusercontent.com/") {
                 continue;
             }
-            let folder = if file.url.contains("/mods/horizon/") {
-                "mods/horizon"
+            let folder = if file.url.contains("/mods/sunrise/") {
+                "mods/sunrise"
             } else {
                 "packaging/ios/older-bundles"
             };
@@ -1323,8 +1323,8 @@ mod tests {
             assert_eq!(tagged, channel.contains(p.id.as_str()), "{}", p.id);
             if tagged {
                 let version = &p.versions[0];
-                let folder = if version.file.url.contains("/mods/horizon/") {
-                    "mods/horizon"
+                let folder = if version.file.url.contains("/mods/sunrise/") {
+                    "mods/sunrise"
                 } else {
                     "packaging/ios/older-bundles"
                 };

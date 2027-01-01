@@ -28,7 +28,7 @@ jobs:
       - run: bash tools/ci/rustup_install.sh --profile minimal --target "$IOS_TARGET"
       - name: Exercise cat combat and cleanup logic
         run: |
-          unzip -q mods/horizon/kungfukitty-0.0.3.hmod 'src/config.rs' 'src/retaliation.rs' -d "$RUNNER_TEMP/kitty"
+          unzip -q mods/sunrise/kungfukitty-0.0.3.hmod 'src/config.rs' 'src/retaliation.rs' -d "$RUNNER_TEMP/kitty"
           cp tools/test_kitty.rs "$RUNNER_TEMP/kitty/src/tests.rs"
           rustc --edition 2024 -Awarnings --test "$RUNNER_TEMP/kitty/src/tests.rs" -o "$RUNNER_TEMP/kitty-tests"
           "$RUNNER_TEMP/kitty-tests"
