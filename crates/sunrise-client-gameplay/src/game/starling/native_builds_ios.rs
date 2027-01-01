@@ -779,8 +779,7 @@ impl ClientGame<'_> {
                 format!("{} native mods in this IPA. No online builds.", built.len()),
             );
             text(&mut game, "Import content packs and supported adapters in Launcher > Mods. Enable content before starting a world.".into());
-            let missing = self
-                .settings
+            let missing = self.client.settings
                 .mods
                 .installed
                 .iter()
@@ -988,13 +987,12 @@ impl ClientGame<'_> {
         // The Mods page keeps its layout until told that what it reads changed: a build that
         // moved on while the page was open showed its old line ("Asking for the build...")
         // until the page was left and opened again.
-        self.common.ui.options.layout_changed();
+        self.client.chat_ui.options.layout_changed();
     }
 
     /// A catalog mod was turned on or off: the build it needs may be another.
     pub(super) fn native_mod_toggled(&mut self, i: usize) {
-        if self
-            .settings
+        if self.client.settings
             .mods
             .installed
             .get(i)
@@ -1141,8 +1139,7 @@ impl ClientGame<'_> {
     /// (from 171 short of the right edge); on a screen too narrow for that, under the touch pad's
     /// row (which the account button pushes down to 27..47). None without a build to tell about.
     fn build_badge(&self) -> Option<(Text, [f32; 4])> {
-        let on_title = self
-            .title
+        let on_title = self.client.title
             .as_ref()
             .is_some_and(|t| matches!(t.mode, sunrise_client::title::Mode::Main))
             && !matches!(self.client.screen, Screen::Options | Screen::Win);
@@ -1284,8 +1281,14 @@ impl ClientGame<'_> {
         }
         let announce = shared(&self.client.native_builds).announce.take();
         if let Some((title, line)) = announce {
-            self.client.server_packs.notice =
-                Some(SystemToast::new(title.into(), Some(line.into())).with_display_time(10_000.0));
+            let clock = sunrise_client::toasts::ToastClock::of(self.common.clock.still());
+            self.client.toast_manager.post(
+                clock,
+                crate::game::toast_manager::Toast::System(
+                    None,
+                    SystemToast::new(title.into(), Some(line.into())).with_display_time(10_000.0),
+                ),
+            );
         }
         let changes = shared(&self.client.native_builds).changes;
         if changes != self.client.native_builds.shown {

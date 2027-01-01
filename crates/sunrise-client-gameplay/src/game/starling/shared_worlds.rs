@@ -746,7 +746,7 @@ impl ClientGame<'_> {
                 host.opened = true;
                 if let Some(server) = &self.client.integrated {
                     let (hosting, inbox) = (host.hosting.clone(), host.inbox.clone());
-                    server.execute(move |g| {
+                    server.execute(move |g, _lp| {
                         g.shared_host = Some(hosting);
                         g.shared_inbox = Some(inbox);
                         // The first checkpoint at the owner's pace, not the autosave's.
@@ -1628,7 +1628,7 @@ impl ClientGame<'_> {
                 // The world's invite: what a friend adds the world with (the host's join code
                 // changes with every host, and a member never needs it).
                 if let Some(text) = self.client.shared.as_ref().and_then(|s| list::invite_text(&s.id)) {
-                    self.copy_text(&text);
+                    self.set_clipboard_text(&text);
                     if let Some(shared) = self.client.shared.as_mut() {
                         shared.copied = Some(Instant::now());
                     }
@@ -1656,7 +1656,7 @@ impl ClientGame<'_> {
                     host.requests.retain(|(u, _)| *u != player);
                 }
                 if let Some(server) = &self.client.integrated {
-                    server.execute(move |g| {
+                    server.execute(move |g, _lp| {
                         let _ = g.old_net_send_to_player(player, CHANNEL, DENY);
                     });
                 }

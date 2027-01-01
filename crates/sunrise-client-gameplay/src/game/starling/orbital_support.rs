@@ -712,25 +712,31 @@ fn orbital_owner_flying_speed(&mut self, speed: f32) {
         if commands.is_empty() {
             return;
         }
-        if let Some(server) = &self.client.integrated {
+        if self.client.integrated.is_some() {
             // The server thread's console, in order, at console permission
             // (`ControlRequest::ConsoleCommand`): the `execute` + `in_owner_level` +
             // `orbital_exec_commands_here` path this used needs the window-side console
             // hook Sunrise has no equivalent of. Forceload lines are held on this side
-            // first, as before.
+            // first, as before (filtered before the server is borrowed, so the forceload
+            // check's `&mut self` does not fight the borrow).
             let dim = self.orbital_dim().id().to_owned();
-            for raw in commands {
+            let mut lines = Vec::new();
+            for raw in &commands {
                 let line = raw.trim_start_matches('/').to_owned();
-                if self.orbital_try_forceload(&dim, &line) {
-                    continue;
+                if !self.orbital_try_forceload(&dim, &line) {
+                    lines.push(line);
                 }
-                let (reply, _rx) = std::sync::mpsc::sync_channel(1);
-                server.tell(sunrise_gameplay_common::game::owner_link::OwnerRequest::Control(
-                    sunrise_gameplay_common::game::owner_link::ControlRequest::ConsoleCommand {
-                        command: line,
-                        reply,
-                    },
-                ));
+            }
+            if let Some(server) = &self.client.integrated {
+                for line in lines {
+                    let (reply, _rx) = std::sync::mpsc::sync_channel(1);
+                    server.tell(sunrise_gameplay_common::game::owner_link::OwnerRequest::Control(
+                        sunrise_gameplay_common::game::owner_link::ControlRequest::ConsoleCommand {
+                            command: line,
+                            reply,
+                        },
+                    ));
+                }
             }
             return;
         }

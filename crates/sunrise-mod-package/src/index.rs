@@ -901,15 +901,16 @@ fn check_version(
     let f = &v.file;
     // Starling: Horizon's registry names the same kinds with its own extensions; its packages
     // are made Sunrise's as they are installed (`crate::horizon`).
-    let horizon = match p.kind {
-        Kind::Mod | Kind::NativeMod => Some(".hmod"),
-        _ => None,
+    let horizon: &[&str] = match p.kind {
+        Kind::Mod | Kind::NativeMod => &[".hmod", ".hnmod"],
+        Kind::Shader => &[".hshader"],
+        _ => &[],
     };
     let extension_ok = p
         .kind
         .extension()
         .is_none_or(|e| f.name.ends_with(&format!(".{e}")))
-        || horizon.is_some_and(|e| f.name.ends_with(e));
+        || horizon.iter().any(|e| f.name.ends_with(e));
     if !plain_name(&f.name) || !extension_ok {
         return Err(at(format!(
             "{:?} is not a plain file name for a {}",

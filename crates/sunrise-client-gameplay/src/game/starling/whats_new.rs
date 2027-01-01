@@ -189,11 +189,15 @@ const MORE: &str = "Scroll down for more";
 const MODS_HEADING: &str = "New in the Catalog";
 
 impl ClientGame<'_> {
+    /// The catalog is Android-only (`mod_catalog.rs`); on iOS it is never open.
+    fn catalog_open(&self) -> bool {
+        false
+    }
+
     /// The notes to show now: over the title's main page only, and not over the catalog or the
     /// options.
     fn whats_new_shown(&self) -> Option<&'static Notes> {
-        let on_title = self
-            .title
+        let on_title = self.client.title
             .as_ref()
             .is_some_and(|t| matches!(t.mode, sunrise_client::title::Mode::Main))
             && !matches!(self.client.screen, Screen::Options | Screen::Win);

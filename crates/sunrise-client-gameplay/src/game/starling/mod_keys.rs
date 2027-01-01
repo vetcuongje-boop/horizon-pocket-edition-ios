@@ -153,9 +153,14 @@ impl ClientGame<'_> {
     /// Whether native mod `id` is in this app (built in, on or off).
     fn mod_key_built(&mut self, id: &str) -> bool {
         if self.client.mod_keys.built.is_none() {
-            let mut mods = Vec::new();
-            self.native_mods(&mut mods);
-            let mut ids: Vec<String> = mods.into_iter().map(|m| m.id).collect();
+            let mut ids: Vec<String> = self
+                .common
+                .mods
+                .native
+                .built()
+                .iter()
+                .map(|m| m.id.to_owned())
+                .collect();
             for code_id in mod_api::__private::installed_code_ids() {
                 if !ids.iter().any(|existing| existing == code_id) {
                     ids.push(code_id.to_owned());
@@ -165,6 +170,17 @@ impl ClientGame<'_> {
         }
         let built = self.client.mod_keys.built.as_ref();
         built.is_some_and(|ids| ids.iter().any(|m| m == id))
+    }
+
+    /// The key the player chose for a mod's key `name`, else `default` (`key.keyboard.z`):
+    /// its binding in Options > Mods, as on `main`'s `native_compat`.
+    pub(super) fn native_mod_key(&self, mod_id: &str, name: &str, default: &str) -> String {
+        self.client.settings.mods.binding(mod_id, name, (default, 0)).0
+    }
+
+    /// The mod whose own screen is open.
+    pub(super) fn native_mod_screen(&self) -> Option<&str> {
+        self.mod_screen()
     }
 
     /// Whether a mod `button` is for is in this app: the touch controls' editor lists the
@@ -314,7 +330,11 @@ impl ClientGame<'_> {
         if !mouse {
             let name_owned = name.to_owned();
             self.with_user_input(true, |game| {
-                game.native_input_key(&name_owned, Some(&name_owned), 0, mod_action, modifiers);
+                if game.here.is_some() {
+                    game.with_here(|g, lp| {
+                        g.native_input_key(lp, &name_owned, Some(&name_owned), 0, mod_action, modifiers)
+                    });
+                }
             });
         }
         self.native_key(name, down);

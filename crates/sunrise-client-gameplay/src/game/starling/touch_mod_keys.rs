@@ -32,18 +32,30 @@ impl ClientGame<'_> {
         }
     }
 
+    /// A custom touch binding still owns this key: Android's mobile controls judge it;
+    /// iOS's touch controls have no custom bindings to hold one.
+    #[cfg(target_os = "android")]
+    fn custom_key_held(&self, key: KeyCode) -> bool {
+        self.android_custom_key_held(key)
+    }
+
+    #[cfg(not(target_os = "android"))]
+    fn custom_key_held(&self, _key: KeyCode) -> bool {
+        false
+    }
+
     /// Each frame: the sneak key is down for the mods while a touch control has the player
     /// sneak, and a key nothing holds any more is let go of.
     pub(in crate::game) fn touch_keys_for_mods_frame(&mut self) {
         let sneak = KeyCode::ShiftLeft;
         // A keyboard's own Shift was heard from the window already.
-        let touch = self.android_custom_key_held(sneak);
+        let touch = self.custom_key_held(sneak);
         let keyboard = self.client.physical_keys.contains(&sneak) && !touch;
         if self.client.screen == Screen::Playing && self.client.keys.raw(&sneak) && !keyboard {
             self.touch_key_for_mods(sneak, true);
         }
         let gone = HELD.with_borrow_mut(|held| {
-            held.let_go(|key| self.android_custom_key_held(key) || self.client.keys.raw(&key))
+            held.let_go(|key| self.custom_key_held(key) || self.client.keys.raw(&key))
         });
         for key in gone {
             self.mods_hear_touch_key(key, false);
@@ -61,7 +73,9 @@ impl ClientGame<'_> {
         };
         let modifiers = super::key_codes::glfw_modifiers(self.client.modifiers);
         self.with_user_input(true, |game| {
-            game.key_input(name, name, raw, action, modifiers);
+            if game.here.is_some() {
+                game.with_here(|g, lp| g.key_input(lp, name, name, raw, action, modifiers));
+            }
         });
     }
 }

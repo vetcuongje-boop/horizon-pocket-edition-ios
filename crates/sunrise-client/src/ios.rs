@@ -15,8 +15,6 @@ use winit::application::ApplicationHandler;
 
 /// The game's command line, the desktop's arguments: set by the app before each start.
 static ARGS: Mutex<Vec<String>> = Mutex::new(Vec::new());
-/// The player chose to start the game again (a world's own mods, world_content.rs).
-static RESTART: AtomicBool = AtomicBool::new(false);
 /// The launcher's Play was pressed (ha_launcher): the next start is the game's.
 static PLAY: AtomicBool = AtomicBool::new(false);
 /// Why the last start ended before it had a game to run (entry.rs).
@@ -96,17 +94,6 @@ pub fn take_failure() -> Option<String> {
         .take()
 }
 
-/// Android restarts its activity in a new process; iOS can't, so the app ends the game and
-/// starts it again in this one (horizon-ios-game reads [`take_restart`]).
-pub fn restart_app() {
-    RESTART.store(true, Ordering::SeqCst);
-}
-
-/// Whether the game asked to be started again since the last call.
-pub fn take_restart() -> bool {
-    RESTART.swap(false, Ordering::SeqCst)
-}
-
 /// The launcher's Play: the game starts next, in the instance it chose.
 pub fn play_requested() {
     PLAY.store(true, Ordering::SeqCst);
@@ -182,12 +169,6 @@ pub fn share_diagnostic(name: &str) -> bool {
         .join("performance")
         .join(name);
     file.is_file() && horizon_gamecontroller::export(&[file])
-}
-
-pub fn app_version() -> Option<(String, bool)> {
-    horizon_gamecontroller::app_version()
-        .filter(|v| !v.is_empty())
-        .map(|v| (v, false))
 }
 
 /// A short buzz of the phone: the touch controls' feedback. iOS's taps come in three weights, not
@@ -641,9 +622,12 @@ fn thermal_headroom() -> Option<f32> {
     None
 }
 
-/// The AI control hook lives in the client lib (`client_lib_ios.rs`) so client gameplay
-/// can read it; re-exported here for the app installer.
-pub use sunrise_client_lib::ios::{AiControlHook, ai_control, install_ai_control};
+/// The AI control hook, the restart request and the app's version live in the client
+/// lib (`client_lib_ios.rs`) so client gameplay can reach them without depending on this
+/// crate; re-exported here for the app installer and the launcher.
+pub use sunrise_client_lib::ios::{
+    AiControlHook, ai_control, app_version, install_ai_control, restart_app, take_restart,
+};
 
 #[cfg(test)]
 mod tests {

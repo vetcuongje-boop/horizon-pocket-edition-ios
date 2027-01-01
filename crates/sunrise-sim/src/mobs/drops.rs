@@ -173,6 +173,9 @@ pub fn slot_item(m: &Mob, slot: &str) -> Option<ItemStack> {
     if index == 0 && m.species() == Species::Panda {
         stack.count = super::panda::held_count(m);
     }
+    // A witch killed while it drinks holds its potion's name (`minecraft:healing`):
+    // what it drops is the potion itself, never that name.
+    sunrise_items::item_nbt::repair_drunk_potion(&mut stack);
     Some(stack)
 }
 /// `setItemSlot(slot, EMPTY)`.

@@ -567,9 +567,44 @@ pub fn load(
     mode: ModeParts<'_>,
     world: &Path,
 ) -> bool {
-    let Some(tag) = read_saved(world, guest.uuid) else {
+    let own = path(world, guest.uuid);
+    let mut found = read_saved(world, guest.uuid);
+    let mut at = modified(&own);
+    let mut from_other = false;
+    // Starling: a guest is saved under its account's UUID when the host is signed in, else
+    // under `offline_uuid(name)`. A host that signed in or out since the guest's last visit
+    // would make the guest a new player, empty-handed: the file written last, of either
+    // identity, is the guest's (issue 14).
+    for other in other_identities(guest, world) {
+        let Some(theirs) = read_saved(world, other) else {
+            continue;
+        };
+        let theirs_at = modified(&path(world, other));
+        let newer = found.is_none() || matches!((theirs_at, at), (Some(a), Some(b)) if a > b);
+        if newer {
+            found = Some(theirs);
+            at = theirs_at;
+            from_other = true;
+        }
+    }
+    // A guest that is new here and came in under an offline name, from a build that saved it
+    // under its account (the host signed out since): the UUID its login said was its own.
+    if found.is_none()
+        && let Some(claimed) = claim_of(&guest.name).filter(|&uuid| uuid != guest.uuid)
+        && let Some(theirs) = read_saved(world, claimed)
+    {
+        found = Some(theirs);
+        from_other = true;
+        remember_identity(&guest.name, claimed, world);
+    }
+    remember_identity(&guest.name, guest.uuid, world);
+    let Some(mut tag) = found else {
         return false;
     };
+    if from_other {
+        // The player file is named after its `UUID`: this identity's, from this save on.
+        put(&mut tag, "UUID", uuid_tag(uuid_ints(guest.uuid)));
+    }
     let mut level = Level::default();
     level.read_player(&tag);
     level.player_extra = Some(tag);

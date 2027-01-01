@@ -777,8 +777,7 @@ impl ClientGame<'_> {
             || self.lan_port().is_some()
             || (self.client.remote.is_some() && self.client.integrated.is_none());
         in_multiplayer
-            && self
-                .remote
+            && self.client.remote
                 .as_ref()
                 .is_some_and(|r| r.session.voice.offered())
     }
@@ -880,8 +879,7 @@ impl ClientGame<'_> {
             #[cfg(target_os = "ios")]
             playout: self.client.voice.playout.clone(),
         };
-        let sent = self
-            .voice
+        let sent = self.client.voice
             .worker
             .as_ref()
             .is_some_and(|w| w.jobs.send(Job::Open(plan)).is_ok());
@@ -908,8 +906,7 @@ impl ClientGame<'_> {
     /// What the microphone's thread has to say: the microphone is open (and is this game's,
     /// if it is still wanted), or couldn't be opened.
     fn voice_mic_opened(&mut self) {
-        let Some(answer) = self
-            .voice
+        let Some(answer) = self.client.voice
             .worker
             .as_ref()
             .and_then(|w| w.opened.try_recv().ok())
@@ -1115,8 +1112,7 @@ impl ClientGame<'_> {
             return;
         }
         // The connection of the moment: another one after a host change.
-        let link = self
-            .remote
+        let link = self.client.remote
             .as_ref()
             .filter(|r| r.joined)
             .map(|r| r.session.voice.clone());
@@ -1137,8 +1133,7 @@ impl ClientGame<'_> {
         }
         let Some(link) = self.client.voice.link.clone() else {
             // Between two hosts: a microphone that was live waits a while for the next.
-            if self
-                .voice
+            if self.client.voice
                 .mic_lost
                 .is_some_and(|at| at.elapsed() > MIC_KEPT_FOR)
                 && self.client.voice.mic_wanted
@@ -1222,16 +1217,14 @@ impl ClientGame<'_> {
             self.client.voice.talkers.clear();
             return;
         }
-        if self
-            .voice
+        if self.client.voice
             .talkers_at
             .is_some_and(|at| at.elapsed() < Duration::from_millis(100))
         {
             return;
         }
         self.client.voice.talkers_at = Some(Instant::now());
-        self.client.voice.talkers = self
-            .voice
+        self.client.voice.talkers = self.client.voice
             .people()
             .into_iter()
             .filter(|p| p.talking && !p.muted)
@@ -1246,8 +1239,7 @@ impl ClientGame<'_> {
             return;
         }
         let me = self.client.voice.id;
-        let others: Vec<Entry> = self
-            .voice
+        let others: Vec<Entry> = self.client.voice
             .roster
             .iter()
             .filter(|e| Some(e.id) != me)
@@ -1336,8 +1328,7 @@ impl ClientGame<'_> {
             mic_choice: !self.voice_mics().is_empty(),
             voices: self.client.voice.voices_volume(),
             noise_filter: self.client.voice.settings.noise_filter,
-            people: self
-                .voice
+            people: self.client.voice
                 .people()
                 .into_iter()
                 .map(|p| voice_screen::Person {
@@ -1351,8 +1342,7 @@ impl ClientGame<'_> {
                 })
                 .collect(),
             first: self.client.voice.first,
-            note: self
-                .voice
+            note: self.client.voice
                 .note
                 .as_ref()
                 .filter(|(_, at)| at.elapsed() < Duration::from_secs(6))
@@ -1365,8 +1355,7 @@ impl ClientGame<'_> {
     /// connection brings them in bursts (through the public tunnel, say), and the buffer that
     /// rides the bursts out is that long.
     fn voice_delay_note(&self) -> Option<String> {
-        let behind = self
-            .voice
+        let behind = self.client.voice
             .people()
             .iter()
             .filter(|p| p.talking)
@@ -1558,8 +1547,7 @@ impl ClientGame<'_> {
             }
             (Some("mute"), Some(name)) | (Some("unmute"), Some(name)) => {
                 let muted = words.get(1) == Some(&"mute");
-                let person = self
-                    .voice
+                let person = self.client.voice
                     .people()
                     .into_iter()
                     .find(|p| p.name == name)
@@ -1571,8 +1559,7 @@ impl ClientGame<'_> {
                     .get(3)
                     .and_then(|v| v.parse().ok())
                     .ok_or("voice volume NAME 0..2")?;
-                let person = self
-                    .voice
+                let person = self.client.voice
                     .people()
                     .into_iter()
                     .find(|p| p.name == name)
@@ -1587,8 +1574,7 @@ impl ClientGame<'_> {
                 );
             }
         }
-        let heard = self
-            .voice
+        let heard = self.client.voice
             .probe
             .as_ref()
             .map(|p| *p.heard.lock().unwrap_or_else(|e| e.into_inner()))

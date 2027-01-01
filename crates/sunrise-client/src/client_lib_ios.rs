@@ -29,3 +29,25 @@ pub fn install_ai_control(hook: AiControlHook) {
 pub fn ai_control() -> Option<&'static AiControlHook> {
     AI_CONTROL.get()
 }
+
+/// The player chose to start the game again (a world's own mods, `world_content.rs`):
+/// the app reads it back ([`take_restart`]) and starts the game in this process again.
+static RESTART: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Android restarts its activity in a new process; iOS can't, so the app ends the game and
+/// starts it again in this one (horizon-ios-game reads [`take_restart`]).
+pub fn restart_app() {
+    RESTART.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// Whether the game asked to be started again since the last call.
+pub fn take_restart() -> bool {
+    RESTART.swap(false, std::sync::atomic::Ordering::SeqCst)
+}
+
+/// The app's version, from its Info.plist; never a build that updates itself.
+pub fn app_version() -> Option<(String, bool)> {
+    horizon_gamecontroller::app_version()
+        .filter(|v| !v.is_empty())
+        .map(|v| (v, false))
+}

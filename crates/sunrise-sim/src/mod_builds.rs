@@ -94,7 +94,10 @@ fn with_sdk(
     let mut mods = mods;
     for p in local_sdk() {
         if let Some(id) = p["id"].as_str() {
-            let version = p["version"].as_str().unwrap_or_default().to_owned();
+            let version = p["versions"][0]["version"]
+                .as_str()
+                .unwrap_or_default()
+                .to_owned();
             mods.insert(id.to_owned(), version);
         }
     }

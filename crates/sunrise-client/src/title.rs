@@ -755,6 +755,10 @@ impl Title {
         }
         self.gated = gated;
     }
+    /// Opens Shared Worlds on the title screen. The screen is not wired into
+    /// the title yet (see the TODO in `draw.rs`), so this changes nothing.
+    pub fn open_shared(&mut self) {}
+
     /// Supply the installed definitions for world creation.
     pub fn set_rule_registry(&mut self, registry: std::sync::Arc<crate::gamerules::RuleRegistry>) {
         fn rebind(mode: &mut Mode, registry: &std::sync::Arc<crate::gamerules::RuleRegistry>) {
