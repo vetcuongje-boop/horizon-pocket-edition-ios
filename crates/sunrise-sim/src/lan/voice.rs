@@ -12,7 +12,6 @@
 //! keeps anyone from flooding the others ([`RATE`], [`TALKERS`]). Nothing here ever ends a
 //! connection: what isn't right is dropped.
 use super::conn::PlayerSender;
-use sunrise_protocol::packets::{configuration::CustomPayload, play::Clientbound};
 use horizon_voice::wire::{self, CHANNEL, Down, END, Entry, Up, VERSION};
 use std::{
     sync::{
@@ -21,6 +20,7 @@ use std::{
     },
     time::{Duration, Instant},
 };
+use sunrise_protocol::packets::{configuration::CustomPayload, play::Clientbound};
 
 /// Whether the next world opened carries voices: a shared world's host sets it before the
 /// world opens (its own game joins first, and must hear the offer too).

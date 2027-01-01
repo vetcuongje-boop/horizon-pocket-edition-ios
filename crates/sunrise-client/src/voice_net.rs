@@ -5,7 +5,6 @@
 //! ([`Link::attach`]), and the rest (the welcome, the list of players) waits for the game
 //! ([`Link::take`]). What this game sends (its state, its microphone's frames) goes out from
 //! whichever thread has it ([`Sender`]).
-use sunrise_protocol::packets::{configuration::CustomPayload, play};
 use horizon_voice::{
     engine::Playout,
     wire::{CHANNEL, Down, Entry, VERSION},
@@ -17,6 +16,7 @@ use std::{
         atomic::{AtomicBool, Ordering},
     },
 };
+use sunrise_protocol::packets::{configuration::CustomPayload, play};
 
 /// What the host said that the game acts on.
 #[derive(Debug, Clone, PartialEq, Eq)]

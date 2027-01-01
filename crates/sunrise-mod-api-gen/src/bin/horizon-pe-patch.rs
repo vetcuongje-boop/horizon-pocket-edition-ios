@@ -23,10 +23,10 @@
 //! is. A row of the older format that names a hook instead of a function (`hook = "frame"`) is
 //! resolved through CATALOG, the hooks' list horizon-materialize writes (`native-hooks.json`).
 //! Published loops (`[[native.loop]]`) and added fields (`[[state]]`) are refused by name.
-use sunrise_mod_api_gen::{functions, patch};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use sunrise_mod_api_gen::{functions, patch};
 
 /// The patch crate's name, as the launcher's.
 const CRATE: &str = "horizon_patch";

@@ -3286,7 +3286,8 @@ mod tests {
             "MCPE preset stored in controls/mcpe/"
         );
         assert!(
-            !tmp.join("controls/goycontrol/my-mcpe-layout.json").is_file(),
+            !tmp.join("controls/goycontrol/my-mcpe-layout.json")
+                .is_file(),
             "MCPE preset never leaks into controls/goycontrol/"
         );
 
@@ -3353,7 +3354,10 @@ mod tests {
         settings
             .delete_preset(&tmp, ControlStyle::Mcpe, &first.id)
             .unwrap();
-        assert!(!tmp.join(format!("controls/mcpe/{}.json", first.id)).exists());
+        assert!(
+            !tmp.join(format!("controls/mcpe/{}.json", first.id))
+                .exists()
+        );
         assert_eq!(settings.preset_id, second.id);
 
         // The active one goes too: Default takes its place, here and remembered.

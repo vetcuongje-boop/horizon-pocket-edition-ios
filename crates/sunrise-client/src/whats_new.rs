@@ -762,7 +762,8 @@ mod tests {
         assert_eq!(said.len(), NEW_MODS_1_1_2.len(), "each once");
         // The Catalog has each, and each line is short and plain, its full stop the list's.
         let index: serde_json::Value =
-            serde_json::from_str(&sunrise_sim::mod_builds::older_catalog()).expect("the older catalog");
+            serde_json::from_str(&sunrise_sim::mod_builds::older_catalog())
+                .expect("the older catalog");
         let projects = index["projects"].as_array().expect("projects");
         for (id, does) in NEW_MODS_1_1_2 {
             assert!(projects.iter().any(|p| p["id"] == *id), "{id}");

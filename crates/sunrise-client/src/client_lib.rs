@@ -19,11 +19,11 @@ pub mod diagnostics;
 #[allow(unsafe_code)]
 pub mod ha_launcher;
 #[cfg(target_os = "ios")]
-#[path = "client_lib_ios.rs"]
-pub mod ios;
-#[cfg(target_os = "ios")]
 #[path = "client_lib_ha_launcher.rs"]
 pub mod ha_launcher;
+#[cfg(target_os = "ios")]
+#[path = "client_lib_ios.rs"]
+pub mod ios;
 pub mod performance;
 #[cfg(test)]
 #[global_allocator]
@@ -54,12 +54,12 @@ mod test_resources;
 mod test_resources_tests;
 pub use sunrise_client_render::moving_colliders;
 pub use sunrise_client_render::{
-    assets, atlas_sources, audio, audio_capture, auth, autotune, ban_notice, bidi, biome, block_edit,
-    block_entities, block_entity_anim, block_entity_render, block_entity_ticks, block_sprites,
-    block_states, bluemap, border_render, breaking, brewing, camera, chat, chat_options, chunk,
-    chunk_map, cit, cit_armor, cit_assets, cit_glint, client_resources, clouds, collisions,
-    columns, command_block, containers, crash, custom_lightmap, custom_sky, datapack,
-    dynamic_light, dynamic_resolution, effects, elyby, environment, extras, fast_hash,
+    assets, atlas_sources, audio, audio_capture, auth, autotune, ban_notice, bidi, biome,
+    block_edit, block_entities, block_entity_anim, block_entity_render, block_entity_ticks,
+    block_sprites, block_states, bluemap, border_render, breaking, brewing, camera, chat,
+    chat_options, chunk, chunk_map, cit, cit_armor, cit_assets, cit_glint, client_resources,
+    clouds, collisions, columns, command_block, containers, crash, custom_lightmap, custom_sky,
+    datapack, dynamic_light, dynamic_resolution, effects, elyby, environment, extras, fast_hash,
     fluid_models, fluid_render, fog, font, gfx, gpu_drivers, graphics, graphics_style, graphics_ui,
     hdr_calibration, hud, hud_kit, hud_layout, hud_overlays, inventory_effects, java_text,
     jigsaw_block, json_folder, level_loading, light, lod, logging, mark_sprite, menu_blur,
@@ -68,11 +68,11 @@ pub use sunrise_client_render::{
     options_file, options_fixes, options_ui, overlay, own_buttons, own_skin, pack_formats,
     pack_hooks, pack_image, pack_palette, pack_screen, packs, par, particle_options, particles,
     poi_sections, polytone_creative_tabs, polytone_post, post_chain, potent_sulfur, preedit,
-    providers, pvp_hud, random_source, resource_source, screen_draw, screen_effects, sculk, section_mask,
-    server_terrain, settings, shader_options, shader_pack_list, shulker_box, signs, skins, social,
-    sound_engine, sound_events, sound_preview, spans, sprites, streaming, structure_block,
-    system_stats, tab_list, terrain_model, test_block, test_instance_block, testgen, trims, ui,
-    vault, weather, widgets, world, worldborder, zip,
+    providers, pvp_hud, random_source, resource_source, screen_draw, screen_effects, sculk,
+    section_mask, server_terrain, settings, shader_options, shader_pack_list, shulker_box, signs,
+    skins, social, sound_engine, sound_events, sound_preview, spans, sprites, streaming,
+    structure_block, system_stats, tab_list, terrain_model, test_block, test_instance_block,
+    testgen, trims, ui, vault, weather, widgets, world, worldborder, zip,
 };
 pub use sunrise_sim::attack_strength;
 pub use sunrise_sim::attribute_updates;

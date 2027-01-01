@@ -1,12 +1,12 @@
 //! iOS import boundary. Only rewrite private staging files, never the picked file.
-use sunrise_mod_package::{Content, Manifest, Package, manifest::MANIFEST};
 use std::{fs, io::Read, path::Path};
+use sunrise_mod_package::{Content, Manifest, Package, manifest::MANIFEST};
 
 use crate::extras::local;
 
 pub(crate) fn portable_mod(home: &std::path::Path, source: &std::path::Path) -> u8 {
-    use sunrise_mod_package::Package;
     use std::{fs, io::Read};
+    use sunrise_mod_package::Package;
     // The Files inbox and the launcher picker can run on separate workers.
     static IMPORT: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _guard = IMPORT.lock().unwrap_or_else(|e| e.into_inner());

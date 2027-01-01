@@ -18,10 +18,7 @@ pub type ClientHandoff<'a> =
 /// Starling: the task `OwnerRequest::RunOnServer` carries (`Integrated::execute`/`call`):
 /// the closure runs on the server thread between two ticks, `lp` its turn.
 type ServerTask = Box<
-    dyn FnOnce(
-            &mut crate::game::ServerGame<'_>,
-            &mut crate::game::server_side::ServerTurn,
-        ) + Send,
+    dyn FnOnce(&mut crate::game::ServerGame<'_>, &mut crate::game::server_side::ServerTurn) + Send,
 >;
 
 #[cfg(feature = "test-support")]
@@ -116,7 +113,9 @@ impl crate::game::ServerGame<'_> {
             #[cfg(any())]
             OwnerRequest::InTest(task) => task(self),
             OwnerRequest::RunOnServer(task) => {
-                let task = task.downcast::<ServerTask>().expect("owner server task type");
+                let task = task
+                    .downcast::<ServerTask>()
+                    .expect("owner server task type");
                 task(self, lp);
             }
             #[cfg(feature = "test-support")]

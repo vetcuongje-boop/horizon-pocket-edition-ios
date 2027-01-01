@@ -253,7 +253,9 @@ fn import_mod(home: &Path, path: &Path, name: &str) -> Result<&'static str, Stri
 /// Registers the platform's hooks and probes, before the game starts.
 pub fn install() {
     crate::import::set_mod_importer(import_mod);
-    horizon_gamecontroller::pocket::install_cursor_import(sunrise_client_render::hud::custom_cursor::gallery_copy);
+    horizon_gamecontroller::pocket::install_cursor_import(
+        sunrise_client_render::hud::custom_cursor::gallery_copy,
+    );
     crate::platform::set(crate::platform::Hooks {
         open_folder,
         pick_file,

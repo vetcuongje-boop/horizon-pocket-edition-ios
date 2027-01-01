@@ -135,7 +135,6 @@ impl Bundle {
     }
 }
 
-
 /// Starling: a native mod in either format a phone holds: the flat package ([`Bundle`]), or
 /// the bundle the registry's index publishes as `.hnmod` and the build service compiles
 /// ([`legacy::Bundle`]), as 0.8.0 read them.

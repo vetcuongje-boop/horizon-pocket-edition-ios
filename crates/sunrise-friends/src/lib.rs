@@ -36,8 +36,8 @@ pub mod wire;
 
 pub use code::Code;
 pub use guest::{JoinError, Tunnel};
-pub use sunrise_addresses::MOD_MIRROR_FILES;
 pub use host::{Host, HostConfig, HostEvent, HostState};
+pub use sunrise_addresses::MOD_MIRROR_FILES;
 
 use std::{
     io,

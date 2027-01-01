@@ -532,7 +532,6 @@ mod tests {
         );
     }
 
-
     /// Sunrise's HDR macros are absent from the standard set and the renderer's; served, the
     /// version is 1, and the tone curve's macro follows its owner.
     #[test]

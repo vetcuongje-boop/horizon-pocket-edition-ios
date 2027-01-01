@@ -217,7 +217,9 @@ impl Extras {
                 "chatIndicator" => e.chat_indicator = flag(e.chat_indicator),
                 "iosLocalTools" => e.local_tools = value.parse().unwrap_or_default(),
                 "diamondMouse" => e.diamond_mouse = value.parse().ok(),
-                "javaCreativeInventory" => e.java_creative_inventory = flag(e.java_creative_inventory),
+                "javaCreativeInventory" => {
+                    e.java_creative_inventory = flag(e.java_creative_inventory)
+                }
                 sunrise_core::no_ai::KEY => e.no_ai = flag(e.no_ai),
                 "agentControl" => e.agent_control = flag(e.agent_control),
                 "reproKeys" => e.repro_keys = flag(e.repro_keys),
@@ -275,7 +277,10 @@ impl Extras {
             push("diamondMouse", &bits);
         }
         if self.java_creative_inventory {
-            push("javaCreativeInventory", &bool_text(self.java_creative_inventory));
+            push(
+                "javaCreativeInventory",
+                &bool_text(self.java_creative_inventory),
+            );
         }
         push(sunrise_core::no_ai::KEY, &bool_text(self.no_ai));
         push("agentControl", &bool_text(self.agent_control));

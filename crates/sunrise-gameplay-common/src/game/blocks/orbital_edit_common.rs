@@ -200,9 +200,7 @@ pub trait OrbitalEditExt<'g>: crate::game::SideGame<'g> {
         let tags = [&self.res.items().block_tags, &world_items.block_tags];
         let out = lp.common.lv.world.edit_runs(
             &runs,
-            |f, s| {
-                block_input_matches(registry, tags, &filters[f], BlockStateId(s))
-            },
+            |f, s| block_input_matches(registry, tags, &filters[f], BlockStateId(s)),
             |s| {
                 watched.get(s as usize).copied().unwrap_or(false)
                     || facts.get(BlockStateId(s)).block_entity
@@ -234,7 +232,11 @@ pub trait OrbitalEditExt<'g>: crate::game::SideGame<'g> {
                     ),
                 );
             }
-            lp.common.lv.world.block_entities.state_changed((x, y, z), old, new);
+            lp.common
+                .lv
+                .world
+                .block_entities
+                .state_changed((x, y, z), old, new);
             let (was, now) = (
                 self.res.facts().get(BlockStateId(old)).name.clone(),
                 self.res.facts().get(BlockStateId(new)).name.clone(),
@@ -255,11 +257,7 @@ pub trait OrbitalEditExt<'g>: crate::game::SideGame<'g> {
                 if !none_entities.contains(&new) {
                     match self.new_block_entity_for_state(lp, BlockStateId(new)) {
                         Some(entity) => {
-                            lp.common
-                                .lv
-                                .world
-                                .block_entities
-                                .insert((x, y, z), entity);
+                            lp.common.lv.world.block_entities.insert((x, y, z), entity);
                         }
                         None => {
                             none_entities.insert(new);

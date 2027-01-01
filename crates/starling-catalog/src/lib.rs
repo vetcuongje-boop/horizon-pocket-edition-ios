@@ -345,7 +345,11 @@ fn pin_unavailable(project: &Project) -> bool {
     let Some(want) = pins.get(&p.id) else {
         return false;
     };
-    match p.versions.iter().find(|v| v.game == GAME && v.version == *want) {
+    match p
+        .versions
+        .iter()
+        .find(|v| v.game == GAME && v.version == *want)
+    {
         None => true,
         Some(v) => index.revoked(&p.id, &v.file.sha256).is_some(),
     }

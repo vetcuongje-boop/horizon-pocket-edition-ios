@@ -38,8 +38,8 @@ pub use custom::CustomButton;
 pub use editor::{Editor, EditorDragKind, PickerStep};
 pub mod layout;
 pub mod pocket;
-pub mod wide_hits;
 mod single;
+pub mod wide_hits;
 pub use layout::{
     Control, ControlStyle, JoystickMoveArea, JoystickStyle, Mode, Placement, PresetMeta, Settings,
 };
@@ -411,7 +411,6 @@ impl TouchControls {
             }
         }
     }
-
 
     /// Flight uses hold-to-descend, even with a saved toggleable layout.
     pub fn set_vertical_movement(&mut self, flying: bool) {

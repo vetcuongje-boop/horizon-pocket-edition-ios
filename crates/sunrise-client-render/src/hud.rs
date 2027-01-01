@@ -19,13 +19,13 @@ pub mod cit_glint;
 pub mod dynamic_textures;
 mod gui_sprite;
 pub use gui_sprite::atlas_key_of_gui_sprite;
+#[cfg(target_os = "ios")]
+pub mod custom_cursor;
 mod menu_pictures;
 mod model_reducing;
 pub(crate) mod pack_text;
 pub mod pictures;
 pub(crate) mod sprite_modifiers;
-#[cfg(target_os = "ios")]
-pub mod custom_cursor;
 
 /// GUI sprite ids a draw asked for that the atlas lacks, each warned about once.
 static MISSING_GUI_SPRITES: std::sync::Mutex<BTreeSet<String>> =

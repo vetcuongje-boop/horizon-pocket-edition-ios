@@ -678,10 +678,7 @@ mod tests {
         let mut witch = mob("minecraft:witch", Species::Witch);
         witch.extra.set_main_hand(Some("minecraft:potion".into()));
         let stack = slot_item(&witch, "mainhand").unwrap();
-        assert_eq!(
-            (&*stack.item, stack.potion()),
-            ("minecraft:potion", None)
-        );
+        assert_eq!((&*stack.item, stack.potion()), ("minecraft:potion", None));
     }
 
     #[test]

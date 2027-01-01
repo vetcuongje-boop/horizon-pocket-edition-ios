@@ -23,8 +23,8 @@ pub mod startup_clock;
 // from the old client (game/pocket/whats_new.rs and native_builds_ios.rs read them).
 pub mod catalog_page;
 pub mod ios_releases;
-pub mod starling_releases;
 pub mod mod_builds;
+pub mod starling_releases;
 
 pub use sunrise_assets::resource_source;
 pub use sunrise_assets::zip;

@@ -6,10 +6,10 @@
 //! and `varint_size` from [`sunrise_core::vanilla_bytes`].
 use crate::{Error, Result};
 use std::marker::PhantomData;
-use sunrise_core::{identifier, nbt, nbt::Tag};
 /// The outgoing writer (re-exported so `crate::buf::Writer` is the one type packets and
 /// `mod_net` build with; it was already the `Writer` this module writes with).
 pub use sunrise_core::vanilla_bytes::Writer;
+use sunrise_core::{identifier, nbt, nbt::Tag};
 
 /// Vanilla's default NBT quota for network tags (NbtAccounter.defaultQuota).
 pub const NBT_QUOTA: usize = nbt::Limits::network().max_bytes;
@@ -1260,4 +1260,3 @@ mod tests {
         assert!(entity_packet(large).try_encode().is_ok());
     }
 }
-

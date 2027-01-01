@@ -9,16 +9,16 @@
 //! bore as a shared world's host has it) and writes its code and tunnel address to FILE. The
 //! guest joins the way a shared world's guest does (the tunnel marked), sends 1 MiB through,
 //! checks the echo, and prints how its connection went as JSON.
-use sunrise_friends::{
-    Host, HostConfig, HostEvent, PathMode,
-    guest::{self, GuestConfig},
-    reach,
-};
 use std::{
     io::{Read, Write},
     net::{IpAddr, SocketAddr, TcpListener, TcpStream},
     sync::Arc,
     time::{Duration, Instant},
+};
+use sunrise_friends::{
+    Host, HostConfig, HostEvent, PathMode,
+    guest::{self, GuestConfig},
+    reach,
 };
 
 const PROTOCOL: i32 = 777;

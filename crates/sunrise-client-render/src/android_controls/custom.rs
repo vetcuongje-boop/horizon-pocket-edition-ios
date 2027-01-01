@@ -2,10 +2,10 @@
 // Copyright (c) 2026 Ludovic Marie and the Horizon contributors.
 // See THIRD_PARTY_NOTICES.md and LICENSE.
 //! User-added keys share drawing/hit geometry and retain per-finger ownership.
+use super::single;
 use super::*;
 use layout::Placement;
 use serde::{Deserialize, Serialize};
-use super::single;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CustomButton {
     pub key: String,
@@ -206,7 +206,6 @@ pub fn choices(raw_keys: bool) -> Vec<(String, String)> {
     }
 }
 impl TouchControls {
-
     pub(super) fn inventory_token(control: Control) -> Option<&'static str> {
         match control {
             Control::Sneak => Some("key.keyboard.left.shift"),

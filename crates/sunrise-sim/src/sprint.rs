@@ -195,8 +195,11 @@ mod stick_tests {
                     let mut keys = Keys::default().with_stick(Some(pull)).turned(bridge.turn);
                     keys.analog = None;
                     // Two keys at once: the game's diagonal crouch, 1.41 times one key's speed.
-                    let crouched =
-                        sunrise_game_data::move_input::modify_input(keys.direction(), None, Some(0.3));
+                    let crouched = sunrise_game_data::move_input::modify_input(
+                        keys.direction(),
+                        None,
+                        Some(0.3),
+                    );
                     let speed = f64::from(crouched[0].hypot(crouched[1]));
                     assert!(
                         (speed - 0.98 * 0.3 * std::f64::consts::SQRT_2).abs() < 1e-4,

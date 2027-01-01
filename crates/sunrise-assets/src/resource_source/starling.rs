@@ -20,10 +20,12 @@ impl ResourceSource {
             // the downloaded touch controls are listed from the game folder's disk, and read
             // only as `read` read them, the pack's GUI atlas lacked them and the controls drew
             // their stand-in art (the owner's report on CubeCraft, 2026-12-02).
-            Storage::Index(files, ..) if stays_inside(name) => match files.get(name).map(|r| &r.0) {
-                Some(ResourceStorage::File { source, name }) => source.read_loose(name),
-                _ => self.read(name),
-            },
+            Storage::Index(files, ..) if stays_inside(name) => {
+                match files.get(name).map(|r| &r.0) {
+                    Some(ResourceStorage::File { source, name }) => source.read_loose(name),
+                    _ => self.read(name),
+                }
+            }
             Storage::Prefix { source, prefix } if stays_inside(name) => {
                 source.read_loose(&format!("{prefix}{name}"))
             }

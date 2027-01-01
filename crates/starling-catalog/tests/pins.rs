@@ -1,11 +1,11 @@
 //! The version the catalog installs: the one CI checked (a pin), never a newer one nobody checked,
 //! and nothing at all when the checked one is gone. A local registry, no network.
-use sunrise_mod_package::index::Index;
 use serde_json::json;
 use starling_catalog::browser::sunrise::{pinned_in, Registry};
 use starling_catalog::browser::{Source, GAME};
 use starling_catalog::Shelf;
 use std::collections::HashMap;
+use sunrise_mod_package::index::Index;
 
 fn hash(letter: &str) -> String {
     letter.repeat(64)

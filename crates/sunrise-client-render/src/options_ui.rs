@@ -9722,7 +9722,7 @@ mod tests {
         let code = {
             let s = Settings::default();
             let mut ui = OptionsUi {
-            mods_note: None,
+                mods_note: None,
                 languages: rows.clone(),
                 ..Default::default()
             };
@@ -9741,7 +9741,7 @@ mod tests {
             let mut s = Settings::default();
             assert_ne!(s.language, code, "the row starts unchosen");
             let mut ui = OptionsUi {
-            mods_note: None,
+                mods_note: None,
                 languages: rows.clone(),
                 ..Default::default()
             };
@@ -9812,7 +9812,7 @@ mod tests {
         let size = (480.0, 120.0);
         for page in [Page::KeyBinds, Page::Chat, Page::Sound, Page::Language] {
             let mut ui = OptionsUi {
-            mods_note: None,
+                mods_note: None,
                 languages: languages(),
                 ..Default::default()
             };
@@ -10098,7 +10098,7 @@ mod tests {
         for page in [Page::KeyBinds, Page::Language, Page::Chat] {
             let mut s = Settings::default();
             let mut ui = OptionsUi {
-            mods_note: None,
+                mods_note: None,
                 languages: languages(),
                 ..Default::default()
             };

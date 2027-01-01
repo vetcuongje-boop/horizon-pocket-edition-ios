@@ -485,7 +485,10 @@ pub fn install_registration_data(
     // own game.
     let names = match registration_registry_names(root) {
         Ok(names) => names,
-        Err(_) if cfg!(any(target_os = "android", target_os = "ios")) && !root.join("sunrise-resources.json").is_file() => {
+        Err(_)
+            if cfg!(any(target_os = "android", target_os = "ios"))
+                && !root.join("sunrise-resources.json").is_file() =>
+        {
             BTreeMap::new()
         }
         Err(e) => return Err(e),
@@ -2224,7 +2227,8 @@ pub trait ModGameExt1<'__sg>: crate::game::SideGame<'__sg> {
             let mods_list = crate::game::Side::mods_list(self.side_state());
             // Legacy mixins populate NativePage via list_old_native_mods, not SDK built().
             let legacy = |id: &str| {
-                mods_list.installed
+                mods_list
+                    .installed
                     .iter()
                     .any(|row| row.id == id && row.native.is_some() && row.problem.is_none())
             };

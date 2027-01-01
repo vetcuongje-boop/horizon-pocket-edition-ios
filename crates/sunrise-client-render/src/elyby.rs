@@ -62,7 +62,6 @@ pub fn parse(json: &str) -> Option<Textures> {
 /// The most names kept on disk: a session on a busy server does not grow the file without end.
 const KEPT_NAMES: usize = 512;
 
-
 /// What Ely.by answered for a name: its skin, or None for a name without one.
 type Answer = Option<Textures>;
 

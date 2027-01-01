@@ -72,7 +72,6 @@ pub fn read_native(path: &Path) -> Result<AdjacentManifest, ReadError> {
     })
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;

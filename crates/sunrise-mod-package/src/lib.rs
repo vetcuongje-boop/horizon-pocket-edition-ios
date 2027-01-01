@@ -4,8 +4,8 @@
 #[cfg(feature = "index")]
 mod checkout;
 pub mod content;
-pub mod diamond;
 pub mod dependencies;
+pub mod diamond;
 pub mod durable;
 pub mod enabled;
 pub mod extension_tags;

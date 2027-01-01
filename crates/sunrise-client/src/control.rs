@@ -13,7 +13,6 @@
 //! (`adb forward` to a phone): a client there writes the same file with
 //! `"remote": true` and gets screenshots back in the reply (`screenshot -`).
 use crate::block_entity_render::StaticCacheFrameStats;
-use sunrise_threads::alloc_count::{Counts, ON};
 use std::{
     io::{self, BufRead, BufReader, Read, Write},
     net::{Ipv4Addr, TcpListener, TcpStream},
@@ -26,6 +25,7 @@ use std::{
     thread,
     time::Instant,
 };
+use sunrise_threads::alloc_count::{Counts, ON};
 
 #[cfg(unix)]
 pub use std::os::unix::net::{UnixListener, UnixStream};

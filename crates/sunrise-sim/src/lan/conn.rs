@@ -3287,7 +3287,6 @@ impl io_pool::Session for PlayConn {
             ) if sequence < 0 => Verdict::Go,
             // Voice chat goes from this thread straight to the others' connections, not
             // through the game's tick (lan::voice).
-
             Ok(play::Serverbound::ResourcePack(r))
                 if r.action == PACK_DECLINED && self.required_pack =>
             {

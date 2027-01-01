@@ -14,7 +14,11 @@ use crate::{
 use std::{
     fmt, io,
     net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream},
-    sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc::channel},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc::channel,
+    },
     thread::JoinHandle,
     time::{Duration, Instant},
 };

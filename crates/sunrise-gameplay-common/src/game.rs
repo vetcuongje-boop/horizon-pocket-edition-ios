@@ -322,8 +322,6 @@ pub mod beacon_common;
 pub mod beehives_common;
 #[path = "game/blocks/block_edits_common.rs"]
 pub mod block_edits_common;
-#[path = "game/blocks/orbital_edit_common.rs"]
-pub mod orbital_edit_common;
 #[path = "game/blocks/block_entity_anims_common.rs"]
 pub mod block_entity_anims_common;
 #[path = "game/blocks/block_props.rs"]
@@ -544,6 +542,8 @@ pub mod native_worldgen_parts;
 pub mod native_worldgen_survive;
 #[path = "game/mobs/ominous_item_spawner/common.rs"]
 pub mod ominous_item_spawner_common;
+#[path = "game/blocks/orbital_edit_common.rs"]
+pub mod orbital_edit_common;
 #[path = "game/modding/pack_finders/common.rs"]
 pub mod pack_finders_common;
 #[path = "game/modding/part_admission.rs"]

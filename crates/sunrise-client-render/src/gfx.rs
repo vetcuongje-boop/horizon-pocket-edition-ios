@@ -88,11 +88,11 @@ pub use prepared_model::{
     test_prepared_generation,
 };
 mod block_entity_positions;
-mod hold;
 mod culling_control;
 mod draw_frame;
 mod entity_draw;
 mod hdr_config;
+mod hold;
 #[cfg(test)]
 mod inter_stage_tests;
 pub(crate) mod map_pages;
