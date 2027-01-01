@@ -1,5 +1,5 @@
-# Starling (iOS), an iOS port of Horizon based on Starling's Android port, as an XcodeGen spec
-# (IOS-SYNC.md): the app HorizonPE.app, bundle identifier starling.ios.vetcuongje, "Starling iOS" under its icon
+# Nivara, an iOS port of Horizon based on Starling's Android port, as an XcodeGen spec
+# (IOS-SYNC.md): the app HorizonPE.app, bundle identifier com.nivara.vetcuongje, "Nivara" under its icon
 # (GameInfo.plist).
 #
 # Xcode does not like being edited in source control, so the repository keeps this file and
@@ -120,7 +120,7 @@ targets:
         INFOPLIST_FILE: GameInfo.plist
         GENERATE_INFOPLIST_FILE: NO
         # A separate app from Horizon's iOS app (dev.horizon.game): both install side by side.
-        PRODUCT_BUNDLE_IDENTIFIER: starling.ios.vetcuongje
+        PRODUCT_BUNDLE_IDENTIFIER: com.nivara.vetcuongje
         PRODUCT_NAME: HorizonPE
         TARGETED_DEVICE_FAMILY: "1,2"
         # The name inside the bundle, so GameInfo.plist's CFBundleExecutable is true of this build.

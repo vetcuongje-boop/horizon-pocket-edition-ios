@@ -330,7 +330,7 @@ impl Chooser {
             if vi { "Đang dùng" } else { "Active" }
         );
         Self {
-            title: "Starling • Rust Runtime",
+            title: "Nivara • Rust Runtime",
             help: if vi {
                 "Giao thức / Dữ liệu thế giới / Gói tài nguyên / Gói dữ liệu"
             } else {

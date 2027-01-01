@@ -1190,7 +1190,7 @@ impl Launcher {
         self.targets.push((eq_btn_rect, Action::OpenControlEditor));
 
         let brand_w = (eq_btn_rect[0] - 66.0).max(70.0);
-        ui.text(Face::SemiBold, 16.0, 54.0, 10.0, my3_text(), "Starling");
+        ui.text(Face::SemiBold, 16.0, 54.0, 10.0, my3_text(), "Nivara");
         let fitted_version = ui.fit_text(Face::Regular, 11.0, &self.app_version, brand_w);
         ui.text(
             Face::Regular,
@@ -1452,7 +1452,7 @@ impl Launcher {
                     } else if compact {
                         "Your Java worlds"
                     } else if cfg!(target_os = "ios") {
-                        "Your Java worlds, in Starling"
+                        "Your Java worlds, in Nivara"
                     } else {
                         "Your Java worlds, on Android"
                     },
@@ -1511,7 +1511,7 @@ impl Launcher {
                         [content_x + 12.0, btn_y + 4.0, play_w - 24.0, 26.0],
                         my3_text(),
                         if installed {
-                            "Starting Starling…"
+                            "Starting Nivara…"
                         } else {
                             "Opening setup…"
                         },
@@ -1532,7 +1532,7 @@ impl Launcher {
                                 "Play Minecraft 26.3"
                             }
                         } else {
-                            "Set up Starling"
+                            "Set up Nivara"
                         },
                         Action::Play,
                         true,
@@ -2108,7 +2108,7 @@ impl Launcher {
                 x + 22.0,
                 y + 21.0,
                 my3_text(),
-                "Welcome to Starling",
+                "Welcome to Nivara",
             );
             ui.text(
                 Face::Regular,
@@ -2117,7 +2117,7 @@ impl Launcher {
                 y + 56.0,
                 my3_muted(),
                 if cfg!(target_os = "ios") {
-                    "Starling runs Minecraft 26.3 and 26.4.1."
+                    "Nivara runs Minecraft 26.3 and 26.4.1."
                 } else {
                     "What should open after setup?"
                 },
@@ -2238,7 +2238,7 @@ impl Launcher {
                 x + 22.0,
                 y + 24.0,
                 my3_text(),
-                "Exit Starling?",
+                "Exit Nivara?",
             );
             let bw = (width - 52.0) * 0.5;
             button(
@@ -6074,7 +6074,7 @@ impl Launcher {
             Some(Action::GameFiles) => {
                 self.catalog.status = if crate::ha_launcher::platform::open_documents(crate::ha_launcher::document_store::ROOT) {
                     "Game files opened. Worlds, mods, packs, shaders and reports are available here."
-                } else { "Open system Files > Starling." }.into();
+                } else { "Open system Files > Nivara." }.into();
             }
             Some(Action::WorldFiles) => {
                 let id = crate::ha_launcher::document_store::folder_id(
@@ -6083,7 +6083,7 @@ impl Launcher {
                 );
                 self.catalog.status = if crate::ha_launcher::platform::open_documents(&id) {
                     "In Android Files, select a complete world folder, then Copy to a folder you choose."
-                } else { "Open system Files > Starling > Worlds. Copy complete world folders while the game is closed." }.into();
+                } else { "Open system Files > Nivara > Worlds. Copy complete world folders while the game is closed." }.into();
             }
             Some(Action::WorkerLimit) => self.open_chooser(chooser::Kind::WorkerLimit),
             Some(Action::ChooseWorkerLimit(limit)) => {
@@ -6124,7 +6124,7 @@ impl Launcher {
                 self.catalog.status = if crate::ha_launcher::platform::open_documents(&id) {
                     "Opened in Files. Return here after copying files.".into()
                 } else {
-                    "Open the system Files app and choose Starling.".into()
+                    "Open the system Files app and choose Nivara.".into()
                 };
             }
             Some(Action::Import(kind)) => {
@@ -6159,9 +6159,9 @@ impl Launcher {
             }
             Some(Action::Discord) => {
                 self.catalog.status = if crate::ha_launcher::platform::open_discord() {
-                    "Starling's Discord opened."
+                    "Nivara's Discord opened."
                 } else {
-                    "No app available to open Starling's Discord."
+                    "No app available to open Nivara's Discord."
                 }
                 .into();
             }
@@ -6486,7 +6486,7 @@ impl Launcher {
                 self.catalog.status = if crate::ha_launcher::platform::open_documents("reports") {
                     "Opened Reports folder in system Files.".into()
                 } else {
-                    "Reports are saved in Starling's diagnostics.".into()
+                    "Reports are saved in Nivara's diagnostics.".into()
                 };
             }
             Some(Action::ToggleOpenDirectly) => {
@@ -6502,11 +6502,11 @@ impl Launcher {
                 self.catalog.config.save(&self.home)?;
                 self.catalog.status = if self.catalog.config.open_directly {
                     format!(
-                        "Starling now opens directly in profile {}. Press Launcher in the H menu or the pause menu to come back.",
+                        "Nivara now opens directly in profile {}. Press Launcher in the H menu or the pause menu to come back.",
                         self.catalog.config.profile + 1
                     )
                 } else {
-                    "Starling opens in the launcher.".into()
+                    "Nivara opens in the launcher.".into()
                 };
             }
             Some(Action::ToggleLauncherAnimations) => {
