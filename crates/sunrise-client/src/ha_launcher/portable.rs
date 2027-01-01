@@ -15,7 +15,11 @@ fn carries_wasm(path: &Path) -> bool {
     };
     (0..zip.len()).any(|i| {
         zip.by_index(i)
-            .map(|e| e.name().to_ascii_lowercase().ends_with(".wasm"))
+            .map(|e| {
+                e.name()
+                    .map(|n| n.to_ascii_lowercase().ends_with(".wasm"))
+                    .unwrap_or(false)
+            })
             .unwrap_or(false)
     })
 }

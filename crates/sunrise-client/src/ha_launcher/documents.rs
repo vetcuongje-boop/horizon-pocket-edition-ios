@@ -135,6 +135,48 @@ pub fn picker_failed(error: &str) {
     STATE.lock().unwrap_or_else(|e| e.into_inner()).request = None;
     notice(error, false);
 }
+
+/// iOS's picker answer (`native_ime_ios::pick_document`): the chosen paths, readable where
+/// they are. The first is staged like Android's document result stages its file.
+pub fn picked(paths: Vec<PathBuf>) {
+    let pending = STATE.lock().unwrap_or_else(|e| e.into_inner()).request.take();
+    let Some(pending) = pending else {
+        notice("Import interrupted. Choose the file again.", false);
+        return;
+    };
+    let Some(path) = paths.into_iter().next() else {
+        notice("Import cancelled", false);
+        return;
+    };
+    STATE.lock().unwrap_or_else(|e| e.into_inner()).working = true;
+    let spawned = std::thread::Builder::new()
+        .name("Content import".into())
+        .spawn(move || {
+            let result = (|| -> Result<()> {
+                let input = std::fs::File::open(&path)?;
+                let name = path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .filter(|n| !n.is_empty())
+                    .unwrap_or_else(|| {
+                        if pending.kind == Kind::Mods {
+                            "import.smod".into()
+                        } else {
+                            "import.zip".into()
+                        }
+                    });
+                stage(pending, input, name)
+            })();
+            STATE.lock().unwrap_or_else(|e| e.into_inner()).working = false;
+            if let Err(error) = result {
+                notice(format!("Import failed: {error}"), false);
+            }
+        });
+    if let Err(error) = spawned {
+        STATE.lock().unwrap_or_else(|e| e.into_inner()).working = false;
+        notice(format!("Import failed: {error}"), false);
+    }
+}
 pub fn begin_appearance(
     home: PathBuf,
     kind: crate::ha_launcher::skins::library::Kind,

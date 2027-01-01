@@ -2000,12 +2000,8 @@ impl Launcher {
             );
         }
         if let Some(chooser) = &mut self.chooser {
-            chooser.draw(
-                &mut ui,
-                &mut self.targets,
-                self.anim.modal_anim,
-                ui.w >= 560. && ui.h >= 330.,
-            );
+            let desktop = ui.w >= 560. && ui.h >= 330.;
+            chooser.draw(&mut ui, &mut self.targets, self.anim.modal_anim, desktop);
             self.list_targets = chooser.navigation();
             self.list_view = Some(chooser.viewport());
         }

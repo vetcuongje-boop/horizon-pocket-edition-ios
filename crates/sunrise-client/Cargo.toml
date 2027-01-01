@@ -118,6 +118,9 @@ starling-account = { path = "../starling-account" }
 sunrise-port-pack = { path = "../sunrise-port-pack" }
 url = "2"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+# The launcher's boot renderer names wgpu's adapter info and blocks on its start (game.rs).
+wgpu = { version = "30.0.1", default-features = false, features = ["std", "parking_lot", "vulkan", "metal", "wgsl", "naga-ir"] }
+pollster = "0.4"
 
 [target.'cfg(target_os = "ios")'.dependencies]
 # The mods, resource packs and shader packs catalog (game/mod_catalog.rs), as Android's.
@@ -128,6 +131,9 @@ starling-account = { path = "../starling-account" }
 sunrise-port-pack = { path = "../sunrise-port-pack" }
 url = "2"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+# The launcher's boot renderer names wgpu's adapter info and blocks on its start (game.rs).
+wgpu = { version = "30.0.1", default-features = false, features = ["std", "parking_lot", "vulkan", "metal", "wgsl", "naga-ir"] }
+pollster = "0.4"
 # UIKit, GameController, CoreMotion, the Keychain and Files' picker (ios.rs, game/pad/ios.rs):
 # the calls this crate, which forbids unsafe code, can't make itself.
 horizon-gamecontroller = { path = "../horizon-gamecontroller" }
