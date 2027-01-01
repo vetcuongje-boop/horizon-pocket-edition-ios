@@ -34,7 +34,7 @@ impl crate::game::ServerGame<'_> {
     /// `MinecraftServer.computeNextAutosaveInterval`: three hundred seconds
     /// of ticks at the rate the server runs at now - its measured rate while
     /// a `/tick sprint` runs - never fewer than a hundred.
-    pub(in crate::game) fn next_autosave_interval(&self) -> i64 {
+    pub fn next_autosave_interval(&self) -> i64 {
         let rate = if self.common.clock.sprinting() {
             1.0e9 / (self.common.clock.average_nanos() + 1) as f32
         } else {

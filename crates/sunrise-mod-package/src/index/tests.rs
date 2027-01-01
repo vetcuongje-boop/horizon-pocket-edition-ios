@@ -398,21 +398,21 @@ fn reread(index: &Index) -> Index {
     Index::parse(&serde_json::to_string(index).unwrap()).unwrap()
 }
 
-/// The sample with a native mod published under the retired `.hnmod` extension, as the live
-/// registry still lists some.
-fn with_hnmod() -> Index {
+/// The sample with a native mod whose file carries an extension no kind takes
+/// (`.hnmod`/`.hshader` are Horizon's own and read fine), so its only version is left out.
+fn with_bad_extension() -> Index {
     let mut index = sample();
     let mut native = index.projects[0].clone();
     native.id = "accurate_block_placement".into();
     native.kind = Kind::NativeMod;
-    native.versions[0].file.name = "accurate_block_placement-1.0.0.hnmod".into();
+    native.versions[0].file.name = "accurate_block_placement-1.0.0.txt".into();
     index.projects.push(native);
     index
 }
 
 #[test]
 fn a_project_with_no_usable_version_is_left_out_and_the_rest_loads() {
-    let index = reread(&with_hnmod());
+    let index = reread(&with_bad_extension());
     let ids: Vec<&str> = index.projects.iter().map(|p| p.id.as_str()).collect();
     assert_eq!(ids, ["coords_hud", "cozy", "glow", "skyblock_start"]);
     let reasons: Vec<(&str, Option<&str>)> = index
@@ -520,7 +520,7 @@ fn a_takedown_of_the_whole_project_drops_its_nightly_source_for_a_reader() {
 
 #[test]
 fn a_bad_version_is_left_out_and_its_project_keeps_the_others() {
-    let mut index = with_hnmod();
+    let mut index = with_bad_extension();
     let native = index.projects.last_mut().unwrap();
     let mut good = native.versions[0].clone();
     good.version = "0.0.9".into();
@@ -565,7 +565,7 @@ fn only_text_that_is_not_an_index_fails_to_load() {
     assert!(Index::parse("{\"schema\": 1, \"projects\": [{}]}").is_err());
     assert!(Index::parse("not json").is_err());
     // Odd values a mod's author controls never panic the reader.
-    let mut index = with_hnmod();
+    let mut index = with_bad_extension();
     index.projects[0].versions[0].version = String::new();
     index.projects[0].id = "Ünïcode ✓".into();
     index.projects[2].versions[0].file.name = String::new();

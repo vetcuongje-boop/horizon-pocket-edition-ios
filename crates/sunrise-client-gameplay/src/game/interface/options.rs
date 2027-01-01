@@ -780,7 +780,7 @@ impl crate::game::ClientGame<'_> {
                 }
                 #[cfg(target_os = "android")]
                 Event::OpenCatalog(shelf) => self.open_catalog_on(catalog_shelf(shelf)),
-                #[cfg(not(any(target_os = "android", target_os = "ios")))]
+                #[cfg(not(target_os = "android"))]
                 Event::OpenCatalog(_) => {}
                 Event::DataPacks(ids) => {
                     let resources = self.common.vanilla_root();

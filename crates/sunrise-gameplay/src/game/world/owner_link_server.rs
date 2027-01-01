@@ -395,4 +395,41 @@ impl crate::game::ServerGame<'_> {
         );
         Ok(taken)
     }
+
+    /// Starling: a message on `channel` to `player`'s client, as the old mod messages go
+    /// (old_mod_net.rs): sent through the guest's own sender now, under the same caps the
+    /// client half keeps (`sunrise_protocol::mod_net`). An error past the caps, or when no
+    /// guest here is `player`.
+    pub fn old_net_send_to_player(
+        &mut self,
+        player: u128,
+        channel: &str,
+        data: &[u8],
+    ) -> std::result::Result<(), String> {
+        if !sunrise_protocol::mod_net::channel_ok(channel) {
+            return Err(format!("{channel:?} is not a mod message channel"));
+        }
+        if data.len() > sunrise_protocol::mod_net::MAX_DATA {
+            return Err(format!(
+                "{} bytes is past the {} byte cap",
+                data.len(),
+                sunrise_protocol::mod_net::MAX_DATA
+            ));
+        }
+        let Some(host) = self.server.lan.as_ref() else {
+            return Err("no guest by that UUID is connected".into());
+        };
+        let Some(guest) = host.hub.guests.iter().find(|guest| guest.uuid == player) else {
+            return Err("no guest by that UUID is connected".into());
+        };
+        guest.send(
+            &sunrise_protocol::packets::play::Clientbound::CustomPayload(
+                sunrise_protocol::packets::configuration::CustomPayload {
+                    channel: channel.into(),
+                    data: data.to_vec(),
+                },
+            ),
+        );
+        Ok(())
+    }
 }

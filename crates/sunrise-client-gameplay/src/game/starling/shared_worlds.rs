@@ -745,12 +745,11 @@ impl ClientGame<'_> {
             if world_running && self.client.title.is_none() {
                 host.opened = true;
                 if let Some(server) = &self.client.integrated {
-                    let (hosting, inbox) = (host.hosting.clone(), host.inbox.clone());
                     server.execute(move |g, _lp| {
-                        g.shared_host = Some(hosting);
-                        g.shared_inbox = Some(inbox);
                         // The first checkpoint at the owner's pace, not the autosave's.
-                        g.ticks_until_autosave = g.next_autosave_interval();
+                        // (Sunrise's server takes the hosting per checkpoint call,
+                        // `shared_checkpoint`; it keeps no shared host/inbox of its own.)
+                        g.server.ticks_until_autosave = g.next_autosave_interval();
                     });
                 }
                 if self.here.is_some()
