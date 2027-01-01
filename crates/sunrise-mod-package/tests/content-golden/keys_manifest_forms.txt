@@ -87,6 +87,7 @@ Manifest {
     runtime: None,
     internals: [],
     properties: {},
+    ported_from: None,
 }
 
 icon:
