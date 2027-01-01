@@ -1147,13 +1147,19 @@ fn hrtf_stop(c: &mut Channel, n: usize, rate: u32, h: &mut hrtf::Hrtf, muffling:
 /// the device asks for. One piece, the whole buffer, for every usual buffer size, and whenever no
 /// sound has effects and no reverb is ringing: then nothing uses the send buffer, and the output
 /// is the one `mix` it was before effects existed.
-fn mix_pieces(mixer: &mut Mixer, data: &mut [f32], channels: usize, rate: u32) {
+fn mix_pieces(
+    mixer: &mut Mixer,
+    data: &mut [f32],
+    channels: usize,
+    rate: u32,
+    extra: Option<&dyn StreamSource>,
+) {
     let most = MAX_MIX_FRAMES * channels.max(1);
     if data.len() <= most || !mixer.effects_heard() {
-        mix(mixer, data, channels, rate);
+        mix_with(mixer, data, channels, rate, extra);
     } else {
         for piece in data.chunks_mut(most) {
-            mix(mixer, piece, channels, rate);
+            mix_with(mixer, piece, channels, rate, extra);
         }
     }
     streams::request_pull(&mixer.streams, data.len() / channels, rate);
@@ -1234,7 +1240,7 @@ fn mix_with(
     if hrtf && data.len() > hrtf::UPDATE_FRAMES * 2 {
         // One mixer update renders at most `BufferLineSize` frames.
         for piece in data.chunks_mut(hrtf::UPDATE_FRAMES * 2) {
-            mix(mixer, piece, channels, rate);
+            mix_with(mixer, piece, channels, rate, extra);
         }
         return;
     }
@@ -1536,6 +1542,10 @@ fn mix_with(
         mixer.muffle.stages = [[0.0; 2]; 2];
     }
     mixer.muffle.bus = bus;
+    // Voice chat's voices, with the game's sounds and under the same limiter.
+    if let Some(extra) = extra {
+        extra.render(data, channels, rate);
+    }
     // Limit the whole buffer together, preserving waveform and stereo balance
     // instead of flattening each overloaded sample; release over 200 ms
     // (OpenAL Soft's output limiter, `ALC_OUTPUT_LIMITER_SOFT`, releases
@@ -1782,7 +1792,7 @@ fn output_callbacks<T: cpal::SizedSample + cpal::FromSample<f32>>(
             CALLBACKS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let extra = stream_source();
             if let Ok(mut m) = mixer.lock() {
-                mix_pieces(&mut m, &mut scratch, channels, rate);
+                mix_pieces(&mut m, &mut scratch, channels, rate, extra.as_deref());
             } else {
                 scratch.fill(0.0);
             }
@@ -2968,7 +2978,7 @@ impl Audio {
             if let Some(set) = set {
                 m.hrtf.install(set);
             }
-            mix_pieces(&mut m, data, channels, rate);
+            mix_pieces(&mut m, data, channels, rate, None);
         }
     }
     #[doc(hidden)]
@@ -4132,7 +4142,7 @@ mod tests {
         let (pointer, capacity) = (m.reverbs.input.as_ptr(), m.reverbs.input.capacity());
         assert_eq!(capacity, reverb::BUSES * MAX_MIX_FRAMES);
         let mut data = vec![0.0; 2 * 96_000];
-        mix_pieces(&mut m, &mut data, 2, 192_000);
+        mix_pieces(&mut m, &mut data, 2, 192_000, None);
         assert!(data.iter().any(|s| *s != 0.0));
         assert_eq!(
             (m.reverbs.input.as_ptr(), m.reverbs.input.capacity()),
@@ -4182,7 +4192,7 @@ mod tests {
             m
         };
         let mut pieces = vec![0.0; 2 * 20_000];
-        mix_pieces(&mut loud(), &mut pieces, 2, 48_000);
+        mix_pieces(&mut loud(), &mut pieces, 2, 48_000, None);
         let mut whole = vec![0.0; 2 * 20_000];
         mix(&mut loud(), &mut whole, 2, 48_000);
         assert!(whole.iter().any(|s| *s != 0.0));

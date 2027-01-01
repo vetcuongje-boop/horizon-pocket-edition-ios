@@ -367,6 +367,9 @@ impl Renderer {
             hdr_gains,
             view_origin: [0.0; 4],
             world_view: [0.0; 4],
+            warp: [[0.0; 4]; 6],
+            hand_tint: [0.0; 4],
+            warp_data: [[0.0; 4]; 64],
         };
         self.uploads
             .buffer(&mut encoder, &self.globals, 0, bytemuck::bytes_of(&globals));
@@ -401,8 +404,14 @@ impl Renderer {
             frame.depth_far,
         ));
         let hand_view_proj = hand_projection * frame.posed_bob() * view;
+        let hand_tint = if frame.title {
+            None
+        } else {
+            crate::render_slots::hand_tint()
+        };
         let hand_globals = Globals {
             view_proj: hand_view_proj.to_cols_array_2d(),
+            hand_tint: hand_tint.map_or([0.0; 4], |[r, g, b]| [r, g, b, 1.0]),
             ..globals
         };
         self.uploads.buffer(

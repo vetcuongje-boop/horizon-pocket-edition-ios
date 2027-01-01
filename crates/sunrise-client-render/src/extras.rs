@@ -274,7 +274,9 @@ impl Extras {
         if let Some(bits) = self.diamond_mouse {
             push("diamondMouse", &bits);
         }
-        push("javaCreativeInventory", &bool_text(self.java_creative_inventory));
+        if self.java_creative_inventory {
+            push("javaCreativeInventory", &bool_text(self.java_creative_inventory));
+        }
         push(sunrise_core::no_ai::KEY, &bool_text(self.no_ai));
         push("agentControl", &bool_text(self.agent_control));
         push("reproKeys", &bool_text(self.repro_keys));

@@ -50,6 +50,12 @@ pub(super) struct Globals {
     /// A mod's world view's own (`world_views::ViewCamera`), zero outside one: x -1 when it is
     /// mirrored, else 1; y the clip-space depth its entities come forward; z 1 with a clip plane.
     pub(super) world_view: [f32; 4],
+    /// A mod's world warp (gfx/warp.rs): params, camera + partial tick, sub-millimetre remainder + 1.
+    pub(super) warp: [[f32; 4]; 6],
+    /// A mod's first-person hand tint, w 1 while on in hand_globals only.
+    pub(super) hand_tint: [f32; 4],
+    /// A mod's world warp data (256 floats).
+    pub(super) warp_data: [[f32; 4]; 64],
 }
 
 /// What a section's mesh brings with it besides its quads (`Renderer::upload`): placed with

@@ -729,7 +729,7 @@ mod tests {
         let loaded = Settings::load_profile(&tmp, "mine");
         assert_eq!(loaded.own(), own_now, "a saved profile");
         // And the file a later start reads has it.
-        let read = Settings::load_from(&tmp.join("horizon-touch.json"));
+        let read = Settings::load_from(&tmp.join("sunrise-touch.json"));
         assert_eq!(read.own(), own_now, "the saved file");
         let _ = std::fs::remove_dir_all(&tmp);
     }
