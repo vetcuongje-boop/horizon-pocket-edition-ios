@@ -415,7 +415,7 @@ mod tests {
 
         fn play<const SAMPLES: usize>(&self) -> [f32; SAMPLES] {
             let mut out = [0.0; SAMPLES];
-            mix_pieces(&mut self.mixer.lock().unwrap(), &mut out, 2, 48_000);
+            mix_pieces(&mut self.mixer.lock().unwrap(), &mut out, 2, 48_000, None);
             out
         }
 
@@ -469,7 +469,7 @@ mod tests {
         let _pool = pool.state();
         let mut mixer = mixer.lock().unwrap();
         let mut out = [0.0; 8];
-        mix_pieces(&mut mixer, &mut out, 2, 48_000);
+        mix_pieces(&mut mixer, &mut out, 2, 48_000, None);
         assert_eq!(out, [0.0; 8]);
 
         let timeout = Duration::from_secs(1);
@@ -614,7 +614,7 @@ mod tests {
             .unwrap();
         let mut job = queued_jobs.try_recv().unwrap();
         let mut out = [0.0; 4];
-        mix_pieces(&mut mixer.lock().unwrap(), &mut out, 2, 48_000);
+        mix_pieces(&mut mixer.lock().unwrap(), &mut out, 2, 48_000, None);
         assert!(job.refill(&mut [0; 16]));
         assert_eq!(job.ring.producer_window().1, 1);
         job.demand.frames.store(2, Release);
@@ -626,7 +626,7 @@ mod tests {
         drop_started.recv_timeout(Duration::from_secs(1)).unwrap();
         assert!(!control.job_retired.load(Acquire));
         assert_eq!(stream.state(), AudioStreamState::Stopped);
-        mix_pieces(&mut mixer.lock().unwrap(), &mut out, 2, 48_000);
+        mix_pieces(&mut mixer.lock().unwrap(), &mut out, 2, 48_000, None);
         assert_eq!(out, [0.0; 4]);
         finish.send(()).unwrap();
         worker.join().unwrap();
@@ -700,7 +700,7 @@ mod tests {
 
         let timeout = Duration::from_secs(2);
         let mut out = [0.0; 8];
-        mix_pieces(&mut mixer.lock().unwrap(), &mut out, 2, 48_000);
+        mix_pieces(&mut mixer.lock().unwrap(), &mut out, 2, 48_000, None);
         panicker_dropped
             .recv_timeout(timeout)
             .expect("panicking source was not dropped");
@@ -710,14 +710,14 @@ mod tests {
         assert_eq!(panicker.state(), AudioStreamState::Stopped);
         assert_eq!(healthy.state(), AudioStreamState::Playing);
 
-        mix_pieces(&mut mixer.lock().unwrap(), &mut out, 2, 48_000);
+        mix_pieces(&mut mixer.lock().unwrap(), &mut out, 2, 48_000, None);
         if out == [0.0; 8] {
             // If the worker had not yet published read #1 before the mix, wait for read #2
             // which runs serially on the same worker after read #1's publish.
             healthy_reads
                 .recv_timeout(timeout)
                 .expect("healthy source was not read on follow-up demand");
-            mix_pieces(&mut mixer.lock().unwrap(), &mut out, 2, 48_000);
+            mix_pieces(&mut mixer.lock().unwrap(), &mut out, 2, 48_000, None);
         }
         assert_eq!(out[..4], [0.5, -0.25, 0.5, -0.25]);
         assert_eq!(healthy.state(), AudioStreamState::Playing);
@@ -794,7 +794,7 @@ mod tests {
 
         // One callback, one wake. The real worker must continue through all chunks to EOF
         // even if the device does not call back again before the queued PCM is ready.
-        mix_pieces(&mut mixer.lock().unwrap(), &mut out, 2, OUTPUT_RATE);
+        mix_pieces(&mut mixer.lock().unwrap(), &mut out, 2, OUTPUT_RATE, None);
         assert_eq!(out, [0.0; 16]);
         assert_eq!(consumed.recv_timeout(Duration::from_secs(1)).unwrap(), END);
         // Source::drop signals before the worker publishes EOF. Wait for publication
@@ -811,9 +811,9 @@ mod tests {
         assert_eq!(stream.state(), AudioStreamState::Playing);
 
         let mut first = [0.0; 4];
-        mix_pieces(&mut mixer.lock().unwrap(), &mut first, 2, OUTPUT_RATE);
+        mix_pieces(&mut mixer.lock().unwrap(), &mut first, 2, OUTPUT_RATE, None);
         assert_eq!(stream.state(), AudioStreamState::Playing);
-        mix_pieces(&mut mixer.lock().unwrap(), &mut out, 2, OUTPUT_RATE);
+        mix_pieces(&mut mixer.lock().unwrap(), &mut out, 2, OUTPUT_RATE, None);
         let samples: Vec<_> = first.into_iter().chain(out).collect();
         // Source positions of successive outputs. At the third position, the fractional
         // offset would need source frame 779,133, so EOF instead holds frame 779,132.
