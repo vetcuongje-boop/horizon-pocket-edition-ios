@@ -438,6 +438,11 @@ impl HudAtlas {
         // The menus' atlas too: the touch layout editor works before a world.
         let touch = builtin_touch_sprites(&images);
         images.extend(touch);
+        #[cfg(target_os = "ios")]
+        {
+            images.retain(|image| !image.0.starts_with(super::custom_cursor::SPRITE));
+            images.extend(super::custom_cursor::load());
+        }
         // Raised's own screens (`raised_screen`): the mod's textures, but a pack's.
         let raised = crate::raised_screen::builtin_sprites(&images);
         images.extend(raised);

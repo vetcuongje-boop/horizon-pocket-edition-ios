@@ -24,6 +24,8 @@ mod model_reducing;
 pub(crate) mod pack_text;
 pub mod pictures;
 pub(crate) mod sprite_modifiers;
+#[cfg(target_os = "ios")]
+pub mod custom_cursor;
 
 /// GUI sprite ids a draw asked for that the atlas lacks, each warned about once.
 static MISSING_GUI_SPRITES: std::sync::Mutex<BTreeSet<String>> =

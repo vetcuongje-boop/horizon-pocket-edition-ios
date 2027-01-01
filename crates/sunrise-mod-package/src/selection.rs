@@ -131,7 +131,7 @@ mod tests {
             ("second", "HNMOD", false),
             ("third", "dmod", true),
         ] {
-            let old = home.package("horizon-mods", id, native);
+            let old = home.package("sunrise-mods", id, native);
             let new = old.with_extension(ext);
             std::fs::rename(old, &new).unwrap();
             enabled.insert(id.to_owned());

@@ -35,6 +35,8 @@ pub mod skins;
 // Starling's accounts under the names Sunrise's launcher gave them (account.rs).
 pub mod account;
 pub mod content_files;
+#[cfg(target_os = "ios")]
+pub(crate) mod portable;
 // The wardrobe's choice for Starling's game (own_skin).
 pub mod appearance;
 // The account's head on the header and the account pages (Horizon Android's game had it).

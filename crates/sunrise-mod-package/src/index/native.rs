@@ -7,9 +7,10 @@ use std::{collections::BTreeMap, io::Read, path::Path};
 /// of this fork's main (Diverges from upstream: horizon-rust/horizon has none).
 pub const PREBUILT_REPO: &str = "sunrise-org/sunrise";
 
-/// Whether a valid package is native, irrespective of its install folder.
+/// Whether a valid package is native, irrespective of its install folder: a flat package with
+/// native code, or Starling's `horizon-native.json` bundle ([`legacy`]).
 pub fn holds(path: &Path) -> bool {
-    crate::Package::read(path).is_ok_and(|package| package.is_native())
+    legacy::holds(path) || crate::Package::read(path).is_ok_and(|package| package.is_native())
 }
 
 /// A flat native mod and its checked, archive-relative files.

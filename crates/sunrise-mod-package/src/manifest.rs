@@ -2084,7 +2084,15 @@ pub fn find(dir: &Path) -> Vec<PathBuf> {
     let mut found: Vec<PathBuf> = read
         .flatten()
         .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|e| e == "smod") || p.join(MANIFEST).is_file())
+        .filter(|p| {
+            p.join(MANIFEST).is_file()
+                || p.extension().and_then(|e| e.to_str()).is_some_and(|ext| {
+                    ext.eq_ignore_ascii_case("smod")
+                        || (dir.ends_with(crate::mod_list::DIR)
+                            && (ext.eq_ignore_ascii_case("hnmod")
+                                || ext.eq_ignore_ascii_case("dmod")))
+                })
+        })
         .collect();
     found.sort();
     found

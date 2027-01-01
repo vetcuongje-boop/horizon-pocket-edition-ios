@@ -10,7 +10,7 @@ pub(crate) fn portable_mod(home: &std::path::Path, source: &std::path::Path) -> 
     // The Files inbox and the launcher picker can run on separate workers.
     static IMPORT: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _guard = IMPORT.lock().unwrap_or_else(|e| e.into_inner());
-    let dir = home.join("horizon-mods");
+    let dir = home.join(sunrise_mod_package::mod_list::DIR);
     let stage = dir.join(".portable-import.part");
     if fs::create_dir_all(&dir).is_err() {
         return 4;
@@ -37,7 +37,7 @@ pub(crate) fn portable_mod(home: &std::path::Path, source: &std::path::Path) -> 
                 return Some(9);
             }
             let id = validate_content(&stage).ok()?;
-            let destination = dir.join(format!("{id}.hmod"));
+            let destination = dir.join(format!("{id}.smod"));
             if destination.parent() != Some(dir.as_path()) {
                 return None;
             }
@@ -822,7 +822,7 @@ mod tests {
     fn wrapped_content_and_explicit_fallback() {
         let manifest =
             b"id='violet'\nname='Violet'\nversion='1'\napi='0.2'\ncapabilities=['registries']\n";
-        let bytes = adapt(&[("violet/horizon-mod.toml", manifest)])
+        let bytes = adapt(&[("violet/sunrise-mod.toml", manifest)])
             .unwrap()
             .unwrap();
         let inner = adapt(&[("ios/content.hmod", &bytes), ("android/lib.so", b"ignored")])
@@ -832,8 +832,8 @@ mod tests {
         assert!(adapt(&[("../ios/content.hmod", b"bad")]).is_err());
         assert!(
             adapt(&[
-                ("a/horizon-mod.toml", manifest),
-                ("b/horizon-mod.toml", manifest)
+                ("a/sunrise-mod.toml", manifest),
+                ("b/sunrise-mod.toml", manifest)
             ])
             .is_err()
         );
