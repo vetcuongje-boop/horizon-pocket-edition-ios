@@ -8,12 +8,13 @@ use crate::{
     invite::{Invite, Parsed},
     resolve_relay,
     session::{self, Secure},
+    udp,
     wire::{self, ErrorCode, FromRelay, ToRelay},
 };
 use std::{
     fmt, io,
     net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream},
-    sync::mpsc::channel,
+    sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc::channel},
     thread::JoinHandle,
     time::{Duration, Instant},
 };
@@ -117,8 +118,7 @@ pub struct Tunnel {
     secure: Secure,
     /// Whether the stream goes straight to the host (else through the relay or the tunnel).
     pub direct: bool,
-    /// Whether it goes through the host's public tunnel. Sunrise's join does not take
-    /// the tunnel path yet, so this stays false until that port lands.
+    /// Whether it goes through the host's public tunnel.
     pub tunneled: bool,
     /// Whether the direct stream is UDP (QUIC), found only after TCP found none.
     pub udp: bool,
@@ -134,10 +134,13 @@ pub fn join(config: &GuestConfig) -> Result<Tunnel, JoinError> {
             join_relay(config, relay, &code)
         }
         Parsed::Long(invite) => {
-            if config.path != PathMode::RelayOnly
+            // A tunnel is no direct path: a guest that never goes direct still takes it.
+            let tunnels = invite.endpoints.iter().any(|e| config.tunnels.contains(e));
+            if (config.path != PathMode::RelayOnly || tunnels)
                 && !invite.endpoints.is_empty()
                 && let Some(t) = join_direct(
                     &invite,
+                    config,
                     invite.relay.is_some() && config.path != PathMode::DirectOnly,
                 )?
             {
@@ -153,33 +156,86 @@ pub fn join(config: &GuestConfig) -> Result<Tunnel, JoinError> {
     }
 }
 
-/// Dial every endpoint of the code; each that answers as a Sunrise host gets the handshake in
-/// turn until one takes the code. Another host can answer first (a housemate's game at the same
-/// private address on the default port), so a failed handshake moves on rather than ending the
-/// join. None when no endpoint took it and `fallback` (the relay) is still to be tried; else the
-/// last failure.
-fn join_direct(invite: &Invite, fallback: bool) -> Result<Option<Tunnel>, JoinError> {
-    let (tx, rx) = channel();
-    let deadline = Instant::now() + Duration::from_secs(5);
+/// Dial every endpoint of the code (the host's public tunnel only after the others had
+/// [`TUNNEL_HEAD_START`]); each that answers as a Sunrise host gets the handshake in turn until
+/// one takes the code. Another host can answer first (a housemate's game at the same private
+/// address on the default port), so a failed handshake moves on rather than ending the join. None
+/// when no endpoint took it and `fallback` (the relay) is still to be tried; else the last
+/// failure.
+fn join_direct(
+    invite: &Invite,
+    config: &GuestConfig,
+    fallback: bool,
+) -> Result<Option<Tunnel>, JoinError> {
+    let (tx, rx) = channel::<(TcpStream, SocketAddr, bool)>();
+    let tunnels: Vec<SocketAddr> = invite
+        .endpoints
+        .iter()
+        .copied()
+        .filter(|e| config.tunnels.contains(e))
+        .collect();
+    let race = config.path != PathMode::RelayOnly;
+    // The tunnel waits only while something else is being dialled.
+    let head_start = if !tunnels.is_empty() && race && invite.endpoints.len() > tunnels.len() {
+        TUNNEL_HEAD_START
+    } else {
+        Duration::ZERO
+    };
+    let deadline = Instant::now() + Duration::from_secs(5) + head_start;
     let mut session = [0u8; 8];
     crate::fill_random(&mut session).map_err(|e| JoinError::Failed(e.to_string()))?;
     let session = u64::from_le_bytes(session);
+    let won = Arc::new(AtomicBool::new(false));
+    // This end's public address, looked up meanwhile, for a direct race over the tunnel.
+    let stun = (!tunnels.is_empty() && race && !config.stun.is_empty())
+        .then(|| {
+            let servers = config.stun.clone();
+            std::thread::Builder::new()
+                .name("sunrise-friends-stun".into())
+                .spawn(move || crate::stun::public_ip(&servers, Duration::from_secs(2)))
+                .ok()
+        })
+        .flatten();
+    let started = Instant::now();
     for &endpoint in &invite.endpoints {
-        let tx = tx.clone();
+        let tunnel = tunnels.contains(&endpoint);
+        if !tunnel && !race {
+            continue;
+        }
+        let (tx, won) = (tx.clone(), won.clone());
         let _ = std::thread::Builder::new()
             .name("sunrise-friends-dial".into())
             .spawn(move || {
-                if let Ok(mut s) = TcpStream::connect_timeout(&endpoint, Duration::from_secs(4))
-                    && direct::code_hello(&mut s, session).is_ok()
-                {
-                    let _ = tx.send(s);
+                if tunnel {
+                    while started.elapsed() < head_start && !won.load(Ordering::Relaxed) {
+                        std::thread::sleep(Duration::from_millis(20));
+                    }
+                    if won.load(Ordering::Relaxed) {
+                        return;
+                    }
+                }
+                let Ok(mut s) = TcpStream::connect_timeout(&endpoint, Duration::from_secs(4))
+                else {
+                    return;
+                };
+                let hello = if tunnel {
+                    direct::tunnel_hello(&mut s, session)
+                } else {
+                    direct::code_hello(&mut s, session)
+                };
+                if hello.is_ok() {
+                    let _ = tx.send((s, endpoint, tunnel));
                 }
             });
     }
     drop(tx);
     let mut failure = None;
-    while let Ok(mut stream) = rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
-        let key = match crypto::exchange(&mut stream, &invite.secret_text(), "direct", session) {
+    let mut joined = None;
+    while let Ok((mut stream, endpoint, tunnel)) =
+        rx.recv_timeout(deadline.saturating_duration_since(Instant::now()))
+    {
+        let context = if tunnel { "tunnel" } else { "direct" };
+        let key = match crypto::exchange(&mut stream, &invite.secret_text(), context, session) {
             Ok(key) => key,
             Err(e) => {
                 failure.get_or_insert(JoinError::Failed(e.to_string()));
@@ -188,12 +244,8 @@ fn join_direct(invite: &Invite, fallback: bool) -> Result<Option<Tunnel>, JoinEr
         };
         match session::secure(stream, &key, Role::Guest) {
             Ok(secure) => {
-                return Ok(Some(Tunnel {
-                    secure,
-                    direct: true,
-                    tunneled: false,
-                    udp: false,
-                }));
+                joined = Some((secure, key, endpoint, tunnel));
+                break;
             }
             // A wrong code says more than any other failure: it is the one kept.
             Err(e) if crypto::is_wrong_code(&e) => failure = Some(JoinError::WrongCode),
@@ -202,10 +254,56 @@ fn join_direct(invite: &Invite, fallback: bool) -> Result<Option<Tunnel>, JoinEr
             }
         }
     }
-    match failure {
-        Some(failure) if !fallback => Err(failure),
-        _ => Ok(None),
+    // The tunnel's dial, if it still waits its head start, has nothing left to do.
+    won.store(true, Ordering::Relaxed);
+    let Some((secure, key, endpoint, tunnel)) = joined else {
+        return match failure {
+            Some(failure) if !fallback => Err(failure),
+            _ => Ok(None),
+        };
+    };
+    if !tunnel {
+        return Ok(Some(Tunnel {
+            secure,
+            direct: true,
+            tunneled: false,
+            udp: false,
+        }));
     }
+    // Through the tunnel: race for a direct stream over it, from a port of this end's own.
+    let (listeners, port) = if race {
+        match direct::listen(0) {
+            Ok((l, p)) => (l, Some(p)),
+            Err(_) => (Vec::new(), None),
+        }
+    } else {
+        (Vec::new(), None)
+    };
+    let public = stun.and_then(|t| t.join().ok()).flatten();
+    let candidates = port.map_or_else(Vec::new, |p| {
+        direct::candidates(p, Some(endpoint), public.map(|ip| SocketAddr::new(ip, p)))
+    });
+    let settled = session::settle(
+        secure,
+        &key,
+        Role::Guest,
+        config.path,
+        session,
+        port,
+        candidates,
+        Box::new(move |tx, deadline, stop| direct::accept(listeners, session, deadline, stop, tx)),
+        (!matches!(config.path, PathMode::RelayOnly)).then(|| udp::Options {
+            stun: config.stun.clone(),
+            loopback: endpoint.ip().is_loopback(),
+        }),
+    )
+    .map_err(|e| JoinError::Failed(e.to_string()))?;
+    Ok(Some(Tunnel {
+        secure: settled.secure,
+        direct: settled.direct,
+        tunneled: !settled.direct,
+        udp: settled.udp,
+    }))
 }
 
 /// Through a relay with its short code (its own direct race, then the
