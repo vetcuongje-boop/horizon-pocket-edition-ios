@@ -137,6 +137,11 @@ jobs:
   # Linux, for both Apple jobs. horizon-mixins, the tool that applies them, is built from Horizon's
   # repository at a pinned commit: here it comes from this repository's cache, else from what
   # native-tool-keep.yml kept of it, so a build does not need that repository to be there.
+  # The Linux Rust lane (cargo build + cargo test, see rust.yml) runs inside every
+  # iOS build, so one dispatch both proves the workspace and builds the game.
+  rust:
+    uses: ./.github/workflows/rust.yml
+
   stage:
     # A manually delivered Mods IPA must not silently ship with zero native mods.
     # Explicit lists and builds requested by the service keep their own selection.

@@ -8,6 +8,8 @@ on:
   # Starling: manual dispatch so a branch can be compile-checked on Linux
   # without pushing to main (the macOS runners ios.yml needs have been short)
   workflow_dispatch:
+  # Called by ios.yml so every iOS build also runs this lane (cargo build + tests).
+  workflow_call:
 
 env:
   CARGO_TERM_COLOR: always
