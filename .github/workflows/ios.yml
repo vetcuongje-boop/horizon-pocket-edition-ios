@@ -893,7 +893,7 @@ jobs:
   # (setup dialog or Play), verifying them against engine264-sha256.txt.
   publish264:
     needs: ipa
-    if: ${{ inputs.edition != 'experimental-26.4' && inputs.runner != 'compile-check' && inputs.runner != 'stage-only' && !cancelled() }}
+    if: ${{ needs.ipa.result == 'success' && inputs.edition != 'experimental-26.4' && inputs.runner != 'compile-check' && inputs.runner != 'stage-only' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
