@@ -225,7 +225,14 @@ Manifest {
             true,
         ),
     },
-    ported_from: None,
+    ported_from: Some(
+        PortedFrom {
+            id: "chat_heads",
+            version: "1.3.4",
+            license: "MPL-2.0",
+            url: "https://modrinth.com/mod/chat-heads",
+        },
+    ),
 }
 
 icon:
