@@ -477,11 +477,11 @@ mod tests {
             ["NOT_A_FEATURE"]
         );
         // The standard set itself answers no feature.
-        let names: Vec<_> = Macros::standard()
-            .names()
-            .filter(|name| name.starts_with("IRIS_FEATURE"))
-            .collect();
-        assert!(names.is_empty(), "{names:?}");
+        assert!(
+            Macros::standard()
+                .names()
+                .all(|name| !name.starts_with("IRIS_FEATURE"))
+        );
     }
 
     #[test]
