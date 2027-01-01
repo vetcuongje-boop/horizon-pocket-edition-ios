@@ -11,8 +11,9 @@ fn optional_fade_feature_selects_the_pack_transition() {
         "iris.features.optional=FADE_VARIABLE\niris.features.required=FADE_VARIABLE\n",
         &macros,
     );
-    let notes = Macros::standard().feature_notes(&properties);
+    let notes = macros.feature_notes(&properties);
     assert!(notes.is_empty(), "requested fade rejected: {notes:?}");
+    assert!(macros.define_features(&properties));
     let selected = Properties::parse(
         "#ifdef IRIS_FEATURE_FADE_VARIABLE\nprobe=transition\n#else\nprobe=opaque\n#endif\n",
         &macros,
