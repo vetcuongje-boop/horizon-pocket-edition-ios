@@ -1,0 +1,8 @@
+{
+  "sunrise.get_the_game.about": "Đây là trò chơi mà trình khởi chạy Horizon cài đặt và khởi động. Một mình nó không có bất kỳ tệp nào của Minecraft, nên không thể khởi động.",
+  "sunrise.get_the_game.button": "Tải trình khởi chạy",
+  "sunrise.get_the_game.download": "Tải trình khởi chạy tại %s, rồi nhấn Chơi ở đó.",
+  "sunrise.get_the_game.minecraft": "Horizon cần một bản sao Minecraft: Java Edition của riêng bạn. Trình khởi chạy đăng nhập và chuẩn bị các tệp trò chơi từ đó.",
+  "sunrise.get_the_game.title": "Bắt đầu Horizon từ trình khởi chạy",
+  "sunrise.mods.screen.sunrise.description": "Horizon là bản tái tạo bằng Rust của Minecraft: Java Edition. Các mod trong thư mục horizon-mods chạy trong một môi trường cách ly và mở rộng nó."
+}
