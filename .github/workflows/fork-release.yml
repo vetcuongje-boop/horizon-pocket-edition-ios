@@ -123,7 +123,7 @@ jobs:
           if [ -z "$ipa" ]; then
             echo "::error::run $RUN_ID kept no .ipa (dispatch ios with deliver or mods)"; exit 1
           fi
-          name="HorizonPE-${{ steps.tag.outputs.version }}-${{ steps.tag.outputs.label }}-unsigned.ipa"
+          name="Nivara-${{ steps.tag.outputs.version }}-${{ steps.tag.outputs.label }}-unsigned.ipa"
           mv "$ipa" "$name"
           python3 -c "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); assert any(n.startswith('Payload/') and n.endswith('.app/Info.plist') for n in z.namelist()), 'no app in the .ipa'" "$name"
           ls -l "$name"

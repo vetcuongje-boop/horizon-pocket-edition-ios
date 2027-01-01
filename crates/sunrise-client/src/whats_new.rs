@@ -212,9 +212,9 @@ const EARLIER_1_1_6: Earlier = Earlier {
         "Random mob models: a pack's numbered models are picked per mob.",
         "New mods: Death Coordinates, Durability Notifier and Day Clock.",
         "Orbital Laser: 15 orbital strikes, the Uplink wheel and touch controls.",
-        "Voice Chat in LAN, Shared Worlds, Earshot and Horizon Voice Chat.",
+        "Voice Chat in LAN, Shared Worlds, Earshot and Nivara Voice Chat.",
         "LiteMiner, Punchy PE, Bridging and Physics.",
-        "Full 298-project Horizon Catalog, Resource Packs and Vietnamese UI.",
+        "Full 298-project Nivara Catalog, Resource Packs and Vietnamese UI.",
     ],
     fixed: &[
         "Turning a broken resource pack on or off no longer closes the game.",
@@ -235,7 +235,7 @@ pub const VI_118: Notes = Notes {
     version: "1.1.8",
     controls: &["Chọn ảnh PNG hoặc GIF làm con trỏ trong phần Điều khiển."],
     new: &[
-        "Horizon Pocket Edition nay mang tên Starling iOS.",
+        "Horizon Pocket Edition nay mang tên Nivara.",
         "Có hai bản cài: tiêu chuẩn và tích hợp mod.",
         "Tùy chỉnh bộ đếm FPS và hiệu ứng chuyển trang của trình khởi chạy.",
     ],
@@ -271,7 +271,7 @@ const NOTES: &[Notes] = &[
         version: "1.1.8",
         controls: &["Pick a PNG or GIF cursor in Controls."],
         new: &[
-            "Horizon Pocket Edition is now Starling iOS.",
+            "Horizon Pocket Edition is now Nivara.",
             "Choose the standard edition or the edition with bundled mods.",
             "Customize the FPS counter and launcher transitions.",
         ],
@@ -293,7 +293,7 @@ const NOTES: &[Notes] = &[
             "A mod's own keys sit on its page in Options > Mods.",
         ],
         fixed: &[
-            "The build button takes Voice Chat and Horizon Physics again.",
+            "The build button takes Voice Chat and Nivara Physics again.",
             "The Vietnamese Catalog and mod pages show on every screen.",
         ],
         // This fork's 1.1.6 and the releases before it: said again, the newest first.
@@ -318,9 +318,9 @@ const NOTES: &[Notes] = &[
             "Random mob models: a pack's numbered models are picked per mob.",
             "New mods: Death Coordinates, Durability Notifier and Day Clock.",
             "Orbital Laser: 15 orbital strikes, the Uplink wheel and touch controls.",
-            "Voice Chat in LAN, Shared Worlds, Earshot and Horizon Voice Chat.",
+            "Voice Chat in LAN, Shared Worlds, Earshot and Nivara Voice Chat.",
             "LiteMiner, Punchy PE, Bridging and Physics.",
-            "Full 298-project Horizon Catalog, Resource Packs and Vietnamese UI.",
+            "Full 298-project Nivara Catalog, Resource Packs and Vietnamese UI.",
         ],
         fixed: &[
             "Turning a broken resource pack on or off no longer closes the game.",

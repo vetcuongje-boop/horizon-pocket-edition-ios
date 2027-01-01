@@ -182,8 +182,15 @@ impl Launcher {
         Self {
             wardrobe,
             home,
-            app_version: crate::android::app_version()
-                .map_or_else(String::new, |(version, _)| version),
+            // iOS shows the bundle version the build was stamped with (2.0.0, from
+            // HORIZON_IOS_APP_VERSION in ios.yml, matching MARKETING_VERSION); Android
+            // reads its versionName from the activity.
+            app_version: if cfg!(target_os = "ios") {
+                option_env!("HORIZON_IOS_APP_VERSION").unwrap_or("2.0.0").to_owned()
+            } else {
+                crate::android::app_version()
+                    .map_or_else(String::new, |(version, _)| version)
+            },
             controller_edges: Default::default(),
             controller_repeat: None,
             window: None,

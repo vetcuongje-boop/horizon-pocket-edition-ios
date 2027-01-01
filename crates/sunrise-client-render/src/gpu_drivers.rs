@@ -208,9 +208,10 @@ fn note_start_in(dest: &Path) -> bool {
         let _ = std::fs::write(
             dest.join(NOTICE),
             format!(
-                "The {} driver closed {} times before it showed, so Starling started with the system driver.",
+                "The {} driver closed {} times before it showed, so {} started with the system driver.",
                 driver.label(),
                 TRIES,
+                crate::APP_NAME,
             ),
         );
         return false;
@@ -249,7 +250,7 @@ pub fn install_from_zip(path: &Path, title: &str) -> Result<Driver, String> {
     // The hook libraries ship in the arm64-v8a APK only: anywhere else a driver could
     // never load, so say so instead of installing files the game would ignore.
     if !(cfg!(target_os = "android") && cfg!(target_arch = "aarch64")) {
-        return Err("custom GPU drivers need Starling on an ARM64 phone".to_owned());
+        return Err(format!("custom GPU drivers need {} on an ARM64 phone", crate::APP_NAME));
     }
     install_into(path, title, &dir())
 }

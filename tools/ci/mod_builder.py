@@ -858,15 +858,15 @@ def self_test() -> None:
         # Two builds of the app: what differs is found and spelled.
         def ipa(path: Path, program: bytes, build: str, more=()):
             with zipfile.ZipFile(path, "w") as z:
-                z.writestr("Payload/HorizonPE.app/HorizonPE", program)
-                z.writestr("Payload/HorizonPE.app/Info.plist", plistlib.dumps({"CFBundleVersion": build}))
-                z.writestr("Payload/HorizonPE.app/assets/engine-data.zip", b"data")
+                z.writestr("Payload/Nivara.app/Nivara", program)
+                z.writestr("Payload/Nivara.app/Info.plist", plistlib.dumps({"CFBundleVersion": build}))
+                z.writestr("Payload/Nivara.app/assets/engine-data.zip", b"data")
                 for name in more:
                     z.writestr(name, b"x")
         ipa(work / "a.ipa", b"\0" * 100 + b"key=aaaa" + b"\0" * 100, "7")
-        ipa(work / "b.ipa", b"\0" * 100 + b"key=bbbb" + b"\0" * 100, "8", ["Payload/HorizonPE.app/extra"])
+        ipa(work / "b.ipa", b"\0" * 100 + b"key=bbbb" + b"\0" * 100, "8", ["Payload/Nivara.app/extra"])
         report, real = compare(work / "a.ipa", work / "b.ipa")
-        assert "Only in the second: Payload/HorizonPE.app/extra" in report, report
+        assert "Only in the second: Payload/Nivara.app/extra" in report, report
         assert "1 files are the same byte for byte, 2 are other bytes" in report, report
         assert "4 bytes differ, in 1 places" in report and "key=aaaa" in report, report
         assert "CFBundleVersion: '7' against '8'" in report, report
@@ -878,9 +878,9 @@ def self_test() -> None:
             with zipfile.ZipFile(tables, "w") as z:
                 z.writestr(zipfile.ZipInfo("tables/blocks.bin", when), table)
             with zipfile.ZipFile(path, "w") as z:
-                z.writestr("Payload/HorizonPE.app/HorizonPE", b"program")
-                z.writestr("Payload/HorizonPE.app/Info.plist", plist)
-                z.writestr("Payload/HorizonPE.app/assets/engine-data.zip", tables.getvalue())
+                z.writestr("Payload/Nivara.app/Nivara", b"program")
+                z.writestr("Payload/Nivara.app/Info.plist", plist)
+                z.writestr("Payload/Nivara.app/assets/engine-data.zip", tables.getvalue())
         both = {"CFBundleVersion": "9", "CFBundleName": "Starling"}
         packed(work / "c.ipa", plistlib.dumps(both, fmt=plistlib.FMT_XML, sort_keys=True), (2026, 1, 1, 0, 0, 0))
         packed(work / "d.ipa", plistlib.dumps(both, fmt=plistlib.FMT_XML, sort_keys=False), (2026, 1, 2, 0, 0, 0))

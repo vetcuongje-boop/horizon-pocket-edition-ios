@@ -488,7 +488,7 @@ mod tests {
                 ..View::default()
             },
             View {
-                note: Some("Allow the microphone in Settings > Starling iOS > Microphone, then turn it on again here.".into()),
+                note: Some(format!("Allow the microphone in Settings > {} > Microphone, then turn it on again here.", crate::APP_NAME).into()),
                 ..busy()
             },
             View {

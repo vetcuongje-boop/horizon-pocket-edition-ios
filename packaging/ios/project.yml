@@ -1,9 +1,9 @@
 # Nivara, an iOS port of Horizon based on Starling's Android port, as an XcodeGen spec
-# (IOS-SYNC.md): the app HorizonPE.app, bundle identifier com.nivara.vetcuongje, "Nivara" under its icon
+# (IOS-SYNC.md): the app Nivara.app, bundle identifier com.nivara.vetcuongje, "Nivara" under its icon
 # (GameInfo.plist).
 #
 # Xcode does not like being edited in source control, so the repository keeps this file and
-# `xcodegen` writes HorizonPE.xcodeproj from it:
+# `xcodegen` writes Nivara.xcodeproj from it:
 #   brew install xcodegen && cd packaging/ios && xcodegen generate
 # Generating from this directory matters: $(SRCROOT) below is this directory.
 #
@@ -12,7 +12,7 @@
 # beside it what Starling's APK carries in assets/ (tools/ios_prepare.py makes them in
 # .local/ios/assets: the game tables horizon-prepare made, the setup's skin, Starling Visuals).
 # .github/workflows/ios.yml runs the same steps for the unsigned .ipa.
-name: HorizonPE
+name: Nivara
 options:
   pathBase: project
   createIntermediateGroups: true
@@ -42,12 +42,12 @@ targets:
   #   2. Xcode links GameShell/main.m, which only gives the target an executable.
   #   3. The post-compile phase replaces that executable with the Rust one and adds the assets;
   #      Xcode signs the bundle afterwards, so what reaches the phone carries a valid signature.
-  HorizonPE:
+  Nivara:
     type: application
     platform: iOS
-    productName: HorizonPE
+    productName: Nivara
     entitlements:
-      path: HorizonPE.entitlements
+      path: Nivara.entitlements
       properties:
         com.apple.developer.kernel.increased-memory-limit: true
         com.apple.developer.kernel.extended-virtual-addressing: true
@@ -121,15 +121,15 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         # A separate app from Horizon's iOS app (dev.horizon.game): both install side by side.
         PRODUCT_BUNDLE_IDENTIFIER: com.nivara.vetcuongje
-        PRODUCT_NAME: HorizonPE
+        PRODUCT_NAME: Nivara
         TARGETED_DEVICE_FAMILY: "1,2"
         # The name inside the bundle, so GameInfo.plist's CFBundleExecutable is true of this build.
-        EXECUTABLE_NAME: HorizonPE
+        EXECUTABLE_NAME: Nivara
 
 schemes:
-  HorizonPE:
+  Nivara:
     build:
       targets:
-        HorizonPE: All
+        Nivara: All
     run:
       config: Release

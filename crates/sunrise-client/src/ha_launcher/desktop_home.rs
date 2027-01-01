@@ -273,7 +273,7 @@ pub(super) fn shell(
     let selected = [16., 46., side - 12., 44.];
     ui.rounded(16., 46., side - 12., 44., 7., hex(0x6fe3d2, 44));
     ui.icon(Icon::HorizonLogo, 22., 57., 22., INK);
-    ui.text(Face::SemiBold, 11.5, 50., 52., INK, "Horizon");
+    ui.text(Face::SemiBold, 11.5, 50., 52., INK, (if cfg!(target_os = "ios") { "Nivara" } else { "Horizon" }));
     let name = format!(
         "{} {}",
         if vi { "Hồ sơ" } else { "Profile" },
@@ -360,7 +360,7 @@ pub(super) fn draw(
         x + title + 9.,
         y + 17.,
         INK,
-        "Horizon",
+        (if cfg!(target_os = "ios") { "Nivara" } else { "Horizon" }),
     );
     let row = y + title + if compact { 32. } else { 58. };
     if !compact {

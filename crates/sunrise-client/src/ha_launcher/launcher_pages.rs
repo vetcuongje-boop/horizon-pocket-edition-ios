@@ -5020,7 +5020,7 @@ impl Launcher {
                     ),
                     (
                         "Export Active Control Preset",
-                        "Export current layout JSON to Sunrise Reports & controls folder",
+                        (if cfg!(target_os = "ios") { "Export current layout JSON to Nivara Reports & controls folder" } else { "Export current layout JSON to Sunrise Reports & controls folder" }),
                         SettingControl::Button("Export JSON", Action::ExportControlProfile, false),
                     ),
                     (

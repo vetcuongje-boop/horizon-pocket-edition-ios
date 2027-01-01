@@ -330,7 +330,10 @@ pub(super) fn label(vi: bool, text: &str) -> &str {
         "Protected" => "Đã khóa",
         "Edit (Pencil)" => "Chỉnh sửa",
         "Export Active Control Preset" => "Xuất bố cục đang dùng",
-        "Export current layout JSON to Horizon Reports & controls folder" => {
+        "Export current layout JSON to Sunrise Reports & controls folder" => {
+            "Lưu bố cục dạng JSON vào thư mục báo cáo và điều khiển"
+        }
+        "Export current layout JSON to Nivara Reports & controls folder" => {
             "Lưu bố cục dạng JSON vào thư mục báo cáo và điều khiển"
         }
         "CAMERA LOOK & AIMING SENSITIVITY" => "GÓC NHÌN VÀ ĐỘ NHẠY",

@@ -406,6 +406,9 @@ jobs:
         env:
           # A build for others: no developer launch arguments (main.rs PUBLIC_BUILD).
           HORIZON_IOS_PUBLIC: "1"
+          # The version the iOS launcher shows (launcher.rs `app_version`); keep in step
+          # with packaging/ios/project.yml's MARKETING_VERSION.
+          HORIZON_IOS_APP_VERSION: "2.0.0"
           # The Microsoft sign-in app (shared/account.rs): a repository variable, else the built-in one.
           HORIZON_MSA_CLIENT_ID: ${{ vars.HORIZON_MSA_CLIENT_ID }}
         run: |
@@ -517,14 +520,14 @@ jobs:
           set -euo pipefail
           command -v xcodegen >/dev/null || brew install xcodegen
           ( cd packaging/ios && xcodegen generate )
-          HORIZON_GAME_PREBUILT=1 xcodebuild -project packaging/ios/HorizonPE.xcodeproj \
-            -target HorizonPE -configuration Release -sdk iphoneos -arch arm64 \
+          HORIZON_GAME_PREBUILT=1 xcodebuild -project packaging/ios/Nivara.xcodeproj \
+            -target Nivara -configuration Release -sdk iphoneos -arch arm64 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY= CODE_SIGNING_REQUIRED=NO \
             DEBUG_INFORMATION_FORMAT=dwarf \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             CONFIGURATION_BUILD_DIR="$PWD/build-ios" \
             build > xcode-build.log 2>&1 || { tail -80 xcode-build.log; exit 1; }
-          app=build-ios/HorizonPE.app
+          app=build-ios/Nivara.app
           # The version project.yml sets, as iOS and the sideloading apps will show it.
           shown=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
           id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
@@ -533,7 +536,7 @@ jobs:
           for asset in engine-data.zip lowbudget.zip StarlingVisuals.zip; do
             test -f "$app/assets/$asset" || { echo "::error::the app has no assets/$asset"; exit 1; }
           done
-          cmp -s "$app/HorizonPE" "target/$IOS_TARGET/release/horizon-ios-game" \
+          cmp -s "$app/Nivara" "target/$IOS_TARGET/release/horizon-ios-game" \
             || { echo '::error::the app does not contain the Rust game'; exit 1; }
           # The 26.4.1 engine and its game data are NOT bundled (they would double the .ipa):
           # they publish to the engine264 release (publish264 below), and the launcher
@@ -581,8 +584,8 @@ jobs:
           fi
           rm -rf game && mkdir -p game/Payload
           cp -a "$app" game/Payload/
-          ( cd game && zip -qry ../HorizonPE-iOS-unsigned.ipa Payload )
-          ls -l HorizonPE-iOS-unsigned.ipa
+          ( cd game && zip -qry ../Nivara-iOS-unsigned.ipa Payload )
+          ls -l Nivara-iOS-unsigned.ipa
       - name: Say what the native mods did
         if: ${{ failure() && inputs.mods }}
         run: |
@@ -600,7 +603,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import zipfile
-          with zipfile.ZipFile('HorizonPE-iOS-unsigned.ipa') as ipa:
+          with zipfile.ZipFile('Nivara-iOS-unsigned.ipa') as ipa:
               names = ipa.namelist()
           # A catalog mod's own content (horizon-native-mods/<id>/) has sounds of its own and a
           # data/minecraft/ folder (its tags and recipes for the game's names): the mod's files
@@ -608,7 +611,7 @@ jobs:
           def games(n):
               if n.endswith(('.jar', 'asset-index.json')):
                   return True
-              if n.startswith('Payload/HorizonPE.app/horizon-native-mods/'):
+              if n.startswith('Payload/Nivara.app/horizon-native-mods/'):
                   return False
               return n.endswith('.ogg') or '/minecraft/' in n
           bad = [n for n in names if games(n)]
@@ -620,7 +623,7 @@ jobs:
         if: ${{ inputs.deliver || inputs.mods || inputs.catalog_mods }}
         with:
           name: ${{ inputs.artifact || format('horizon-pe-ios-{0}{1}', github.run_number, (inputs.mods || inputs.catalog_mods) && '-native-mods' || '') }}
-          path: HorizonPE-iOS-unsigned.ipa
+          path: Nivara-iOS-unsigned.ipa
           retention-days: ${{ inputs.retention || 30 }}
           if-no-files-found: error
 
@@ -629,14 +632,14 @@ jobs:
         if: ${{ inputs.deliver && !inputs.artifact }}
         run: |
           set -euo pipefail
-          app=game/Payload/HorizonPE.app
+          app=game/Payload/Nivara.app
           # Only the ad-hoc TrollStore build uses this stable private access group.
           # Normal signing must use the provisioning profile's App ID prefix.
           python3 - "$app/Info.plist" "$RUNNER_TEMP/trollstore.plist" <<'PY'
           import plistlib, sys
           with open(sys.argv[1], 'rb') as f:
               bundle = plistlib.load(f)['CFBundleIdentifier']
-          with open('packaging/ios/HorizonPE.entitlements', 'rb') as f:
+          with open('packaging/ios/Nivara.entitlements', 'rb') as f:
               ent = plistlib.load(f)
           identity = 'STARLING18.' + bundle
           ent['application-identifier'] = identity
@@ -658,12 +661,12 @@ jobs:
               if signed.get('com.apple.developer.kernel.' + key) is not True:
                   raise SystemExit('Missing memory entitlement: ' + key)
           PY
-          (cd game && zip -qry ../HorizonPE-iOS-TrollStore.ipa Payload)
+          (cd game && zip -qry ../Nivara-iOS-TrollStore.ipa Payload)
       - uses: actions/upload-artifact@v4
         if: ${{ inputs.deliver && !inputs.artifact }}
         with:
           name: horizon-pe-trollstore-${{ github.run_number }}
-          path: HorizonPE-iOS-TrollStore.ipa
+          path: Nivara-iOS-TrollStore.ipa
           retention-days: ${{ inputs.retention || 30 }}
           if-no-files-found: error
 
@@ -780,19 +783,19 @@ jobs:
           python3 tools/ios_prepare.py --art-only
           command -v xcodegen >/dev/null || brew install xcodegen
           ( cd packaging/ios && xcodegen generate )
-          HORIZON_GAME_PREBUILT=1 xcodebuild -project packaging/ios/HorizonPE.xcodeproj \
-            -target HorizonPE -configuration Release -sdk iphonesimulator -arch arm64 \
+          HORIZON_GAME_PREBUILT=1 xcodebuild -project packaging/ios/Nivara.xcodeproj \
+            -target Nivara -configuration Release -sdk iphonesimulator -arch arm64 \
             IOS_TARGET="$IOS_TARGET" CODE_SIGN_IDENTITY=- \
             CONFIGURATION_BUILD_DIR="$PWD/build-sim" \
             build > xcode-sim.log 2>&1 || { tail -80 xcode-sim.log; exit 1; }
           # The catalog mods' packages beside the program, as the .ipa has them: the engine
           # refuses a built mod without its package.
           if [ -d "$RUNNER_TEMP/catalog/horizon-native-mods" ]; then
-            cp -R "$RUNNER_TEMP/catalog/horizon-native-mods" build-sim/HorizonPE.app/horizon-native-mods
-            cp "$RUNNER_TEMP/catalog-mods.json" build-sim/HorizonPE.app/catalog-mods.json
+            cp -R "$RUNNER_TEMP/catalog/horizon-native-mods" build-sim/Nivara.app/horizon-native-mods
+            cp "$RUNNER_TEMP/catalog-mods.json" build-sim/Nivara.app/catalog-mods.json
           fi
           if [ -f "$RUNNER_TEMP/native-mods.json" ]; then
-            cp "$RUNNER_TEMP/native-mods.json" build-sim/HorizonPE.app/native-mods.json
+            cp "$RUNNER_TEMP/native-mods.json" build-sim/Nivara.app/native-mods.json
           fi
           # Actions & Beyond's content pack, as the .ipa carries it (see the Bundle step).
           if [ -f "$RUNNER_TEMP/native-mods.json" ] && grep -q '"ans_beyond"' "$RUNNER_TEMP/native-mods.json"; then
@@ -804,13 +807,13 @@ jobs:
             printf '{"pack":{"pack_format":97,"description":"Actions & Beyond animation resources"}}' \
               > "$RUNNER_TEMP/ans-pack/pack.mcmeta"
             ( cd "$RUNNER_TEMP/ans-pack" && zip -qry "$RUNNER_TEMP/ans-animation.zip" pack.mcmeta assets )
-            mkdir -p build-sim/HorizonPE.app/assets
-            cp "$RUNNER_TEMP/ans-animation.zip" build-sim/HorizonPE.app/assets/ans-animation.zip
+            mkdir -p build-sim/Nivara.app/assets
+            cp "$RUNNER_TEMP/ans-animation.zip" build-sim/Nivara.app/assets/ans-animation.zip
           fi
       - name: Start it in the Simulator
         env:
           CATALOG_MODS: ${{ inputs.catalog_mods }}
-        run: bash tools/ci/ios_simulator_smoke.sh build-sim/HorizonPE.app "$CATALOG_MODS"
+        run: bash tools/ci/ios_simulator_smoke.sh build-sim/Nivara.app "$CATALOG_MODS"
 
   wait264:
     if: github.event_name == 'workflow_dispatch' && inputs.edition == 'experimental-26.4'

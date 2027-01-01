@@ -349,7 +349,7 @@ pub fn play(installed: bool) -> Result<(), String> {
     };
     if !crate::android::call_restart(&message) {
         let _ = std::fs::remove_file(marker);
-        return Err("Android could not start Starling. Try again.".into());
+        return Err((if cfg!(target_os = "ios") { "Could not start Nivara. Try again." } else { "Android could not start Starling. Try again." }).into());
     }
     Ok(())
 }

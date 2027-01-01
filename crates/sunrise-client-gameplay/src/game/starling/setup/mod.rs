@@ -426,7 +426,7 @@ fn texts(step: &Step) -> (&'static str, String, Option<String>) {
                 .into(),
             None,
         ),
-        Step::Start => ("Set up Starling", tr("setup.intro"), None),
+        Step::Start => ((if cfg!(target_os = "ios") { "Set up Nivara" } else { "Set up Starling" }), tr("setup.intro"), None),
         Step::Offline => (
             "Are you sure?",
             "You will not be able to play on most servers! We highly recommend signing in with \
@@ -434,8 +434,8 @@ fn texts(step: &Step) -> (&'static str, String, Option<String>) {
                 .into(),
             None,
         ),
-        Step::Talking(message) => ("Set up Starling", message.clone(), None),
-        Step::AccountForm => ("Set up Starling", String::new(), None),
+        Step::Talking(message) => ((if cfg!(target_os = "ios") { "Set up Nivara" } else { "Set up Starling" }), message.clone(), None),
+        Step::AccountForm => ((if cfg!(target_os = "ios") { "Set up Nivara" } else { "Set up Starling" }), String::new(), None),
         Step::Code { link, .. } => (
             "Sign in with Microsoft",
             format!("On {link}, enter this code:"),
@@ -491,7 +491,7 @@ fn texts(step: &Step) -> (&'static str, String, Option<String>) {
         Step::Unpacking => ("Preparing the game", "Unpacking Java.".into(), None),
         Step::Preparing(line) => (
             "Preparing the game",
-            "This takes a few minutes. Keep Starling open.".into(),
+            format!("This takes a few minutes. Keep {} open.", sunrise_client_render::APP_NAME),
             Some(line.clone()),
         ),
         #[cfg(target_os = "android")]
@@ -502,7 +502,7 @@ fn texts(step: &Step) -> (&'static str, String, Option<String>) {
             error.clone(),
         ),
         Step::Done => (
-            "Starting Starling",
+            (if cfg!(target_os = "ios") { "Starting Nivara" } else { "Starting Starling" }),
             "The game files are ready.".into(),
             None,
         ),

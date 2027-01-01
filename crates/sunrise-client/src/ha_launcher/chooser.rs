@@ -254,7 +254,7 @@ impl Launcher {
                     ));
                 }
                 (
-                    if vi { "Hồ sơ Horizon" } else { "Choose profile" },
+                    if vi { "Hồ sơ Nivara" } else { "Choose profile" },
                     if vi { "Mỗi hồ sơ có cài đặt và thế giới riêng." } else { "Each profile keeps its own game settings and saves." },
                     choices,
                 )

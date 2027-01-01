@@ -685,7 +685,7 @@ pub(super) fn native_file(stage: &Path, home: &Path) -> Result<Option<u8>, Strin
             "[Mods] stage=import id={id} requested={version} bundled={installed} reason=version_mismatch"
         );
         return Err(format!(
-            "{id}: gói {version} khác bản {installed} trong IPA. Bật bản tích hợp ở Horizon Mods."
+            "{id}: gói {version} khác bản {installed} trong IPA. Bật bản tích hợp ở mục Mods."
         ));
     }
     activate(home, id, Some(version.as_str())).map(Some).inspect_err(|_| {
