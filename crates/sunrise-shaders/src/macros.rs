@@ -412,16 +412,18 @@ mod tests {
         .map_err(|e| format!("{e:?}"))
     }
 
-    /// Packs see what Iris 1.11.7 defines on 26.3: GL and GLSL 3.3, its version and its sorted
-    /// translucent terrain, so they take the paths they take there. Starling: and `IS_IRIS`.
+    /// Packs see what Iris 1.11.7 defines on 26.3: GL and GLSL 3.3, its version and, with
+    /// compatibility on ([`Macros::set_identity`], decision D-8), `IS_IRIS` at 11103.
     #[test]
     fn programs_see_the_versions_iris_reports() {
         let fsh = "#version 330\nout vec4 c;\n\
-                   #if MC_GL_VERSION == 330 && MC_GLSL_VERSION == 330 && IRIS_VERSION >= 11107 \\\n\
-                   && defined IRIS_HAS_TRANSLUCENCY_SORTING && defined IS_IRIS\n\
+                   #if MC_GL_VERSION == 330 && MC_GLSL_VERSION == 330 && IRIS_VERSION == 11103 \
+                   && defined IS_IRIS\n\
                    const float v = 1.0;\n#endif\n\
                    void main() { c = vec4(v); }\n";
-        translates(fsh, &Macros::standard()).unwrap();
+        let mut m = Macros::standard();
+        m.set_identity(true);
+        translates(fsh, &m).unwrap();
     }
 
     /// With the renderer's macros a pack sees one GL vendor and renderer, `OTHER`, and the
@@ -462,12 +464,24 @@ mod tests {
     fn required_features_are_noted_and_the_standard_set_names_no_feature() {
         let properties = crate::Properties::parse(
             "iris.features.optional = BLOCK_EMISSION_ATTRIBUTE\n\
-             iris.features.required = BLOCK_EMISSION_ATTRIBUTE\n",
+             iris.features.required = BLOCK_EMISSION_ATTRIBUTE NOT_A_FEATURE\n",
             &Macros::standard(),
         );
         let mut m = Macros::standard();
-        assert!(m.define_features(&properties));
-        assert!(m.is_defined("IRIS_FEATURE_BLOCK_EMISSION_ATTRIBUTE"));
+        // BLOCK_EMISSION_ATTRIBUTE is Sunrise's but unanswered (UNANSWERED): it defines
+        // no macro and draws no note; the unknown required flag is the one noted.
+        assert!(!m.define_features(&properties));
+        assert!(!m.is_defined("IRIS_FEATURE_BLOCK_EMISSION_ATTRIBUTE"));
+        assert_eq!(
+            noted_flags(&m.feature_notes(&properties)),
+            ["NOT_A_FEATURE"]
+        );
+        // The standard set itself answers no feature.
+        let names: Vec<_> = Macros::standard()
+            .names()
+            .filter(|name| name.starts_with("IRIS_FEATURE"))
+            .collect();
+        assert!(names.is_empty(), "{names:?}");
     }
 
     #[test]
@@ -484,7 +498,7 @@ mod tests {
         assert!(!m.is_defined("IRIS_FEATURE_NOT_A_FEATURE"));
         assert_eq!(
             noted_flags(&Macros::standard().feature_notes(&properties)),
-            ["Not_A_Feature"]
+            ["NOT_A_FEATURE"]
         );
         // HIGHER_SHADOWCOLOR: Iris 1.11.7 defines it for `iris.features.optional` (probe p7951c).
         let mut m = Macros::default();
@@ -496,15 +510,28 @@ mod tests {
         assert!(m.is_defined("IRIS_FEATURE_HIGHER_SHADOWCOLOR") && defined);
     }
 
-    /// Iris 1.11.7, with probe packs of our own (#8996): a feature name matches in any case, and
-    /// an optional one defines the macro with the name as written, not in upper case.
+    /// Iris 1.11.7, with probe packs of our own (#8996): a feature name matches in any case;
+    /// the macro takes Sunrise's canonical spelling, and a note names the flag as written.
     #[test]
     fn feature_names_match_in_any_case() {
         let mut m = Macros::standard();
-        m.define_renderer(4);
-        let iris: Vec<_> = m.names().filter(|name| name.contains("IRIS")).collect();
-        assert!(iris.is_empty(), "{iris:?}");
+        let properties = crate::Properties::parse(
+            "iris.features.optional = ssbo Custom_Images\n\
+             iris.features.required = compute_shaders ssbo custom_images Not_A_Feature\n",
+            &Macros::standard(),
+        );
+        assert!(m.define_features(&properties));
+        assert!(m.is_defined("IRIS_FEATURE_SSBO"));
+        assert!(m.is_defined("IRIS_FEATURE_CUSTOM_IMAGES"));
+        assert!(m.is_defined("IRIS_FEATURE_COMPUTE_SHADERS"));
+        assert!(!m.is_defined("IRIS_FEATURE_ssbo"));
+        assert!(!m.is_defined("IRIS_FEATURE_Not_A_Feature"));
+        assert_eq!(
+            noted_flags(&m.feature_notes(&properties)),
+            ["Not_A_Feature"]
+        );
     }
+
 
     /// Sunrise's HDR macros are absent from the standard set and the renderer's; served, the
     /// version is 1, and the tone curve's macro follows its owner.
