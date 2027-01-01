@@ -88,6 +88,142 @@ fn command_line(private: &Path) -> (Vec<String>, Vec<(String, String)>) {
     (args, env)
 }
 
+/// The one-shot engine hand-off: Play with the 26.4.1 engine picked writes this marker in
+/// the private folder and reopens the app; the next start (process start, before any event
+/// loop) reads and removes it and runs the bundled 26.4.1 engine there (see
+/// `start_engine264`). One-shot: the start after a 26.4.1 session is the launcher again,
+/// picker and all, as a restart's launch request is consumed once.
+const ENGINE264_NEXT: &str = "engine264-next.txt";
+
+/// The bundled 26.4.1 engine library (`Frameworks/libhorizon_ios.dylib`, packed by the iOS
+/// build beside this program): the 26.4.1 tree's game as a framework with one C entry point
+/// (`horizon_ios_run`), loaded only when the launcher's engine picker asks for it.
+fn engine264_library() -> Option<PathBuf> {
+    let app = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    let library = app.join("Frameworks/libhorizon_ios.dylib");
+    library.is_file().then_some(library)
+}
+
+/// The 26.4.1 engine's home for an instance: its saves never mix with 26.3's (the world
+/// formats differ), so they live beside the instances under `26.4.1/<name>`.
+fn engine264_home(folder: &Path, instance: &Path) -> PathBuf {
+    let name = if instance == folder {
+        "default"
+    } else {
+        instance
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("default")
+    };
+    folder.join("26.4.1").join(name)
+}
+
+/// Unpacks the bundle's 26.4.1 game data (`assets/engine-data264.zip`, packed by the same
+/// prepare that packs 26.3's `assets/engine-data.zip`) into the private folder, once, and
+/// returns the folder the 26.4.1 engine reads as its `--resources`. `None` when the bundle
+/// carries none (a build without 26.4.1), so the caller falls back to the 26.3 game.
+fn engine264_resources(private: &Path) -> Option<PathBuf> {
+    let dest = private.join("resources264");
+    if dest.join(".unpacked").is_file() {
+        return Some(dest);
+    }
+    let app = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    let file = std::fs::File::open(app.join("assets/engine-data264.zip")).ok()?;
+    let mut archive = zip::ZipArchive::new(file).ok()?;
+    std::fs::create_dir_all(&dest).ok()?;
+    for index in 0..archive.len() {
+        let mut entry = archive.by_index(index).ok()?;
+        let Some(name) = entry.enclosed_name() else {
+            continue;
+        };
+        let out = dest.join(name);
+        if entry.is_dir() {
+            std::fs::create_dir_all(&out).ok()?;
+        } else {
+            if let Some(parent) = out.parent() {
+                std::fs::create_dir_all(parent).ok()?;
+            }
+            let mut written = std::fs::File::create(&out).ok()?;
+            std::io::copy(&mut entry, &mut written).ok()?;
+        }
+    }
+    std::fs::write(dest.join(".unpacked"), b"26.4.1\n").ok()?;
+    Some(dest)
+}
+
+/// Runs the bundled 26.4.1 engine in this process, as upstream's host app does: load the
+/// library and call its `horizon_ios_run` on the main thread (it starts the game the way
+/// horizon-client's `main` does, and never returns). Its homes are its own (above), its
+/// resources the unpacked 26.4.1 data, and the player's `horizon-args.txt` lines ride
+/// along. `false` when this build carries no 26.4.1 engine or data: the caller then starts
+/// the 26.3 game as usual, so Play never dead-ends on an absent picker choice.
+fn start_engine264(instance: &Path, folder: &Path, private: &Path) -> bool {
+    let Some(library) = engine264_library() else {
+        return false;
+    };
+    let Some(resources) = engine264_resources(private) else {
+        return false;
+    };
+    let home = engine264_home(folder, instance);
+    let launcher_home = private.join("engine264");
+    if std::fs::create_dir_all(&home).is_err() || std::fs::create_dir_all(&launcher_home).is_err() {
+        return false;
+    }
+    let mut args: Vec<String> = vec![
+        "--resources".to_owned(),
+        resources.display().to_string(),
+    ];
+    let text = std::fs::read_to_string(private.join("horizon-args.txt")).unwrap_or_default();
+    for line in text.lines().map(str::trim) {
+        if line.is_empty() || line.starts_with('#') || line.contains('=') {
+            continue;
+        }
+        args.push(line.to_owned());
+    }
+    // SAFETY: no other thread of this program runs yet; the engine reads these afterwards.
+    unsafe {
+        std::env::set_var("HORIZON_HOME", &home);
+        std::env::set_var("HORIZON_LAUNCHER_HOME", &launcher_home);
+        std::env::set_var("XDG_DATA_HOME", home.join("data"));
+        std::env::set_var("XDG_CONFIG_HOME", home.join("config"));
+        std::env::set_var("HORIZON_TELEMETRY_URL", "off");
+        std::env::set_var("HORIZON_NO_DISCORD", "1");
+    }
+    if std::env::set_current_dir(&home).is_err() {
+        return false;
+    }
+    let Ok(c_library) = std::ffi::CString::new(library.display().to_string()) else {
+        return false;
+    };
+    // SAFETY: dlopen/dlsym are the system's loader; the symbol is the library's one C entry.
+    let entry: unsafe extern "C" fn(libc::c_int, *const *const libc::c_char) -> ! = unsafe {
+        let handle = libc::dlopen(c_library.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL);
+        if handle.is_null() {
+            return false;
+        }
+        let symbol = libc::dlsym(handle, b"horizon_ios_run\0".as_ptr().cast());
+        if symbol.is_null() {
+            return false;
+        }
+        // Kept open for the process's life: the engine runs until it ends the app.
+        let _ = handle;
+        std::mem::transmute(symbol)
+    };
+    let c_args: Vec<std::ffi::CString> = args
+        .into_iter()
+        .map(|arg| std::ffi::CString::new(arg).unwrap_or_default())
+        .collect();
+    let argv: Vec<*const libc::c_char> = c_args.iter().map(|arg| arg.as_ptr()).collect();
+    log::info!(
+        "Horizon: starting the bundled 26.4.1 engine in {} (resources {})",
+        home.display(),
+        resources.display()
+    );
+    // SAFETY: the engine's documented call -- main thread, `argc` arguments without a
+    // program name, never returns.
+    unsafe { entry(c_args.len() as libc::c_int, argv.as_ptr()) }
+}
+
 /// The RAM limit Starling's governor keeps the game under (ram_limit.rs: far terrain off, then a
 /// lower render distance, before the game would hold more), in MiB: 85% of what iOS lets this
 /// app hold, which iOS enforces by ending the app without a word. Empty when iOS doesn't say.
@@ -115,6 +251,20 @@ pub fn main() {
         sunrise_client::ha_launcher::Start::Launcher => (folder.clone(), Phase::Launcher),
     };
     capture_stderr(&home);
+    // The 26.4.1 hand-off: Play with that engine picked wrote the one-shot marker and
+    // reopened the app (see `ENGINE264_NEXT`); this start is that reopen, before any event
+    // loop exists, so the bundled 26.4.1 engine takes the process here. It never returns:
+    // a 26.4.1 session ends the process, and the start after it is the launcher again. A
+    // build without the library or its data falls through to the 26.3 game.
+    if matches!(phase, Phase::Game)
+        && std::fs::remove_file(private.join(ENGINE264_NEXT)).is_ok()
+    {
+        sunrise_client::ha_launcher::acknowledge_play(&private);
+        if start_engine264(&home, &folder, &private) {
+            std::process::exit(0); // never reached: the engine does not return
+        }
+        log::warn!("Horizon: the 26.4.1 engine is not in this build: starting 26.3 instead");
+    }
     let (args, env) = command_line(&private);
     let ram_limit = ram_limit_mb();
     // SAFETY: no other thread of this program runs yet; the game reads these from its threads
@@ -403,6 +553,21 @@ impl App {
                     return;
                 }
             };
+            // The launcher's engine picker: 26.4.1 picked and the library in this build
+            // hands over at the next start (the one-shot marker above, then the reopen this
+            // start already uses for a game that cannot start here). That engine runs its
+            // own process-long session from there; a parked 26.3 game does not survive the
+            // switch (it saved on suspend, and iOS keeps one such run at a time here).
+            if sunrise_client::ha_launcher::engine264_chosen(&self.folder)
+                && engine264_library().is_some()
+            {
+                let _ = std::fs::write(
+                    self.private.join(ENGINE264_NEXT),
+                    instance.display().to_string(),
+                );
+                self.play_reopen();
+                return;
+            }
             if self.parked.is_some() {
                 if instance != self.home || sunrise_client::entry::waits_for_start(&instance) {
                     // Never repoint a running engine's workers at another save directory; and a

@@ -315,6 +315,43 @@ pub(super) fn toggle_extra(home: &Path, key: &str) -> std::io::Result<bool> {
     Ok(next)
 }
 
+/// The iOS launcher's engine pick: `engine264:true` in the extras file (a text line, like
+/// the other portable-only keys Sunrise's parsed `Extras` does not carry). Play in the iOS
+/// app starts the bundled 26.4.1 engine when this is set (`ha_launcher::engine264_chosen`).
+#[cfg(target_os = "ios")]
+pub(crate) fn engine264_line(home: &Path) -> bool {
+    fs::read_to_string(home.join(crate::extras::FILE))
+        .map_or(false, |text| legacy_bool(&text, "engine264"))
+}
+
+/// The engine pick's setter (the launcher picker's tap): rewrites the extras file keeping
+/// every other line, as `change_tool` does.
+#[cfg(target_os = "ios")]
+pub(crate) fn set_engine264(home: &Path, on: bool) -> Result<(), String> {
+    let _guard = PROFILE_IO.lock().unwrap_or_else(|e| e.into_inner());
+    let path = home.join(crate::extras::FILE);
+    let old = match fs::read_to_string(&path) {
+        Ok(s) => s,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e.to_string()),
+    };
+    let mut text = String::new();
+    for line in old.lines() {
+        if !line.split_once(':').is_some_and(|(k, _)| k.trim() == "engine264") {
+            text.push_str(line);
+            text.push('\n');
+        }
+    }
+    text.push_str(&format!("engine264:{on}\n"));
+    fs::create_dir_all(home).map_err(|e| e.to_string())?;
+    let tmp = home.join(".engine264.part");
+    let _ = fs::remove_file(&tmp);
+    let mut file = fs::File::create_new(&tmp).map_err(|e| e.to_string())?;
+    std::io::Write::write_all(&mut file, text.as_bytes())
+        .and_then(|()| fs::rename(tmp, path))
+        .map_err(|e| e.to_string())
+}
+
 pub(super) fn rows() -> &'static [(&'static str, &'static str, &'static str)] {
     static ROWS: std::sync::OnceLock<Vec<(&str, &str, &str)>> = std::sync::OnceLock::new();
     ROWS.get_or_init(|| {

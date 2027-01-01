@@ -316,6 +316,10 @@ pub(super) enum Action {
     WindowZoom,
     DisplayMarginDelta(DisplayOption, i32),
     ToggleBundled(&'static str),
+    /// iOS launcher: which engine Play starts, the bundled 26.4.1 or this 26.3 one. Raised
+    /// only by the iOS picker's chips; elsewhere it is never constructed.
+    #[allow(dead_code)]
+    ChooseEngine264(bool),
     WorldFiles,
     GameFiles,
     WorkerLimit,
@@ -1448,6 +1452,10 @@ impl Launcher {
                         "Your Java worlds, on Android"
                     },
                 );
+                #[cfg(target_os = "ios")]
+                let engine264 = crate::ha_launcher::portable::engine264_line(&self.home);
+                #[cfg(not(target_os = "ios"))]
+                let engine264 = false;
                 ui.text(
                     Face::Regular,
                     14.0,
@@ -1455,13 +1463,16 @@ impl Launcher {
                     card_y + 52.0,
                     my3_muted(),
                     &format!(
-                        "Minecraft 26.3 • Profile {} • {}",
+                        "Minecraft {} • Profile {} • {}",
+                        if engine264 { "26.4.1" } else { "26.3" },
                         self.catalog.config.profile + 1,
                         self.catalog.config.renderer.label()
                     ),
                 );
 
-                let btn_y = (h - 92.0).max(card_y + card_h + 12.0);
+                // iOS reserves room under Play for the engine picker (26.3 / 26.4.1).
+                let btn_y = (h - if cfg!(target_os = "ios") { 140.0 } else { 92.0 })
+                    .max(card_y + card_h + 12.0);
                 let play_w = content_w.min(256.0);
                 let is_launching = self.launching;
                 if is_launching {
@@ -1494,7 +1505,11 @@ impl Launcher {
                         if self.error.is_some() {
                             "Try again"
                         } else if installed {
-                            "Play Minecraft 26.3"
+                            if engine264 {
+                                "Play Minecraft 26.4.1"
+                            } else {
+                                "Play Minecraft 26.3"
+                            }
                         } else {
                             "Set up Starling"
                         },
@@ -1510,6 +1525,28 @@ impl Launcher {
                         &format!("Profile {} v", self.catalog.config.profile + 1),
                         Action::Profile,
                         false,
+                    );
+                }
+                // iOS: which engine Play starts. The 26.4.1 engine ships in this build
+                // beside the 26.3 one; its saves live apart (Documents/26.4.1).
+                #[cfg(target_os = "ios")]
+                if !is_launching {
+                    let chip_w = (play_w - 8.0) / 2.0;
+                    button(
+                        &mut ui,
+                        &mut self.targets,
+                        [content_x, btn_y + 54.0, chip_w, 38.0],
+                        "26.3",
+                        Action::ChooseEngine264(false),
+                        !engine264,
+                    );
+                    button(
+                        &mut ui,
+                        &mut self.targets,
+                        [content_x + chip_w + 8.0, btn_y + 54.0, chip_w, 38.0],
+                        "26.4.1",
+                        Action::ChooseEngine264(true),
+                        engine264,
                     );
                 }
             }
@@ -5893,6 +5930,28 @@ impl Launcher {
             }
             Some(Action::ToggleBundled(id)) => {
                 self.toggle_bundled_mod(id)?;
+            }
+            Some(Action::ChooseEngine264(on)) => {
+                // iOS only: the picker chips exist there; elsewhere the action is never
+                // raised, and the pick has no engine to run.
+                #[cfg(target_os = "ios")]
+                match crate::ha_launcher::portable::set_engine264(&self.home, on) {
+                    Ok(()) => {
+                        self.catalog.status = if on {
+                            "Next Play starts the bundled 26.4.1 engine, in its own saves \
+                             (Documents/26.4.1); the 26.3 worlds stay untouched."
+                        } else {
+                            "Next Play starts the 26.3 engine."
+                        }
+                        .into();
+                    }
+                    Err(error) => {
+                        self.catalog.status =
+                            format!("Could not save the engine choice: {error}").into();
+                    }
+                }
+                #[cfg(not(target_os = "ios"))]
+                let _ = on;
             }
             Some(Action::GameFiles) => {
                 self.catalog.status = if crate::ha_launcher::platform::open_documents(crate::ha_launcher::document_store::ROOT) {

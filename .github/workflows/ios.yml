@@ -461,6 +461,27 @@ jobs:
         with:
           path: .local/ios-cache/minecraft
           key: ios-minecraft-${{ hashFiles('research-lock.json') }}
+      # The 26.4.1 engine beside this one: its game data, packed by the same prepare that
+      # packs 26.3's (runtime.py stages the pinned candidate engine; this tree is untouched),
+      # and its library for the phone. The launcher's engine picker loads both at Play.
+      - name: Prepare the 26.4.1 engine and its game data
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          python3 tools/experimental264/runtime.py prepare --java-home "$JAVA_HOME" | tee engine264-prepare.log
+          zip_path=$(grep -o '[^ ]*engine-data\.zip' engine264-prepare.log | tail -1)
+          test -f "$zip_path"
+          echo "ENGINE264_ZIP=$zip_path" >> "$GITHUB_ENV"
+          echo "::notice::26.4.1 game data: $zip_path ($(du -h "$zip_path" | cut -f1))"
+      - name: Build the 26.4.1 engine library for iOS
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          python3 tools/experimental264/runtime.py ios-app | tee engine264-app.log
+          dylib_path=$(grep -o '[^ ]*libhorizon_ios\.dylib' engine264-app.log | tail -1)
+          test -f "$dylib_path"
+          echo "ENGINE264_DYLIB=$dylib_path" >> "$GITHUB_ENV"
+          echo "::notice::26.4.1 engine library: $dylib_path ($(du -h "$dylib_path" | cut -f1))"
       - name: Prepare the game files and prove the phone lays them out the same
         if: ${{ !cancelled() }}
         run: |
@@ -496,6 +517,14 @@ jobs:
           done
           cmp -s "$app/HorizonPE" "target/$IOS_TARGET/release/horizon-ios-game" \
             || { echo '::error::the app does not contain the Rust game'; exit 1; }
+          # The 26.4.1 engine and its game data, beside the 26.3 ones above: the launcher's
+          # engine picker loads the library at Play (app.rs `start_engine264`).
+          test -f "$ENGINE264_ZIP" || { echo '::error::the 26.4.1 game data is missing'; exit 1; }
+          test -f "$ENGINE264_DYLIB" || { echo '::error::the 26.4.1 engine library is missing'; exit 1; }
+          cp "$ENGINE264_ZIP" "$app/assets/engine-data264.zip"
+          mkdir -p "$app/Frameworks"
+          cp "$ENGINE264_DYLIB" "$app/Frameworks/libhorizon_ios.dylib"
+          install_name_tool -id @rpath/libhorizon_ios.dylib "$app/Frameworks/libhorizon_ios.dylib"
           # What the game says it was built with (game/mods.rs BUILD_INFO, beside its program):
           # the Mods page and crash reports name these mods.
           if [ -f "$RUNNER_TEMP/native-mods.json" ]; then

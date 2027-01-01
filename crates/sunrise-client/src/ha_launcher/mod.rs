@@ -454,6 +454,15 @@ pub fn clear_window() {
     platform::clear_window();
 }
 
+/// Whether the iOS launcher's engine picker asks Play to start the bundled 26.4.1 engine
+/// instead of this workspace's 26.3 one (the picker in `launcher_pages`, its state in the
+/// game folder's extras file). The app reads it at Play; a build carrying no 26.4.1 library
+/// falls back to the 26.3 game.
+#[cfg(target_os = "ios")]
+pub fn engine264_chosen(home: &Path) -> bool {
+    portable::engine264_line(home)
+}
+
 /// The folders the app starts over: the game folder (Documents) and the private one.
 pub fn runtime_folders(game: PathBuf, private: PathBuf) -> (PathBuf, PathBuf) {
     (game, private)
