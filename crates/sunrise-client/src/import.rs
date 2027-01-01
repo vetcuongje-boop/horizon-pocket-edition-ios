@@ -250,7 +250,8 @@ pub fn install(path: &Path, name: &str, places: &Places) -> Result<Installed, St
         }
         Kind::Mod => match MOD_IMPORTER.get() {
             Some(importer) => importer(&places.game, path, name)
-                .map_err(|e| format!("{name} can't be added: {e}"))?,
+                .map_err(|e| format!("{name} can't be added: {e}"))?
+                .to_owned(),
             None => {
             let dir = places.game.join("sunrise-mods");
             fs::create_dir_all(&dir).map_err(fail)?;
