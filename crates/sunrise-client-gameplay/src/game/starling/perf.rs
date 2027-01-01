@@ -297,6 +297,7 @@ impl ClientGame<'_> {
                     r.info.backend, r.info.name
                 ));
                 let scale = self
+                    .client
                     .frame_graph
                     .dynamic_scale
                     .unwrap_or(self.client.settings.sunrise.resolution_scale);

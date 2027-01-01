@@ -737,7 +737,7 @@ pub fn picks_material_pack(settings: &sunrise_client::settings::Settings) -> boo
     // extra atlases at startup for a rejected or post-only pack.
     #[cfg(target_os = "ios")]
     if sunrise_shader_api::package::is_pack(&path) || picked.starts_with("sunrise:") {
-        return outcome(&path).flatten().is_some()
+        return outcome(&path, settings.sunrise.iris_compat_of(picked)) == Some(true)
             && sunrise_shader_api::Pack::read_manifest(&path).is_ok_and(|m| m.material.is_some());
     }
     path.file_name()

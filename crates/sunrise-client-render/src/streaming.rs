@@ -304,6 +304,8 @@ impl MeshDrain<'_> {
 
 pub struct MeshStreamer {
     mesh_shared: Arc<MeshShared>,
+    /// iOS memory pressure asked for a trimmed mesh pool (`constrain_mesh_queue`).
+    memory_constrained: bool,
     meshing: FxHashMap<(i32, i32, i32), u64>,
     /// Mesh jobs actually in flight. `meshing` can hide more than one job for a
     /// section when an edit replaces its entry before the old job lands, so the
@@ -405,6 +407,7 @@ impl MeshStreamer {
         );
         Self {
             mesh_shared,
+            memory_constrained: false,
             meshing: Default::default(),
             mesh_jobs: 0,
             compile_started: Default::default(),
@@ -433,6 +436,19 @@ impl MeshStreamer {
             chunks,
         }
     }
+    /// Trim only recycled geometry, never live sections or pending world edits.
+    #[cfg(target_os = "ios")]
+    pub fn constrain_mesh_queue(&mut self, constrained: bool) {
+        if self.memory_constrained == constrained {
+            return;
+        }
+        self.memory_constrained = constrained;
+        if constrained {
+            let pool = std::mem::take(&mut *self.mesh_shared.meshes.lock().unwrap());
+            drop(pool);
+        }
+    }
+
     pub fn chunks(&self) -> &ChunkStreamer<MeshJobs> {
         &self.chunks
     }

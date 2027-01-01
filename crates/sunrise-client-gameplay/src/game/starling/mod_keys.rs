@@ -149,22 +149,6 @@ pub(super) const PUSH_TO_TALK: ModButton = ModButton {
     ],
 };
 
-/// What is held, and which of the mods are in this app.
-#[derive(Default)]
-pub(super) struct ModKeys {
-    /// Who holds which key down: the touch button or the controller, and each key as it was
-    /// pressed (let go of by that name, whatever the player chooses meanwhile).
-    held: Vec<(&'static str, String)>,
-    /// The ids of the native mods in this app, asked once.
-    built: Option<Vec<String>>,
-    /// The mod whose own screen is open says one of its text fields was tapped: the phone's
-    /// keyboard is up for it (`native_mod_screen_typing`).
-    typing: bool,
-    /// Whether the touch microphone button last muted a native voice mod (`earshot` / `voice_chat`).
-    #[allow(dead_code)]
-    pub mod_voice_muted: bool,
-}
-
 impl ClientGame<'_> {
     /// Whether native mod `id` is in this app (built in, on or off).
     fn mod_key_built(&mut self, id: &str) -> bool {

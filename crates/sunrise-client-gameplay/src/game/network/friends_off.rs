@@ -19,6 +19,32 @@ impl crate::game::ClientGame<'_> {
 
     pub(in crate::game) fn tick_friends(&mut self, _lp: &mut crate::game::ClientTurn) {}
 
+    pub(in crate::game::client_side) fn friends_tunnel(&self) -> Option<std::net::SocketAddr> {
+        None
+    }
+
+    pub(in crate::game::client_side) fn friends_paths(&self) -> (u32, u32) {
+        (0, 0)
+    }
+
+    pub(in crate::game::client_side) fn friends_live(&self) -> (usize, usize) {
+        (0, 0)
+    }
+
+    pub(in crate::game::client_side) fn friends_verdict(
+        &self,
+    ) -> Option<sunrise_friends::reach::Verdict> {
+        None
+    }
+
+    pub(in crate::game::client_side) fn friends_start_with(
+        &mut self,
+        _lp: &mut crate::game::ClientTurn,
+        _tunnel: Option<sunrise_friends::host::Tunnel>,
+    ) -> Result<()> {
+        Err("this build has no Play with Friends (the `friends` feature)".into())
+    }
+
     /// Only reached by naming the screen (`sunrise-ctl`): back to the pause menu.
     pub(in crate::game::client_side) fn draw_friends_screen(
         &mut self,

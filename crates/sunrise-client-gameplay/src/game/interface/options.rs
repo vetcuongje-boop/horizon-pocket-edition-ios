@@ -869,8 +869,10 @@ impl crate::game::ClientGame<'_> {
                     sunrise_client::platform::pick_file();
                 }
                 Event::RestartGame => {
-                    #[cfg(any(target_os = "android", target_os = "ios"))]
-                    crate::android::restart_app();
+                    #[cfg(target_os = "android")]
+                    sunrise_client::android::restart_app();
+                    #[cfg(target_os = "ios")]
+                    sunrise_client::ios::restart_app();
                 }
                 Event::NativeSettings(i) => self.native_settings_refresh(lp, i),
                 Event::ModConfigScreen(i) => {

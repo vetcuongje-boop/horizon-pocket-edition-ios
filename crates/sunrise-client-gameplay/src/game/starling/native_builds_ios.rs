@@ -747,9 +747,20 @@ impl ClientGame<'_> {
         (wanted, build, untaken)
     }
 
+    /// This app's version, as the platform reports it.
+    fn app_version() -> Option<(String, bool)> {
+        #[cfg(target_os = "android")]
+        let version = sunrise_client::android::app_version();
+        #[cfg(target_os = "ios")]
+        let version = sunrise_client::ios::app_version();
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        let version: Option<(String, bool)> = None;
+        version
+    }
+
     /// Adding mods must not implicitly upgrade the edition or change the UI.
     fn build_tag(&self) -> Option<String> {
-        let (version, _) = crate::android::app_version()?;
+        let (version, _) = Self::app_version()?;
         Some(mod_builds::tag(
             sunrise_sim::ios_releases::EDITION,
             &version,
@@ -793,7 +804,7 @@ impl ClientGame<'_> {
         let pending = state.pending.clone();
         let mut game = NativeGame::default();
         let name = sunrise_sim::ios_releases::EDITION.name();
-        let version = crate::android::app_version().map_or_else(String::new, |(v, _)| v);
+        let version = Self::app_version().map_or_else(String::new, |(v, _)| v);
         // Mods by the names the list below gives them.
         let title_of = |id: &String| {
             let found = self.client.settings.mods.installed.iter().find(|m| m.id == *id);
@@ -1198,7 +1209,7 @@ impl ClientGame<'_> {
                 .iter()
                 .map(|(id, version)| mod_builds::named(id, version))
                 .collect();
-            let this = crate::android::app_version().map(|(version, _)| {
+            let this = Self::app_version().map(|(version, _)| {
                 mod_builds::tag(sunrise_sim::ios_releases::EDITION, &version)
             });
             if pending

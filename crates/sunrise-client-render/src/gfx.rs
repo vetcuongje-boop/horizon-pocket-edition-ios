@@ -610,6 +610,11 @@ fn on_off(on: bool) -> &'static str {
     if on { "on" } else { "off" }
 }
 impl Renderer {
+    /// The system is short of memory (iOS jetsam): give back the idle frame target.
+    /// Sunrise's renderer keeps no retained target between frames, so there is
+    /// nothing waiting to drop.
+    #[cfg(target_os = "ios")]
+    pub fn release_idle_frame_target(&mut self) {}
     /// The first-person hand's quads, which follow `first` quads of the entity buffer.
     /// Unmarks the clouds just drawn (`fs_hdr_cloud_mark_plain`).
     fn mark_clouds(&self, pass: &mut wgpu::RenderPass<'_>, ranges: &[std::ops::Range<u32>]) {

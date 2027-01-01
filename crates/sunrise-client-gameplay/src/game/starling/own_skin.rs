@@ -518,7 +518,7 @@ impl crate::game::ClientGame<'_> {
 
     /// A press on the title screen's Catalog button opens the catalog.
     pub(in crate::game) fn press_title_catalog(&mut self) {
-        #[cfg(target_os = "ios")]
+        #[cfg(target_os = "android")]
         if !self.catalog_open() {
             self.client.audio.0.play_button_click();
             self.open_catalog();

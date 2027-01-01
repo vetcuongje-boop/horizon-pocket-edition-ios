@@ -86,7 +86,13 @@ fn card() -> std::sync::MutexGuard<'static, Card> {
     if !card.checked {
         card.checked = true;
         let seen = std::fs::read_to_string(seen_path()).ok();
-        if let Some((version, _)) = crate::android::app_version() {
+        #[cfg(target_os = "android")]
+        let app_version = sunrise_client::android::app_version();
+        #[cfg(target_os = "ios")]
+        let app_version = sunrise_client::ios::app_version();
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        let app_version: Option<(String, bool)> = None;
+        if let Some((version, _)) = app_version {
             card.notes = whats_new::notes(&version);
             card.open = whats_new::due(&version, seen.as_deref()).is_some();
             // A first start with the app's own version and no notes for it would leave the card

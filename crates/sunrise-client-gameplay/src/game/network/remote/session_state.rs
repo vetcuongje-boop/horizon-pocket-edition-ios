@@ -691,6 +691,16 @@ impl crate::game::ClientGame<'_> {
         Some(names)
     }
 
+    /// The players the server lists (UUID, name), in no order.
+    pub(in crate::game) fn remote_player_list(&self) -> Vec<(u128, String)> {
+        self.client.remote.as_ref().map_or_else(Vec::new, |r| {
+            r.players
+                .iter()
+                .map(|(uuid, name)| (*uuid, name.clone()))
+                .collect()
+        })
+    }
+
     /// The entity type of the boat, minecart, armor stand or End crystal with
     /// server id `id` that an attack reaches `Player.attack`'s sweep check on,
     /// and whether it is living. A painting or item frame is not: on this

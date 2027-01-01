@@ -33,6 +33,10 @@ pub(in crate::game) struct Sharing {
     copied: Option<Instant>,
     /// Sessions carried directly and through the relay so far.
     paths: (u32, u32),
+    /// Sessions carried through the public tunnel, so far.
+    tunneled: u32,
+    /// The sessions open now, and whether each goes through the public tunnel.
+    live: std::collections::HashMap<u64, bool>,
 }
 
 pub const HELP: &[&str] = &[
@@ -64,6 +68,16 @@ impl ClientGame<'_> {
         &mut self,
         lp: &mut crate::game::ClientTurn,
     ) -> Result<()> {
+        self.friends_start_with(lp, None)
+    }
+
+    /// Start sharing the open world, through `tunnel` when nothing else reaches it (a
+    /// shared world's host, game/starling/shared_worlds.rs).
+    pub(in crate::game::client_side) fn friends_start_with(
+        &mut self,
+        lp: &mut crate::game::ClientTurn,
+        tunnel: Option<sunrise_friends::host::Tunnel>,
+    ) -> Result<()> {
         if self.client.friends.is_some() {
             return Ok(());
         }
@@ -88,7 +102,7 @@ impl ClientGame<'_> {
         }
         let port = self.lan_port().ok_or("the world isn't open to LAN")?;
         let host = match Host::start(HostConfig {
-            tunnel: None,
+            tunnel,
             lan: std::net::SocketAddr::from(([127, 0, 0, 1], port)),
             protocol: PROTOCOL_VERSION,
             game: GAME_VERSION.to_owned(),
@@ -123,8 +137,39 @@ impl ClientGame<'_> {
             notice: None,
             copied: None,
             paths: (0, 0),
+            tunneled: 0,
+            live: Default::default(),
         });
         Ok(())
+    }
+
+    /// Where friends reach this game through a public tunnel, when it shares through one.
+    pub(in crate::game::client_side) fn friends_tunnel(&self) -> Option<std::net::SocketAddr> {
+        self.client.friends.as_ref().and_then(|s| s.host.state().tunnel)
+    }
+
+    /// Sessions carried directly, and through the public tunnel, so far.
+    pub(in crate::game::client_side) fn friends_paths(&self) -> (u32, u32) {
+        self.client
+            .friends
+            .as_ref()
+            .map_or((0, 0), |s| (s.paths.0, s.tunneled))
+    }
+
+    /// The friends connected now: (directly, through the public tunnel).
+    pub(in crate::game::client_side) fn friends_live(&self) -> (usize, usize) {
+        self.client.friends.as_ref().map_or((0, 0), |s| {
+            let tunneled = s.live.values().filter(|t| **t).count();
+            (s.live.len() - tunneled, tunneled)
+        })
+    }
+
+    /// What the sharing found about how this device is reached.
+    pub(in crate::game::client_side) fn friends_verdict(&self) -> Option<reach::Verdict> {
+        self.client
+            .friends
+            .as_ref()
+            .and_then(|s| s.host.state().verdict)
     }
 
     /// Stop sharing: the code ends (direct port closed, router mapping
@@ -188,9 +233,25 @@ impl ClientGame<'_> {
                         "Someone tried a wrong code.",
                     ));
                 }
-                HostEvent::Connected { direct: true, .. } => sharing.paths.0 += 1,
-                HostEvent::Connected { direct: false, .. } => sharing.paths.1 += 1,
-                HostEvent::Disconnected { .. } => {}
+                HostEvent::Connected {
+                    session,
+                    direct,
+                    tunnel,
+                    ..
+                } => {
+                    if direct {
+                        sharing.paths.0 += 1;
+                    } else {
+                        sharing.paths.1 += 1;
+                    }
+                    if tunnel {
+                        sharing.tunneled += 1;
+                    }
+                    sharing.live.insert(session, tunnel);
+                }
+                HostEvent::Disconnected { session } => {
+                    sharing.live.remove(&session);
+                }
                 HostEvent::RelayStopped => {
                     let text = lang::get_or(
                         "sunrise.friends.relay_stopped",

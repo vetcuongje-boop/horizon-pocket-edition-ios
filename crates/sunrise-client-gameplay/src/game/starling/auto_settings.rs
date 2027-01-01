@@ -800,6 +800,7 @@ impl ClientGame<'_> {
                 return;
             }
             let selected = self
+                .client
                 .pending_mod_action
                 .as_ref()
                 .is_some_and(|(id, cmd)| id == mod_id && cmd == action);
@@ -1142,10 +1143,9 @@ impl ClientGame<'_> {
         std::fs::create_dir(&tmp).map_err(|e| e.to_string())?;
         let result = (|| {
             let path = tmp.join(name);
-            let mut resp = ureq::get(url).call().map_err(|e| e.to_string())?;
+            let resp = ureq::get(url).call().map_err(|e| e.to_string())?;
             let mut bytes = Vec::with_capacity(size as usize);
-            resp.body_mut()
-                .as_reader()
+            resp.into_reader()
                 .read_to_end(&mut bytes)
                 .map_err(|e| e.to_string())?;
             if bytes.len() as u64 != size {

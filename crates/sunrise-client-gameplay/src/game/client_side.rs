@@ -1443,7 +1443,7 @@ pub struct ClientState {
     pub voice: voice::Voice,
     /// Starling (pocket): the hosted shared-world session, if any (game/starling/shared_worlds.rs).
     #[cfg(all(feature = "client", any(target_os = "android", target_os = "ios")))]
-    pub shared: shared_worlds::Shared,
+    pub shared: Option<shared_worlds::Shared>,
     /// Starling (pocket): the mob being ridden, by entity id if any
     /// (`Game.riding` before the sync).
     #[cfg(all(feature = "client", any(target_os = "android", target_os = "ios")))]
@@ -2949,6 +2949,25 @@ impl<T> ClientOnly<T> {
     }
 }
 
+/// The client-only half reads as the value it holds (the Starling files were written
+/// against the plain fields: `lod.is_some()`, `pending_entry.as_mut()`, …).
+#[cfg(feature = "client")]
+impl<T> std::ops::Deref for ClientOnly<T> {
+    type Target = T;
+    #[inline(always)]
+    fn deref(&self) -> &T {
+        &self.0
+    }
+}
+
+#[cfg(feature = "client")]
+impl<T> std::ops::DerefMut for ClientOnly<T> {
+    #[inline(always)]
+    fn deref_mut(&mut self) -> &mut T {
+        &mut self.0
+    }
+}
+
 #[cfg(feature = "client")]
 #[allow(dead_code)]
 #[repr(transparent)]
@@ -2960,6 +2979,25 @@ impl<T> ClientShared<T> {
     #[inline(always)]
     pub(in crate::game) fn new(value: T) -> Self {
         Self(value)
+    }
+}
+
+/// The shared half reads as the value it holds (the Starling files were written against
+/// the plain fields: `title.is_none()`, `audio.play_button_click()`, …).
+#[cfg(feature = "client")]
+impl<T> std::ops::Deref for ClientShared<T> {
+    type Target = T;
+    #[inline(always)]
+    fn deref(&self) -> &T {
+        &self.0
+    }
+}
+
+#[cfg(feature = "client")]
+impl<T> std::ops::DerefMut for ClientShared<T> {
+    #[inline(always)]
+    fn deref_mut(&mut self) -> &mut T {
+        &mut self.0
     }
 }
 

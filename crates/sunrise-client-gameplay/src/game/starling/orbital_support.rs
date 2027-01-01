@@ -174,10 +174,25 @@ thread_local! {
 
 use sunrise_gameplay_common::game::mods::ModsState;
 
-impl ModsState {
+/// Orbital's hooks into `ModsState::select`: Sunrise's `ModsState` lives in
+/// sunrise-gameplay-common, so these are trait methods, not an inherent impl.
+/// (The `select` call site is in sunrise-gameplay-common, which cannot call
+/// upward into this crate; see its TODO(sunrise-sync) at the end of `select`.)
+pub(crate) trait OrbitalModsStateExt {
     /// Hook point called at the end of `ModsState::select` so `orbital` can register its
     /// embedded `orbital-content.hmod` before startup package installation seals.
-    pub(crate) fn orbital_after_select(&mut self, game_dir: &Path) {
+    fn orbital_after_select(&mut self, game_dir: &Path);
+    /// Register Orbital's embedded `.hmod` (item definitions, sprites, translations,
+    /// `sounds.json`) during startup `ModsState::select` when running a real game session.
+    fn orbital_register_content(&mut self, game_dir: &Path, bytes: &'static [u8]);
+    /// Keep Orbital's embedded `.hmod` in `self.selected` across startup and resource-pack reloads.
+    fn orbital_sync_selected(&mut self);
+}
+
+impl OrbitalModsStateExt for ModsState {
+    /// Hook point called at the end of `ModsState::select` so `orbital` can register its
+    /// embedded `orbital-content.hmod` before startup package installation seals.
+    fn orbital_after_select(&mut self, game_dir: &Path) {
         let _ = game_dir;
         self.orbital_sync_selected();
     }
@@ -185,7 +200,7 @@ impl ModsState {
     /// Register Orbital's embedded `.hmod` (item definitions, sprites, translations, `sounds.json`)
     /// during startup `ModsState::select` when running a real game session.
     #[allow(dead_code)]
-    pub(crate) fn orbital_register_content(&mut self, game_dir: &Path, bytes: &'static [u8]) {
+    fn orbital_register_content(&mut self, game_dir: &Path, bytes: &'static [u8]) {
         if cfg!(test) || game_dir != ClientGame::game_dir() {
             return;
         }
@@ -194,7 +209,7 @@ impl ModsState {
     }
 
     /// Keep Orbital's embedded `.hmod` in `self.selected` across startup and resource-pack reloads.
-    pub(crate) fn orbital_sync_selected(&mut self) {
+    fn orbital_sync_selected(&mut self) {
         if cfg!(test) {
             return;
         }
@@ -231,7 +246,6 @@ impl ModsState {
                 package: sunrise_mod_package::Package {
                     manifest: p.package.manifest.clone(),
                     icon: p.package.icon.clone(),
-                    layouts: p.package.layouts.clone(),
                 },
             })
             .collect();
@@ -325,7 +339,7 @@ pub(crate) fn orbital_set_player_flying_speed(&mut self, player: u128, speed: Op
 
     /// Whether the HUD is currently hidden (`F1` / hide GUI).
     pub(crate) fn orbital_hide_gui(&self) -> bool {
-        self.common.ui.hide_gui
+        self.client.chat_ui.hide_gui
     }
 
     /// Whether mobile touch affordances should be shown on Orbital's screens.
@@ -341,7 +355,9 @@ pub(crate) fn orbital_set_player_flying_speed(&mut self, player: u128, speed: Op
     /// Current GUI `(width, height, scale)` metrics for Orbital's layout.
     pub(crate) fn orbital_gui_metrics(&self) -> (f32, f32, f32) {
         let size = self
+            .client
             .renderer
+            .0
             .as_ref()
             .map_or([1280, 720], |r| [r.config.width, r.config.height]);
         let b = HudBatch::new(size, self.client.settings.gui_scale_inputs());
@@ -404,9 +420,11 @@ pub(crate) fn orbital_set_player_flying_speed(&mut self, player: u128, speed: Op
         Arc<dyn Fn(&[String]) -> Vec<Option<sunrise_client::block_sprites::BlockSprites>>>,
         Arc<dyn Fn(&[String]) -> Vec<Option<sunrise_client::block_sprites::SpriteRef>>>,
     ) {
-        let version = self.client.client_pack.context.render.generation;
+        let version = self.client.client_pack.render.generation;
         let split = self
+            .client
             .renderer
+            .0
             .as_ref()
             .map_or(u32::MAX, |r| r.sprite_split());
         let ctx_b = self.client.client_pack.context.clone();
@@ -681,7 +699,9 @@ fn orbital_owner_flying_speed(&mut self, speed: f32) {
             stack.extra = Some(Box::new(data));
         }
         let start = batch.vertices.len();
-        self.draw_item_model(batch, &stack, x, y);
+        if let Some(lp) = &self.here {
+            self.draw_item_model(lp, batch, &stack, x, y, 0);
+        }
         if (scale - 1.0).abs() > 1e-3 {
             batch.scale_since(start, x, y, scale, scale);
         }
@@ -748,8 +768,13 @@ fn orbital_owner_flying_speed(&mut self, speed: f32) {
     }
 
     /// Whether `chunk` is currently loaded in the authoritative level `dimension` being ticked.
-    pub(crate) fn orbital_chunk_loaded(&self, dimension: &str, chunk: [i32; 2]) -> bool {
-        self.native_level_open(dimension) && self.common.level.chunks.contains_key(&(chunk[0], chunk[1]))
+    pub(crate) fn orbital_chunk_loaded(&mut self, dimension: &str, chunk: [i32; 2]) -> bool {
+        if !self.native_level_open(dimension) || self.here.is_none() {
+            return false;
+        }
+        self.with_here(|_, turn| {
+            turn.common.lv.world.chunks.contains_key(&(chunk[0], chunk[1]))
+        })
     }
 
     /// Apply a bulk block edit in `dimension` when it is the authoritative level being ticked.
@@ -995,7 +1020,7 @@ fn orbital_owner_flying_speed(&mut self, speed: f32) {
 
     pub(crate) fn orbital_sound_status(&self) -> String {
         let stamp = self
-            .native_instance_dir()
+            .instance_dir()
             .join("resourcepacks")
             .join(SOUND_PACK_DIR)
             .join(SOUND_PACK_STAMP);
@@ -1043,10 +1068,15 @@ fn orbital_owner_flying_speed(&mut self, speed: f32) {
         if !self.native_window() {
             return;
         }
-        let instance = self.native_instance_dir();
+        let instance = self.instance_dir();
         let pack_dir = instance.join("resourcepacks").join(SOUND_PACK_DIR);
         let stamp = pack_dir.join(SOUND_PACK_STAMP);
-        let base_source = self.client.client_pack.source.clone();
+        let base_source = self
+            .client
+            .gui
+            .source
+            .clone()
+            .unwrap_or_else(|| ResourceSource::indexed(Default::default()));
 
         let action = ORBITAL_SUPPORT.with_borrow_mut(|s| {
             if matches!(s.sound_job, SoundPackJob::Ready)
@@ -1083,6 +1113,7 @@ fn orbital_owner_flying_speed(&mut self, speed: f32) {
             Ok((layered, registry)) => {
                 self.client.audio.reload_with(&layered, registry);
                 if !self
+                    .client
                     .settings
                     .resource_packs
                     .iter()
@@ -1221,7 +1252,7 @@ pub(crate) fn orbital_hud_touch(&mut self, [w, h]: [f32; 2], [x, y]: [f32; 2]) -
         if self.client.screen != Screen::Playing
             || self.client.title.is_some()
             || self.common.pause
-            || self.common.ui.hide_gui
+            || self.client.chat_ui.hide_gui
             || !self.native_on("orbital")
         {
             return false;

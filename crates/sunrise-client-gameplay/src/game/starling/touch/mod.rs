@@ -838,9 +838,9 @@ impl crate::game::ClientGame<'_> {
         // The iOS AI panel owns a claimed finger's whole gesture to its release, and
         // claims the finger that lands on its button or panel.
         #[cfg(target_os = "ios")]
-        if self.touch.ai_panel_finger == Some(t.id) {
+        if self.client.touch.ai_panel_finger == Some(t.id) {
             if matches!(t.phase, TouchPhase::Ended | TouchPhase::Cancelled) {
-                self.touch.ai_panel_finger = None;
+                self.client.touch.ai_panel_finger = None;
             }
             return true;
         }
@@ -868,7 +868,7 @@ impl crate::game::ClientGame<'_> {
                 };
                 if on_button || on_panel {
                     if t.phase == TouchPhase::Started {
-                        self.touch.ai_panel_finger = Some(t.id);
+                        self.client.touch.ai_panel_finger = Some(t.id);
                         let _ = self.ai_panel_click(gx, gy, fw as f32, fh as f32);
                     }
                     return true;

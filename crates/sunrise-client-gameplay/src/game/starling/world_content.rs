@@ -451,13 +451,13 @@ fn write_next(body: serde_json::Value) -> std::io::Result<()> {
 /// program with its arguments.
 pub(super) fn restart() {
     #[cfg(target_os = "android")]
-    crate::android::restart_app_saying(&sunrise_client::lang::get_or(
+    sunrise_client::android::restart_app_saying(&sunrise_client::lang::get_or(
         "starling.restart.world_mods",
         "Opening the world with its mods…",
     ));
     // iOS starts the game again inside the app (ios.rs `restart_app`).
     #[cfg(target_os = "ios")]
-    crate::android::restart_app();
+    sunrise_client::ios::restart_app();
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         let args: Vec<_> = std::env::args_os().skip(1).collect();

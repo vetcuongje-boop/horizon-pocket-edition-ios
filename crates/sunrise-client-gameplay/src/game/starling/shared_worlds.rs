@@ -269,6 +269,67 @@ fn probe_reach() -> Receiver<bool> {
     rx
 }
 
+thread_local! {
+    /// `old_net_send_to_server` sends this tick: (`ClientGame::ticks` stamp, count).
+    static OLD_NET_SENT: std::cell::Cell<(u64, u32)> = const { std::cell::Cell::new((0, 0)) };
+}
+
+/// The old mod messages a guest sends its host (`shared_worlds:ctl` on `horizon:mod_net`):
+/// the client half of pocket's `old_mod_net`, over Sunrise's `send`. Two pocket checks have
+/// no Sunrise home yet (TODO sunrise-sync): the server's `mod_net` capability flag (payload
+/// negotiation replaced it) and the server routing these to the host client. The send keeps
+/// pocket's join/reconfiguration checks, caps and per-tick allowance.
+impl ClientGame<'_> {
+    pub(super) fn old_net_send_to_server(
+        &mut self,
+        channel: &str,
+        data: &[u8],
+    ) -> std::result::Result<(), String> {
+        const PER_TICK: u32 = 32;
+        if self.client.remote.is_none() {
+            return Err("the server carries no mod messages".into());
+        }
+        let joined = self
+            .client
+            .remote
+            .as_ref()
+            .is_some_and(|r| r.joined && r.reconfiguring.is_none());
+        if !joined {
+            return Err("the player has not joined yet".into());
+        }
+        let payload = sunrise_protocol::mod_net::encode(&sunrise_protocol::mod_net::Message {
+            channel: channel.to_owned(),
+            data: data.to_vec(),
+        })
+        .map_err(|e| e.to_string())?;
+        let ticks = self.ticks;
+        OLD_NET_SENT.with(|c| {
+            let (stamp, count) = c.get();
+            let count = if stamp == ticks { count } else { 0 };
+            if count >= PER_TICK {
+                return Err(format!("past {PER_TICK} messages this tick"));
+            }
+            c.set((ticks, count + 1));
+            Ok(())
+        })?;
+        if self.here.is_none() {
+            return Err("no turn to send on".into());
+        }
+        self.with_here(|g, lp| {
+            g.send(
+                lp,
+                sunrise_protocol::packets::play::Serverbound::CustomPayload(
+                    sunrise_protocol::packets::configuration::CustomPayload {
+                        channel: sunrise_protocol::mod_net::CHANNEL.into(),
+                        data: payload,
+                    },
+                ),
+            )
+        });
+        Ok(())
+    }
+}
+
 impl ClientGame<'_> {
     /// A chat line from the game itself, as `ClientGame::system_message` was before the sync.
     pub(crate) fn system_message(&mut self, text: sunrise_client::text::Text) {
@@ -500,7 +561,9 @@ impl ClientGame<'_> {
                 "loading_backup",
                 "Loading the backup: the world opens again from it in a moment.",
             )));
-            if let Err(e) = self.leave_server(None) {
+            if self.here.is_some()
+                && let Err(e) = self.with_here(|g, lp| g.leave_server(lp, None))
+            {
                 log::warn!("Shared worlds: the world didn't close for the load: {e}");
             }
         }
@@ -629,7 +692,13 @@ impl ClientGame<'_> {
         // game's own connection (the first) hears it too.
         sunrise_client::lan::voice::set_wanted(true);
         let opened: Result<()> = match list::set_world_player(shared.ctx.folder(), uuid) {
-            Ok(()) => self.open_world(&folder, None, None, false, None),
+            Ok(()) => {
+                if self.here.is_none() {
+                    Err(tr("didnt_open", "The world didn't open.").into())
+                } else {
+                    self.with_here(|g, lp| g.open_world(lp, &folder, None, None, false, None))
+                }
+            }
             Err(e) => Err(e.into()),
         };
         if let Err(e) = opened {
@@ -684,7 +753,10 @@ impl ClientGame<'_> {
                         g.ticks_until_autosave = g.next_autosave_interval();
                     });
                 }
-                if let Err(e) = self.friends_start_with(public_tunnel()) {
+                if self.here.is_some()
+                    && let Err(e) =
+                        self.with_here(|g, lp| g.friends_start_with(lp, public_tunnel()))
+                {
                     self.system_message(Text::literal(
                         tr("share_failed", "Friends can't join yet: %s").replacen(
                             "%s",
@@ -750,7 +822,9 @@ impl ClientGame<'_> {
                 "taken_now",
                 "Another player took over this world: it closes. Your progress since its last upload stays on this device.",
             )));
-            if let Err(e) = self.leave_server(None) {
+            if self.here.is_some()
+                && let Err(e) = self.with_here(|g, lp| g.leave_server(lp, None))
+            {
                 log::warn!("Shared worlds: the world didn't close: {e}");
             }
             return Ok(true);
@@ -775,7 +849,9 @@ impl ClientGame<'_> {
         }
         // The invite code that joins this game, once it is known. The world runs on its server
         // thread, so nothing else reads the sharing's news while no screen shows it.
-        self.tick_friends();
+        if self.here.is_some() {
+            self.with_here(|g, lp| g.tick_friends(lp));
+        }
         let view = self.friends_view();
         if let Some(code) = view.code
             && host.code.as_ref() != Some(&code)
@@ -1134,7 +1210,9 @@ impl ClientGame<'_> {
                 }
                 if connected {
                     // A new host: leave the old one first.
-                    self.leave_server(None)?;
+                    if self.here.is_some() {
+                        self.with_here(|g, lp| g.leave_server(lp, None))?;
+                    }
                 }
                 // A new code (the next host's) is joined at once; the same one is tried again
                 // every few seconds.
@@ -1152,17 +1230,18 @@ impl ClientGame<'_> {
                     // connection when the two games find one.
                     let tunnels: Vec<std::net::SocketAddr> =
                         tunnel.and_then(|t| t.parse().ok()).into_iter().collect();
-                    self.connect_server_with_options(
-                        &format!(
-                            "{}{}",
-                            sunrise_friends::ADDRESS_PREFIX,
-                            sunrise_friends::with_tunnels(&code, &tunnels)
-                        ),
-                        &name,
-                        None,
-                        false,
-                        false,
-                    )?;
+                    let address = format!(
+                        "{}{}",
+                        sunrise_friends::ADDRESS_PREFIX,
+                        sunrise_friends::with_tunnels(&code, &tunnels)
+                    );
+                    if self.here.is_some() {
+                        self.with_here(|g, lp| {
+                            g.connect_server_with_options(
+                                lp, &address, &name, None, false, false, None,
+                            )
+                        })?;
+                    }
                 }
                 Ok(true)
             }
@@ -1175,7 +1254,9 @@ impl ClientGame<'_> {
                     return Ok(true);
                 }
                 if connected {
-                    self.leave_server(None)?;
+                    if self.here.is_some() {
+                        self.with_here(|g, lp| g.leave_server(lp, None))?;
+                    }
                 }
                 if let Some(title) = self.client.title.as_mut() {
                     title.open_shared();
@@ -1604,7 +1685,9 @@ impl ClientGame<'_> {
                     ),
                 ));
                 // The world closes and saves; its last copy then goes up named for them.
-                if let Err(e) = self.leave_server(None) {
+                if self.here.is_some()
+                    && let Err(e) = self.with_here(|g, lp| g.leave_server(lp, None))
+                {
                     log::warn!("Shared worlds: the world didn't close: {e}");
                 }
             }
@@ -1752,7 +1835,9 @@ impl ClientGame<'_> {
                 {
                     host.successor = Some(uuid);
                 }
-                self.leave_server(None)?;
+                if self.here.is_some() {
+                    self.with_here(|g, lp| g.leave_server(lp, None))?;
+                }
                 Ok(Some(json!({ "ok": true })))
             }
             Some("ask") => {

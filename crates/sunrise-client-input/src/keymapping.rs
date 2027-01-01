@@ -499,6 +499,17 @@ pub struct ModKeys {
     by_id: HashMap<Box<str>, HashMap<Box<str>, usize>>,
     /// Every mapping is up with no clicks, so `release_all` has nothing to do.
     idle: bool,
+    /// Who holds which key down for the touch controls or the pad: the holder ("touch",
+    /// "pad") and each key as it was pressed (Starling's `mod_key_hold`).
+    pub held: Vec<(&'static str, String)>,
+    /// The ids of the native mods in this app, asked once (Starling's touch buttons).
+    pub built: Option<Vec<String>>,
+    /// The mod whose own screen is open says one of its text fields was tapped: the phone's
+    /// keyboard is up for it (`native_mod_screen_typing`).
+    pub typing: bool,
+    /// Whether the touch microphone button last muted a native voice mod (`earshot` /
+    /// `voice_chat`).
+    pub mod_voice_muted: bool,
 }
 
 /// Issue an identity from one process-wide sequence for mapping generations.
@@ -523,6 +534,10 @@ impl Default for ModKeys {
             by_mouse: HashMap::new(),
             by_id: HashMap::new(),
             idle: false,
+            held: Vec::new(),
+            built: None,
+            typing: false,
+            mod_voice_muted: false,
         }
     }
 }

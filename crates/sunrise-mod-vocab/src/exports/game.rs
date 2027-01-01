@@ -4,7 +4,7 @@ pub mod game;
 pub use crate::game::{
     BlockEdit, BlockRun, Clock, ColumnSlice, ConfigKind, CubeFace, Falling, Heightmap, Hit,
     MapDecoration, MapInfo, MobRender, ModMismatch, ModMismatchResolution, PhantomSpawnResult,
-    PlayerRender, SleepProblem,
+    PlayerRender, Shake, SleepProblem,
 };
 pub use crate::game::{ClientTickRate, NbtDataType, NbtUpgradeError, TerrainColumn};
 mod __private {
