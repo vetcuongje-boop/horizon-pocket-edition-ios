@@ -320,6 +320,9 @@ pub(super) enum Action {
     /// only by the iOS picker's chips; elsewhere it is never constructed.
     #[allow(dead_code)]
     ChooseEngine264(bool),
+    /// iOS setup: which engines the first install prepares (0 = 26.3, 1 = 26.4.1, 2 = both).
+    #[allow(dead_code)]
+    ChooseInstallEngine(u8),
     WorldFiles,
     GameFiles,
     WorkerLimit,
@@ -1448,14 +1451,24 @@ impl Launcher {
                         "Ready to play"
                     } else if compact {
                         "Your Java worlds"
+                    } else if cfg!(target_os = "ios") {
+                        "Your Java worlds, in Starling"
                     } else {
                         "Your Java worlds, on Android"
                     },
                 );
                 #[cfg(target_os = "ios")]
-                let engine264 = crate::ha_launcher::portable::engine264_line(&self.home);
+                let (installed263, installed264) = (
+                    crate::ha_launcher::portable::engine263_line(&self.home),
+                    crate::ha_launcher::portable::engine264_line(&self.home),
+                );
                 #[cfg(not(target_os = "ios"))]
-                let engine264 = false;
+                let (installed263, installed264) = (true, false);
+                // The engine Play starts: the picker's, or the only installed engine's
+                // (the setup dialog's install choice). The picker itself shows only when
+                // both engines are installed.
+                let engine264 = installed264 || !installed263;
+                let engine_picker = installed263 && installed264;
                 ui.text(
                     Face::Regular,
                     14.0,
@@ -1470,8 +1483,8 @@ impl Launcher {
                     ),
                 );
 
-                // iOS reserves room under Play for the engine picker (26.3 / 26.4.1).
-                let btn_y = (h - if cfg!(target_os = "ios") { 140.0 } else { 92.0 })
+                // Room under Play for the engine picker (26.3 / 26.4.1) when it shows.
+                let btn_y = (h - if engine_picker { 140.0 } else { 92.0 })
                     .max(card_y + card_h + 12.0);
                 let play_w = content_w.min(256.0);
                 let is_launching = self.launching;
@@ -1504,7 +1517,7 @@ impl Launcher {
                         [content_x, btn_y, play_w, 46.0],
                         if self.error.is_some() {
                             "Try again"
-                        } else if installed {
+                        } else if installed || engine264 {
                             if engine264 {
                                 "Play Minecraft 26.4.1"
                             } else {
@@ -1530,7 +1543,7 @@ impl Launcher {
                 // iOS: which engine Play starts. The 26.4.1 engine ships in this build
                 // beside the 26.3 one; its saves live apart (Documents/26.4.1).
                 #[cfg(target_os = "ios")]
-                if !is_launching {
+                if !is_launching && engine_picker {
                     let chip_w = (play_w - 8.0) / 2.0;
                     button(
                         &mut ui,
@@ -2076,16 +2089,18 @@ impl Launcher {
             );
             let width = (w - 32.0).min(440.0);
             let x = (w - width) * 0.5;
-            let y = (h - 176.0) * 0.5;
-            ui.rounded(x, y, width, 176.0, 20.0, my3_surface());
-            ui.border(x, y, width, 176.0, 20.0, my3_border());
+            // iOS's taller dialog carries the engine install choice above the destination.
+            let dialog_h = if cfg!(target_os = "ios") { 272.0 } else { 176.0 };
+            let y = (h - dialog_h) * 0.5;
+            ui.rounded(x, y, width, dialog_h, 20.0, my3_surface());
+            ui.border(x, y, width, dialog_h, 20.0, my3_border());
             ui.text(
                 Face::SemiBold,
                 20.0,
                 x + 22.0,
                 y + 21.0,
                 my3_text(),
-                "Set up Starling",
+                "Welcome to Starling",
             );
             ui.text(
                 Face::Regular,
@@ -2093,7 +2108,11 @@ impl Launcher {
                 x + 22.0,
                 y + 56.0,
                 my3_muted(),
-                "What should open after setup?",
+                if cfg!(target_os = "ios") {
+                    "Starling runs Minecraft 26.3 and 26.4.1."
+                } else {
+                    "What should open after setup?"
+                },
             );
             ui.text(
                 Face::Regular,
@@ -2101,8 +2120,59 @@ impl Launcher {
                 x + 22.0,
                 y + 81.0,
                 my3_muted(),
-                "Change this later in Settings > Launcher.",
+                if cfg!(target_os = "ios") {
+                    "Pick what to install; it prepares on first Play."
+                } else {
+                    "Change this later in Settings > Launcher."
+                },
             );
+            #[cfg(target_os = "ios")]
+            {
+                let installed263 = crate::ha_launcher::portable::engine263_line(&self.home);
+                let installed264 = crate::ha_launcher::portable::engine264_line(&self.home);
+                let mode: u8 = match (installed263, installed264) {
+                    (true, true) | (false, false) => 2,
+                    (false, true) => 1,
+                    (true, false) => 0,
+                };
+                ui.text(
+                    Face::Regular,
+                    13.0,
+                    x + 22.0,
+                    y + 108.0,
+                    my3_muted(),
+                    "Engine to install:",
+                );
+                let cw = (width - 64.0) / 3.0;
+                for (index, (label, value)) in
+                    [("26.3", 0u8), ("26.4.1", 1u8), ("Both", 2u8)].into_iter().enumerate()
+                {
+                    button(
+                        &mut ui,
+                        &mut self.targets,
+                        [x + 22.0 + index as f32 * (cw + 10.0), y + 130.0, cw, 38.0],
+                        label,
+                        Action::ChooseInstallEngine(value),
+                        mode == value,
+                    );
+                }
+                ui.text(
+                    Face::Regular,
+                    13.0,
+                    x + 22.0,
+                    y + 176.0,
+                    my3_muted(),
+                    "Both engines ship in this app; saves stay separate.",
+                );
+                ui.text(
+                    Face::Regular,
+                    13.0,
+                    x + 22.0,
+                    y + 194.0,
+                    my3_muted(),
+                    "After setup, open:",
+                );
+            }
             let bw = (width - 64.0) / 3.0;
             for (index, (label, action, primary)) in [
                 ("Cancel", Action::Dismiss, false),
@@ -2123,7 +2193,12 @@ impl Launcher {
                 button(
                     &mut ui,
                     &mut self.targets,
-                    [x + 22.0 + index as f32 * (bw + 10.0), y + 112.0, bw, 42.0],
+                    [
+                        x + 22.0 + index as f32 * (bw + 10.0),
+                        y + if cfg!(target_os = "ios") { 214.0 } else { 112.0 },
+                        bw,
+                        42.0,
+                    ],
                     label,
                     action,
                     primary,
@@ -5952,6 +6027,38 @@ impl Launcher {
                 }
                 #[cfg(not(target_os = "ios"))]
                 let _ = on;
+            }
+            Some(Action::ChooseInstallEngine(mode)) => {
+                // iOS only: the setup dialog's engine chips exist there.
+                #[cfg(target_os = "ios")]
+                {
+                    let (engine263, engine264) = match mode {
+                        0 => (true, false),
+                        1 => (false, true),
+                        _ => (true, true),
+                    };
+                    let saved =
+                        crate::ha_launcher::portable::set_engine263(&self.home, engine263)
+                            .and_then(|()| {
+                                crate::ha_launcher::portable::set_engine264(
+                                    &self.home,
+                                    engine264,
+                                )
+                            });
+                    self.catalog.status = match saved {
+                        Ok(()) => match mode {
+                            0 => "26.3 will be prepared on first Play.".into(),
+                            1 => "26.4.1 will be prepared on first Play; its saves live in Documents/26.4.1."
+                                .into(),
+                            _ => "Both engines will be prepared on first Play.".into(),
+                        },
+                        Err(error) => {
+                            format!("Could not save the engine choice: {error}").into()
+                        }
+                    };
+                }
+                #[cfg(not(target_os = "ios"))]
+                let _ = mode;
             }
             Some(Action::GameFiles) => {
                 self.catalog.status = if crate::ha_launcher::platform::open_documents(crate::ha_launcher::document_store::ROOT) {

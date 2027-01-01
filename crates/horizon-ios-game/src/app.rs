@@ -558,7 +558,7 @@ impl App {
             // start already uses for a game that cannot start here). That engine runs its
             // own process-long session from there; a parked 26.3 game does not survive the
             // switch (it saved on suspend, and iOS keeps one such run at a time here).
-            if sunrise_client::ha_launcher::engine264_chosen(&self.folder)
+            if sunrise_client::ha_launcher::engine264_at_play(&self.folder)
                 && engine264_library().is_some()
             {
                 let _ = std::fs::write(

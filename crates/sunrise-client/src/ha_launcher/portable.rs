@@ -326,8 +326,19 @@ pub(crate) fn engine264_line(home: &Path) -> bool {
 
 /// The engine pick's setter (the launcher picker's tap): rewrites the extras file keeping
 /// every other line, as `change_tool` does.
+/// The 26.3 engine's install flag: installed unless the extras file says
+/// `engine263:false` (the setup dialog's pick). An absent line is installed, as before
+/// the choice existed.
 #[cfg(target_os = "ios")]
-pub(crate) fn set_engine264(home: &Path, on: bool) -> Result<(), String> {
+pub(crate) fn engine263_line(home: &Path) -> bool {
+    fs::read_to_string(home.join(crate::extras::FILE))
+        .map_or(true, |text| !text.lines().any(|l| l.trim() == "engine263:false"))
+}
+
+/// Writes one portable-only extras flag line (`key:true/false`), keeping every other
+/// line, as `change_tool` does.
+#[cfg(target_os = "ios")]
+fn set_legacy_flag(home: &Path, key: &str, on: bool) -> Result<(), String> {
     let _guard = PROFILE_IO.lock().unwrap_or_else(|e| e.into_inner());
     let path = home.join(crate::extras::FILE);
     let old = match fs::read_to_string(&path) {
@@ -337,19 +348,29 @@ pub(crate) fn set_engine264(home: &Path, on: bool) -> Result<(), String> {
     };
     let mut text = String::new();
     for line in old.lines() {
-        if !line.split_once(':').is_some_and(|(k, _)| k.trim() == "engine264") {
+        if !line.split_once(':').is_some_and(|(k, _)| k.trim() == key) {
             text.push_str(line);
             text.push('\n');
         }
     }
-    text.push_str(&format!("engine264:{on}\n"));
+    text.push_str(&format!("{key}:{on}\n"));
     fs::create_dir_all(home).map_err(|e| e.to_string())?;
-    let tmp = home.join(".engine264.part");
+    let tmp = home.join(format!(".{key}.part"));
     let _ = fs::remove_file(&tmp);
     let mut file = fs::File::create_new(&tmp).map_err(|e| e.to_string())?;
     std::io::Write::write_all(&mut file, text.as_bytes())
         .and_then(|()| fs::rename(tmp, path))
         .map_err(|e| e.to_string())
+}
+
+#[cfg(target_os = "ios")]
+pub(crate) fn set_engine264(home: &Path, on: bool) -> Result<(), String> {
+    set_legacy_flag(home, "engine264", on)
+}
+
+#[cfg(target_os = "ios")]
+pub(crate) fn set_engine263(home: &Path, on: bool) -> Result<(), String> {
+    set_legacy_flag(home, "engine263", on)
 }
 
 pub(super) fn rows() -> &'static [(&'static str, &'static str, &'static str)] {

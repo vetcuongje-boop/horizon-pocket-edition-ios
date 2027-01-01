@@ -463,6 +463,21 @@ pub fn engine264_chosen(home: &Path) -> bool {
     portable::engine264_line(home)
 }
 
+/// Whether the 26.3 engine is installed (the setup dialog's first-install pick; an absent
+/// flag is installed, as before the choice existed).
+#[cfg(target_os = "ios")]
+pub fn engine263_installed(home: &Path) -> bool {
+    portable::engine263_line(home)
+}
+
+/// Whether Play starts the bundled 26.4.1 engine: the launcher picker's pick, or the only
+/// engine the setup installed. The app reads it at Play (`app.rs`); the launcher's Play
+/// page labels and routes Play by the same rule.
+#[cfg(target_os = "ios")]
+pub fn engine264_at_play(home: &Path) -> bool {
+    portable::engine264_line(home) || !portable::engine263_line(home)
+}
+
 /// The folders the app starts over: the game folder (Documents) and the private one.
 pub fn runtime_folders(game: PathBuf, private: PathBuf) -> (PathBuf, PathBuf) {
     (game, private)
