@@ -482,6 +482,24 @@ jobs:
           test -f "$dylib_path"
           echo "ENGINE264_DYLIB=$dylib_path" >> "$GITHUB_ENV"
           echo "::notice::26.4.1 engine library: $dylib_path ($(du -h "$dylib_path" | cut -f1))"
+      # The 26.4.1 payload the launcher downloads (publish264 puts it on the release):
+      # checksummed, so the device verifies what it fetched before loading any of it.
+      - name: Package the 26.4.1 payload for the launcher download
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          mkdir -p engine264-payload
+          cp "$ENGINE264_DYLIB" engine264-payload/libhorizon_ios.dylib
+          cp "$ENGINE264_ZIP" engine264-payload/engine-data264.zip
+          (cd engine264-payload && shasum -a 256 libhorizon_ios.dylib engine-data264.zip > engine264-sha256.txt)
+          cat engine264-payload/engine264-sha256.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: engine264-payload
+          path: engine264-payload
+          retention-days: 7
+          if-no-files-found: error
       - name: Prepare the game files and prove the phone lays them out the same
         if: ${{ !cancelled() }}
         run: |
@@ -517,14 +535,9 @@ jobs:
           done
           cmp -s "$app/HorizonPE" "target/$IOS_TARGET/release/horizon-ios-game" \
             || { echo '::error::the app does not contain the Rust game'; exit 1; }
-          # The 26.4.1 engine and its game data, beside the 26.3 ones above: the launcher's
-          # engine picker loads the library at Play (app.rs `start_engine264`).
-          test -f "$ENGINE264_ZIP" || { echo '::error::the 26.4.1 game data is missing'; exit 1; }
-          test -f "$ENGINE264_DYLIB" || { echo '::error::the 26.4.1 engine library is missing'; exit 1; }
-          cp "$ENGINE264_ZIP" "$app/assets/engine-data264.zip"
-          mkdir -p "$app/Frameworks"
-          cp "$ENGINE264_DYLIB" "$app/Frameworks/libhorizon_ios.dylib"
-          install_name_tool -id @rpath/libhorizon_ios.dylib "$app/Frameworks/libhorizon_ios.dylib"
+          # The 26.4.1 engine and its game data are NOT bundled (they would double the .ipa):
+          # they publish to the engine264 release (publish264 below), and the launcher
+          # downloads them on-device when the player picks that engine.
           # What the game says it was built with (game/mods.rs BUILD_INFO, beside its program):
           # the Mods page and crash reports name these mods.
           if [ -f "$RUNNER_TEMP/native-mods.json" ]; then
@@ -870,3 +883,32 @@ jobs:
           rustup update stable --no-self-update
           rustup default stable
           python3 tools/experimental264/runtime.py prepare --java-home "$JAVA_HOME"
+
+  # The 26.4.1 engine and game data are no longer bundled in the .ipa (they would double its
+  # size and download time): each standard build publishes them to the rolling `engine264`
+  # release, and the launcher downloads them on the device when the player picks that engine
+  # (setup dialog or Play), verifying them against engine264-sha256.txt.
+  publish264:
+    needs: ipa
+    if: ${{ inputs.edition != 'experimental-26.4' && inputs.runner != 'compile-check' && inputs.runner != 'stage-only' && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine264-payload
+          path: engine264-payload
+      - name: Publish the payload to the engine264 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release create engine264 \
+            --title "26.4.1 engine payload" \
+            --notes "The 26.4.1 engine library and game data Starling's launcher downloads on-device (engine264/ in its private files). Checksums in engine264-sha256.txt; replaced by each standard iOS build." \
+            2>/dev/null || true
+          gh release upload engine264 engine264-payload/* --clobber
+          echo "::notice::published the 26.4.1 payload to the engine264 release"

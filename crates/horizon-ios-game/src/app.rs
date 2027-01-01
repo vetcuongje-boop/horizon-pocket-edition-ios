@@ -95,10 +95,15 @@ fn command_line(private: &Path) -> (Vec<String>, Vec<(String, String)>) {
 /// picker and all, as a restart's launch request is consumed once.
 const ENGINE264_NEXT: &str = "engine264-next.txt";
 
-/// The bundled 26.4.1 engine library (`Frameworks/libhorizon_ios.dylib`, packed by the iOS
-/// build beside this program): the 26.4.1 tree's game as a framework with one C entry point
-/// (`horizon_ios_run`), loaded only when the launcher's engine picker asks for it.
-fn engine264_library() -> Option<PathBuf> {
+/// The 26.4.1 engine library: the one the launcher downloaded into the private folder
+/// (`engine264/libhorizon_ios.dylib`, the normal case: the IPA does not bundle it), or the
+/// bundle's copy in a build that still packs it. The 26.4.1 tree's game as a framework
+/// with one C entry point (`horizon_ios_run`), loaded only when Play asks for that engine.
+fn engine264_library(private: &Path) -> Option<PathBuf> {
+    let downloaded = private.join("engine264/libhorizon_ios.dylib");
+    if downloaded.is_file() {
+        return Some(downloaded);
+    }
     let app = std::env::current_exe().ok()?.parent()?.to_path_buf();
     let library = app.join("Frameworks/libhorizon_ios.dylib");
     library.is_file().then_some(library)
@@ -118,17 +123,24 @@ fn engine264_home(folder: &Path, instance: &Path) -> PathBuf {
     folder.join("26.4.1").join(name)
 }
 
-/// Unpacks the bundle's 26.4.1 game data (`assets/engine-data264.zip`, packed by the same
-/// prepare that packs 26.3's `assets/engine-data.zip`) into the private folder, once, and
-/// returns the folder the 26.4.1 engine reads as its `--resources`. `None` when the bundle
-/// carries none (a build without 26.4.1), so the caller falls back to the 26.3 game.
+/// Unpacks the 26.4.1 game data into the private folder, once, and returns the folder the
+/// 26.4.1 engine reads as its `--resources`: the zip the launcher downloaded to
+/// `engine264/` when it fetched the engine, or the bundle's `assets/engine-data264.zip`
+/// in a build that still packs it (both come from the same prepare that packs 26.3's).
+/// `None` when neither is present, so the caller falls back to the 26.3 game.
 fn engine264_resources(private: &Path) -> Option<PathBuf> {
     let dest = private.join("resources264");
     if dest.join(".unpacked").is_file() {
         return Some(dest);
     }
     let app = std::env::current_exe().ok()?.parent()?.to_path_buf();
-    let file = std::fs::File::open(app.join("assets/engine-data264.zip")).ok()?;
+    let downloaded = private.join("engine264/engine-data264.zip");
+    let source = if downloaded.is_file() {
+        downloaded
+    } else {
+        app.join("assets/engine-data264.zip")
+    };
+    let file = std::fs::File::open(source).ok()?;
     let mut archive = zip::ZipArchive::new(file).ok()?;
     std::fs::create_dir_all(&dest).ok()?;
     for index in 0..archive.len() {
@@ -158,7 +170,7 @@ fn engine264_resources(private: &Path) -> Option<PathBuf> {
 /// along. `false` when this build carries no 26.4.1 engine or data: the caller then starts
 /// the 26.3 game as usual, so Play never dead-ends on an absent picker choice.
 fn start_engine264(instance: &Path, folder: &Path, private: &Path) -> bool {
-    let Some(library) = engine264_library() else {
+    let Some(library) = engine264_library(private) else {
         return false;
     };
     let Some(resources) = engine264_resources(private) else {
@@ -559,7 +571,7 @@ impl App {
             // own process-long session from there; a parked 26.3 game does not survive the
             // switch (it saved on suspend, and iOS keeps one such run at a time here).
             if sunrise_client::ha_launcher::engine264_at_play(&self.folder)
-                && engine264_library().is_some()
+                && engine264_library(&self.private).is_some()
             {
                 let _ = std::fs::write(
                     self.private.join(ENGINE264_NEXT),

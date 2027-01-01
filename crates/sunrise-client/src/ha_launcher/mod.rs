@@ -478,6 +478,32 @@ pub fn engine264_at_play(home: &Path) -> bool {
     portable::engine264_line(home) || !portable::engine263_line(home)
 }
 
+/// Whether the downloaded 26.4.1 payload (engine library + game data, fetched in the
+/// launcher from the `engine264` release and checksum-verified) is on this device.
+/// False where the payload is never downloaded in-app.
+pub fn engine264_ready() -> bool {
+    #[cfg(target_os = "ios")]
+    {
+        portable::engine264_ready()
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
+        false
+    }
+}
+
+/// The 26.4.1 download's status line for the Play page while it runs or after it failed.
+pub fn engine264_download_status() -> Option<String> {
+    #[cfg(target_os = "ios")]
+    {
+        portable::engine264_download_status()
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
+        None
+    }
+}
+
 /// The folders the app starts over: the game folder (Documents) and the private one.
 pub fn runtime_folders(game: PathBuf, private: PathBuf) -> (PathBuf, PathBuf) {
     (game, private)

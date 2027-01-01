@@ -1469,18 +1469,24 @@ impl Launcher {
                 // both engines are installed.
                 let engine264 = installed264 || !installed263;
                 let engine_picker = installed263 && installed264;
+                // While the 26.4.1 payload downloads, this line is its progress (the
+                // status file the worker rewrites); otherwise the engine/profile line.
+                let subtitle = match crate::ha_launcher::engine264_download_status() {
+                    Some(line) => line,
+                    None => format!(
+                        "Minecraft {} • Profile {} • {}",
+                        if engine264 { "26.4.1" } else { "26.3" },
+                        self.catalog.config.profile + 1,
+                        self.catalog.config.renderer.label()
+                    ),
+                };
                 ui.text(
                     Face::Regular,
                     14.0,
                     content_x + 22.0,
                     card_y + 52.0,
                     my3_muted(),
-                    &format!(
-                        "Minecraft {} • Profile {} • {}",
-                        if engine264 { "26.4.1" } else { "26.3" },
-                        self.catalog.config.profile + 1,
-                        self.catalog.config.renderer.label()
-                    ),
+                    &subtitle,
                 );
 
                 // Room under Play for the engine picker (26.3 / 26.4.1) when it shows.
@@ -1518,7 +1524,9 @@ impl Launcher {
                         if self.error.is_some() {
                             "Try again"
                         } else if installed || engine264 {
-                            if engine264 {
+                            if engine264 && !crate::ha_launcher::engine264_ready() {
+                                "Download 26.4.1 engine"
+                            } else if engine264 {
                                 "Play Minecraft 26.4.1"
                             } else {
                                 "Play Minecraft 26.3"
@@ -6056,6 +6064,9 @@ impl Launcher {
                             format!("Could not save the engine choice: {error}").into()
                         }
                     };
+                    if engine264 && !crate::ha_launcher::engine264_ready() {
+                        crate::ha_launcher::portable::start_engine264_download();
+                    }
                 }
                 #[cfg(not(target_os = "ios"))]
                 let _ = mode;

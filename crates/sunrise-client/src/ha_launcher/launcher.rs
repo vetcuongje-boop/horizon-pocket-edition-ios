@@ -454,6 +454,18 @@ impl Launcher {
             self.setup_destination_open = true;
             return Ok(());
         }
+        // iOS: Play into the 26.4.1 engine needs its payload on the device (the IPA does
+        // not bundle it): fetch it in the background and stay, so the next Play hands
+        // over. The Play page shows the progress and offers the download as the button.
+        #[cfg(target_os = "ios")]
+        if crate::ha_launcher::engine264_at_play(&self.home)
+            && !crate::ha_launcher::engine264_ready()
+        {
+            crate::ha_launcher::portable::start_engine264_download();
+            self.catalog.status =
+                "Downloading the 26.4.1 engine in the background…".into();
+            return Ok(());
+        }
         crate::ha_launcher::diagnostics::heartbeat(
             "play_requested",
             || serde_json::json!({"renderer":self.catalog.config.renderer.label(),"resolution_percent":self.catalog.config.game_render_scale(&self.home).percent()}),
