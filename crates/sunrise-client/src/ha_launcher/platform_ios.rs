@@ -62,6 +62,11 @@ pub fn open_repository() -> bool {
     open_url("https://github.com/vetcuongje-boop/horizon-pocket-edition-ios")
 }
 
+/// Starling's Discord server, through its invite, as Android's `platform::open_discord`.
+pub fn open_discord() -> bool {
+    open_url("https://discord.gg/ztB2D7357R")
+}
+
 /// The game folder is the app's Documents, already in the Files app; iOS opens no file
 /// manager at a folder. M1: nothing to open.
 pub fn open_documents(_id: &str) -> bool {

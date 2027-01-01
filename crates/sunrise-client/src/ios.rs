@@ -119,6 +119,13 @@ pub fn started_launcher() -> Option<Handler> {
 /// to dismiss and no launch request to keep for a recovery.
 pub fn first_frame_shown() {}
 
+/// Restart the process into the game's next start (ha_launcher's Play), as Android's
+/// `android::call_restart` does with its toast; iOS restarts through the bridge instead.
+pub fn call_restart(_message: &str) -> bool {
+    restart_app();
+    true
+}
+
 /// The launcher's display choices (cutout, rotation, aspect): iOS turns the interface
 /// itself and insets the sensor housing, so there is nothing to apply — except
 /// Orientation, which is forced here so the game's Dọc/Ngang choice wins over the

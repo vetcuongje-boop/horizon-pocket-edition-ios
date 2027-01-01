@@ -30,14 +30,15 @@ struct Frame {
     amount: f32,
     tick: Option<std::time::Instant>,
     floating: bool,
+    parked: bool,
     slide: f32,
 }
 
 impl Frame {
     fn layout(&mut self, width: f32, height: f32, floating: bool) {
         self.screen = [width, height];
-        self.floating = floating;
-        if !floating {
+        self.floating = floating && !self.parked;
+        if !self.floating {
             self.bounds = [0., 0., width, height];
             self.grab = None;
             return;
@@ -93,7 +94,9 @@ impl Launcher {
             None
         };
         let c = &self.catalog.config;
-        let vi = self.language_profile.is_some_and(|v| v.1);
+        // No language profile here: the draw side reads `Ui.launcher_vi`, which Sunrise's
+        // launcher likewise never sets, so the chooser's labels stay in English either way.
+        let vi = false;
         let mut deletes = Vec::new();
         let (title, help, choices) = match kind {
             Kind::Display(option) => {
@@ -461,6 +464,14 @@ impl Chooser {
             }
         }
         true
+    }
+    /// Park the floating window back to the full screen (its `_` button).
+    pub(super) fn park(&mut self) {
+        self.frame.parked = true;
+    }
+    /// Zoom the floating window between its rest size and the full screen (its `+` button).
+    pub(super) fn toggle_zoom(&mut self) {
+        self.frame.zoom = !self.frame.zoom;
     }
     pub(super) fn rail(&self) -> f32 {
         let [x, _, w, _] = self.frame.bounds;

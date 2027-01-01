@@ -312,6 +312,8 @@ pub(super) enum Action {
     DeleteProfile(u32),
     ConfirmDeleteProfile(u32),
     Dismiss,
+    ParkWindow,
+    WindowZoom,
     DisplayMarginDelta(DisplayOption, i32),
     ToggleBundled(&'static str),
     WorldFiles,
@@ -346,7 +348,7 @@ pub(super) enum Action {
     OpenControlEditor,
     CloseControlEditor,
     ControlProfileChooser,
-    ChooseControlProfile(u32),
+    ChooseControlProfile(crate::ha_launcher::client::touch::ControlStyle, u32),
     SaveControlProfileAsNew,
     ExportControlProfile,
     ImportControlProfile,
@@ -1998,9 +2000,14 @@ impl Launcher {
             );
         }
         if let Some(chooser) = &mut self.chooser {
-            chooser.draw(&mut ui, &mut self.targets, self.anim.modal_anim);
-            self.list_targets = chooser.navigation(ui.w);
-            self.list_view = Some(chooser.viewport(ui.h));
+            chooser.draw(
+                &mut ui,
+                &mut self.targets,
+                self.anim.modal_anim,
+                ui.w >= 560. && ui.h >= 330.,
+            );
+            self.list_targets = chooser.navigation();
+            self.list_view = Some(chooser.viewport());
         }
         if let Some([top, bottom, maximum]) = self.list_view
             && maximum > 0.0
@@ -5675,12 +5682,11 @@ impl Launcher {
             Some(Action::ControlProfileChooser) => {
                 self.open_chooser(chooser::Kind::ControlProfile);
             }
-            Some(Action::ChooseControlProfile(idx)) => {
+            Some(Action::ChooseControlProfile(style, idx)) => {
                 let game_home = self.catalog.config.game_home(&self.home);
                 let mut touch = crate::ha_launcher::client::touch::Settings::load_from(
                     &game_home.join("sunrise-touch.json"),
                 );
-                let style = touch.control_style;
                 let presets =
                     crate::ha_launcher::client::touch::Settings::list_presets(&game_home, style);
                 if let Some(meta) = presets.get(idx as usize) {
@@ -6277,6 +6283,16 @@ impl Launcher {
                 self.setup_destination_open = false;
                 self.exit_confirmation = false;
                 self.chooser = None;
+            }
+            Some(Action::ParkWindow) => {
+                if let Some(chooser) = &mut self.chooser {
+                    chooser.park();
+                }
+            }
+            Some(Action::WindowZoom) => {
+                if let Some(chooser) = &mut self.chooser {
+                    chooser.toggle_zoom();
+                }
             }
             Some(Action::Logs) => {
                 self.catalog.status = crate::ha_launcher::diagnostics::summary(&self.home);

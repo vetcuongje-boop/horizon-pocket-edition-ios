@@ -123,6 +123,21 @@ pub fn apply(
     Ok(())
 }
 
+/// iOS draws the launcher at the window's own size, as Android's `prepare` does here.
+#[cfg(not(target_os = "android"))]
+pub fn prepare(_window: &winit::window::Window) -> Result<Option<[u32; 2]>, String> {
+    Ok(None)
+}
+
+/// iOS delivers matching resized events, so there is no window size to follow here.
+#[cfg(not(target_os = "android"))]
+pub fn apply(
+    _window: &winit::window::Window,
+    _renderer: &mut crate::ha_launcher::game::Renderer,
+) -> Result<(), String> {
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

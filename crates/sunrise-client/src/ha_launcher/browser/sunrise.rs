@@ -719,9 +719,9 @@ fn install_version(
     let checked = index::check_listed_file(index, p, v, &path).and_then(|trust| {
         // Only Rust and TOML sources, for the mod the index names: nothing in it runs here.
         match native {
-            true => index::native::Bundle::read(&path).and_then(|b| match b.manifest.id == p.id {
+            true => index::native::Any::read(&path).and_then(|b| match b.id() == p.id.as_str() {
                 true => Ok(trust),
-                false => Err(format!("it is {}, not {}", b.manifest.id, p.id)),
+                false => Err(format!("it is {}, not {}", b.id(), p.id)),
             }),
             false => Ok(trust),
         }
@@ -771,7 +771,7 @@ fn native_mods_dir() -> &'static str {
     }
     #[cfg(not(target_os = "android"))]
     {
-        crate::ha_launcher::native_mods::INSTALLED
+        "sunrise-native-mods"
     }
 }
 

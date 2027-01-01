@@ -5,6 +5,7 @@ use crate::ha_launcher::client::{
     hud::{HudAtlas, HudBatch, rgba},
     ui_theme::{Face, Ui, color},
 };
+#[cfg(target_os = "android")]
 use jni::{
     JNIEnv,
     objects::{JObject, JString},
@@ -83,7 +84,7 @@ fn notice(text: impl Into<String>, changed: bool) {
         kind: None,
     });
 }
-fn imported(text: impl Into<String>, kind: Kind) {
+pub(crate) fn imported(text: impl Into<String>, kind: Kind) {
     let text = text.into();
     let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
     s.toast = Some((text.clone(), std::time::Instant::now()));
@@ -237,6 +238,7 @@ pub fn export_file(
 }
 /// Called by the approved Activity result bridge, never from a game tick:
 /// `StarlingActivity.nativeDocumentResult` (android_lib.rs).
+#[cfg(target_os = "android")]
 pub fn document_result(
     mut env: JNIEnv<'_>,
     activity: JObject<'_>,

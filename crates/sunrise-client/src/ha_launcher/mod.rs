@@ -17,15 +17,34 @@
 pub mod catalog;
 pub mod device_preferences;
 pub mod display;
+// The documents bridge is JNI: Android's picker result comes through it, iOS's picker
+// answers in-process (`documents`), so the module is Android's alone.
+#[cfg(target_os = "android")]
 pub mod document_bridge;
 pub mod document_store;
 pub mod documents;
+// The platform halves keep their Android files under these names on Android and their
+// iOS counterparts beside them (`*_ios.rs`) on iOS, whose APIs match.
+#[cfg(target_os = "android")]
+pub mod gallery;
+#[cfg(target_os = "ios")]
+#[path = "gallery_ios.rs"]
 pub mod gallery;
 pub mod launcher;
+#[cfg(target_os = "android")]
 pub mod native_ime;
+#[cfg(target_os = "ios")]
+#[path = "native_ime_ios.rs"]
+pub mod native_ime;
+#[cfg(target_os = "android")]
 pub mod platform;
+#[cfg(target_os = "ios")]
+#[path = "platform_ios.rs"]
+pub mod platform;
+pub mod preload;
 pub mod search_queue;
 pub mod shader_catalog;
+pub mod vi;
 // Sunrise's desktop launcher's catalog search, downloads and skins, as Horizon Android shared them
 // (launcher/src at v0.7.8).
 pub mod browser;
@@ -235,10 +254,13 @@ pub mod backend {
     }
 }
 
+#[cfg(target_os = "android")]
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
+#[cfg(target_os = "android")]
 use winit::platform::android::activity::AndroidApp;
 
+#[cfg(target_os = "android")]
 thread_local! {
     pub static APP: RefCell<Option<AndroidApp>> = const { RefCell::new(None) };
 }
@@ -378,6 +400,7 @@ pub fn game_started(folder: &Path) {
 }
 
 /// `StarlingActivity.nativeDocumentResult`: the file the launcher's picker chose (android_lib.rs).
+#[cfg(target_os = "android")]
 pub fn document_result(
     env: jni::JNIEnv<'_>,
     activity: jni::objects::JObject<'_>,
@@ -390,6 +413,7 @@ pub fn document_result(
 
 /// The launcher's run, from `android::main` once the process has its folders and platform hooks:
 /// its window until the player leaves or presses Play.
+#[cfg(target_os = "android")]
 pub fn run(app: AndroidApp, home: PathBuf) {
     use winit::event_loop::EventLoop;
     use winit::platform::android::EventLoopBuilderExtAndroid;
@@ -410,4 +434,55 @@ pub fn run(app: AndroidApp, home: PathBuf) {
     }
     drop(launcher);
     APP.with(|slot| *slot.borrow_mut() = None);
+}
+
+/// The launcher's run on iOS, from the app's start once it has its folders and platform
+/// hooks (`ios::install`): the launcher, handed to the app's event loop
+/// (`ios::take_launcher`) instead of running its own loop, as Android's `run` does.
+#[cfg(target_os = "ios")]
+pub fn run(home: PathBuf) {
+    backend::initialize(home.clone());
+    sunrise_game_data::lang::install_crate_files(sunrise_hooks::lang::engine::all());
+    sunrise_game_data::lang::set(sunrise_game_data::lang::Language::load(&[], "en_us"));
+    let launcher = launcher::Launcher::new(home);
+    let _ = crate::ios::take_launcher(Box::new(launcher));
+}
+
+/// The launcher's window is done with: its platform forgets it (the game draws next).
+#[cfg(target_os = "ios")]
+pub fn clear_window() {
+    platform::clear_window();
+}
+
+/// The folders the app starts over: the game folder (Documents) and the private one.
+pub fn runtime_folders(game: PathBuf, private: PathBuf) -> (PathBuf, PathBuf) {
+    (game, private)
+}
+
+/// The game returned from the launcher in this process (the app's `RETURNED`): it was
+/// parked, not restarted, so its once-a-process start must not run again.
+pub static RETURNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Consume the Launcher button's request: the game is handing over to the launcher now, so
+/// the next start is the launcher's once, not on every start.
+pub fn consume_launcher(private: &Path) {
+    let _ = std::fs::remove_file(private.join(OPEN));
+    LAUNCHER_NEXT.store(false, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The choice after Play, in this process: the instance the launcher chose, as `start`
+/// decides it, but Play was just pressed, so no account or open-directly check gates it.
+pub fn start_from_play(private: &Path, folder: &Path) -> Start {
+    let _ = std::fs::remove_file(private.join(OPEN));
+    let mut config = catalog::Config::load(folder);
+    if config.onboarding == catalog::OnboardingState::Chosen {
+        config.onboarding = catalog::OnboardingState::Complete;
+        if let Err(error) = config.save(folder) {
+            log::warn!("Launcher: could not save the setup's choice: {error}");
+        }
+    }
+    display::migrate_preferences(&config, folder);
+    let instance = config.profile_home(folder);
+    let _ = std::fs::create_dir_all(&instance);
+    Start::Game(instance)
 }

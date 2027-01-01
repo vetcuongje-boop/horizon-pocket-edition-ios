@@ -1242,11 +1242,13 @@ mod tests {
                 .map(|b| format!("{b:02x}"))
                 .collect();
             assert_eq!(digest, file.sha256, "{}", p.id);
-            let bundle = sunrise_mod_package::index::native::Bundle::read(&path)
+            // Either format a phone holds: the flat package or the legacy bundle the
+            // older files are (`Any`, as the import boundary reads them).
+            let bundle = sunrise_mod_package::index::native::Any::read(&path)
                 .unwrap_or_else(|e| panic!("{}: {e}", p.id));
-            assert_eq!(bundle.manifest.id, p.id);
+            assert_eq!(bundle.id(), p.id.as_str());
             assert_eq!(
-                bundle.manifest.version,
+                sunrise_mod_package::manifest::parse_version(&bundle.version()).unwrap(),
                 sunrise_mod_package::manifest::parse_version(&p.versions[0].version).unwrap(),
                 "{}",
                 p.id

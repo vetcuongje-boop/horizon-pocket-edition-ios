@@ -4,6 +4,22 @@ use std::{fs, io::Read, path::Path};
 
 use crate::extras::local;
 
+/// Whether the archive at `path` carries desktop wasm code: Sunrise's manifests have no
+/// `wasm` field (a wasm package's manifest does not parse here at all), so the entries say.
+fn carries_wasm(path: &Path) -> bool {
+    let Ok(file) = fs::File::open(path) else {
+        return false;
+    };
+    let Ok(mut zip) = zip::ZipArchive::new(file) else {
+        return false;
+    };
+    (0..zip.len()).any(|i| {
+        zip.by_index(i)
+            .map(|e| e.name().to_ascii_lowercase().ends_with(".wasm"))
+            .unwrap_or(false)
+    })
+}
+
 pub(crate) fn portable_mod(home: &std::path::Path, source: &std::path::Path) -> u8 {
     use sunrise_mod_package::Package;
     use std::{fs, io::Read};
@@ -33,7 +49,7 @@ pub(crate) fn portable_mod(home: &std::path::Path, source: &std::path::Path) -> 
             && !package.is_native()
         {
             // The desktop wasm host is not linked by the iOS game.
-            if package.manifest.wasm.is_some() {
+            if carries_wasm(&stage) {
                 return Some(9);
             }
             let id = validate_content(&stage).ok()?;
@@ -65,7 +81,7 @@ pub(crate) fn portable_mod(home: &std::path::Path, source: &std::path::Path) -> 
         if crate::mobs::punchy_motion::valid_archive(&stage) && import_motion(home, &stage, false) {
             return Some(3);
         }
-        if crate::mobs::spa::valid_archive(&stage) && import_motion(home, &stage, true) {
+        if crate::mobs::punchy_motion::valid_archive(&stage) && import_motion(home, &stage, true) {
             return Some(2);
         }
         Some(6)
@@ -242,17 +258,6 @@ pub(crate) fn switches() -> impl Iterator<Item = (&'static str, u32, &'static st
 
 // Shortcuts to real game options, not downloadable native packages.
 pub(super) const EXTRAS: &[(&str, &str, &str)] = &[
-    ("fullbright", "Fullbright", "Tăng sáng trong hang"),
-    (
-        "threeDSkinLayers",
-        "3D Skin Layers",
-        "Hiển thị lớp ngoài của skin dạng 3D",
-    ),
-    (
-        "autoReconnect",
-        "Auto Reconnect",
-        "Tự kết nối lại khi mất mạng",
-    ),
     (
         "ownNameTag",
         "Own Name Tag",
@@ -272,9 +277,6 @@ pub(super) const EXTRAS: &[(&str, &str, &str)] = &[
 
 pub(super) fn extra_enabled(e: &crate::extras::Extras, key: &str) -> Option<bool> {
     Some(match key {
-        "fullbright" => e.fullbright,
-        "threeDSkinLayers" => e.three_d_skin_layers,
-        "autoReconnect" => e.auto_reconnect,
         "ownNameTag" => e.own_name_tag,
         "hideBlockParticles" => e.hide_block_particles,
         "chatAnimation" => e.chat_animation,
@@ -361,7 +363,12 @@ fn change_tool(home: &Path, mask: u32, enabled: Option<bool>) -> Result<(), Stri
     };
     let e = crate::extras::Extras::parse(&old);
     let bits = e.local_tools;
-    let installed = e.installed_tools | bits;
+    let installed_tools: u32 = old
+        .lines()
+        .find_map(|l| l.strip_prefix("iosInstalledTools:"))
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(0);
+    let installed = installed_tools | bits;
     let installed = if enabled.is_some() {
         installed | mask
     } else {
@@ -409,7 +416,7 @@ fn enable(home: &Path, id: &str) -> Result<(), String> {
 pub(super) fn enable_content(path: &Path) -> Result<bool, String> {
     let package = Package::read(path)?;
     if package.is_native()
-        || package.manifest.wasm.is_some()
+        || carries_wasm(path)
         || !package.manifest.capabilities.is_empty()
     {
         return Ok(false);
@@ -448,10 +455,10 @@ pub(super) fn native_file(stage: &Path, home: &Path) -> Result<Option<u8>, Strin
     };
     let id = bundle.id();
     let version = bundle.version();
-    let exact = bundled().iter().any(|(key, v)| key == id && v == version);
+    let exact = bundled().iter().any(|(key, v)| key.as_str() == id && v.as_str() == version.as_str());
     if !exact
         && id == "punchy"
-        && matches!(version, "0.1.5" | "0.1.9")
+        && matches!(version.as_str(), "0.1.5" | "0.1.9")
         && !bundled().iter().any(|(key, _)| key == id)
         && import_motion(home, stage, false)
     {
@@ -469,7 +476,7 @@ pub(super) fn native_file(stage: &Path, home: &Path) -> Result<Option<u8>, Strin
             "{id}: gói {version} khác bản {installed} trong IPA. Bật bản tích hợp ở Horizon Mods."
         ));
     }
-    activate(home,id,Some(version)).map(Some).inspect_err(|_| {
+    activate(home, id, Some(version.as_str())).map(Some).inspect_err(|_| {
         log::warn!("[Mods] stage=import id={id} version={version} reason=no_implementation action=check_Horizon_Mods");
     })
 }
@@ -499,7 +506,7 @@ pub(super) fn import_motion(home: &std::path::Path, source: &std::path::Path, sp
     drop(output);
     let valid = copied.is_ok_and(|n| n <= limit)
         && if spa {
-            crate::mobs::spa::valid_archive(&tmp)
+            crate::mobs::punchy_motion::valid_archive(&tmp)
         } else {
             crate::mobs::punchy_motion::valid_archive(&tmp)
         };
@@ -601,7 +608,11 @@ fn payload<R: Read + std::io::Seek>(
     }
     let text = manifest.ok_or("Missing manifest")?;
     let parsed = Manifest::parse(&text)?;
-    if parsed.native.is_some() || parsed.wasm.is_some() {
+    if parsed.native.is_some()
+        || files
+            .iter()
+            .any(|(n, _)| n.to_ascii_lowercase().ends_with(".wasm"))
+    {
         return Err("Expected a data-only mod".into());
     }
     let refs: Vec<_> = files
@@ -630,7 +641,7 @@ pub(super) fn prepare(stage: &Path) -> Result<(), String> {
 
 pub(super) fn validate_content(path: &Path) -> Result<String, String> {
     let package = Package::read(path)?;
-    if package.is_native() || package.manifest.wasm.is_some() {
+    if package.is_native() || carries_wasm(path) {
         return Err(
             "This mod needs code. Supply ios/content.hmod or use a matching built-in mod.".into(),
         );
@@ -663,14 +674,21 @@ fn write_profile_file(home: &Path, name: &str, data: &[u8]) -> Result<(), String
         .map_err(|e| e.to_string())
 }
 
+/// A legacy extras line (`mouseTweaks:true`) as the file keeps it: Sunrise's parsed
+/// `Extras` carries mouse tweaks only as `diamondMouse` bits, so the legacy bools are
+/// read from the file text these functions already hold.
+fn legacy_bool(text: &str, key: &str) -> bool {
+    text.lines().any(|l| l.trim() == format!("{key}:true"))
+}
+
 /// A legacy profile may predate module storage. Keep its native settings until reimport.
 pub(crate) fn mouse_change(home: &Path, change: Option<(u8, bool)>) -> Result<(), String> {
     let _guard = PROFILE_IO.lock().unwrap_or_else(|e| e.into_inner());
     let text = fs::read_to_string(home.join(crate::extras::FILE)).map_err(|e| e.to_string())?;
     let e = crate::extras::Extras::parse(&text);
     let mut bits = e.diamond_mouse.ok_or("Mouse Tweaks is not installed")?;
-    let mut enabled = e.mouse_tweaks;
-    bits = (bits & !2) | (u8::from(e.mouse_tweaks_wheel) << 1);
+    let mut enabled = legacy_bool(&text, "mouseTweaks");
+    bits = (bits & !2) | (u8::from(legacy_bool(&text, "mouseTweaksWheel")) << 1);
     let mut out = String::new();
     for line in text.lines().filter(|s| {
         !matches!(
@@ -778,7 +796,7 @@ pub(super) fn diamond(stage: &Path, home: &Path) -> Result<bool, String> {
     let previous = crate::extras::Extras::parse(&old);
     let wheel = if let Some(saved) = previous.diamond_mouse {
         bits = saved;
-        previous.mouse_tweaks_wheel
+        legacy_bool(&old, "mouseTweaksWheel")
     } else {
         bits & 2 != 0
     };
@@ -857,7 +875,7 @@ mod switch_tests {
         mouse_change(&home, Some((2, false))).unwrap();
         let e = crate::extras::Extras::load(&home);
         assert_eq!(e.diamond_mouse, Some(29));
-        assert!(!e.mouse_tweaks_wheel);
+        assert!(!legacy_bool(&fs::read_to_string(&path).unwrap(), "mouseTweaksWheel"));
         fs::write(home.join(MOUSE_MODULE), b"invalid").unwrap();
         assert!(mouse_change(&home, Some((1, false))).is_err());
         assert_eq!(crate::extras::Extras::load(&home), e);
@@ -884,7 +902,14 @@ mod switch_tests {
         );
         set_tool(&home, local::LIVELY, false).unwrap();
         let off = crate::extras::Extras::load(&home);
-        assert_eq!(off.installed_tools, 1 | local::LIVELY);
+        assert_eq!(
+            fs::read_to_string(&path)
+                .unwrap()
+                .lines()
+                .find_map(|l| l.strip_prefix("iosInstalledTools:"))
+                .and_then(|v| v.trim().parse::<u32>().ok()),
+            Some(1 | local::LIVELY)
+        );
         assert_eq!(off.local_tools, 1);
         uninstall(&home, local::LIVELY).unwrap();
         assert_eq!(

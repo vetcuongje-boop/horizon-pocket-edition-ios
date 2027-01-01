@@ -14,6 +14,15 @@ pub fn inbox_dir() -> PathBuf {
     crate::logging::private_home().join("import-inbox")
 }
 
+/// The platform's mod importer (iOS's `portable_mod`, registered by `ios::install`): an
+/// imported mod goes through it instead of the plain copy below, so the phone's checks
+/// (built-in implementations, desktop wasm, content validation) apply to every import.
+type ModImporter = fn(&Path, &Path, &str) -> Result<&'static str, String>;
+static MOD_IMPORTER: std::sync::OnceLock<ModImporter> = std::sync::OnceLock::new();
+pub fn set_mod_importer(importer: ModImporter) {
+    let _ = MOD_IMPORTER.set(importer);
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     ResourcePack,
@@ -239,7 +248,10 @@ pub fn install(path: &Path, name: &str, places: &Places) -> Result<Installed, St
                 .map_err(fail)?;
             format!("World \"{title}\" added to Singleplayer")
         }
-        Kind::Mod => {
+        Kind::Mod => match MOD_IMPORTER.get() {
+            Some(importer) => importer(&places.game, path, name)
+                .map_err(|e| format!("{name} can't be added: {e}"))?,
+            None => {
             let dir = places.game.join("sunrise-mods");
             fs::create_dir_all(&dir).map_err(fail)?;
             if prefix.is_empty() {
@@ -250,12 +262,13 @@ pub fn install(path: &Path, name: &str, places: &Places) -> Result<Installed, St
             format!(
                 "Mod \"{title}\" added: turn it on in Options > Mods, or, if it adds blocks or items, pick it for a new world in Create New World > More > Mods & Data Packs"
             )
-        }
+            }
+        },
         Kind::NativeMod => {
             // Either format: the registry's `sunrise-native.json` bundle or a flat package.
-            let bundle = sunrise_mod_package::index::native::Bundle::read(path)
+            let bundle = sunrise_mod_package::index::native::Any::read(path)
                 .map_err(|e| format!("{name} can't be added: {e}"))?;
-            let id = bundle.manifest.id.clone();
+            let id = bundle.id().to_owned();
             let dir = places.game.join("sunrise-native-mods");
             fs::create_dir_all(&dir).map_err(fail)?;
             copy_file(path, &dir.join(format!("{id}.hnmod"))).map_err(fail)?;
