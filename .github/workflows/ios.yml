@@ -167,7 +167,8 @@ jobs:
     # Explicit lists and builds requested by the service keep their own selection.
     if: ${{ inputs.mods || (github.event_name == 'workflow_dispatch' && inputs.deliver && inputs.edition == 'shared-worlds-mods' && !inputs.catalog_mods && !inputs.artifact && inputs.runner != 'compile-check') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # Compile-check adds a full cargo check and tests on top of the staging.
+    timeout-minutes: 240
     permissions:
       contents: read
       actions: read
@@ -254,54 +255,29 @@ jobs:
           cp "$RUNNER_TEMP/native-stage.log" "$RUNNER_TEMP/staged/native-stage.log"
           tar --exclude=./.git --exclude=./target -czf "$RUNNER_TEMP/staged/staged-source.tar.gz" .
           ls -l "$RUNNER_TEMP/staged"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: staged-source
-          path: ${{ runner.temp }}/staged/
-          retention-days: 1
-          if-no-files-found: error
-
-  # The staged source type-checked on Linux: the mods' glue only exists after the stage
-  # applies it, and GitHub's macOS arm64 runners have been short. Dispatched with
-  # runner=compile-check (the dispatch API reads inputs from the default branch, so the
-  # mode rides an input that is already there); the .ipa still needs those runners, and a
-  # job they were never given is re-run by rerun-unacquired.yml (docs/ios.md, "When the
-  # build is red and the code is not").
-  compile:
-    if: ${{ inputs.runner == 'compile-check' }}
-    needs: stage
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: staged-source
-          path: ${{ runner.temp }}/staged
-      - name: Unpack the staged source
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/src"
-          tar -xzf "$RUNNER_TEMP/staged/staged-source.tar.gz" -C "$RUNNER_TEMP/src"
-      - name: Install Rust
-        working-directory: ${{ runner.temp }}/src
+      # runner=compile-check: type-check the staged source right here, in this job's
+      # checkout (the separate `compile` job this replaces downloaded the staged
+      # tarball only to unpack it again). The .ipa still needs a Mac runner, and a
+      # job GitHub never gave one is re-run by rerun-unacquired.yml (docs/ios.md,
+      # "When the build is red and the code is not").
+      - name: Install Rust (compile-check)
+        if: ${{ inputs.runner == 'compile-check' }}
         run: bash tools/ci/rustup_install.sh --profile minimal
-      - name: The libraries the crates link against on Linux
+      - name: The libraries the crates link against on Linux (compile-check)
+        if: ${{ inputs.runner == 'compile-check' }}
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev
       - uses: Swatinem/rust-cache@v2
+        if: ${{ inputs.runner == 'compile-check' }}
         with:
-          workspaces: ${{ runner.temp }}/src
           shared-key: compile-check
           save-if: true
-      - name: Check the staged source
-        working-directory: ${{ runner.temp }}/src
+      - name: Check the staged source (compile-check)
+        if: ${{ inputs.runner == 'compile-check' }}
         run: |
           set -o pipefail
           cargo check --locked -p horizon-client -p horizon-client-render 2>&1 | tee check.log
-      - name: The options UI's tests
-        working-directory: ${{ runner.temp }}/src
+      - name: The options UI's tests (compile-check)
+        if: ${{ inputs.runner == 'compile-check' }}
         # Three of these fail on the base commit too (tests-report runs them there to say so):
         # horizon_option_pages_follow_the_language, horizon_pages_slider_and_wheel_parity and
         # extras_from_horizon_settings_edit_shared_settings_and_return — skipped, not theirs.
@@ -312,18 +288,24 @@ jobs:
             --skip horizon_pages_slider_and_wheel_parity \
             --skip extras_from_horizon_settings_edit_shared_settings_and_return 2>&1 | tee test.log
       - name: What failed, as annotations (the run's logs have been unreachable)
-        if: failure()
-        working-directory: ${{ runner.temp }}/src
+        if: ${{ failure() && inputs.runner == 'compile-check' }}
         run: |
           grep -E '^(error|  --> )' check.log test.log 2>/dev/null | head -80 | sed 's/^/::error:: /' || true
           tail -120 test.log check.log 2>/dev/null | sed 's/^/::error:: /' || true
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: ${{ failure() && inputs.runner == 'compile-check' }}
         with:
           name: compile-logs
-          path: ${{ runner.temp }}/src/*.log
+          path: ${{ github.workspace }}/*.log
           retention-days: 3
           if-no-files-found: ignore
+      - if: ${{ inputs.runner != 'compile-check' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: staged-source
+          path: ${{ runner.temp }}/staged/
+          retention-days: 1
+          if-no-files-found: error
 
   ipa:
     # After the stage when there is one (a build without those mods has none).
