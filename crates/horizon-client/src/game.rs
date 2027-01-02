@@ -1030,6 +1030,9 @@ struct FrameDiag {
     last_encode: Duration,
     since_log: Instant,
     anomaly_at: Option<Instant>,
+    idle_steps_ns: [u128; 10],
+    idle_steps_n: [u64; 10],
+    last_step_warn: Option<Instant>,
 }
 
 impl Default for FrameDiag {
@@ -1063,9 +1066,28 @@ impl Default for FrameDiag {
             last_encode: Duration::ZERO,
             since_log: Instant::now(),
             anomaly_at: None,
+            idle_steps_ns: [0; 10],
+            idle_steps_n: [0; 10],
+            last_step_warn: None,
         }
     }
 }
+
+/// `idle()`'s steps in order (game/runtime/window_handler.rs), for the frame summary and the
+/// slow-step warning: at the phone's few fps the whole gap sat inside `idle`, and only its
+/// steps can say which one stalls.
+const IDLE_STEP_NAMES: [&str; 10] = [
+    "head",
+    "packs+control",
+    "shared+voice",
+    "touch",
+    "imports",
+    "offers+builds",
+    "catalog",
+    "pads",
+    "settle",
+    "redraw",
+];
 
 impl FrameDiag {
     fn new() -> Self {
@@ -1132,6 +1154,27 @@ impl FrameDiag {
         self.last_idle = d;
     }
 
+    fn idle_step(&mut self, step: usize, d: Duration) {
+        self.idle_steps_ns[step] += d.as_nanos();
+        self.idle_steps_n[step] += 1;
+        if d > Duration::from_millis(100)
+            && self
+                .last_step_warn
+                .is_none_or(|t| t.elapsed() >= Duration::from_secs(2))
+        {
+            self.last_step_warn = Some(Instant::now());
+            log::warn!(
+                "Horizon: idle step {} took {d:?} (prev handler {:?}, limiter wait {:?}, \
+                 render wait {:?} + encode {:?})",
+                IDLE_STEP_NAMES[step],
+                self.last_handler,
+                self.last_limiter,
+                self.last_wait,
+                self.last_encode
+            );
+        }
+    }
+
     fn render(&mut self, wait: Duration, encode: Duration) {
         Self::note(&mut self.wait_ns, &mut self.wait_max, wait);
         Self::note(&mut self.encode_ns, &mut self.encode_max, encode);
@@ -1143,10 +1186,23 @@ impl FrameDiag {
         let n = u128::from(self.n.max(1));
         let avg = |ns: u128| Duration::from_nanos((ns / n) as u64);
         let max = |ns: u128| Duration::from_nanos(ns.min(u128::from(u64::MAX)) as u64);
+        let steps = IDLE_STEP_NAMES
+            .iter()
+            .enumerate()
+            .map(|(i, name)| {
+                let count = u128::from(self.idle_steps_n[i].max(1));
+                format!(
+                    "{name} {:?}",
+                    Duration::from_nanos((self.idle_steps_ns[i] / count) as u64)
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
         log::info!(
             "Horizon: frame diag over {} frames: handler avg {:?} max {:?}, limiter avg {:?} max {:?}, \
              gap avg {:?} max {:?}, idle avg {:?} max {:?}, render wait avg {:?} max {:?}, \
-             encode avg {:?} max {:?}; redraws {} drawn {} refused {}, idle poll {} wait {}",
+             encode avg {:?} max {:?}; redraws {} drawn {} refused {}, idle poll {} wait {}; \
+             idle steps {}",
             self.n,
             avg(self.handler_ns),
             max(self.handler_max),
@@ -1164,13 +1220,16 @@ impl FrameDiag {
             self.drawn,
             self.refused,
             self.polls,
-            self.waits
+            self.waits,
+            steps
         );
         self.redraws = 0;
         self.drawn = 0;
         self.refused = 0;
         self.polls = 0;
         self.waits = 0;
+        self.idle_steps_ns = [0; 10];
+        self.idle_steps_n = [0; 10];
         self.n = 0;
         self.handler_ns = 0;
         self.handler_max = 0;

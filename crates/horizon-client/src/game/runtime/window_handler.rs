@@ -223,6 +223,9 @@ impl Game<'_> {
     /// winit's `about_to_wait`: what happens between frames (stop requests, the closing
     /// save, world entry, the control socket, pads), then the next frame.
     pub(super) fn idle(&mut self, event_loop: &dyn EventLoopCtl) {
+        // Each step is timed into the frame diag (`FrameDiag::idle_step`, game.rs): a step
+        // that stalls between frames names itself in the log instead of hiding in the total.
+        let mut seg = Instant::now();
         // A splitscreen player's game has nothing to save: P1's shuts the process down.
         if horizon_threads::stop_requests() > 0
             && !self.options.split_guest
@@ -276,23 +279,33 @@ impl Game<'_> {
             event_loop.exit();
             return;
         }
+        self.frame_diag.idle_step(0, seg.elapsed());
+        seg = Instant::now();
         horizon_client::spans::time("server_packs", || self.tick_server_packs());
         horizon_client::spans::time("control", || self.poll_control(event_loop));
+        self.frame_diag.idle_step(1, seg.elapsed());
+        seg = Instant::now();
         self.tick_shared();
         self.tick_voice();
         if self.pending_save.is_some() {
             return;
         }
+        self.frame_diag.idle_step(2, seg.elapsed());
+        seg = Instant::now();
         // The mouse and the keyboard as Android's input hook saw them (game/input_mode.rs).
         #[cfg(target_os = "android")]
         self.android_input_frame(event_loop);
         self.touch_frame(event_loop);
+        self.frame_diag.idle_step(3, seg.elapsed());
+        seg = Instant::now();
         self.poll_imports();
         if let Some(folder) = &self.content_record
             && world_content::record(folder, &world_content::running())
         {
             self.content_record = None;
         }
+        self.frame_diag.idle_step(4, seg.elapsed());
+        seg = Instant::now();
         #[cfg(target_os = "android")]
         {
             self.poll_files_offer();
@@ -305,9 +318,15 @@ impl Game<'_> {
             self.poll_update_offer();
             self.poll_native_builds();
         }
+        self.frame_diag.idle_step(5, seg.elapsed());
+        seg = Instant::now();
         #[cfg(any(target_os = "android", target_os = "ios"))]
         self.poll_catalog();
+        self.frame_diag.idle_step(6, seg.elapsed());
+        seg = Instant::now();
         horizon_client::spans::time("pads", || self.poll_pads(event_loop));
+        self.frame_diag.idle_step(7, seg.elapsed());
+        seg = Instant::now();
         self.settle_after_run(event_loop);
         self.pause_if_inactive();
         if let Some(limit) = self.options.time_limit()
@@ -325,6 +344,8 @@ impl Game<'_> {
             ));
             return;
         }
+        self.frame_diag.idle_step(8, seg.elapsed());
+        seg = Instant::now();
         // UIKit can coalesce request_redraw to one event per refresh. Drive one
         // frame per event-loop turn while focused, yielding to touches between draws.
         let direct_render = cfg!(target_os = "ios")
@@ -371,6 +392,7 @@ impl Game<'_> {
             _ => self.frame_diag.waits += 1,
         }
         event_loop.set_control_flow(flow);
+        self.frame_diag.idle_step(9, seg.elapsed());
     }
 }
 

@@ -726,10 +726,15 @@ impl Game<'_> {
         {
             let want = self.mobile.controls.settings.sound_on_silent;
             // The app starts as the switch silences it: nothing to do until the player turns it on.
-            if (self.mobile.silent_applied.replace(want).is_some() || want)
-                && !horizon_gamecontroller::audio_session::play_with_silent_switch(want)
-            {
-                log::warn!("Horizon: the audio session refused Sound on silent");
+            // Setting the session talks to the audio system, so it is asked only when the choice
+            // changes (or keeps being refused), never every frame.
+            let applied = self.mobile.silent_applied;
+            if applied != Some(want) && (applied.is_some() || want) {
+                if horizon_gamecontroller::audio_session::play_with_silent_switch(want) {
+                    self.mobile.silent_applied = Some(want);
+                } else {
+                    log::warn!("Horizon: the audio session refused Sound on silent");
+                }
             }
         }
         // The F3+F4 switcher opens while F3 is held and picks the mode when F3 is let go: going

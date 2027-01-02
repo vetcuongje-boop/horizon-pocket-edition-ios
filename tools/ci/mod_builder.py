@@ -93,7 +93,7 @@ SETTINGS = (
 # ans_beyond in native-mods/built-in.txt or older-mods.json (one that does needs that step here);
 # and the TrollStore .ipa and the lint, which ios.yml does not run for a player's build either.
 MIRRORED = {
-    ".github/workflows/ios.yml": "7e0ee7796e18356d54bee8742eedb3a8b60bd5be3591d7ecaa450e64b45c4591",
+    ".github/workflows/ios.yml": "b193d22da92fd54897449d7cb5e5204bd9cc6ac49bd98e7c1001741523a1f151",
 }
 
 

@@ -513,7 +513,7 @@ jobs:
           shown=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
           id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
           test -n "$shown" || { echo '::error::the app has no version'; exit 1; }
-          echo "::notice::Starling $shown (build $GITHUB_RUN_NUMBER), $id"
+          echo "::notice::Nivara $shown (build $GITHUB_RUN_NUMBER), $id"
           for asset in engine-data.zip lowbudget.zip StarlingVisuals.zip; do
             test -f "$app/assets/$asset" || { echo "::error::the app has no assets/$asset"; exit 1; }
           done
@@ -632,7 +632,7 @@ jobs:
           import plistlib, sys
           with open(sys.argv[1], 'rb') as f:
               signed = plistlib.load(f)
-          expected = 'STARLING18.starling.ios.vetcuongje'
+          expected = 'STARLING18.com.nivara.vetcuongje'
           if signed.get('application-identifier') != expected or signed.get('keychain-access-groups') != [expected]:
               raise SystemExit('Missing or incorrect TrollStore Keychain identity')
           for key in ('increased-memory-limit', 'extended-virtual-addressing'):
