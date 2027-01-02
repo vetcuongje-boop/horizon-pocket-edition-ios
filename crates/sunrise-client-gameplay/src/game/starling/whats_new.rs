@@ -123,6 +123,7 @@ enum Line {
 }
 
 impl Line {
+    #[allow(dead_code)]
     fn height(&self) -> f32 {
         match self {
             Line::Heading(_) => HEADING[1],
@@ -134,6 +135,7 @@ impl Line {
 }
 
 /// The lines of `parts` (a heading and its items each), the items wrapped to `room`.
+#[allow(dead_code)]
 fn lay_out<S: AsRef<str>>(
     ui: &Ui,
     lines: &mut Vec<Line>,
@@ -173,13 +175,20 @@ fn lay_out<S: AsRef<str>>(
 }
 
 /// The card is a big one: it is the only thing on screen, and it is read once.
+#[allow(dead_code)]
 const CARD_W: f32 = 720.0;
+#[allow(dead_code)]
 const PAD: f32 = 30.0;
+#[allow(dead_code)]
 const BUTTON: [f32; 2] = [220.0, 50.0];
+#[allow(dead_code)]
 const ITEM_INDENT: f32 = 22.0;
 /// The sizes of the title, a heading and an item's text, each with its line's height.
+#[allow(dead_code)]
 const TITLE: [f32; 2] = [26.0, 46.0];
+#[allow(dead_code)]
 const HEADING: [f32; 2] = [19.0, 32.0];
+#[allow(dead_code)]
 const ITEM: [f32; 2] = [17.0, 26.0];
 /// An earlier release's title: a rule, then the words a little larger than a heading's.
 const EARLIER: [f32; 2] = [21.0, 50.0];

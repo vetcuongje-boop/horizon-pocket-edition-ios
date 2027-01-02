@@ -6,6 +6,7 @@
 //! network threads ([`io_pool`]): they forward decoded packets to the game
 //! thread, frame, compress and encrypt what the game queues, and keep the
 //! keep-alive schedule on their own so a long tick never times a client out.
+#![allow(dead_code, unused_imports, unused_variables, unused_parens)]
 mod configuration_tasks;
 mod payloads;
 #[path = "transaction_packets.rs"]

@@ -789,6 +789,8 @@ fn wordmark(atlas: &HudAtlas, batch: &mut HudBatch) {
     // Starling's name on its own app (Android), Sunrise's everywhere else.
     let (name, tagline) = if cfg!(target_os = "android") {
         ("Starling", "Minecraft on Android, in Rust")
+    } else if cfg!(target_os = "ios") {
+        ("Nivara", "Minecraft on iOS, in Rust")
     } else {
         ("Sunrise", "Rust based minecraft client")
     };

@@ -1,4 +1,4 @@
-//! Starling on iOS (this port): the app's program. UIKit makes one event loop a process, here,
+//! Nivara on iOS (this port): the app's program. UIKit makes one event loop a process, here,
 //! and what runs in it is the launcher or the game Starling's own start makes
 //! (`sunrise_client::ha_launcher::run`, or `sunrise_client::entry::start` handed over by
 //! `sunrise_client::ios::take_game`), every callback on a 64 MiB stack: iOS gives
@@ -21,5 +21,5 @@ fn main() {
     #[cfg(target_os = "ios")]
     app::main();
     #[cfg(not(target_os = "ios"))]
-    eprintln!("horizon-ios-game is Starling's iOS app: build it for aarch64-apple-ios");
+    eprintln!("horizon-ios-game is Nivara's iOS app: build it for aarch64-apple-ios");
 }

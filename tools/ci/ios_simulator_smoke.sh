@@ -10,7 +10,7 @@
 # and the game's checks below don't apply.
 # HORIZON_LAUNCHER_AUTOPLAY=1 drives the launcher's Play once it drew (nothing taps in a Simulator):
 # then the game's start must follow in this same process, and both sides are read.
-#   tools/ci/ios_simulator_smoke.sh path/to/HorizonPE.app [CATALOG_MODS]
+#   tools/ci/ios_simulator_smoke.sh path/to/Nivara.app [CATALOG_MODS]
 # With CATALOG_MODS (`id@version,id@version`, the mods the app was built with:
 # tools/ios_native_sdk.py), the start must also say it read each mod's package from the bundle.
 #   tools/ci/ios_simulator_smoke.sh --boot

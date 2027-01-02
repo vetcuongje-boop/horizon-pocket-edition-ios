@@ -37,6 +37,7 @@ const FRAMES: usize = 6;
 /// either. The main thread waits for the present thread's frames (`frames`), so the present
 /// thread must not call the window there: the game froze within half a second of a world
 /// opening, any world, with frame generation on (issue 17, an iPhone).
+#[allow(dead_code)]
 const WINDOW_ON_MAIN_THREAD: bool = cfg!(any(target_os = "ios", target_os = "macos"));
 
 /// `SUNRISE_FRAMEGEN_DEBUG=generated`: show only made frames (AMD's debug view), so a

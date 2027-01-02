@@ -144,7 +144,7 @@ impl Launcher {
             if let Err(error) = catalog.config.save(&home) {
                 log::warn!("Could not save graphics recovery choice: {error}");
             }
-            catalog.status = "Starling closed in the graphics driver last time. Using OpenGL ES; you can change Rendering mode in Settings.".into();
+            catalog.status = "Nivara closed in the graphics driver last time. Using OpenGL ES; you can change Rendering mode in Settings.".into();
         }
         crate::ha_launcher::configure_input_mode(catalog.config.input_host);
         crate::ha_launcher::client::ui_theme::set_ui_scale_percent(catalog.config.ui_scale_percent);
@@ -182,8 +182,15 @@ impl Launcher {
         Self {
             wardrobe,
             home,
-            app_version: crate::android::app_version()
-                .map_or_else(String::new, |(version, _)| version),
+            // iOS shows the bundle version the build was stamped with (2.0.0, from
+            // HORIZON_IOS_APP_VERSION in ios.yml, matching MARKETING_VERSION); Android
+            // reads its versionName from the activity.
+            app_version: if cfg!(target_os = "ios") {
+                option_env!("HORIZON_IOS_APP_VERSION").unwrap_or("2.0.0").to_owned()
+            } else {
+                crate::android::app_version()
+                    .map_or_else(String::new, |(version, _)| version)
+            },
             controller_edges: Default::default(),
             controller_repeat: None,
             window: None,
@@ -251,7 +258,7 @@ impl Launcher {
             return Ok(());
         }
         let window =
-            Arc::new(events.create_window(Window::default_attributes().with_title("Starling"))?);
+            Arc::new(events.create_window(Window::default_attributes().with_title(crate::APP_NAME))?);
         crate::ha_launcher::display::prepare(&window)?;
         // Starling's prepared resources, when there are any yet: the launcher shows before the
         // first preparing, with the theme's own faces (the boot screen's atlas).
@@ -452,6 +459,18 @@ impl Launcher {
         {
             self.focus = None;
             self.setup_destination_open = true;
+            return Ok(());
+        }
+        // iOS: Play into the 26.4.1 engine needs its payload on the device (the IPA does
+        // not bundle it): fetch it in the background and stay, so the next Play hands
+        // over. The Play page shows the progress and offers the download as the button.
+        #[cfg(target_os = "ios")]
+        if crate::ha_launcher::engine264_at_play(&self.home)
+            && !crate::ha_launcher::engine264_ready()
+        {
+            crate::ha_launcher::portable::start_engine264_download();
+            self.catalog.status =
+                "Downloading the 26.4.1 engine in the background…".into();
             return Ok(());
         }
         crate::ha_launcher::diagnostics::heartbeat(

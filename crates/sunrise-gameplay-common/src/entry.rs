@@ -18,3 +18,8 @@ pub fn leave_out(ids: std::collections::BTreeSet<String>) {
 pub fn left_out(id: &str) -> bool {
     LEFT_OUT.get().is_some_and(|ids| ids.contains(id))
 }
+
+/// The compiled mods this start left out, once [`leave_out`] has said which.
+pub fn left_out_ids() -> Option<&'static std::collections::BTreeSet<String>> {
+    LEFT_OUT.get()
+}

@@ -155,6 +155,7 @@ pub(super) fn fade_out_code(since: Instant, level: u8, now: Instant) -> u32 {
 /// point of its footprint on the ground (the tile's corner is `origin` from the camera, its sides
 /// `size` blocks). A shader pack's fog takes everything that far out (`far`, the chunk render
 /// distance), so a tile past it is drawn for nothing. Flat distance: the true one is never less.
+#[cfg_attr(not(test), allow(dead_code))]
 pub(super) fn beyond_reach(origin: [f32; 3], size: i32, reach: f32) -> bool {
     let size = size as f32;
     // How far the camera (0) is from the span [low, low + size] on one axis.

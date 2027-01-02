@@ -28,6 +28,25 @@ use chrono::{DateTime, Local, NaiveDate};
 pub const MAX_ARCHIVES_PER_DAY: u32 = 7;
 /// The last run's log, uncompressed beside latest.log.
 pub const PREVIOUS_LOG: &str = "previous.log";
+
+/// The log file names a host set for itself ([`set_log_names`]): the iOS app keeps one
+/// merged `logs/latestlog` (the last run's as `logs/latestlogold`) instead of the vanilla
+/// pair. Unset, the vanilla names stand.
+static LOG_NAMES: std::sync::OnceLock<(&'static str, &'static str)> = std::sync::OnceLock::new();
+
+/// Names this host's log files `latest`/`previous` instead of `latest.log`/`previous.log`.
+/// Set once, before [`init`]; later calls are ignored.
+pub fn set_log_names(latest: &'static str, previous: &'static str) {
+    let _ = LOG_NAMES.set((latest, previous));
+}
+
+fn latest_log_name() -> &'static str {
+    LOG_NAMES.get().map_or("latest.log", |names| names.0)
+}
+
+fn previous_log_name() -> &'static str {
+    LOG_NAMES.get().map_or(PREVIOUS_LOG, |names| names.1)
+}
 /// Formatted lines kept in memory for crash reports.
 const RECENT: usize = 50;
 /// Warnings and errors one line of code may log in a [`FLOOD_WINDOW`]; past that they are counted,
@@ -245,7 +264,7 @@ fn roll(file: &mut File, dir: &Path, date: NaiveDate, previous: bool) -> io::Res
     file.read_to_end(&mut text)?;
     // Only a convenience: the archive goes on without it.
     let copied = if previous && !text.is_empty() {
-        fs::write(dir.join(PREVIOUS_LOG), &text)
+        fs::write(dir.join(previous_log_name()), &text)
     } else {
         Ok(())
     };
@@ -308,7 +327,7 @@ pub fn open_latest(dir: &Path) -> io::Result<Option<Latest>> {
         .write(true)
         .create(true)
         .truncate(false)
-        .open(dir.join("latest.log"))?;
+        .open(dir.join(latest_log_name()))?;
     let metadata = file.metadata()?;
     // OnStartupTriggeringPolicy's minSize: an empty file is not archived.
     let last_run = if metadata.len() > 0 {
@@ -824,14 +843,14 @@ pub fn init(home: &Path, main_thread: &'static str) {
         Ok(None) => {
             eprintln!(
                 "Sunrise: another game is writing {}; this one logs to the terminal only",
-                dir.join("latest.log").display()
+                dir.join(latest_log_name()).display()
             );
             None
         }
         Err(e) => {
             eprintln!(
                 "Sunrise: could not open {}: {e}",
-                dir.join("latest.log").display()
+                dir.join(latest_log_name()).display()
             );
             None
         }

@@ -1,5 +1,6 @@
 //! Sunrise Extras' dynamic lights (`sunrise_client::dynamic_light`): the light sources near the
 //! camera this frame. Nothing is gathered while the extra is off.
+#![allow(dead_code, unused_imports, unused_variables, unused_parens)]
 use crate::game::ClientGame;
 use glam::DVec3;
 use sunrise_client::dynamic_light::{self, BURNING, Luminance, Source};

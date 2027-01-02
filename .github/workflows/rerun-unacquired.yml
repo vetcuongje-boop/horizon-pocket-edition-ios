@@ -7,8 +7,11 @@ run-name: rerun-unacquired · ${{ inputs.run || github.event.workflow_run.id }}
 # actually ran its steps is ever re-run. tools/ci/rerun_unacquired.py reads jobs and their annotations (never a
 # log) and stops at 3 attempts of a run, so a real outage cannot spend the morning re-queueing.
 #
-# Manual recovery only. Never enqueue another run on completion.
+# Runs automatically when one of the workflows below finishes; workflow_dispatch stays for manual recovery.
 on:
+  workflow_run:
+    workflows: [ios, punchy-ipa, 'Starling animation builds', ios-mods-check, mod-build]
+    types: [completed]
   workflow_dispatch:
     inputs:
       run:

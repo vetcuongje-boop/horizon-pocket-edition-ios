@@ -1,6 +1,6 @@
 # Starling (iOS)
 
-Starling (iOS) ("Starling iOS" under its icon) is an unofficial iOS port of Horizon, Minecraft:
+Nivara ("Nivara" under its icon) is an unofficial iOS port of Horizon, Minecraft:
 Java Edition rewritten in Rust, based on Starling 0.8.0, Horizon's Android port (see `IOS-SYNC.md` for
 how it follows Starling). It has Starling's phone features: the same setup, title screen, control system, accounts, skins, catalog and
 Diagnostics as the Android app. GitHub Actions builds it (`.github/workflows/ios.yml`); the IPA is
@@ -16,18 +16,18 @@ What differs from Android, because iOS does not allow it or does it another way:
   did not ship with. Instead they are compiled into the app itself (below).
 - **Game files** are downloaded from Mojang and checked as on Android, then laid out from tables
   the app carries instead of being prepared with Java.
-- **Your game folder** is the app's Documents: "Starling iOS" under On My iPhone in the Files app.
+- **Your game folder** is the app's Documents: "Nivara" under On My iPhone in the Files app.
 - **Updates** come as a new IPA. When a newer release of the app's own edition is out, a card
   over the title screen offers it (Update, Tomorrow, No): Update downloads the release's IPA,
   checks it against the SHA-256 GitHub gives, and opens the share sheet on it for the sideloading
   app, since iOS lets no app install another by itself. An app built in a fork, or with native
   mods, is told how to update there instead. There is no separate recovery window before the
   game starts.
-- **Memory:** the project asks iOS for a higher memory ceiling (`HorizonPE.entitlements`:
+- **Memory:** the project asks iOS for a higher memory ceiling (`Nivara.entitlements`:
   `increased-memory-limit` and `extended-virtual-addressing`), but an unsigned IPA carries no
   entitlements: they take effect only if the tool that signs the app for the device includes
   them. A direct `ios` dispatch with `deliver` also produces a separate ad-hoc signed
-  `HorizonPE-iOS-TrollStore.ipa`. The workflow reads back both entitlements from its signature.
+  `Nivara-iOS-TrollStore.ipa`. The workflow reads back both entitlements from its signature.
   The installer may re-sign it, and the OS still decides its real limit. Check the app's
   remaining headroom in Full Stats. Do not infer a memory limit from physical RAM alone.
 
@@ -251,7 +251,7 @@ Install the IPA beside any other build, then, in order:
    with an Ely.by account.
 7. **Skins:** Skin Customization shows the profile's skin; change it.
 8. **Catalog:** from Resource Packs and Shader Packs, install one of each and turn it on.
-9. **Files:** the Starling iOS folder shows in the Files app; open a resource pack zip with Starling iOS
+9. **Files:** the Nivara folder shows in the Files app; open a resource pack zip with Nivara
    from Files.
 10. **Diagnostics:** Options > Diagnostics, export a ZIP and share it: the Files sheet opens.
 11. **Hardware:** a controller, and a keyboard and mouse if you have them.
@@ -265,7 +265,7 @@ Install the IPA beside any other build, then, in order:
     on its own with its background, before the game has finished loading (a tap on **Singleplayer**
     or **Multiplayer** meanwhile waits and then opens it). Install the next build over this one:
     its first start goes straight to the title, with no "laying out the game files" screen (only an
-    update that changes the game's tables lays them out again). `Starling iOS/logs/latest.log` has
+    update that changes the game's tables lays them out again). `Nivara/logs/latest.log` has
     the lines `Horizon: startup: ... ms after the app began` that say where the time went; if a
     start ever ends while the title is up, the next one shows the plain black screen first (the
     marker `horizon-early-title-pending` beside `options.txt`) and the one after is as usual.
@@ -275,7 +275,7 @@ Install the IPA beside any other build, then, in order:
     slide another finger across the button: it holds while the finger is on it and lets go when
     the finger leaves.
 
-If anything fails, send the diagnostic ZIP (step 10) or `Starling iOS/logs` from the Files app.
+If anything fails, send the diagnostic ZIP (step 10) or `Nivara/logs` from the Files app.
 
 ## When the build is red and the code is not
 

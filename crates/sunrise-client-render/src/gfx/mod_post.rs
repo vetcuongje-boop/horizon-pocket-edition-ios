@@ -56,6 +56,7 @@ use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
 /// What a mod's pass is given before its own source.
+#[allow(dead_code)]
 pub const PRELUDE: &str = include_str!("mod_post.wgsl");
 
 /// The `Frame` uniform of `mod_post.wgsl`.
@@ -85,20 +86,28 @@ pub struct FrameUniform {
 }
 
 /// The history picture's binding.
+#[allow(dead_code)]
 pub const HISTORY_BINDING: u32 = 17;
 /// A history older than this (the pass did not run for this long) is not valid.
+#[allow(dead_code)]
 const HISTORY_MAX_AGE: Duration = Duration::from_millis(250);
 
 /// The atlas's bindings: the first sprite array, the sampler, then the other arrays.
+#[allow(dead_code)]
 pub const ATLAS_ARRAY: u32 = 8;
+#[allow(dead_code)]
 pub const ATLAS_SAMPLER: u32 = 9;
+#[allow(dead_code)]
 pub const ATLAS_MORE: std::ops::RangeInclusive<u32> = 10..=16;
 /// The sprite arrays the atlas bindings hold (terrain.wgsl's `SPRITE_ARRAYS` bindings).
+#[allow(dead_code)]
 pub const ATLAS_ARRAYS: usize = 8;
 
 /// The half-size stage's format (both its pictures).
+#[allow(dead_code)]
 const HALF_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
+#[allow(dead_code)]
 struct Output {
     size: [u32; 2],
     view: wgpu::TextureView,
@@ -111,6 +120,7 @@ struct Output {
 /// A pass's pipelines: `fs_main` alone, or the half-size stage (`fs_half`, writing `extra` + 1 pictures) and the
 /// join over the world (`fs_join`).
 #[derive(Clone)]
+#[allow(dead_code)]
 enum Pipelines {
     Whole(wgpu::RenderPipeline),
     Split {
@@ -123,19 +133,23 @@ enum Pipelines {
 /// A pass built: its pipelines, and its module while its `fs_main` may still be built ahead (a pass with a half-size
 /// stage: `Ahead`).
 #[derive(Clone)]
+#[allow(dead_code)]
 struct Pass {
     pipelines: Pipelines,
     module: Option<wgpu::ShaderModule>,
 }
 
 /// A build thread's stack: naga walks a big pass deeply, and the render thread's stack is no guide.
+#[allow(dead_code)]
 const BUILD_STACK: usize = 64 << 20;
 
 /// How long after each driver failure a pass is tried again; once these are used up it waits for a new source.
+#[allow(dead_code)]
 const RETRY_AFTER: [Duration; 2] = [Duration::from_secs(5), Duration::from_secs(30)];
 
 /// Why a pass's pipelines could not be made.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[allow(dead_code)]
 pub(super) enum Failure {
     /// The source is at fault: it does not validate, or wgpu refuses its pipelines (a validation error, such as a
     /// binding the layout lacks). The same source fails the same way, so it waits for a new one.
@@ -146,6 +160,7 @@ pub(super) enum Failure {
     Driver(String),
 }
 
+#[allow(dead_code)]
 impl Failure {
     /// The failure the error scopes caught, if any (a validation error first: it is the source's fault).
     fn caught(
@@ -164,6 +179,7 @@ impl Failure {
 /// What tells one built pass from another: its source's version, and the bind group layouts it is built for (the same
 /// source with the atlas or without, with a history or without, is another pass).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[allow(dead_code)]
 struct Key {
     version: u64,
     atlas: bool,
@@ -174,18 +190,22 @@ struct Key {
 /// big pass some 50 MiB of the game's memory and 30 to 100 MiB of video memory (measured on an RTX 4070 with a
 /// mod's passes of 140 to 260 KiB), so a mod with dozens of them must not keep them all for the whole session. One
 /// let go of is quick to have again: the driver's own cache builds it in some 50 ms, off the frame.
+#[allow(dead_code)]
 const KEPT: usize = 4;
 /// How many builds may be under way at once (one asked for meanwhile waits for room): one. The driver's work on a big
 /// pass with nothing in its cache takes gigabytes of memory while it lasts; two at once take twice that.
+#[allow(dead_code)]
 const BUILDS: usize = 1;
 
 /// What a build's thread sends back: the pipelines or why there are none, how long it took, and on what.
+#[allow(dead_code)]
 struct Done<P> {
     result: Result<P, Failure>,
     took: Duration,
     detail: String,
 }
 
+#[allow(dead_code)]
 impl<P> Done<P> {
     /// A build whose thread went without a word.
     fn stopped() -> Self {
@@ -200,6 +220,7 @@ impl<P> Done<P> {
 type Finished<P> = mpsc::Receiver<Done<P>>;
 
 /// What became of a pass asked for.
+#[allow(dead_code)]
 enum State<P> {
     /// Its build is not started: too many are under way.
     Waiting,
@@ -224,6 +245,7 @@ enum State<P> {
 
 /// The `fs_main` of a pass with a half-size stage, built once the pass itself is ready and nothing asked for is being
 /// built: the pipeline of the same source without the stage, so a pass that is that (`Passes::want`) need not build it.
+#[allow(dead_code)]
 enum Ahead<P> {
     No,
     Building(Finished<P>),
@@ -231,6 +253,7 @@ enum Ahead<P> {
     Failed,
 }
 
+#[allow(dead_code)]
 struct Entry<P> {
     key: Key,
     source: Arc<str>,
@@ -247,11 +270,13 @@ struct Entry<P> {
 
 /// The passes asked for so far and what became of each: being built, built and kept, refused. Generic in `P` (a pass's
 /// pipelines) and fed by channels, so it is tested without a device or a thread.
+#[allow(dead_code)]
 struct Passes<P> {
     entries: Vec<Entry<P>>,
     clock: u64,
 }
 
+#[allow(dead_code)]
 impl<P: Clone> Passes<P> {
     fn new() -> Self {
         Self {
@@ -661,6 +686,7 @@ impl<P: Clone> Passes<P> {
 /// What `validate` found in a pass: whether it has a half-size stage, and if so whether `fs_half` writes a second
 /// picture (location 1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[allow(dead_code)]
 enum Stages {
     Whole,
     Split { extra: bool },
@@ -668,6 +694,7 @@ enum Stages {
 
 /// A pass's bind group layouts: the whole pass's (and the half-size stage's), and the join's (the same, and the
 /// half-size stage's two pictures at 6 and 7).
+#[allow(dead_code)]
 struct Layouts {
     layout: wgpu::BindGroupLayout,
     pipeline_layout: wgpu::PipelineLayout,

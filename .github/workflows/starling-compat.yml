@@ -73,9 +73,9 @@ jobs:
           """
           Path('crates/horizon-mod-package/examples/ios_inventory.rs').write_text(probe.replace('mod_platform::', 'mod_vocab::'))
           PY
-          cargo run -p horizon-mod-package --example ios_inventory -- "$RUNNER_TEMP/catalog/HorizonPE"
+          cargo run -p horizon-mod-package --example ios_inventory -- "$RUNNER_TEMP/catalog/Nivara"
           cp -R "$RUNNER_TEMP/catalog" "$RUNNER_TEMP/damaged-catalog"
-          cargo run -p horizon-mod-package --example ios_inventory -- "$RUNNER_TEMP/damaged-catalog/HorizonPE" gliders
+          cargo run -p horizon-mod-package --example ios_inventory -- "$RUNNER_TEMP/damaged-catalog/Nivara" gliders
           cargo test -p horizon-mod-package --lib hand_owners_switch_from_both_install_and_toggle_and_can_both_be_off
       - name: Type-check integrated iPhone game and mod crates without building an IPA
         run: |

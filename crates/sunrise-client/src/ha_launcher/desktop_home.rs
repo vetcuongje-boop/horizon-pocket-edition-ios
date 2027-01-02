@@ -112,14 +112,7 @@ fn sky(ui: &mut Ui) {
             .as_secs_f32()
     };
     let stops = [0., 0.30, 0.49, 0.65, 0.79, 1.];
-    const ICE_SKY: [[u32; 2]; 5] = [
-        [0x050d1a, 0x081a2e],
-        [0x081a2e, 0x0c2b47],
-        [0x0c2b47, 0x0a3d4d],
-        [0x0a3d4d, 0x0d4a56],
-        [0x0d4a56, 0x07293d],
-    ];
-    for (i, pair) in ICE_SKY.iter().enumerate() {
+    for (i, pair) in NIGHT.sky.windows(2).enumerate() {
         ui.fill_gradient(
             0.,
             h * stops[i],
@@ -139,20 +132,14 @@ fn sky(ui: &mut Ui) {
             (i * i * 31 % 251) as f32 * h / 460.,
             1.2,
             1.2,
-            hex(0xe6f7ff, a as u8),
+            hex(NIGHT.art.star, a as u8),
         );
     }
     let radius = h * 0.124;
-    // Soft ice spill around the moon, behind the glass, not a striped badge.
+    // Soft orange spill around the sun, behind the glass, not a striped badge.
     for i in (0..24).rev() {
         let r = radius * (0.68 + i as f32 * 0.075);
-        let tint = [0xb6f0f5, 0x7fd8ff, 0x0077b6][if i < 5 {
-            0
-        } else if i < 10 {
-            1
-        } else {
-            2
-        }];
+        let tint = NIGHT.art.sun[if i < 5 { 0 } else if i < 10 { 1 } else { 2 }];
         ui.rounded(
             w * 0.72 - r,
             h * 0.78 - r,
@@ -160,25 +147,6 @@ fn sky(ui: &mut Ui) {
             2. * r,
             r,
             hex(tint, if i < 8 { 43 } else { 12 }),
-        );
-    }
-    // Aurora curtains over the ranges: the Cryo wallpaper bands in
-    // Aurora/IceCyan/Polar, faint enough that the glass stays readable.
-    for (i, (fy, fw, tint)) in [
-        (0.15_f32, 0.52_f32, 0x6fe3d2_u32),
-        (0.24_f32, 0.40_f32, 0x7fd8ff_u32),
-        (0.33_f32, 0.60_f32, 0xb6f0f5_u32),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        ui.rounded(
-            w * (1. - fw) / 2. + if i % 2 == 0 { w * 0.05 } else { -w * 0.04 },
-            h * fy,
-            w * fw,
-            13. - i as f32 * 2.,
-            6.,
-            hex(tint, 18),
         );
     }
     for layer in 0..3 {
@@ -193,33 +161,23 @@ fn sky(ui: &mut Ui) {
                     y + k as f32 * 3.,
                     len,
                     3.,
-                    hex(
-                        [0x6fe3d2, 0x7fd8ff, 0xb6f0f5, 0x38b6f0, 0xfbbf24]
-                            [(layer * 7 + j * 3 + k) % 5],
-                        29,
-                    ),
+                    hex(NIGHT.art.lit[layer], 29),
                 );
             }
         }
     }
-    skyline(ui, &FAR, hex(0x10233b, 255), h * 0.965);
-    skyline(ui, &NEAR, hex(0x040b16, 255), h);
+    skyline(ui, &FAR, hex(NIGHT.art.far, 255), h * 0.965);
+    skyline(ui, &NEAR, hex(NIGHT.art.near, 255), h);
 }
 
 type Targets = Vec<([f32; 4], Action)>;
-const INK: u32 = hex(0xe6f7ff, 255);
-const SOFT: u32 = hex(0xa9c3db, 255);
-const EDGE: u32 = hex(0x7fd8ff, 40);
+const INK: u32 = hex(0xf7f6ff, 255);
+const SOFT: u32 = hex(0xd3cee9, 255);
+const EDGE: u32 = hex(0xddd8ff, 26);
 
 fn glass(ui: &mut Ui, [x, y, w, h]: [f32; 4], radius: f32) {
-    ui.rounded(x, y + 2., w, h, radius, hex(0x040b16, 48));
-    ui.rounded(x, y, w, h, radius, hex(0x0a1a2e, 128));
-    // Liquid-glass sheen: soft light along the top inside edge.
-    let sheen_w = (w - radius * 2.).max(0.);
-    if sheen_w > 0. {
-        ui.rounded(x + radius, y + 1., sheen_w, 5., 2., hex(0xb6f0f5, 22));
-    }
-    ui.border(x - 1., y - 1., w + 2., h + 2., radius + 1., hex(0x7fd8ff, 36));
+    ui.rounded(x, y + 2., w, h, radius, hex(0x07061a, 42));
+    ui.rounded(x, y, w, h, radius, hex(0x393352, 125));
     ui.border(x, y, w, h, radius, EDGE);
 }
 
@@ -233,7 +191,7 @@ fn nav(
 ) {
     let [x, y, w, h] = rect;
     if active {
-        ui.rounded(x, y, w, h, 6., hex(0x38b6f0, 52));
+        ui.rounded(x, y, w, h, 6., hex(0xb2a5ed, 46));
     }
     ui.centered_fit(
         Face::Medium,
@@ -271,9 +229,9 @@ pub(super) fn shell(
     ui.icon(Icon::Plus, side - 16., 21., 14., SOFT);
     targets.push(([10., 10., side, 35.], Action::Profile));
     let selected = [16., 46., side - 12., 44.];
-    ui.rounded(16., 46., side - 12., 44., 7., hex(0x6fe3d2, 44));
+    ui.rounded(16., 46., side - 12., 44., 7., hex(0xb2a5ed, 44));
     ui.icon(Icon::HorizonLogo, 22., 57., 22., INK);
-    ui.text(Face::SemiBold, 11.5, 50., 52., INK, "Horizon");
+    ui.text(Face::SemiBold, 11.5, 50., 52., INK, (if cfg!(target_os = "ios") { "Nivara" } else { "Horizon" }));
     let name = format!(
         "{} {}",
         if vi { "Hồ sơ" } else { "Profile" },
@@ -360,7 +318,7 @@ pub(super) fn draw(
         x + title + 9.,
         y + 17.,
         INK,
-        "Horizon",
+        (if cfg!(target_os = "ios") { "Nivara" } else { "Horizon" }),
     );
     let row = y + title + if compact { 32. } else { 58. };
     if !compact {
@@ -401,14 +359,14 @@ pub(super) fn draw(
         pw,
         size,
         GradientDirection::Vertical,
-        hex(0x7fd8ff, 255),
-        hex(0x0077b6, 255),
+        hex(0x9a7bff, 255),
+        hex(0x6554a1, 255),
         None,
         16,
     );
-    ui.border(x - 1., row - 1., pw + 2., size + 2., 9., hex(0x7fd8ff, 90));
-    ui.border(x, row, pw, size, 8., hex(0xb6f0f5, 150));
-    ui.icon(Icon::Play, x + 12., row + size / 2. - 8., 16., hex(0x002a3d, 255));
+    ui.border(x - 1., row - 1., pw + 2., size + 2., 9., hex(0x9a7bff, 90));
+    ui.border(x, row, pw, size, 8., hex(0xb2a5ed, 150));
+    ui.icon(Icon::Play, x + 12., row + size / 2. - 8., 16., INK);
     ui.centered_fit(
         Face::SemiBold,
         15.,
@@ -512,19 +470,18 @@ pub(super) fn draw(
 pub(super) fn theme(
     mut t: crate::ha_launcher::client::ui_theme::ResolvedTheme,
 ) -> crate::ha_launcher::client::ui_theme::ResolvedTheme {
-    t.preset = crate::ha_launcher::client::ui_theme::ThemePreset::Cryogenic;
     t.is_light = false;
-    t.bg_solid = hex(0x06101f, 255);
-    t.surface = hex(0x0a1a2e, 211);
-    t.surface_dim = hex(0x081526, 216);
-    t.surface_bright = hex(0x1a3352, 226);
-    t.surface_selected = hex(0x0e4a6b, 217);
-    t.accent = hex(0x7fd8ff, 255);
-    t.accent_soft = hex(0x38b6f0, 140);
-    t.on_accent = hex(0x002a3d, 255);
+    t.bg_solid = hex(NIGHT.page, 255);
+    t.surface = hex(0x25213e, 211);
+    t.surface_dim = hex(NIGHT.card, 216);
+    t.surface_bright = hex(0x393451, 226);
+    t.surface_selected = hex(0x4c4568, 217);
+    t.accent = hex(0x937eff, 255);
+    t.accent_soft = hex(0x6554a1, 140);
+    t.on_accent = INK;
     t.text_primary = INK;
     t.text_muted = SOFT;
     t.border = EDGE;
-    t.border_strong = hex(0x4e7392, 140);
+    t.border_strong = hex(NIGHT.stroke, 80);
     t
 }

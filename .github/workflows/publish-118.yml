@@ -36,14 +36,14 @@ jobs:
           gh run download "$RUN_ID" -n horizon-pe-ios-${{ matrix.number }}${{ matrix.suffix }} -D unsigned
           gh run download "$RUN_ID" -n horizon-pe-trollstore-${{ matrix.number }} -D signed
           mkdir dist
-          mv unsigned/HorizonPE-iOS-unsigned.ipa "dist/Starling-iOS-1.1.8-$EDITION-Unsigned.ipa"
-          mv signed/HorizonPE-iOS-TrollStore.ipa "dist/Starling-iOS-1.1.8-$EDITION-TrollStore.ipa"
+          mv unsigned/Nivara-iOS-unsigned.ipa "dist/Starling-iOS-1.1.8-$EDITION-Unsigned.ipa"
+          mv signed/Nivara-iOS-TrollStore.ipa "dist/Starling-iOS-1.1.8-$EDITION-TrollStore.ipa"
           python3 - <<'PY'
           import glob, plistlib, zipfile
           for path in glob.glob('dist/*.ipa'):
               with zipfile.ZipFile(path) as z:
                   assert z.testzip() is None
-                  p = plistlib.loads(z.read('Payload/HorizonPE.app/Info.plist'))
+                  p = plistlib.loads(z.read('Payload/Nivara.app/Info.plist'))
                   assert p['CFBundleShortVersionString'] == '1.1.8'
                   assert p['CFBundleIdentifier'] == 'starling.ios.vetcuongje'
           PY

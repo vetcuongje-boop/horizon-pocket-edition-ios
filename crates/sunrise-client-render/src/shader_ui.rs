@@ -409,7 +409,7 @@ fn description(item: Item, s: &Settings, screens: &[PackScreen]) -> String {
             lang::get("Put shader pack .zip files or folders in it."),
             crate::options_ui::shader_folder_note()
         ),
-        Item::Catalog => lang::get("Shader packs to download, from Starling's catalog."),
+        Item::Catalog => lang::get("Shader packs to download, from Nivara's catalog."),
         Item::Reset => lang::get("Puts every option of this pack back to its default."),
         Item::Resolution => {
             lang::get("Packs cost by the pixel: fewer run faster, and the world looks softer.")

@@ -216,6 +216,7 @@ fn packed_wanted() -> bool {
 /// shader pack is loaded, and `pack_flat`: it draws its terrain flat too (its vertex stage
 /// then unpacks the records, `pack_atlas::PULL_FLAT`; drawn by section it reads the arena's
 /// vertices as `TerrainVertex`es). `native`: a native renderer draws. `on`: it is allowed.
+#[allow(dead_code)]
 fn packed_layout_wanted(flat: bool, pack: bool, pack_flat: bool, native: bool, on: bool) -> bool {
     flat && (!pack || pack_flat) && !native && on
 }
@@ -225,6 +226,7 @@ fn packed_layout_wanted(flat: bool, pack: bool, pack_flat: bool, native: bool, o
 /// shader pack's terrain program draws the tiles (`pack_terrain`). Its vertex stage unpacks a
 /// section's records (`pack_atlas::PULL_FLAT`) but not a far tile's, which it would read from
 /// past the arena page.
+#[allow(dead_code)]
 fn far_tiles_plain(sections_packed: bool, pack_terrain: bool) -> bool {
     sections_packed && pack_terrain
 }

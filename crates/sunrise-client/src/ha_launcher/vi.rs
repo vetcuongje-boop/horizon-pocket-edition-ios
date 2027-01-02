@@ -23,11 +23,11 @@ pub(super) fn label(vi: bool, text: &str) -> &str {
         "Ready to play" => "Sẵn sàng chơi",
         "Your Java worlds" => "Thế giới Java của bạn",
         "Your Java worlds, on Android" => "Thế giới Java của bạn",
-        "Starting Starling…" => "Đang khởi chạy Starling…",
+        "Starting Nivara…" => "Đang khởi chạy Nivara…",
         "Opening setup…" => "Đang mở thiết lập…",
         "Try again" => "Thử lại",
         "Play Minecraft" => "Chơi Minecraft",
-        "Set up Starling" => "Thiết lập Starling",
+        "Set up Nivara" => "Thiết lập Nivara",
         "Getting your game ready" => "Đang chuẩn bị trò chơi",
         "Downloading Java Edition client.jar" => "Đang tải Minecraft Java",
         "Manifest" => "Danh mục",
@@ -330,7 +330,10 @@ pub(super) fn label(vi: bool, text: &str) -> &str {
         "Protected" => "Đã khóa",
         "Edit (Pencil)" => "Chỉnh sửa",
         "Export Active Control Preset" => "Xuất bố cục đang dùng",
-        "Export current layout JSON to Horizon Reports & controls folder" => {
+        "Export current layout JSON to Sunrise Reports & controls folder" => {
+            "Lưu bố cục dạng JSON vào thư mục báo cáo và điều khiển"
+        }
+        "Export current layout JSON to Nivara Reports & controls folder" => {
             "Lưu bố cục dạng JSON vào thư mục báo cáo và điều khiển"
         }
         "CAMERA LOOK & AIMING SENSITIVITY" => "GÓC NHÌN VÀ ĐỘ NHẠY",

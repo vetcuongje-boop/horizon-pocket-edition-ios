@@ -315,6 +315,214 @@ pub(super) fn toggle_extra(home: &Path, key: &str) -> std::io::Result<bool> {
     Ok(next)
 }
 
+/// The iOS launcher's engine pick: `engine264:true` in the extras file (a text line, like
+/// the other portable-only keys Sunrise's parsed `Extras` does not carry). Play in the iOS
+/// app starts the bundled 26.4.1 engine when this is set (`ha_launcher::engine264_chosen`).
+#[cfg(target_os = "ios")]
+pub(crate) fn engine264_line(home: &Path) -> bool {
+    fs::read_to_string(home.join(crate::extras::FILE))
+        .map_or(false, |text| legacy_bool(&text, "engine264"))
+}
+
+/// The engine pick's setter (the launcher picker's tap): rewrites the extras file keeping
+/// every other line, as `change_tool` does.
+/// The 26.3 engine's install flag: installed unless the extras file says
+/// `engine263:false` (the setup dialog's pick). An absent line is installed, as before
+/// the choice existed.
+#[cfg(target_os = "ios")]
+pub(crate) fn engine263_line(home: &Path) -> bool {
+    fs::read_to_string(home.join(crate::extras::FILE))
+        .map_or(true, |text| !text.lines().any(|l| l.trim() == "engine263:false"))
+}
+
+/// Writes one portable-only extras flag line (`key:true/false`), keeping every other
+/// line, as `change_tool` does.
+#[cfg(target_os = "ios")]
+fn set_legacy_flag(home: &Path, key: &str, on: bool) -> Result<(), String> {
+    let _guard = PROFILE_IO.lock().unwrap_or_else(|e| e.into_inner());
+    let path = home.join(crate::extras::FILE);
+    let old = match fs::read_to_string(&path) {
+        Ok(s) => s,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e.to_string()),
+    };
+    let mut text = String::new();
+    for line in old.lines() {
+        if !line.split_once(':').is_some_and(|(k, _)| k.trim() == key) {
+            text.push_str(line);
+            text.push('\n');
+        }
+    }
+    text.push_str(&format!("{key}:{on}\n"));
+    fs::create_dir_all(home).map_err(|e| e.to_string())?;
+    let tmp = home.join(format!(".{key}.part"));
+    let _ = fs::remove_file(&tmp);
+    let mut file = fs::File::create_new(&tmp).map_err(|e| e.to_string())?;
+    std::io::Write::write_all(&mut file, text.as_bytes())
+        .and_then(|()| fs::rename(tmp, path))
+        .map_err(|e| e.to_string())
+}
+
+#[cfg(target_os = "ios")]
+pub(crate) fn set_engine264(home: &Path, on: bool) -> Result<(), String> {
+    set_legacy_flag(home, "engine264", on)
+}
+
+#[cfg(target_os = "ios")]
+pub(crate) fn set_engine263(home: &Path, on: bool) -> Result<(), String> {
+    set_legacy_flag(home, "engine263", on)
+}
+
+/// Where the downloaded 26.4.1 payload lives: the IPA no longer bundles the second
+/// engine (library + game data together would double its size), so the launcher fetches
+/// both from the project's rolling `engine264` release when the player picks that engine
+/// (setup dialog or Play), verifies them against the release's checksums, and the app's
+/// hand-over (horizon-ios-game's `app.rs`) loads them from here.
+#[cfg(target_os = "ios")]
+const ENGINE264_URL: &str =
+    "https://github.com/vetcuongje-boop/starling-ios/releases/download/engine264";
+
+#[cfg(target_os = "ios")]
+pub(crate) fn engine264_payload_dir() -> std::path::PathBuf {
+    sunrise_client::logging::private_home().join("engine264")
+}
+
+/// Whether both payload files are on this device (each checksum-verified when fetched).
+#[cfg(target_os = "ios")]
+pub(crate) fn engine264_ready() -> bool {
+    let dir = engine264_payload_dir();
+    dir.join("libhorizon_ios.dylib").is_file() && dir.join("engine-data264.zip").is_file()
+}
+
+#[cfg(target_os = "ios")]
+fn engine264_status_path() -> std::path::PathBuf {
+    sunrise_client::logging::private_home().join("engine264-download.txt")
+}
+
+/// The Play page's download line while the payload downloads (the file the worker rewrites
+/// as it goes); `None` when no download is running or failed-and-acknowledged empty.
+#[cfg(target_os = "ios")]
+pub(crate) fn engine264_download_status() -> Option<String> {
+    let text = std::fs::read_to_string(engine264_status_path()).ok()?;
+    let line = text.trim();
+    (!line.is_empty()).then(|| line.to_owned())
+}
+
+/// Starts the payload download on a worker thread, once (a status line younger than two
+/// minutes counts as running). The worker rewrites the status file as it goes and clears
+/// it (empty) when the payload verifies; a failure leaves a press-Play-to-retry line.
+#[cfg(target_os = "ios")]
+pub(crate) fn start_engine264_download() {
+    if engine264_ready() {
+        return;
+    }
+    let status = engine264_status_path();
+    if let Ok(meta) = std::fs::metadata(&status) {
+        let fresh = meta
+            .modified()
+            .map_or(false, |t| t.elapsed().map_or(false, |d| d.as_secs() < 120));
+        let running = fresh
+            && std::fs::read_to_string(&status)
+                .map_or(false, |s| s.starts_with("Downloading"));
+        if running {
+            return;
+        }
+    }
+    std::thread::spawn(engine264_download_worker);
+}
+
+#[cfg(target_os = "ios")]
+fn sha256_of(path: &Path) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    let mut file = std::fs::File::open(path).ok()?;
+    let mut hasher = Sha256::new();
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = file.read(&mut buf).ok()?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Some(format!("{:x}", hasher.finalize()))
+}
+
+#[cfg(target_os = "ios")]
+fn engine264_download_worker() {
+    let status = engine264_status_path();
+    let set = |line: &str| {
+        let _ = std::fs::write(&status, line);
+    };
+    let work = || -> Result<(), String> {
+        let dir = engine264_payload_dir();
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let sums = ureq::get(&format!("{ENGINE264_URL}/engine264-sha256.txt"))
+            .call()
+            .map_err(|e| e.to_string())?
+            .into_string()
+            .map_err(|e| e.to_string())?;
+        for (index, name) in ["libhorizon_ios.dylib", "engine-data264.zip"]
+            .into_iter()
+            .enumerate()
+        {
+            let want = sums
+                .lines()
+                .find_map(|l| {
+                    let mut parts = l.split_whitespace();
+                    let (hash, file) = (parts.next()?, parts.next()?);
+                    (file == name).then(|| hash.to_owned())
+                })
+                .ok_or_else(|| format!("no checksum for {name} in the release"))?;
+            let dest = dir.join(name);
+            if dest.is_file() && sha256_of(&dest).as_deref() == Some(want.as_str()) {
+                continue;
+            }
+            set(&format!("Downloading the 26.4.1 engine… {name}"));
+            let mut resp = ureq::get(&format!("{ENGINE264_URL}/{name}"))
+                .call()
+                .map_err(|e| e.to_string())?;
+            let total: u64 = resp
+                .header("content-length")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(0);
+            let part = dir.join(format!("{name}.part"));
+            let mut out = std::fs::File::create(&part).map_err(|e| e.to_string())?;
+            let mut reader = resp.into_reader();
+            let mut buf = [0u8; 64 * 1024];
+            let mut read_total: u64 = 0;
+            let mut last_pct = 0u64;
+            loop {
+                let n = reader.read(&mut buf).map_err(|e| e.to_string())?;
+                if n == 0 {
+                    break;
+                }
+                std::io::Write::write_all(&mut out, &buf[..n]).map_err(|e| e.to_string())?;
+                read_total += n as u64;
+                if total > 0 {
+                    let pct = (index as u64 * 100 + read_total * 100 / total) / 2;
+                    if pct != last_pct {
+                        last_pct = pct;
+                        set(&format!("Downloading the 26.4.1 engine… {pct}%"));
+                    }
+                }
+            }
+            drop(out);
+            if sha256_of(&part).as_deref() != Some(want.as_str()) {
+                return Err(format!("{name} did not match its release checksum"));
+            }
+            std::fs::rename(&part, &dest).map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    };
+    match work() {
+        Ok(()) => set(""),
+        Err(error) => {
+            log::warn!("Launcher: the 26.4.1 engine download failed: {error}");
+            set("26.4.1 download failed — press Play to try again.");
+        }
+    }
+}
+
 pub(super) fn rows() -> &'static [(&'static str, &'static str, &'static str)] {
     static ROWS: std::sync::OnceLock<Vec<(&str, &str, &str)>> = std::sync::OnceLock::new();
     ROWS.get_or_init(|| {
@@ -477,7 +685,7 @@ pub(super) fn native_file(stage: &Path, home: &Path) -> Result<Option<u8>, Strin
             "[Mods] stage=import id={id} requested={version} bundled={installed} reason=version_mismatch"
         );
         return Err(format!(
-            "{id}: gói {version} khác bản {installed} trong IPA. Bật bản tích hợp ở Horizon Mods."
+            "{id}: gói {version} khác bản {installed} trong IPA. Bật bản tích hợp ở mục Mods."
         ));
     }
     activate(home, id, Some(version.as_str())).map(Some).inspect_err(|_| {

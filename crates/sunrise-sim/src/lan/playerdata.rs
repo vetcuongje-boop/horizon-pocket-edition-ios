@@ -1,5 +1,6 @@
 //! Guests' saved state: `players/data/<uuid>.dat` in the vanilla player
 //! compound, through the same code that saves the host.
+#![allow(dead_code, unused_imports, unused_variables, unused_parens)]
 use super::{
     BodyParts, BodyPartsRef, ENDER_SLOTS, ModeParts, ModePartsRef, PlayerData, PlayerParts,
     PlayerPartsRef, ProgressParts, ProgressPartsRef,

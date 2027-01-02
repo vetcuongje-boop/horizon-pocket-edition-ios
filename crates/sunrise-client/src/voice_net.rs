@@ -5,6 +5,7 @@
 //! ([`Link::attach`]), and the rest (the welcome, the list of players) waits for the game
 //! ([`Link::take`]). What this game sends (its state, its microphone's frames) goes out from
 //! whichever thread has it ([`Sender`]).
+#![allow(dead_code, unused_imports, unused_variables, unused_parens)]
 use sunrise_protocol::packets::{configuration::CustomPayload, play};
 use horizon_voice::{
     engine::Playout,

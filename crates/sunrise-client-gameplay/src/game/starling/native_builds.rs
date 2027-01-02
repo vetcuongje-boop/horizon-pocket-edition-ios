@@ -428,7 +428,7 @@ fn download(build: &Build, version: &str, shared: &Mutex<Shared>) -> Result<Stri
         ));
     }
     if about["version"].as_str() != Some(version) {
-        return Err(format!("That build is not for Starling {version}."));
+        return Err(format!("That build is not for {} {version}.", sunrise_client_render::APP_NAME));
     }
     let want = about["sha256"].as_str().unwrap_or_default().to_owned();
     if want.len() != 64 {
@@ -755,7 +755,7 @@ fn compile_from_store(
     };
     let Some(own) = own_build() else {
         return Ok(FromStore::NotHere(
-            "This Starling doesn't say its build, so the mod store can't serve it.".into(),
+            format!("This {} doesn't say its build, so the mod store can't serve it.", sunrise_client_render::APP_NAME),
         ));
     };
     let StoreWanted { mods: wanted, old } = store_wanted()?;
@@ -854,8 +854,7 @@ fn compile_from_store(
                 store::Plan::Fails { id, error } => {
                     let why = if error.contains(WHOLE_GAME) {
                         log::warn!("Sunrise: {id} needs the whole-game Compile: {error}");
-                        "it can't be compiled on this Starling yet (it needs the whole-game Compile)"
-                        .to_owned()
+                        format!("it can't be compiled on this {} yet (it needs the whole-game Compile)", sunrise_client_render::APP_NAME)
                     } else {
                         error
                     };
@@ -2329,11 +2328,10 @@ impl crate::game::ClientGame<'_> {
             Stage::Chosen(name) => {
                 acts.push(("Restart now".into(), Act::Restart));
                 danger = came_from(name).map(|host| {
-                    format!("This build came from {host}, not from Starling's server.")
+                    format!("This build came from {host}, not from {}'s server.", sunrise_client_render::APP_NAME)
                 });
-                let mut body = "It plays from the next start. If it closes before it shows, \
-                                Starling starts without it the time after."
-                    .to_owned();
+                let mut body = format!("It plays from the next start. If it closes before it shows, \
+                                {} starts without it the time after.", sunrise_client_render::APP_NAME);
                 if name == NATIVE_LIBS && !left_out.is_empty() {
                     // Each mod's first line (a compiler's error goes on for many).
                     let firsts: Vec<&str> = left_out
@@ -2392,7 +2390,7 @@ impl crate::game::ClientGame<'_> {
                     ""
                 };
                 let server = custom_host.map_or_else(
-                    || "Starling's build server".to_owned(),
+                    || format!("{}'s build server", sunrise_client_render::APP_NAME),
                     |host| format!("the build server at {host}"),
                 );
                 // Compile v2 (`compile`): with Starling's own service and an APK that plays a

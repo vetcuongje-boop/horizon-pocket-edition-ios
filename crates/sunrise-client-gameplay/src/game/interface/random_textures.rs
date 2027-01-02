@@ -3,6 +3,7 @@
 //! checks (`sunrise_client::mobs::random_textures`). ETF's live conditions (light, distance,
 //! team, dimension, language, the wall clock) are read at each check.
 
+#![allow(dead_code, unused_imports, unused_variables, unused_parens)]
 use crate::game::ClientGame;
 use sunrise_client::mobs::random_textures::{Seen, choose, seed};
 use sunrise_core::geometry::Vec3;

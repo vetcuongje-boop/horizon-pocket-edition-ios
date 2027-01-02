@@ -112,6 +112,26 @@ fn installation_refusals(patched: &[(&str, &[&str], bool)]) -> Vec<String> {
     }).collect()
 }
 
+/// Whether the player turned on a mod in `game_dir` that the running game left out: the
+/// parked engine did not load it, so the launch reopens instead of resuming it (the iOS
+/// app's parked-engine check). The set is `sunrise-gameplay-common`'s entry registry; until
+/// the start wiring sets it, this is false.
+pub fn waits_for_start(game_dir: &std::path::Path) -> bool {
+    // The registry is iOS-only (the parked engine lives there); elsewhere nothing waits.
+    #[cfg(not(target_os = "ios"))]
+    {
+        let _ = game_dir;
+        false
+    }
+    #[cfg(target_os = "ios")]
+    {
+        sunrise_gameplay_common::entry::left_out_ids().is_some_and(|ids| {
+            let off = sunrise_mod_package::mod_list::ModList::load(game_dir).disabled;
+            ids.iter().any(|id| !off.contains(id))
+        })
+    }
+}
+
 /// Start the engine with dependency-ordered code supplied by the host.
 pub fn start(
     native: sunrise_mod_package::runtime::Runtime,

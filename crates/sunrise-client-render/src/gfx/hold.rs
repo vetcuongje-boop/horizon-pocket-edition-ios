@@ -5,11 +5,15 @@
 //! its safety bounds: 512 MiB of held sections or 60 s).
 use std::time::{Duration, Instant};
 
+#[allow(dead_code)]
 pub const HELD_UPLOAD_BYTES: u64 = 16 * 1024 * 1024;
+#[allow(dead_code)]
 const MAX_HELD_BYTES: u64 = 512 * 1024 * 1024;
+#[allow(dead_code)]
 const MAX_HOLD: Duration = Duration::from_secs(60);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[allow(dead_code)]
 pub(super) enum Action {
     None,
     Swap,
@@ -17,6 +21,7 @@ pub(super) enum Action {
 
 /// Whether `within` (circles `(x, z, radius)` in blocks; empty means the whole world) covers the
 /// middle of section `key`.
+#[allow(dead_code)]
 pub(super) fn covers(within: &[(f64, f64, f64)], key: super::SectionKey) -> bool {
     if within.is_empty() {
         return true;
@@ -30,12 +35,14 @@ pub(super) fn covers(within: &[(f64, f64, f64)], key: super::SectionKey) -> bool
 }
 
 #[derive(Default)]
+#[allow(dead_code)]
 pub(super) struct Gate {
     since: Option<Instant>,
     bytes: u64,
     tripped: bool,
 }
 
+#[allow(dead_code)]
 impl Gate {
     pub fn held(&self) -> bool {
         self.since.is_some()

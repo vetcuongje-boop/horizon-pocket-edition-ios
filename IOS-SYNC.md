@@ -36,8 +36,8 @@ developed on `starling-ios` until it moved to `main`.
 - **Name:** the app is Starling (iOS). `APP_NAME` (render crate, "Starling iOS" on iOS, "Starling" elsewhere)
   is the name the game says; the setup's titles (`game/starling/setup/mod.rs`), the Files-app folder hints (`options_ui.rs`,
   `pack_screen.rs`) and the iOS-only text follow it, and the language files' "Starling" reads as itself on every
-  platform (`Language::load`). The app is `HorizonPE.app`, bundle identifier `starling.ios.vetcuongje`, with the
-  executable, Xcode project, target and scheme all `HorizonPE` (`packaging/ios/project.yml`). Builds before the
+  platform (`Language::load`). The app is `Nivara.app`, bundle identifier `com.nivara.vetcuongje`, with the
+  executable, Xcode project, target and scheme all `Nivara` (`packaging/ios/project.yml`). Builds before the
   rename were `Starling.app`, `dev.horizon.starling`: another app to iOS, whose worlds move over in Files.
 
 ## Repository layout
@@ -287,7 +287,7 @@ module into area folders (`game/starling/`, `game/interface/`, `game/runtime/`, 
 | `ha_launcher/browser/download.rs` (`fetch`, `agent`) | Pack downloads survive flaky links: five minutes a read, three attempts when interrupted; checksum and size checks unchanged | M2: big packs (Patrix) install |
 | `horizon-client/src/mobs/cem_anim.rs` (`is_gliding`) | CEM animations read elytra flight (Fresh Animations' player files use it); was an unknown name stuck at 0 | M2: FA player files parse clean |
 | `horizon-client-render/src/mods_screen.rs` (`buildable`), `horizon-mod-package/src/mod_list.rs` (`NOT_BUILT`), the `not_built_tip_ios` lines | A mod the app was not built with opens the Build page from its own middle button; the red text no longer points at a top section this screen has none of | M2: Build is one tap from the mod that needs it |
-| `packaging/ios/HorizonPE.entitlements` (new), `project.yml` (the target's `entitlements`), `docs/ios.md` | The project asks iOS for a higher memory ceiling (`increased-memory-limit`, `extended-virtual-addressing`); an unsigned IPA carries none, so they take effect only if the signer's tool includes them | M2: a signed app may hold more RAM |
+| `packaging/ios/Nivara.entitlements` (new), `project.yml` (the target's `entitlements`), `docs/ios.md` | The project asks iOS for a higher memory ceiling (`increased-memory-limit`, `extended-virtual-addressing`); an unsigned IPA carries none, so they take effect only if the signer's tool includes them | M2: a signed app may hold more RAM |
 | `horizon-gamecontroller/src/lib.rs` (`watch_memory_pressure`, `memory_pressure`, the dispatch source), `horizon-client/src/ios.rs`, `game/interface/render_settings.rs` (`tick_jetsam_guard`) | The guard also reads the system's graded memory pressure (NORMAL, WARN, CRITICAL) from a queue of its own: a warning sheds at least a notch, a critical sheds at once, whatever the ten seconds say | M2: the shed no longer waits for its tick |
 | `horizon-client/src/diagnostics.rs` (`memory`, `summary`) | The session record carries the heap and the headroom where no /proc names them (iOS); the launcher's previous-session line shows them, tells a background end from a death in play, and on iOS points at the view distance and the RAM budget | M2: the last run reports why it ended |
 

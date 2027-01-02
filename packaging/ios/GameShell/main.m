@@ -14,7 +14,7 @@
 
 int main(int argc, const char *argv[]) {
   @autoreleasepool {
-    NSLog(@"Starling: this bundle holds the placeholder executable, not the game. The Rust binary was not \
+    NSLog(@"Nivara: this bundle holds the placeholder executable, not the game. The Rust binary was not \
 copied over it: target/aarch64-apple-ios/release/horizon-ios-game was not built or not found.");
     return 1;
   }

@@ -21,7 +21,7 @@ def checked(path, expected):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['smoke', 'prepare', 'play', 'ios-check', 'ios-core', 'ios-client', 'audit'])
+    parser.add_argument('action', choices=['smoke', 'prepare', 'play', 'ios-check', 'ios-core', 'ios-client', 'ios-app', 'audit'])
     parser.add_argument('--java-home', type=Path)
     parser.add_argument('--minecraft', type=Path, help='Separate candidate cache, never the 26.3 profile')
     parser.add_argument('--region', nargs=4, metavar=('FILE', 'X', 'Y', 'Z'))
@@ -46,6 +46,14 @@ def main():
             if fact not in version:
                 raise ValueError(fact)
         print('Source pins only:', REV, pins)
+        return
+    if args.action == 'ios-app':
+        # The whole 26.4.1 game as the phone loads it (`ios/rust/horizon-ios`): one C entry
+        # point in a dylib, for the host app's Frameworks (their ios/sim/build.sh packs a
+        # simulator one the same way). The 26.3 app dlopens it when its picker asks.
+        cargo(src, 'build', '--lib', '--locked', '--release', '--target', 'aarch64-apple-ios',
+              '--no-default-features', '-p', 'horizon-ios')
+        print(base / 'target/aarch64-apple-ios/release/libhorizon_ios.dylib')
         return
     if args.action in ('ios-core', 'ios-client'):
         packages = (['horizon-core', 'horizon-world', 'horizon-protocol'] if args.action == 'ios-core'

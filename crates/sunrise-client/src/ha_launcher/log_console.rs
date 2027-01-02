@@ -67,7 +67,7 @@ fn issue_hint(line: &str) -> Option<&'static str> {
         "VERSION_MISMATCH",
         "NO_IMPLEMENTATION",
     ]) {
-        Some("Mod · đối chiếu ID và phiên bản với Horizon Mods")
+        Some("Mod · đối chiếu ID và phiên bản với Nivara Mods")
     } else if has(&["BAD_EXPRESSION", "NONFINITE", "UNKNOWN_INPUT"]) {
         Some("Hoạt ảnh · thử tắt từng pack CEM, kiểm tra biểu thức")
     } else if has(&["NO SPACE LEFT", "DISK FULL"]) {
@@ -160,9 +160,17 @@ impl Console {
             return;
         }
         self.checked = Some(Instant::now());
+        let unified = |dir: &std::path::Path| {
+            let latest = dir.join("latest.log");
+            if latest.exists() {
+                latest
+            } else {
+                dir.join("latestlog")
+            }
+        };
         let path = match self.tab {
-            1 => sunrise_client::logging::private_home().join("launcher/logs/latest.log"),
-            2 => home.join("logs/latest.log"),
+            1 => unified(&sunrise_client::logging::private_home().join("launcher/logs")),
+            2 => unified(&home.join("logs")),
             3 => home.join("logs/FA/animation.log"),
             _ => return,
         };
@@ -360,7 +368,7 @@ fn issues_filter_preserves_snapshot() {
     assert!(
         issue_hint("WARN reason=version_mismatch")
             .unwrap()
-            .contains("Horizon Mods")
+            .contains("Nivara Mods")
     );
     assert!(issue_hint("jetsam").unwrap().contains("RAM"));
     console.filter();

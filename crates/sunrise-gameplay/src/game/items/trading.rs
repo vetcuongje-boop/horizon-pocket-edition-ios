@@ -2,6 +2,7 @@
 //! layout (276x166, drawn 50 px left of the usual 176-wide origin), offer
 //! buttons, payment slots, the result slot's `onTake`, villager experience and
 //! level-ups with new offers from the next trade set.
+#![allow(dead_code, unused_imports, unused_variables, unused_parens)]
 use crate::game::ServerGame;
 use crate::game::server_side::creatures_server::borrowed_tick::{mob_read, mob_synced_ref};
 use sunrise_gameplay_common::game::stations_common::{Kind, Station};

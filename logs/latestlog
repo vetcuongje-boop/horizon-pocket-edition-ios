@@ -1,0 +1,197 @@
+# latestlog — tất cả log trên máy gộp vào một file, theo thứ tự thời gian.
+# Từ bản này app iOS tự ghi một log duy nhất logs/latestlog (run trước giữ ở latestlogold).
+# Nguyên nhân crash 2027-01-02: renderer thử Vulkan/OpenGL trên iOS thay vì Metal
+# (backend_order chỉ coi macOS là Metal-only) -> exit ngay khi mở app. Đã sửa: iOS dùng Backends::default().
+
+===== previous-stderr.log (2026-12-30 15:07, bản cũ) =====
+Horizon: iOS, launcher over game folder /private/var/mobile/Containers/Data/Application/4E4DB147-D991-4B2B-BEFB-11ED1B08E87C/Documents, private files /private/var/mobile/Containers/Data/Application/4E4DB147-D991-4B2B-BEFB-11ED1B08E87C/Library/Application Support/Starling
+2026-12-30 15:07:00.053 HorizonPE[71273:1585107] Successfully load keyboard extensions
+Horizon renderer: Apple A12 GPU (Metal, IntegratedGpu)
+Horizon renderer: Metal offers no ray queries; the Ray Tracing switch stays off
+Horizon renderer: requesting the device (driver unnamed) with features [TEXTURE_FORMAT_16BIT_NORM | TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES | MAPPABLE_PRIMARY_BUFFERS | VERTEX_WRITABLE_STORAGE | CLEAR_TEXTURE | DEPTH_CLIP_CONTROL | TIMESTAMP_QUERY | INDIRECT_FIRST_INSTANCE | RG11B10UFLOAT_RENDERABLE] and the adapter's limits (buffers up to 985317376 bytes, storage bindings up to 985317376 bytes, 2048 texture layers)
+Horizon renderer: device ready; configuring the surface (1242x2688 Bgra8Unorm, Fifo)
+Horizon: the launcher drew its first frame
+2026-12-30 15:07:00.270 HorizonPE[71273:1585107] void * _Nullable NSMapGet(NSMapTable * _Nonnull, const void * _Nullable): map table argument is NULL
+[BlockOutline] pack_vertex=false pack_fragment=false vanilla_vertex=true vanilla_fragment=true
+Horizon: iOS is short of memory: freeing what the game does not use
+Horizon: the system is short of memory (heap 7 MB, headroom 2024 MB)
+
+===== stderr.log (2026-12-30 15:30, entry cuối trước khi gộp log) =====
+Horizon: iOS, launcher over game folder /private/var/mobile/Containers/Data/Application/4E4DB147-D991-4B2B-BEFB-11ED1B08E87C/Documents, private files /private/var/mobile/Containers/Data/Application/4E4DB147-D991-4B2B-BEFB-11ED1B08E87C/Library/Application Support/Starling
+2026-12-30 15:30:09.008 HorizonPE[19044:1883363] Successfully load keyboard extensions
+Horizon renderer: Apple A12 GPU (Metal, IntegratedGpu)
+Horizon renderer: Metal offers no ray queries; the Ray Tracing switch stays off
+Horizon renderer: requesting the device (driver unnamed) with features [TEXTURE_FORMAT_16BIT_NORM | TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES | MAPPABLE_PRIMARY_BUFFERS | VERTEX_WRITABLE_STORAGE | CLEAR_TEXTURE | DEPTH_CLIP_CONTROL | TIMESTAMP_QUERY | INDIRECT_FIRST_INSTANCE | RG11B10UFLOAT_RENDERABLE] and the adapter's limits (buffers up to 985317376 bytes, storage bindings up to 985317376 bytes, 2048 texture layers)
+Horizon renderer: device ready; configuring the surface (1242x2688 Bgra8Unorm, Fifo)
+Horizon: the launcher drew its first frame
+2026-12-30 15:30:09.182 HorizonPE[19044:1883363] void * _Nullable NSMapGet(NSMapTable * _Nonnull, const void * _Nullable): map table argument is NULL
+[BlockOutline] pack_vertex=false pack_fragment=false vanilla_vertex=true vanilla_fragment=true
+Horizon: audio output Default Device (48000 Hz, 2 channels, f32)
+Horizon: Play pressed: starting the game in this process
+Horizon: mods built into this app: accel_torch 0.2.1, accelerateddecay 0.2.2, actuallyadditions 0.2.46, allthearcanistgear 0.1.2, ambientsounds 0.2.1, appleskin_hzn 0.2.1, armorstatues 0.4.0, artifacts 0.2.1, authme 1.0.0, auto_fishing 1.0.5, auto_lectern 1.0.0, auto_reauth 1.0.0, autologin 1.1.8, bellsandwhistles 0.3.15, betterdays 0.4.0, betterdungeons 0.2.10, bettermineshafts 0.2.18, betterthanmending 0.4.0, bhc 0.2.11, bibliocraft 0.2.3, bigreactors 0.2.26, blockrunner 0.4.0, botania 0.2.0, botanypots 0.2.20, bridgingmod 0.2.3, building_generator 0.8.0, buildinggadgets2 0.2.12, bwncr 0.2.2, calc_is_short_for_calculator 0.3.5, carryon 0.3.0, centered_crosshair 1.0.0, charginggadgets 0.2.1, chat_heads 0.1.1, chathighlight 0.2.1, chattimestamps 0.2.1, chisel 0.2.43, cloudglass 0.2.3, clutter 0.2.3, comforts 0.2.1, compactmachines 0.2.7, computercraft 0.2.3, constructionstick 0.2.5, continuity 1.0.0, cpm_horizon 0.4.1, crashutilities 0.2.1, create_hypertube 0.2.3, create_reborn 0.1.19, createconnected 0.1.2, createdeco 0.1.6, createenchantmentindustry 0.1.4, createnewage 0.1.1, cropsloverain 0.4.0, data_exporter 0.2.0, deepbore_quarry_native 0.3.1, deeperdarker 0.1.16, dimstorage 0.2.15, disenchanting_table 0.2.1, durability 0.2.2, dynamicfps 0.2.2, dynamictrees 0.1.17, dysoncubeproject 0.2.7, earshot 2.1.3, effortless 0.2.1, elevatorid 0.2.2, emojiful 0.4.0, ender_undertow_cinematic 0.1.0-beta.2, enderio 0.2.17, enderstorage 0.2.17, enhancedvisuals 1.0.4, eternal_starlight 0.2.22, evilcraft 0.2.28, expandeddelight 0.6.1, extended_industrialization 0.1.2, extradisks 0.2.1, fallingtrees 0.4.0, farmersdelight 0.5.1, fastleafdecay 0.1.1, fluxnetworks 0.2.30, fog_control 2.0.1, freecam_plus 2.0.1, functionalstorage 0.2.18, galaxy_physics 0.1.0, gateways 0.2.26, glassential 0.2.2, gliders 0.1.3, gmut 0.2.3, gtceu 0.2.1, horizon_ultimine 1.0.0, hostilenetworks 0.2.38, iceandfire 0.2.1, iceandfire_rust 2.1.13-horizon.2, imfast 0.2.1, incontrol 0.2.10, industrialforegoing 0.2.51, industrialforegoingsouls 0.2.7, industrialization_overdrive 0.1.5, integratedcrafting 0.2.14, integrateddynamics 0.2.2, integratedtunnels 0.2.17, inventory_blur 1.0.0, ironfurnaces 0.2.26, ironjetpacks 0.2.0, itemtooltip 0.2.2, justdirethings 0.2.6, keybindbundles 0.1.12, kidmode 0.11.0, kungfukitty 0.0.3, laserbridges 0.2.6, laserio 0.2.2, little_big_redstone 0.2.18, living_camera 2.0.1, living_hands 1.0.1, macro_keys 1.0.2, measurements 0.2.1, mekanism 0.2.13, mekanismcovers 0.2.6, mekanismgenerators 0.2.17, mekanismtools 0.2.7, mekmm 0.2.7, minecolonies 0.2.13, mininggadgets 0.2.12, mns 0.1.5, modern_industrialization 0.2.33, moderndynamics 0.2.6, moredragoneggs 0.2.0, moreoverlays 0.1.7, morered 0.2.5, mss 0.1.0, musica 1.16.0, mysticalagradditions 0.2.6, mysticalagriculture 0.2.26, mythicupgrades 0.2.0, naturesaura 0.2.2, navis_camera 0.1.0, navis_hotbar_keys 0.1.0, navis_shulker_tooltips 0.2.1, neovitae 0.2.19, obsidianequipmentrework 0.4.0, occultism 0.2.28, oritech 0.2.56, pneumaticcraft 0.2.12, pocketstorage 0.2.5, powah 0.2.61, preferredgamerules 0.4.0, pvp_music 1.2.1, quarryplus 0.2.15, rangedpumps 0.2.10, redstonepen 0.2.8, refinedstorage 0.2.6, refinedstorage_quartz_arsenal 0.2.2, refinedtypes 0.1.8, repeatable_trial_vaults 0.2.3, restrictions 0.2.3, rftoolsbase 0.2.2, rftoolsbuilder 0.2.2, rftoolspower 0.1.28, rftoolsutility 0.2.7, rightclickharvest 0.4.0, rootsclassic 0.2.1, safespawn 0.4.0, securecrops 0.4.0, securitycraft 0.3.24, sfm 0.2.11, shield_statuses 1.0.0, silentgear 0.2.0, simplebackups 0.2.13, solcarrot 0.2.7, sootychimneys 0.5.0, sophisticatedcore 0.4.0, sound_physics_remastered 1.0.0, spelunkery 0.2.2, statuseffectbars 1.0.0, stepcrafter 0.2.12, storagedelight 0.2.5, subsense 2.0.1, sushigocrafting 0.2.12, techreborn 0.2.1, the_bumblezone 0.1.2, the_lost_cities 0.1.59, theurgy 0.2.3, third_person_camera 0.2.0, tiab 0.2.3, timeformatter 0.2.1, toms_storage 0.3.0, toolbelt 0.2.14, torchmaster 0.2.1, transfer_labels 0.2.2, twinsession 1.0.0, ukus_armor_hud 1.0.0, undergarden 0.2.2, universal_viewer 0.2.1, universalgrid 0.2.5, utilityvest 0.1.17, vastadventures 0.10.2, vastbackpacks 0.3.1, vastenchanting 0.2.2, vastrifts 0.2.2, vastspawners 0.3.2, vasttweaks 1.2.3, veinsweep 0.6.7, vmp_fabric 1.0.0, voice_chat 1.0.3, voicechat_client 0.4.0, wayfarer_stones_native 0.8.1, whenchat 0.2.0, wstweaks 0.2.0, xnet 0.2.26, yungsextras 0.2.0
+Horizon: 15 of the 208 mods in this app are on
+Cosmetics: their hooks came too late: the game already started: hooks register before it runs
+Horizon 0.1.0
+Horizon: iOS, game folder /private/var/mobile/Containers/Data/Application/4E4DB147-D991-4B2B-BEFB-11ED1B08E87C/Documents, private files /private/var/mobile/Containers/Data/Application/4E4DB147-D991-4B2B-BEFB-11ED1B08E87C/Library/Application Support/Starling, arguments ["--resources", "/private/var/mobile/Containers/Data/Application/4E4DB147-D991-4B2B-BEFB-11ED1B08E87C/Library/Application Support/Starling/resources"]
+Open file limit raised from Some(256) to None
+Horizon: starting with the last world's mods {"cloudglass", "constructionstick", "createdeco", "extradisks", "glassential", "iceandfire", "mekmm", "mysticalagriculture", "orbital", "oritech"}
+Mod settings snapshot omitted keys: unsafe or unreadable entry, or enumeration limit
+Error while loading the narrator: Unsupported platform ios
+Horizon: startup: the resource loader is started 36561 ms after the app began
+Horizon: startup: memory RAM 3.7 GB · heap 4 MB · headroom 2301 MB
+Horizon: startup: the resource loader is started 36561 ms after the app began
+Horizon renderer: Apple A12 GPU (Metal, IntegratedGpu)
+Horizon renderer: Metal offers no ray queries; the Ray Tracing switch stays off
+Horizon renderer: requesting the device (driver unnamed) with features [TEXTURE_FORMAT_16BIT_NORM | TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES | MAPPABLE_PRIMARY_BUFFERS | VERTEX_WRITABLE_STORAGE | CLEAR_TEXTURE | DEPTH_CLIP_CONTROL | TIMESTAMP_QUERY | INDIRECT_FIRST_INSTANCE | RG11B10UFLOAT_RENDERABLE] and the adapter's limits (buffers up to 985317376 bytes, storage bindings up to 985317376 bytes, 2048 texture layers)
+Horizon renderer: device ready; configuring the surface (2688x1242 Bgra8Unorm, Fifo)
+Horizon: startup: the window and its boot screen are ready 36652 ms after the app began
+Horizon: startup: memory RAM 3.7 GB · heap 6 MB · headroom 2286 MB
+Horizon: startup: the window and its boot screen are ready 36652 ms after the app began
+Horizon: startup: the first frame is shown 36659 ms after the app began
+Horizon: startup: memory RAM 3.7 GB · heap 7 MB · headroom 2270 MB
+Horizon: loading screen shown after 782 ms
+Horizon: startup: the first frame is shown 36659 ms after the app began
+Horizon: iOS is short of memory: freeing what the game does not use
+Horizon: content from 16 mod(s) in /private/var/mobile/Containers/Data/Application/4E4DB147-D991-4B2B-BEFB-11ED1B08E87C/Library/Application Support/Starling/.horizon-cache/mod-content/3a8268df4f170336
+Horizon: ignoring minecraft:ambient_entity_effect: no such vanilla particle in this version
+Mod settings snapshot omitted keys: unsafe or unreadable entry, or enumeration limit
+[CTM] stage=pack_parse optifine_rules=0 source=resource_packs
+model glassential:block/colorable_glass: unknown loader fusion:model; only its elements are drawn
+model glassential:block/colorable_stained_glass: unknown loader fusion:model; only its elements are drawn
+model glassential:block/glass_dark_ethereal: unknown loader fusion:model; only its elements are drawn
+model glassential:block/glass_dark_ethereal_reverse: unknown loader fusion:model; only its elements are drawn
+model glassential:block/glass_ethereal: unknown loader fusion:model; only its elements are drawn
+model glassential:block/glass_ethereal_reverse: unknown loader fusion:model; only its elements are drawn
+model glassential:block/glass_ghostly: unknown loader fusion:model; only its elements are drawn
+model glassential:block/glass_light: unknown loader fusion:model; only its elements are drawn
+model glassential:block/glass_light_tinted: unknown loader fusion:model; only its elements are drawn
+model glassential:block/glass_redstone: unknown loader fusion:model; only its elements are drawn
+model glassential:block/glass_redstone_tinted: unknown loader fusion:model; only its elements are drawn
+model glassential:block/gravity_glass: unknown loader fusion:model; only its elements are drawn
+model glassential:block/ice_glass: unknown loader fusion:model; only its elements are drawn
+model glassential:block/iron_glass: unknown loader fusion:model; only its elements are drawn
+model glassential:block/obsidian_glass: unknown loader fusion:model; only its elements are drawn
+model glassential:block/sandstone_glass: unknown loader fusion:model; only its elements are drawn
+model glassential:block/smart_glass: unknown loader fusion:model; only its elements are drawn
+model glassential:block/smart_glass_frosted: unknown loader fusion:model; only its elements are drawn
+model glassential:block/stone_glass: unknown loader fusion:model; only its elements are drawn
+[BlockOutline] pack_vertex=false pack_fragment=false vanilla_vertex=true vanilla_fragment=true
+Horizon: using the missing texture for oritech:block/fluid/fluid_strange_pale_2: assets/oritech/textures/block/fluid/fluid_strange_pale_2.png
+Horizon: UI bundle ready after 2924 ms
+Horizon: loading the title artwork after 2930 ms
+Horizon: startup: the menu files are in 38821 ms after the app began
+Horizon: startup: memory RAM 3.7 GB · heap 7 MB · headroom 1869 MB
+Horizon: startup: the menu files are in 38821 ms after the app began
+Horizon: Fusion texture glassential:block/glass: glassential:block/glass isn't a 8 x 6 grid of square tiles
+Horizon: Fusion texture glassential:block/vanilla_glass/white_stained_glass: glassential:block/vanilla_glass/white_stained_glass isn't a 8 x 6 grid of square tiles
+Horizon: Fusion texture glassential:block/obsidian_glass: glassential:block/obsidian_glass isn't a 8 x 6 grid of square tiles
+Horizon: Fusion texture glassential:block/sandstone_glass: glassential:block/sandstone_glass isn't a 8 x 6 grid of square tiles
+Horizon: Fusion texture glassential:block/smart_glass: glassential:block/smart_glass isn't a 8 x 6 grid of square tiles
+Horizon: Fusion texture glassential:block/smart_glass_frosted: glassential:block/smart_glass_frosted isn't a 8 x 6 grid of square tiles
+Horizon: Fusion texture glassential:block/stone_glass: glassential:block/stone_glass isn't a 8 x 6 grid of square tiles
+Horizon: block sprites: 1613 layers at 128 px (largest 256 px, budget 256 MiB)
+Horizon: startup: the title is drawn 38922 ms after the app began
+Horizon: startup: memory RAM 3.7 GB · heap 7 MB · headroom 1719 MB
+Horizon: startup: the title is drawn 38922 ms after the app began
+Horizon: audio output Default Device (48000 Hz, 2 channels, f32)
+load core tables: 3.53s
+load pack tables: 3.64s
+Horizon: core-ready after 3674 ms
+Horizon: handoff CPU resources prepared on worker in 171 ms
+Horizon: startup: the resources are loaded 39737 ms after the app began
+Horizon: startup: memory RAM 3.7 GB · heap 7 MB · headroom 1442 MB
+Horizon: startup: the resources are loaded 39737 ms after the app began
+Horizon: 512 block textures per array (the GPU's limit)
+Horizon renderer: HDR output scRGB
+Horizon renderer: creating the pipelines
+Horizon: 1613 block textures in 4 arrays
+Horizon renderer: a world below the window's size goes up sharp
+Horizon renderer: pipelines ready (multi-draw on, occlusion culling off, GPU culling unavailable, GPU timer on)
+Horizon: startup: the world's renderer is built 40591 ms after the app began
+Horizon: startup: memory RAM 3.7 GB · heap 11 MB · headroom 1260 MB
+Horizon: startup: the world's renderer is built 40591 ms after the app began
+load items: 5.56s
+Mod settings snapshot omitted keys: unsafe or unreadable entry, or enumeration limit
+Horizon: resources loaded in 6.8s; 38395 block states, 1907 items, 67 biomes; 4 worker threads
+Horizon: rest-ready after 6851 ms
+[BlockOutline] shader=false output=2688x1242 width_px=3.50 format=Bgra8Unorm
+Horizon: world renderer ready after 6949 ms
+[Mods] stage=registry id=accurate_block_placement source=mixin metadata=1.0.0
+[Mods] stage=registry id=ans_beyond source=mixin metadata=1.0.0
+[Mods] stage=registry id=appleskin source=mixin metadata=0.1.3
+[Mods] stage=registry id=armor_status source=mixin metadata=1.0.0
+[Mods] stage=registry id=biomecompass source=mixin metadata=0.2.2
+[Mods] stage=registry id=bridgingmod_pe source=mixin metadata=1.0.0
+[Mods] stage=registry id=connected_textures source=mixin metadata=0.1.7
+[Mods] stage=registry id=coords_hud source=mixin metadata=2.0.0
+[Mods] stage=registry id=day_clock source=mixin metadata=1.0.0
+[Mods] stage=registry id=death_coords source=mixin metadata=1.0.0
+[Mods] stage=registry id=durability_notifier source=mixin metadata=1.0.0
+[Mods] stage=registry id=dynamiclights source=mixin metadata=1.0.3
+[Mods] stage=registry id=enchantmenthints source=mixin metadata=0.1.0
+[Mods] stage=registry id=footsteps source=mixin metadata=1.0.0
+[Mods] stage=registry id=freecam source=mixin metadata=1.0.1
+[Mods] stage=registry id=freelook source=mixin metadata=1.0.0
+[Mods] stage=registry id=gui_tween source=mixin metadata=0.1.2-ios
+[Mods] stage=registry id=horizon_physics source=mixin metadata=0.20.11
+[Mods] stage=registry id=jade source=mixin metadata=26.3.8
+[Mods] stage=registry id=liteminer source=mixin metadata=1.0.0
+[Mods] stage=registry id=orbital source=mixin metadata=0.5.20
+[Mods] stage=registry id=punchy source=mixin metadata=0.1.8
+[Mods] stage=registry id=rightharvest source=mixin metadata=0.1.1
+[Mods] stage=registry id=shooting_star source=mixin metadata=0.13.0-ios
+[Mods] stage=registry id=shulker_peek source=mixin metadata=0.1.0
+[Mods] stage=registry id=smartf3 source=mixin metadata=0.1.0
+[Mods] stage=registry id=sound_physics source=mixin metadata=1.1.0
+[Mods] stage=registry id=status_effect_hud source=mixin metadata=1.0.0
+[Mods] stage=registry id=treefall source=mixin metadata=0.3.1
+[Mods] stage=registry id=vein_miner source=mixin metadata=1.0.0
+[Mods] stage=registry id=viahorizon source=mixin metadata=0.8.8-dev
+[Mods] stage=registry id=waymap source=mixin metadata=0.2.1
+[Mods] stage=registry id=wrench source=mixin metadata=0.1.0
+[Mods] stage=registry id=zoom source=mixin metadata=2.0.0
+[Mods] stage=start sdk=15 enabled=18 metadata=242 adapters=0x400004
+[Mods] id=connected_textures native=mixin state=disabled
+[Mods] id=sound_physics native=mixin state=disabled
+[Mods] id=freecam native=mixin state=disabled
+[Mods] id=freelook native=mixin state=enabled
+[Mods] id=footsteps native=mixin state=disabled
+[Mods] id=treefall native=mixin state=disabled
+[Mods] id=horizon_physics native=mixin state=disabled
+[Mods] id=punchy native=mixin state=enabled
+Mod settings snapshot omitted keys: unsafe or unreadable entry, or enumeration limit
+Mod settings snapshot omitted keys: unsafe or unreadable entry, or enumeration limit
+Horizon: startup: the handoff to the game is complete 43018 ms after the app began
+Horizon: startup: memory RAM 3.7 GB · heap 11 MB · headroom 1407 MB
+Horizon: startup handoff 265 ms (renderer 73 ms, start_game 168 ms)
+Horizon: startup: the handoff to the game is complete 43018 ms after the app began
+Horizon: touch hub draw: scale 3 insets [0.0, 0.0, 0.0, 0.0] width 896 utility offset 0
+Horizon renderer: acquiring the first frame
+Metal pacing: unlock=false fifo=true frameGen=false hdr=false blur=true intermediateEligible=false linear16=false
+Horizon renderer: submitting the first frame
+Horizon renderer: presenting the first frame
+iOS FPS: requested=260 effective=60 (260=unlimited) vsync=false battery=false
+Horizon: first frame after 274 ms
+Horizon: touch hub hit: scale 3 insets [0.0, 0.0, 0.0, 0.0] width 896 utility offset 0
+iOS FPS: requested=260 effective=60 (260=unlimited) vsync=true battery=false
+iOS FPS: requested=260 effective=60 (260=unlimited) vsync=false battery=false
+iOS FPS: requested=260 effective=30 (260=unlimited) vsync=false battery=true
+iOS FPS: requested=260 effective=60 (260=unlimited) vsync=false battery=false
+Horizon: touch hub draw: scale 3 insets [0.0, 0.0, 0.0, 0.0] width 896 utility offset 24
+Metal pacing: unlock=false fifo=true frameGen=false hdr=false blur=false intermediateEligible=true linear16=false
+Horizon: touch hub hit: scale 3 insets [0.0, 0.0, 0.0, 0.0] width 896 utility offset 24
+Horizon: menu tap at (1204,759) -> click pair
+Horizon: title press at cursor (401,253) batch 896x414 sound true
+Horizon: touch hub draw: scale 3 insets [0.0, 0.0, 0.0, 0.0] width 896 utility offset 0
+Metal pacing: unlock=false fifo=true frameGen=false hdr=false blur=true intermediateEligible=false linear16=false
+Horizon: touch hub hit: scale 3 insets [0.0, 0.0, 0.0, 0.0] width 896 utility offset 0
+
+===== previous-stderr-2.log (2027-01-02 11:30:52, run trước lần crash cuối) =====
+2027-01-02 11:30:52.031 Nivara[91049:4492649] Successfully load keyboard extensions
+Sunrise renderer: trying OpenGL (Vulkan surface: Failed to create surface for any enabled backend: {})
+Sunrise renderer: trying OpenGL (Vulkan surface: Failed to create surface for any enabled backend: {})
+No Vulkan or OpenGL graphics driver found: Sunrise needs the Vulkan loader (libvulkan.so.1) and a Vulkan driver for your GPU (Mesa's, or NVIDIA's), or OpenGL through EGL (Vulkan surface: Failed to create surface for any enabled backend: {}; OpenGL surface: Failed to create surface for any enabled backend: {})
+
+===== stderr-2.log (2027-01-02 11:30:53, lần vào app crash ngay) =====
+2027-01-02 11:30:53.332 Nivara[91056:4492703] Successfully load keyboard extensions
+No Vulkan or OpenGL graphics driver found: Sunrise needs the Vulkan loader (libvulkan.so.1) and a Vulkan driver for your GPU (Mesa's, or NVIDIA's), or OpenGL through EGL (OpenGL surface: Failed to create surface for any enabled backend: {})

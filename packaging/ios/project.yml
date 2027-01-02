@@ -1,9 +1,9 @@
-# Starling (iOS), an iOS port of Horizon based on Starling's Android port, as an XcodeGen spec
-# (IOS-SYNC.md): the app HorizonPE.app, bundle identifier starling.ios.vetcuongje, "Starling iOS" under its icon
+# Nivara, an iOS port of Horizon based on Starling's Android port, as an XcodeGen spec
+# (IOS-SYNC.md): the app Nivara.app, bundle identifier com.nivara.vetcuongje, "Nivara" under its icon
 # (GameInfo.plist).
 #
 # Xcode does not like being edited in source control, so the repository keeps this file and
-# `xcodegen` writes HorizonPE.xcodeproj from it:
+# `xcodegen` writes Nivara.xcodeproj from it:
 #   brew install xcodegen && cd packaging/ios && xcodegen generate
 # Generating from this directory matters: $(SRCROOT) below is this directory.
 #
@@ -12,7 +12,7 @@
 # beside it what Starling's APK carries in assets/ (tools/ios_prepare.py makes them in
 # .local/ios/assets: the game tables horizon-prepare made, the setup's skin, Starling Visuals).
 # .github/workflows/ios.yml runs the same steps for the unsigned .ipa.
-name: HorizonPE
+name: Nivara
 options:
   pathBase: project
   createIntermediateGroups: true
@@ -42,12 +42,12 @@ targets:
   #   2. Xcode links GameShell/main.m, which only gives the target an executable.
   #   3. The post-compile phase replaces that executable with the Rust one and adds the assets;
   #      Xcode signs the bundle afterwards, so what reaches the phone carries a valid signature.
-  HorizonPE:
+  Nivara:
     type: application
     platform: iOS
-    productName: HorizonPE
+    productName: Nivara
     entitlements:
-      path: HorizonPE.entitlements
+      path: Nivara.entitlements
       properties:
         com.apple.developer.kernel.increased-memory-limit: true
         com.apple.developer.kernel.extended-virtual-addressing: true
@@ -74,7 +74,7 @@ targets:
           cd "$SRCROOT/../.."
           # CI builds the game in its own step first and sets this, so the bundle step does not compile it twice.
           if [ -n "${HORIZON_GAME_PREBUILT:-}" ] && [ -x "target/$IOS_TARGET/release/horizon-ios-game" ]; then
-            echo "Starling: using the game Cargo already built (HORIZON_GAME_PREBUILT)."
+            echo "Nivara: using the game Cargo already built (HORIZON_GAME_PREBUILT)."
             exit 0
           fi
           cargo build --release --target "$IOS_TARGET" -p horizon-ios-game
@@ -104,14 +104,14 @@ targets:
           fi
           cp "$game" "$bundle/$EXECUTABLE_NAME"
           chmod +x "$bundle/$EXECUTABLE_NAME"
-          echo "Starling: $bundle/$EXECUTABLE_NAME is now the Rust game, $(stat -f %z "$bundle/$EXECUTABLE_NAME") bytes."
+          echo "Nivara: $bundle/$EXECUTABLE_NAME is now the Rust game, $(stat -f %z "$bundle/$EXECUTABLE_NAME") bytes."
           # What Starling's APK carries in assets/, read by the game's platform::asset (ios.rs) and
           # its preparer (engine-data.zip, preparer.rs).
           assets="$root/.local/ios/assets"
           if [ -d "$assets" ]; then
             mkdir -p "$bundle/assets"
             cp "$assets"/* "$bundle/assets/"
-            echo "Starling: bundled $(ls "$assets" | tr '\n' ' ')"
+            echo "Nivara: bundled $(ls "$assets" | tr '\n' ' ')"
           else
             echo "warning: no $assets; run tools/ios_prepare.py first, or the setup can't prepare the game."
           fi
@@ -120,16 +120,16 @@ targets:
         INFOPLIST_FILE: GameInfo.plist
         GENERATE_INFOPLIST_FILE: NO
         # A separate app from Horizon's iOS app (dev.horizon.game): both install side by side.
-        PRODUCT_BUNDLE_IDENTIFIER: starling.ios.vetcuongje
-        PRODUCT_NAME: HorizonPE
+        PRODUCT_BUNDLE_IDENTIFIER: com.nivara.vetcuongje
+        PRODUCT_NAME: Nivara
         TARGETED_DEVICE_FAMILY: "1,2"
         # The name inside the bundle, so GameInfo.plist's CFBundleExecutable is true of this build.
-        EXECUTABLE_NAME: HorizonPE
+        EXECUTABLE_NAME: Nivara
 
 schemes:
-  HorizonPE:
+  Nivara:
     build:
       targets:
-        HorizonPE: All
+        Nivara: All
     run:
       config: Release

@@ -312,7 +312,7 @@ pub fn export_from(home: &Path, player: &Path) -> Result<PathBuf, String> {
             }
         }
         let launcher_logs = home.join("launcher/logs");
-        for name in ["latest.log", "previous.log"] {
+        for name in ["latest.log", "previous.log", "latestlog", "latestlogold"] {
             let file = launcher_logs.join(name);
             if fs::symlink_metadata(&file).is_ok_and(|meta| meta.is_file()) {
                 files.push((file, format!("launcher-{name}")));
@@ -326,10 +326,14 @@ pub fn export_from(home: &Path, player: &Path) -> Result<PathBuf, String> {
                 | "perf-sessions.json" => 0,
                 "latest.log"
                 | "previous.log"
+                | "latestlog"
+                | "latestlogold"
                 | "previous-run.log"
                 | "previous-error.txt"
                 | "launcher-latest.log"
-                | "launcher-previous.log" => 1,
+                | "launcher-previous.log"
+                | "launcher-latestlog"
+                | "launcher-latestlogold" => 1,
                 n if n.starts_with("sunrise-performance-") => 2,
                 _ => 3,
             };

@@ -2,19 +2,19 @@
 """Starling's game files for the iOS app, made in CI (IOS-SYNC.md, crates/horizon-ios-prepare).
 
 Starling's Android app prepares the game on the phone: its download of the official files, then
-horizon-prepare with a Java runtime. iOS lets an app run no Java, so this runs the same preparer
+sunrise-prepare with a Java runtime. iOS lets an app run no Java, so this runs the same preparer
 here, once, and the app carries what it made, without Mojang's own files:
 
 1. the pinned official files from Mojang, each checked against research-lock.json and Mojang's
    hashes, in the official launcher's layout (what the phone's own download makes);
-2. horizon-prepare over them, as the phone runs it (--prepare --complete), on a case-sensitive
+2. sunrise-prepare over them, as the phone runs it (--prepare --complete), on a case-sensitive
    volume as a phone's file system is;
 3. horizon-ios-prepare pack: the tables it generated into engine-data.zip, with the recipe that
    lays Mojang's files out again from the player's own download. The tables are named by what they
    hold (tools/prepare_output.py's digest, which counts what a file means, not its bytes: the
    preparer does not write the same bytes twice), so an app update that changes no table keeps the
    files the phone laid out and the first start after it prepares nothing;
-4. horizon-ios-prepare check: that layout, done here as the phone does it, is horizon-prepare's
+4. horizon-ios-prepare check: that layout, done here as the phone does it, is sunrise-prepare's
    folder file for file, and the zip holds none of Mojang's files;
 5. the other files the app carries, zipped as packaging/android/build_apk.py zips them for the APK
    (lowbudget.zip, StarlingVisuals.zip).
@@ -69,7 +69,7 @@ def download_game(version, directory, *, pin_root=ROOT):
     if version != pins['version']:
         raise ValueError(f"This engine implements {pins['version']}; {version} is unsupported")
     # The version file research-lock.json pins, by its hash: Mojang republishes it now and then,
-    # and horizon-prepare accepts only the pinned ones (as the phone's download fetches it).
+    # and sunrise-prepare accepts only the pinned ones (as the phone's download fetches it).
     versions = directory / 'versions' / version
     manifest_path = versions / f'{version}.json'
     pinned = pins['manifest_sha1']
@@ -141,7 +141,7 @@ def main():
     for key in ['HORIZON_HOME', 'HORIZON_LAUNCHER_HOME', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME']:
         environment[key] = str(isolated / key.lower())
     environment.update(HORIZON_LAUNCHER_NO_SELF_UPDATE='1')
-    cargo('run', '--release', '-p', 'horizon-prepare', '--', '--root', ROOT, '--prepare', '--complete',
+    cargo('run', '--release', '-p', 'sunrise-prepare', '--', '--root', ROOT, '--prepare', '--complete',
           '--minecraft-dir', minecraft, '--server-jar', server, '--java-home', args.java_home,
           '--output', resources, env=environment)
 

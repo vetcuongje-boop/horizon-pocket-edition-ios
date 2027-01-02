@@ -1,0 +1,4 @@
+2027-01-02 11:30:52.031 Nivara[91049:4492649] Successfully load keyboard extensions
+Sunrise renderer: trying OpenGL (Vulkan surface: Failed to create surface for any enabled backend: {})
+Sunrise renderer: trying OpenGL (Vulkan surface: Failed to create surface for any enabled backend: {})
+No Vulkan or OpenGL graphics driver found: Sunrise needs the Vulkan loader (libvulkan.so.1) and a Vulkan driver for your GPU (Mesa's, or NVIDIA's), or OpenGL through EGL (Vulkan surface: Failed to create surface for any enabled backend: {}; OpenGL surface: Failed to create surface for any enabled backend: {})

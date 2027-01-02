@@ -58,6 +58,10 @@ on:
         description: "The macOS runner (macos-26; macos-15 when macos-26 runners are short)"
         type: string
         default: macos-26
+      engine264:
+        description: "Build and publish the 26.4.1 engine payload (off: standard IPA only, the second engine build is skipped; the launcher can still download an existing payload)"
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       runner:
@@ -94,6 +98,9 @@ on:
         default: 7
       simulator:
         description: Also build and start it in the Simulator
+        type: boolean
+        default: false
+      engine264:
         type: boolean
         default: false
 permissions:
@@ -406,6 +413,9 @@ jobs:
         env:
           # A build for others: no developer launch arguments (main.rs PUBLIC_BUILD).
           HORIZON_IOS_PUBLIC: "1"
+          # The version the iOS launcher shows (launcher.rs `app_version`); keep in step
+          # with packaging/ios/project.yml's MARKETING_VERSION.
+          HORIZON_IOS_APP_VERSION: "2.0.0"
           # The Microsoft sign-in app (shared/account.rs): a repository variable, else the built-in one.
           HORIZON_MSA_CLIENT_ID: ${{ vars.HORIZON_MSA_CLIENT_ID }}
         run: |
@@ -461,6 +471,45 @@ jobs:
         with:
           path: .local/ios-cache/minecraft
           key: ios-minecraft-${{ hashFiles('research-lock.json') }}
+      # The 26.4.1 engine beside this one: its game data, packed by the same prepare that
+      # packs 26.3's (runtime.py stages the pinned candidate engine; this tree is untouched),
+      # and its library for the phone. The launcher's engine picker loads both at Play.
+      - name: Prepare the 26.4.1 engine and its game data
+        if: ${{ inputs.engine264 && !cancelled() }}
+        run: |
+          set -euo pipefail
+          python3 tools/experimental264/runtime.py prepare --java-home "$JAVA_HOME" | tee engine264-prepare.log
+          zip_path=$(grep -o '[^ ]*engine-data\.zip' engine264-prepare.log | tail -1)
+          test -f "$zip_path"
+          echo "ENGINE264_ZIP=$zip_path" >> "$GITHUB_ENV"
+          echo "::notice::26.4.1 game data: $zip_path ($(du -h "$zip_path" | cut -f1))"
+      - name: Build the 26.4.1 engine library for iOS
+        if: ${{ inputs.engine264 && !cancelled() }}
+        run: |
+          set -euo pipefail
+          python3 tools/experimental264/runtime.py ios-app | tee engine264-app.log
+          dylib_path=$(grep -o '[^ ]*libhorizon_ios\.dylib' engine264-app.log | tail -1)
+          test -f "$dylib_path"
+          echo "ENGINE264_DYLIB=$dylib_path" >> "$GITHUB_ENV"
+          echo "::notice::26.4.1 engine library: $dylib_path ($(du -h "$dylib_path" | cut -f1))"
+      # The 26.4.1 payload the launcher downloads (publish264 puts it on the release):
+      # checksummed, so the device verifies what it fetched before loading any of it.
+      - name: Package the 26.4.1 payload for the launcher download
+        if: ${{ inputs.engine264 && !cancelled() }}
+        run: |
+          set -euo pipefail
+          mkdir -p engine264-payload
+          cp "$ENGINE264_DYLIB" engine264-payload/libhorizon_ios.dylib
+          cp "$ENGINE264_ZIP" engine264-payload/engine-data264.zip
+          (cd engine264-payload && shasum -a 256 libhorizon_ios.dylib engine-data264.zip > engine264-sha256.txt)
+          cat engine264-payload/engine264-sha256.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.engine264 && !cancelled() }}
+        with:
+          name: engine264-payload
+          path: engine264-payload
+          retention-days: 7
+          if-no-files-found: error
       - name: Prepare the game files and prove the phone lays them out the same
         if: ${{ !cancelled() }}
         run: |
@@ -478,14 +527,14 @@ jobs:
           set -euo pipefail
           command -v xcodegen >/dev/null || brew install xcodegen
           ( cd packaging/ios && xcodegen generate )
-          HORIZON_GAME_PREBUILT=1 xcodebuild -project packaging/ios/HorizonPE.xcodeproj \
-            -target HorizonPE -configuration Release -sdk iphoneos -arch arm64 \
+          HORIZON_GAME_PREBUILT=1 xcodebuild -project packaging/ios/Nivara.xcodeproj \
+            -target Nivara -configuration Release -sdk iphoneos -arch arm64 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY= CODE_SIGNING_REQUIRED=NO \
             DEBUG_INFORMATION_FORMAT=dwarf \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             CONFIGURATION_BUILD_DIR="$PWD/build-ios" \
             build > xcode-build.log 2>&1 || { tail -80 xcode-build.log; exit 1; }
-          app=build-ios/HorizonPE.app
+          app=build-ios/Nivara.app
           # The version project.yml sets, as iOS and the sideloading apps will show it.
           shown=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
           id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
@@ -494,8 +543,11 @@ jobs:
           for asset in engine-data.zip lowbudget.zip StarlingVisuals.zip; do
             test -f "$app/assets/$asset" || { echo "::error::the app has no assets/$asset"; exit 1; }
           done
-          cmp -s "$app/HorizonPE" "target/$IOS_TARGET/release/horizon-ios-game" \
+          cmp -s "$app/Nivara" "target/$IOS_TARGET/release/horizon-ios-game" \
             || { echo '::error::the app does not contain the Rust game'; exit 1; }
+          # The 26.4.1 engine and its game data are NOT bundled (they would double the .ipa):
+          # they publish to the engine264 release (publish264 below), and the launcher
+          # downloads them on-device when the player picks that engine.
           # What the game says it was built with (game/mods.rs BUILD_INFO, beside its program):
           # the Mods page and crash reports name these mods.
           if [ -f "$RUNNER_TEMP/native-mods.json" ]; then
@@ -539,8 +591,8 @@ jobs:
           fi
           rm -rf game && mkdir -p game/Payload
           cp -a "$app" game/Payload/
-          ( cd game && zip -qry ../HorizonPE-iOS-unsigned.ipa Payload )
-          ls -l HorizonPE-iOS-unsigned.ipa
+          ( cd game && zip -qry ../Nivara-iOS-unsigned.ipa Payload )
+          ls -l Nivara-iOS-unsigned.ipa
       - name: Say what the native mods did
         if: ${{ failure() && inputs.mods }}
         run: |
@@ -558,7 +610,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import zipfile
-          with zipfile.ZipFile('HorizonPE-iOS-unsigned.ipa') as ipa:
+          with zipfile.ZipFile('Nivara-iOS-unsigned.ipa') as ipa:
               names = ipa.namelist()
           # A catalog mod's own content (horizon-native-mods/<id>/) has sounds of its own and a
           # data/minecraft/ folder (its tags and recipes for the game's names): the mod's files
@@ -566,7 +618,7 @@ jobs:
           def games(n):
               if n.endswith(('.jar', 'asset-index.json')):
                   return True
-              if n.startswith('Payload/HorizonPE.app/horizon-native-mods/'):
+              if n.startswith('Payload/Nivara.app/horizon-native-mods/'):
                   return False
               return n.endswith('.ogg') or '/minecraft/' in n
           bad = [n for n in names if games(n)]
@@ -578,7 +630,7 @@ jobs:
         if: ${{ inputs.deliver || inputs.mods || inputs.catalog_mods }}
         with:
           name: ${{ inputs.artifact || format('horizon-pe-ios-{0}{1}', github.run_number, (inputs.mods || inputs.catalog_mods) && '-native-mods' || '') }}
-          path: HorizonPE-iOS-unsigned.ipa
+          path: Nivara-iOS-unsigned.ipa
           retention-days: ${{ inputs.retention || 30 }}
           if-no-files-found: error
 
@@ -587,14 +639,14 @@ jobs:
         if: ${{ inputs.deliver && !inputs.artifact }}
         run: |
           set -euo pipefail
-          app=game/Payload/HorizonPE.app
+          app=game/Payload/Nivara.app
           # Only the ad-hoc TrollStore build uses this stable private access group.
           # Normal signing must use the provisioning profile's App ID prefix.
           python3 - "$app/Info.plist" "$RUNNER_TEMP/trollstore.plist" <<'PY'
           import plistlib, sys
           with open(sys.argv[1], 'rb') as f:
               bundle = plistlib.load(f)['CFBundleIdentifier']
-          with open('packaging/ios/HorizonPE.entitlements', 'rb') as f:
+          with open('packaging/ios/Nivara.entitlements', 'rb') as f:
               ent = plistlib.load(f)
           identity = 'STARLING18.' + bundle
           ent['application-identifier'] = identity
@@ -605,23 +657,25 @@ jobs:
           codesign --force --sign - --timestamp=none --entitlements "$RUNNER_TEMP/trollstore.plist" "$app"
           codesign --verify --strict "$app"
           codesign -d --entitlements :- "$app" > "$RUNNER_TEMP/memory.plist"
-          python3 - "$RUNNER_TEMP/memory.plist" <<'PY'
+          python3 - "$RUNNER_TEMP/memory.plist" "$app/Info.plist" <<'PY'
           import plistlib, sys
           with open(sys.argv[1], 'rb') as f:
               signed = plistlib.load(f)
-          expected = 'STARLING18.starling.ios.vetcuongje'
+          with open(sys.argv[2], 'rb') as f:
+              bundle = plistlib.load(f)['CFBundleIdentifier']
+          expected = 'STARLING18.' + bundle
           if signed.get('application-identifier') != expected or signed.get('keychain-access-groups') != [expected]:
               raise SystemExit('Missing or incorrect TrollStore Keychain identity')
           for key in ('increased-memory-limit', 'extended-virtual-addressing'):
               if signed.get('com.apple.developer.kernel.' + key) is not True:
                   raise SystemExit('Missing memory entitlement: ' + key)
           PY
-          (cd game && zip -qry ../HorizonPE-iOS-TrollStore.ipa Payload)
+          (cd game && zip -qry ../Nivara-iOS-TrollStore.ipa Payload)
       - uses: actions/upload-artifact@v4
         if: ${{ inputs.deliver && !inputs.artifact }}
         with:
           name: horizon-pe-trollstore-${{ github.run_number }}
-          path: HorizonPE-iOS-TrollStore.ipa
+          path: Nivara-iOS-TrollStore.ipa
           retention-days: ${{ inputs.retention || 30 }}
           if-no-files-found: error
 
@@ -738,19 +792,19 @@ jobs:
           python3 tools/ios_prepare.py --art-only
           command -v xcodegen >/dev/null || brew install xcodegen
           ( cd packaging/ios && xcodegen generate )
-          HORIZON_GAME_PREBUILT=1 xcodebuild -project packaging/ios/HorizonPE.xcodeproj \
-            -target HorizonPE -configuration Release -sdk iphonesimulator -arch arm64 \
+          HORIZON_GAME_PREBUILT=1 xcodebuild -project packaging/ios/Nivara.xcodeproj \
+            -target Nivara -configuration Release -sdk iphonesimulator -arch arm64 \
             IOS_TARGET="$IOS_TARGET" CODE_SIGN_IDENTITY=- \
             CONFIGURATION_BUILD_DIR="$PWD/build-sim" \
             build > xcode-sim.log 2>&1 || { tail -80 xcode-sim.log; exit 1; }
           # The catalog mods' packages beside the program, as the .ipa has them: the engine
           # refuses a built mod without its package.
           if [ -d "$RUNNER_TEMP/catalog/horizon-native-mods" ]; then
-            cp -R "$RUNNER_TEMP/catalog/horizon-native-mods" build-sim/HorizonPE.app/horizon-native-mods
-            cp "$RUNNER_TEMP/catalog-mods.json" build-sim/HorizonPE.app/catalog-mods.json
+            cp -R "$RUNNER_TEMP/catalog/horizon-native-mods" build-sim/Nivara.app/horizon-native-mods
+            cp "$RUNNER_TEMP/catalog-mods.json" build-sim/Nivara.app/catalog-mods.json
           fi
           if [ -f "$RUNNER_TEMP/native-mods.json" ]; then
-            cp "$RUNNER_TEMP/native-mods.json" build-sim/HorizonPE.app/native-mods.json
+            cp "$RUNNER_TEMP/native-mods.json" build-sim/Nivara.app/native-mods.json
           fi
           # Actions & Beyond's content pack, as the .ipa carries it (see the Bundle step).
           if [ -f "$RUNNER_TEMP/native-mods.json" ] && grep -q '"ans_beyond"' "$RUNNER_TEMP/native-mods.json"; then
@@ -762,13 +816,13 @@ jobs:
             printf '{"pack":{"pack_format":97,"description":"Actions & Beyond animation resources"}}' \
               > "$RUNNER_TEMP/ans-pack/pack.mcmeta"
             ( cd "$RUNNER_TEMP/ans-pack" && zip -qry "$RUNNER_TEMP/ans-animation.zip" pack.mcmeta assets )
-            mkdir -p build-sim/HorizonPE.app/assets
-            cp "$RUNNER_TEMP/ans-animation.zip" build-sim/HorizonPE.app/assets/ans-animation.zip
+            mkdir -p build-sim/Nivara.app/assets
+            cp "$RUNNER_TEMP/ans-animation.zip" build-sim/Nivara.app/assets/ans-animation.zip
           fi
       - name: Start it in the Simulator
         env:
           CATALOG_MODS: ${{ inputs.catalog_mods }}
-        run: bash tools/ci/ios_simulator_smoke.sh build-sim/HorizonPE.app "$CATALOG_MODS"
+        run: bash tools/ci/ios_simulator_smoke.sh build-sim/Nivara.app "$CATALOG_MODS"
 
   wait264:
     if: github.event_name == 'workflow_dispatch' && inputs.edition == 'experimental-26.4'
@@ -841,3 +895,32 @@ jobs:
           rustup update stable --no-self-update
           rustup default stable
           python3 tools/experimental264/runtime.py prepare --java-home "$JAVA_HOME"
+
+  # The 26.4.1 engine and game data are no longer bundled in the .ipa (they would double its
+  # size and download time): each standard build publishes them to the rolling `engine264`
+  # release, and the launcher downloads them on the device when the player picks that engine
+  # (setup dialog or Play), verifying them against engine264-sha256.txt.
+  publish264:
+    needs: ipa
+    if: ${{ inputs.engine264 && needs.ipa.result == 'success' && inputs.edition != 'experimental-26.4' && inputs.runner != 'compile-check' && inputs.runner != 'stage-only' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine264-payload
+          path: engine264-payload
+      - name: Publish the payload to the engine264 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release create engine264 \
+            --title "26.4.1 engine payload" \
+            --notes "The 26.4.1 engine library and game data Starling's launcher downloads on-device (engine264/ in its private files). Checksums in engine264-sha256.txt; replaced by each standard iOS build." \
+            2>/dev/null || true
+          gh release upload engine264 engine264-payload/* --clobber
+          echo "::notice::published the 26.4.1 payload to the engine264 release"

@@ -316,6 +316,13 @@ pub(super) enum Action {
     WindowZoom,
     DisplayMarginDelta(DisplayOption, i32),
     ToggleBundled(&'static str),
+    /// iOS launcher: which engine Play starts, the bundled 26.4.1 or this 26.3 one. Raised
+    /// only by the iOS picker's chips; elsewhere it is never constructed.
+    #[allow(dead_code)]
+    ChooseEngine264(bool),
+    /// iOS setup: which engines the first install prepares (0 = 26.3, 1 = 26.4.1, 2 = both).
+    #[allow(dead_code)]
+    ChooseInstallEngine(u8),
     WorldFiles,
     GameFiles,
     WorkerLimit,
@@ -1183,7 +1190,7 @@ impl Launcher {
         self.targets.push((eq_btn_rect, Action::OpenControlEditor));
 
         let brand_w = (eq_btn_rect[0] - 66.0).max(70.0);
-        ui.text(Face::SemiBold, 16.0, 54.0, 10.0, my3_text(), "Starling");
+        ui.text(Face::SemiBold, 16.0, 54.0, 10.0, my3_text(), "Nivara");
         let fitted_version = ui.fit_text(Face::Regular, 11.0, &self.app_version, brand_w);
         ui.text(
             Face::Regular,
@@ -1444,24 +1451,47 @@ impl Launcher {
                         "Ready to play"
                     } else if compact {
                         "Your Java worlds"
+                    } else if cfg!(target_os = "ios") {
+                        "Your Java worlds, in Nivara"
                     } else {
                         "Your Java worlds, on Android"
                     },
                 );
+                #[cfg(target_os = "ios")]
+                let (installed263, installed264) = (
+                    crate::ha_launcher::portable::engine263_line(&self.home),
+                    crate::ha_launcher::portable::engine264_line(&self.home),
+                );
+                #[cfg(not(target_os = "ios"))]
+                let (installed263, installed264) = (true, false);
+                // The engine Play starts: the picker's, or the setup dialog's install
+                // choice. On iOS the picker always shows (picking 26.4.1 fetches its
+                // payload); elsewhere it shows only when both engines are installed.
+                let engine264 = installed264 || !installed263;
+                let engine_picker = cfg!(target_os = "ios") || (installed263 && installed264);
+                // While the 26.4.1 payload downloads, this line is its progress (the
+                // status file the worker rewrites); otherwise the engine/profile line.
+                let subtitle = match crate::ha_launcher::engine264_download_status() {
+                    Some(line) => line,
+                    None => format!(
+                        "Minecraft {} • Profile {} • {}",
+                        if engine264 { "26.4.1" } else { "26.3" },
+                        self.catalog.config.profile + 1,
+                        self.catalog.config.renderer.label()
+                    ),
+                };
                 ui.text(
                     Face::Regular,
                     14.0,
                     content_x + 22.0,
                     card_y + 52.0,
                     my3_muted(),
-                    &format!(
-                        "Minecraft 26.3 • Profile {} • {}",
-                        self.catalog.config.profile + 1,
-                        self.catalog.config.renderer.label()
-                    ),
+                    &subtitle,
                 );
 
-                let btn_y = (h - 92.0).max(card_y + card_h + 12.0);
+                // Room under Play for the engine picker (26.3 / 26.4.1) when it shows.
+                let btn_y = (h - if engine_picker { 140.0 } else { 92.0 })
+                    .max(card_y + card_h + 12.0);
                 let play_w = content_w.min(256.0);
                 let is_launching = self.launching;
                 if is_launching {
@@ -1481,7 +1511,7 @@ impl Launcher {
                         [content_x + 12.0, btn_y + 4.0, play_w - 24.0, 26.0],
                         my3_text(),
                         if installed {
-                            "Starting Starling…"
+                            "Starting Nivara…"
                         } else {
                             "Opening setup…"
                         },
@@ -1493,10 +1523,16 @@ impl Launcher {
                         [content_x, btn_y, play_w, 46.0],
                         if self.error.is_some() {
                             "Try again"
-                        } else if installed {
-                            "Play Minecraft 26.3"
+                        } else if installed || engine264 {
+                            if engine264 && !crate::ha_launcher::engine264_ready() {
+                                "Download 26.4.1 engine"
+                            } else if engine264 {
+                                "Play Minecraft 26.4.1"
+                            } else {
+                                "Play Minecraft 26.3"
+                            }
                         } else {
-                            "Set up Starling"
+                            "Set up Nivara"
                         },
                         Action::Play,
                         true,
@@ -1510,6 +1546,28 @@ impl Launcher {
                         &format!("Profile {} v", self.catalog.config.profile + 1),
                         Action::Profile,
                         false,
+                    );
+                }
+                // iOS: which engine Play starts. The 26.4.1 engine ships in this build
+                // beside the 26.3 one; its saves live apart (Documents/26.4.1).
+                #[cfg(target_os = "ios")]
+                if !is_launching && engine_picker {
+                    let chip_w = (play_w - 8.0) / 2.0;
+                    button(
+                        &mut ui,
+                        &mut self.targets,
+                        [content_x, btn_y + 54.0, chip_w, 38.0],
+                        "26.3",
+                        Action::ChooseEngine264(false),
+                        !engine264,
+                    );
+                    button(
+                        &mut ui,
+                        &mut self.targets,
+                        [content_x + chip_w + 8.0, btn_y + 54.0, chip_w, 38.0],
+                        "26.4.1",
+                        Action::ChooseEngine264(true),
+                        engine264,
                     );
                 }
             }
@@ -2039,16 +2097,18 @@ impl Launcher {
             );
             let width = (w - 32.0).min(440.0);
             let x = (w - width) * 0.5;
-            let y = (h - 176.0) * 0.5;
-            ui.rounded(x, y, width, 176.0, 20.0, my3_surface());
-            ui.border(x, y, width, 176.0, 20.0, my3_border());
+            // iOS's taller dialog carries the engine install choice above the destination.
+            let dialog_h = if cfg!(target_os = "ios") { 272.0 } else { 176.0 };
+            let y = (h - dialog_h) * 0.5;
+            ui.rounded(x, y, width, dialog_h, 20.0, my3_surface());
+            ui.border(x, y, width, dialog_h, 20.0, my3_border());
             ui.text(
                 Face::SemiBold,
                 20.0,
                 x + 22.0,
                 y + 21.0,
                 my3_text(),
-                "Set up Starling",
+                "Welcome to Nivara",
             );
             ui.text(
                 Face::Regular,
@@ -2056,7 +2116,11 @@ impl Launcher {
                 x + 22.0,
                 y + 56.0,
                 my3_muted(),
-                "What should open after setup?",
+                if cfg!(target_os = "ios") {
+                    "Nivara runs Minecraft 26.3 and 26.4.1."
+                } else {
+                    "What should open after setup?"
+                },
             );
             ui.text(
                 Face::Regular,
@@ -2064,8 +2128,59 @@ impl Launcher {
                 x + 22.0,
                 y + 81.0,
                 my3_muted(),
-                "Change this later in Settings > Launcher.",
+                if cfg!(target_os = "ios") {
+                    "Pick what to install; it prepares on first Play."
+                } else {
+                    "Change this later in Settings > Launcher."
+                },
             );
+            #[cfg(target_os = "ios")]
+            {
+                let installed263 = crate::ha_launcher::portable::engine263_line(&self.home);
+                let installed264 = crate::ha_launcher::portable::engine264_line(&self.home);
+                let mode: u8 = match (installed263, installed264) {
+                    (true, true) | (false, false) => 2,
+                    (false, true) => 1,
+                    (true, false) => 0,
+                };
+                ui.text(
+                    Face::Regular,
+                    13.0,
+                    x + 22.0,
+                    y + 108.0,
+                    my3_muted(),
+                    "Engine to install:",
+                );
+                let cw = (width - 64.0) / 3.0;
+                for (index, (label, value)) in
+                    [("26.3", 0u8), ("26.4.1", 1u8), ("Both", 2u8)].into_iter().enumerate()
+                {
+                    button(
+                        &mut ui,
+                        &mut self.targets,
+                        [x + 22.0 + index as f32 * (cw + 10.0), y + 130.0, cw, 38.0],
+                        label,
+                        Action::ChooseInstallEngine(value),
+                        mode == value,
+                    );
+                }
+                ui.text(
+                    Face::Regular,
+                    13.0,
+                    x + 22.0,
+                    y + 176.0,
+                    my3_muted(),
+                    "Both engines ship in this app; saves stay separate.",
+                );
+                ui.text(
+                    Face::Regular,
+                    13.0,
+                    x + 22.0,
+                    y + 194.0,
+                    my3_muted(),
+                    "After setup, open:",
+                );
+            }
             let bw = (width - 64.0) / 3.0;
             for (index, (label, action, primary)) in [
                 ("Cancel", Action::Dismiss, false),
@@ -2086,7 +2201,12 @@ impl Launcher {
                 button(
                     &mut ui,
                     &mut self.targets,
-                    [x + 22.0 + index as f32 * (bw + 10.0), y + 112.0, bw, 42.0],
+                    [
+                        x + 22.0 + index as f32 * (bw + 10.0),
+                        y + if cfg!(target_os = "ios") { 214.0 } else { 112.0 },
+                        bw,
+                        42.0,
+                    ],
                     label,
                     action,
                     primary,
@@ -2118,7 +2238,7 @@ impl Launcher {
                 x + 22.0,
                 y + 24.0,
                 my3_text(),
-                "Exit Starling?",
+                "Exit Nivara?",
             );
             let bw = (width - 52.0) * 0.5;
             button(
@@ -4900,7 +5020,7 @@ impl Launcher {
                     ),
                     (
                         "Export Active Control Preset",
-                        "Export current layout JSON to Sunrise Reports & controls folder",
+                        (if cfg!(target_os = "ios") { "Export current layout JSON to Nivara Reports & controls folder" } else { "Export current layout JSON to Sunrise Reports & controls folder" }),
                         SettingControl::Button("Export JSON", Action::ExportControlProfile, false),
                     ),
                     (
@@ -5894,10 +6014,70 @@ impl Launcher {
             Some(Action::ToggleBundled(id)) => {
                 self.toggle_bundled_mod(id)?;
             }
+            Some(Action::ChooseEngine264(on)) => {
+                // iOS only: the picker chips exist there; elsewhere the action is never
+                // raised, and the pick has no engine to run.
+                #[cfg(target_os = "ios")]
+                match crate::ha_launcher::portable::set_engine264(&self.home, on) {
+                    Ok(()) => {
+                        self.catalog.status = if on && !crate::ha_launcher::engine264_ready() {
+                            crate::ha_launcher::portable::start_engine264_download();
+                            "Downloading the 26.4.1 engine…"
+                        } else if on {
+                            "Next Play starts the bundled 26.4.1 engine, in its own saves \
+                             (Documents/26.4.1); the 26.3 worlds stay untouched."
+                        } else {
+                            "Next Play starts the 26.3 engine."
+                        }
+                        .into();
+                    }
+                    Err(error) => {
+                        self.catalog.status =
+                            format!("Could not save the engine choice: {error}").into();
+                    }
+                }
+                #[cfg(not(target_os = "ios"))]
+                let _ = on;
+            }
+            Some(Action::ChooseInstallEngine(mode)) => {
+                // iOS only: the setup dialog's engine chips exist there.
+                #[cfg(target_os = "ios")]
+                {
+                    let (engine263, engine264) = match mode {
+                        0 => (true, false),
+                        1 => (false, true),
+                        _ => (true, true),
+                    };
+                    let saved =
+                        crate::ha_launcher::portable::set_engine263(&self.home, engine263)
+                            .and_then(|()| {
+                                crate::ha_launcher::portable::set_engine264(
+                                    &self.home,
+                                    engine264,
+                                )
+                            });
+                    self.catalog.status = match saved {
+                        Ok(()) => match mode {
+                            0 => "26.3 will be prepared on first Play.".into(),
+                            1 => "26.4.1 will be prepared on first Play; its saves live in Documents/26.4.1."
+                                .into(),
+                            _ => "Both engines will be prepared on first Play.".into(),
+                        },
+                        Err(error) => {
+                            format!("Could not save the engine choice: {error}").into()
+                        }
+                    };
+                    if engine264 && !crate::ha_launcher::engine264_ready() {
+                        crate::ha_launcher::portable::start_engine264_download();
+                    }
+                }
+                #[cfg(not(target_os = "ios"))]
+                let _ = mode;
+            }
             Some(Action::GameFiles) => {
                 self.catalog.status = if crate::ha_launcher::platform::open_documents(crate::ha_launcher::document_store::ROOT) {
                     "Game files opened. Worlds, mods, packs, shaders and reports are available here."
-                } else { "Open system Files > Starling." }.into();
+                } else { "Open system Files > Nivara." }.into();
             }
             Some(Action::WorldFiles) => {
                 let id = crate::ha_launcher::document_store::folder_id(
@@ -5906,7 +6086,7 @@ impl Launcher {
                 );
                 self.catalog.status = if crate::ha_launcher::platform::open_documents(&id) {
                     "In Android Files, select a complete world folder, then Copy to a folder you choose."
-                } else { "Open system Files > Starling > Worlds. Copy complete world folders while the game is closed." }.into();
+                } else { "Open system Files > Nivara > Worlds. Copy complete world folders while the game is closed." }.into();
             }
             Some(Action::WorkerLimit) => self.open_chooser(chooser::Kind::WorkerLimit),
             Some(Action::ChooseWorkerLimit(limit)) => {
@@ -5947,7 +6127,7 @@ impl Launcher {
                 self.catalog.status = if crate::ha_launcher::platform::open_documents(&id) {
                     "Opened in Files. Return here after copying files.".into()
                 } else {
-                    "Open the system Files app and choose Starling.".into()
+                    "Open the system Files app and choose Nivara.".into()
                 };
             }
             Some(Action::Import(kind)) => {
@@ -5982,9 +6162,9 @@ impl Launcher {
             }
             Some(Action::Discord) => {
                 self.catalog.status = if crate::ha_launcher::platform::open_discord() {
-                    "Starling's Discord opened."
+                    "Nivara's Discord opened."
                 } else {
-                    "No app available to open Starling's Discord."
+                    "No app available to open Nivara's Discord."
                 }
                 .into();
             }
@@ -6309,7 +6489,7 @@ impl Launcher {
                 self.catalog.status = if crate::ha_launcher::platform::open_documents("reports") {
                     "Opened Reports folder in system Files.".into()
                 } else {
-                    "Reports are saved in Starling's diagnostics.".into()
+                    "Reports are saved in Nivara's diagnostics.".into()
                 };
             }
             Some(Action::ToggleOpenDirectly) => {
@@ -6325,11 +6505,11 @@ impl Launcher {
                 self.catalog.config.save(&self.home)?;
                 self.catalog.status = if self.catalog.config.open_directly {
                     format!(
-                        "Starling now opens directly in profile {}. Press Launcher in the H menu or the pause menu to come back.",
+                        "Nivara now opens directly in profile {}. Press Launcher in the H menu or the pause menu to come back.",
                         self.catalog.config.profile + 1
                     )
                 } else {
-                    "Starling opens in the launcher.".into()
+                    "Nivara opens in the launcher.".into()
                 };
             }
             Some(Action::ToggleLauncherAnimations) => {

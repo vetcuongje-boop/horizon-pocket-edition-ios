@@ -254,7 +254,7 @@ impl Launcher {
                     ));
                 }
                 (
-                    if vi { "Hồ sơ Horizon" } else { "Choose profile" },
+                    if vi { "Hồ sơ Nivara" } else { "Choose profile" },
                     if vi { "Mỗi hồ sơ có cài đặt và thế giới riêng." } else { "Each profile keeps its own game settings and saves." },
                     choices,
                 )
@@ -330,7 +330,7 @@ impl Chooser {
             if vi { "Đang dùng" } else { "Active" }
         );
         Self {
-            title: "Starling • Rust Runtime",
+            title: "Nivara • Rust Runtime",
             help: if vi {
                 "Giao thức / Dữ liệu thế giới / Gói tài nguyên / Gói dữ liệu"
             } else {

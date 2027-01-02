@@ -12,6 +12,7 @@
 //! (the launcher's logical pixels) and give every interactive widget a stable
 //! `id`. Clicks run the same layout with [`Ui::dry`] and read [`Ui::hit`]: one
 //! function draws and hit-tests, so they never disagree.
+#![allow(dead_code, unused_imports, unused_variables, unused_parens)]
 use crate::hud::{HudAtlas, HudBatch, Rect};
 use ab_glyph::{Font as _, FontRef, PxScale, ScaleFont as _};
 use std::{cell::RefCell, collections::HashMap, path::Path};
@@ -2007,7 +2008,7 @@ fn wordmark(atlas: &HudAtlas, batch: &mut HudBatch) {
         accent,
     );
 
-    ui.text_centered(Face::SemiBold, size, cx, top, BOOT_TEXT, "Starling");
+    ui.text_centered(Face::SemiBold, size, cx, top, BOOT_TEXT, (if cfg!(target_os = "ios") { "Nivara" } else { "Starling" }));
     let sub_y = top + size * 1.45 + small * 0.6;
     ui.text_centered(
         Face::Mono,
@@ -2104,10 +2105,9 @@ fn wrapping_lines(ui: &Ui, face: Face, size: f32, text: &str, max_w: f32) -> Vec
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ThemePreset {
+    #[default]
     ObsidianViolet,
     CyberCyan,
-    #[default]
-    Cryogenic,
     EmeraldForest,
     CrimsonEmber,
     SolarGold,
@@ -2117,10 +2117,9 @@ pub enum ThemePreset {
 }
 
 impl ThemePreset {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 8] = [
         Self::ObsidianViolet,
         Self::CyberCyan,
-        Self::Cryogenic,
         Self::EmeraldForest,
         Self::CrimsonEmber,
         Self::SolarGold,
@@ -2133,7 +2132,6 @@ impl ThemePreset {
         match self {
             Self::ObsidianViolet => "Obsidian Violet",
             Self::CyberCyan => "Cyber Cyan",
-            Self::Cryogenic => "Cryogenic",
             Self::EmeraldForest => "Emerald Forest",
             Self::CrimsonEmber => "Crimson Ember",
             Self::SolarGold => "Solar Gold",
@@ -2147,7 +2145,6 @@ impl ThemePreset {
         match self {
             Self::ObsidianViolet => "Signature Sunrise dark violet",
             Self::CyberCyan => "Deep slate with electric cyan",
-            Self::Cryogenic => "Deep navy glass with ice-cyan glow",
             Self::EmeraldForest => "Woodland moss with emerald mint",
             Self::CrimsonEmber => "Obsidian ruby with warm coral",
             Self::SolarGold => "Dark bronze with radiant amber",
@@ -2165,9 +2162,6 @@ impl ThemePreset {
             ),
             Self::CyberCyan => (
                 0x0C131F, 0x152033, 0x38BDF8, 0x0D1B2E, 0x102942, 0x09101B, false,
-            ),
-            Self::Cryogenic => (
-                0x06101F, 0x0A1A2E, 0x7FD8FF, 0x10233B, 0x0A3D4D, 0x06101F, false,
             ),
             Self::EmeraldForest => (
                 0x0D1714, 0x152620, 0x34D399, 0x0F231C, 0x163329, 0x0A120F, false,
@@ -2309,7 +2303,7 @@ pub struct LauncherThemeConfig {
 impl Default for LauncherThemeConfig {
     fn default() -> Self {
         Self {
-            preset: ThemePreset::Cryogenic,
+            preset: ThemePreset::ObsidianViolet,
             appearance: ThemeAppearance::Dark,
             background_mode: BackgroundMode::Gradient,
             custom_bg_hex: "#06101F".into(),
@@ -2448,21 +2442,6 @@ impl LauncherThemeConfig {
         }
     }
 
-    /// One-time move of untouched violet defaults to the Cryogenic default:
-    /// a preset the player chose, or colors they edited, never match the
-    /// untouched defaults `apply_preset` would have written, so only
-    /// installs that never made theme their own move.
-    pub fn adopt_cryogenic_default(&mut self) {
-        if self.preset == ThemePreset::ObsidianViolet
-            && self.custom_bg_hex == "#13111C"
-            && self.custom_surface_hex == "#1D192B"
-            && self.custom_accent_hex == "#9A7BFF"
-        {
-            self.apply_preset(ThemePreset::Cryogenic);
-            self.background_mode = BackgroundMode::Gradient;
-        }
-    }
-
     pub fn apply_preset(&mut self, preset: ThemePreset) {
         self.preset = preset;
         if preset != ThemePreset::Custom {
@@ -2549,11 +2528,8 @@ impl LauncherThemeConfig {
             (gs_rgb, gm_rgb, ge_rgb)
         };
 
-        let cryo = self.preset == ThemePreset::Cryogenic && !is_light;
         let sidebar_rgb = if is_light {
             blend_rgb(bg_rgb, accent_rgb, 0.07)
-        } else if cryo {
-            blend_rgb(bg_rgb, 0x040B16, 0.35)
         } else {
             blend_rgb(bg_rgb, 0x07060C, 0.35)
         };
@@ -2587,23 +2563,17 @@ impl LauncherThemeConfig {
         } else {
             blend_rgb(surf_rgb, 0xFFFFFF, 0.28)
         };
-        let on_accent_rgb = if cryo {
-            0x002A3D
-        } else if rgb_luminance(accent_rgb) > 0.48 {
+        let on_accent_rgb = if rgb_luminance(accent_rgb) > 0.48 {
             0x140E26
         } else {
             0xFFFFFF
         };
-        let text_primary_rgb = if cryo {
-            0xE3F4FF
-        } else if is_light {
+        let text_primary_rgb = if is_light {
             0x1A1626
         } else {
             0xF5F2FC
         };
-        let text_muted_rgb = if cryo {
-            0xA9C3DB
-        } else if is_light {
+        let text_muted_rgb = if is_light {
             0x5E5675
         } else {
             0xA39BBF

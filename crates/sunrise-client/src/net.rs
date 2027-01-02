@@ -6,6 +6,7 @@
 //! Online-mode servers need the Microsoft account the launcher signed in
 //! (crate::auth): the login joins the server through the session service and
 //! encrypts the connection (ClientHandshakePacketListenerImpl.handleHello).
+#![allow(dead_code, unused_imports, unused_variables, unused_parens)]
 use crate::auth::AuthSession;
 mod client_inbox;
 

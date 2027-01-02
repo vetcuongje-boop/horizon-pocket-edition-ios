@@ -342,14 +342,15 @@ pub fn play(installed: bool) -> Result<(), String> {
     let marker = sunrise_client::logging::private_home().join(PLAY);
     std::fs::write(&marker, b"")
         .map_err(|error| format!("Could not save the launch request. {error}"))?;
+    eprintln!("Launcher: play marker written at {}", marker.display());
     let message = if installed {
-        sunrise_client::lang::get_or("starling.restart.play", "Starting Starling…")
+        sunrise_client::lang::get_or("starling.restart.play", "Starting Nivara…")
     } else {
         sunrise_client::lang::get_or("starling.restart.setup", "Opening setup…")
     };
     if !crate::android::call_restart(&message) {
         let _ = std::fs::remove_file(marker);
-        return Err("Android could not start Starling. Try again.".into());
+        return Err((if cfg!(target_os = "ios") { "Could not start Nivara. Try again." } else { "Android could not start Starling. Try again." }).into());
     }
     Ok(())
 }
@@ -373,7 +374,13 @@ pub fn launcher_next() -> bool {
 /// comes back to the game.
 pub fn restart_into_game() {
     if !launcher_next() {
-        let _ = std::fs::write(sunrise_client::logging::private_home().join(PLAY), b"");
+        let path = sunrise_client::logging::private_home().join(PLAY);
+        let _ = std::fs::write(&path, b"");
+        eprintln!(
+            "Launcher: restart marker written at {} (exists={})",
+            path.display(),
+            path.is_file()
+        );
     }
 }
 
@@ -452,6 +459,56 @@ pub fn run(home: PathBuf) {
 #[cfg(target_os = "ios")]
 pub fn clear_window() {
     platform::clear_window();
+}
+
+/// Whether the iOS launcher's engine picker asks Play to start the bundled 26.4.1 engine
+/// instead of this workspace's 26.3 one (the picker in `launcher_pages`, its state in the
+/// game folder's extras file). The app reads it at Play; a build carrying no 26.4.1 library
+/// falls back to the 26.3 game.
+#[cfg(target_os = "ios")]
+pub fn engine264_chosen(home: &Path) -> bool {
+    portable::engine264_line(home)
+}
+
+/// Whether the 26.3 engine is installed (the setup dialog's first-install pick; an absent
+/// flag is installed, as before the choice existed).
+#[cfg(target_os = "ios")]
+pub fn engine263_installed(home: &Path) -> bool {
+    portable::engine263_line(home)
+}
+
+/// Whether Play starts the bundled 26.4.1 engine: the launcher picker's pick, or the only
+/// engine the setup installed. The app reads it at Play (`app.rs`); the launcher's Play
+/// page labels and routes Play by the same rule.
+#[cfg(target_os = "ios")]
+pub fn engine264_at_play(home: &Path) -> bool {
+    portable::engine264_line(home) || !portable::engine263_line(home)
+}
+
+/// Whether the downloaded 26.4.1 payload (engine library + game data, fetched in the
+/// launcher from the `engine264` release and checksum-verified) is on this device.
+/// False where the payload is never downloaded in-app.
+pub fn engine264_ready() -> bool {
+    #[cfg(target_os = "ios")]
+    {
+        portable::engine264_ready()
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
+        false
+    }
+}
+
+/// The 26.4.1 download's status line for the Play page while it runs or after it failed.
+pub fn engine264_download_status() -> Option<String> {
+    #[cfg(target_os = "ios")]
+    {
+        portable::engine264_download_status()
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
+        None
+    }
 }
 
 /// The folders the app starts over: the game folder (Documents) and the private one.

@@ -96,7 +96,7 @@ jobs:
             mkdir -p "$RUNNER_TEMP/$name"
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/$name.zip"
             unzip -q "$RUNNER_TEMP/$name.zip" -d "$RUNNER_TEMP/$name"
-            mv "$RUNNER_TEMP/$name/HorizonPE-iOS-unsigned.ipa" "$RUNNER_TEMP/$name.ipa"
+            mv "$RUNNER_TEMP/$name/Nivara-iOS-unsigned.ipa" "$RUNNER_TEMP/$name.ipa"
           done
           python3 tools/ci/mod_builder.py compare "$RUNNER_TEMP/$FIRST.ipa" "$RUNNER_TEMP/$SECOND.ipa"
 

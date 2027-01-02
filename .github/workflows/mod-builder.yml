@@ -669,7 +669,7 @@ jobs:
           elif look "$BASE-$mark" || look "$BASE"; then
             if python3 "$BUILDER" same "$RUNNER_TEMP/base/identity.json" "$RUNNER_TEMP/identity.json" \
                && python3 "$BUILDER" unpack "$RUNNER_TEMP/base" --target target --cargo-home "$HOME/.cargo" --app "$RUNNER_TEMP/game-app" \
-               && test -d "$RUNNER_TEMP/game-app/HorizonPE.app" \
+               && test -d "$RUNNER_TEMP/game-app/Nivara.app" \
                && python3 "$BUILDER" restore . "$RUNNER_TEMP/base/manifest.json"; then
               found=true
               echo "::notice::the compiled game $BASE is taken, in $(( $(date +%s) - started )) s"
@@ -752,18 +752,18 @@ jobs:
           set -euo pipefail
           command -v xcodegen >/dev/null || brew install xcodegen
           ( cd packaging/ios && xcodegen generate )
-          HORIZON_GAME_PREBUILT=1 xcodebuild -project packaging/ios/HorizonPE.xcodeproj \
-            -target HorizonPE -configuration Release -sdk iphoneos -arch arm64 \
+          HORIZON_GAME_PREBUILT=1 xcodebuild -project packaging/ios/Nivara.xcodeproj \
+            -target Nivara -configuration Release -sdk iphoneos -arch arm64 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY= CODE_SIGNING_REQUIRED=NO \
             DEBUG_INFORMATION_FORMAT=dwarf \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             CONFIGURATION_BUILD_DIR="$PWD/build-ios" \
             build > xcode-build.log 2>&1 || { tail -80 xcode-build.log; exit 1; }
-          app=build-ios/HorizonPE.app
+          app=build-ios/Nivara.app
           for asset in engine-data.zip lowbudget.zip StarlingVisuals.zip; do
             test -f "$app/assets/$asset" || { echo "::error::the app has no assets/$asset"; exit 1; }
           done
-          cmp -s "$app/HorizonPE" "target/$IOS_TARGET/release/horizon-ios-game" \
+          cmp -s "$app/Nivara" "target/$IOS_TARGET/release/horizon-ios-game" \
             || { echo '::error::the app does not contain the Rust game'; exit 1; }
           mkdir -p "$RUNNER_TEMP/game-app"
           cp -a "$app" "$RUNNER_TEMP/game-app/"
@@ -856,10 +856,10 @@ jobs:
           # The app without mods, with the program that has them in its place, as the Xcode
           # project's own last step puts the program in (packaging/ios/project.yml).
           rm -rf game && mkdir -p game/Payload
-          cp -a "$RUNNER_TEMP/game-app/HorizonPE.app" game/Payload/
-          app=game/Payload/HorizonPE.app
-          cp "target/$IOS_TARGET/release/horizon-ios-game" "$app/HorizonPE"
-          chmod +x "$app/HorizonPE"
+          cp -a "$RUNNER_TEMP/game-app/Nivara.app" game/Payload/
+          app=game/Payload/Nivara.app
+          cp "target/$IOS_TARGET/release/horizon-ios-game" "$app/Nivara"
+          chmod +x "$app/Nivara"
           plutil -replace CFBundleVersion -string "$BUILD_NUMBER" "$app/Info.plist"
           # The version project.yml sets, as iOS and the sideloading apps will show it.
           shown=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
@@ -871,7 +871,7 @@ jobs:
           for asset in engine-data.zip lowbudget.zip StarlingVisuals.zip; do
             test -f "$app/assets/$asset" || { echo "::error::the app has no assets/$asset"; exit 1; }
           done
-          cmp -s "$app/HorizonPE" "target/$IOS_TARGET/release/horizon-ios-game" \
+          cmp -s "$app/Nivara" "target/$IOS_TARGET/release/horizon-ios-game" \
             || { echo '::error::the app does not contain the Rust game'; exit 1; }
           # What the game says it was built with (game/mods.rs BUILD_INFO, beside its program):
           # the Mods page and crash reports name these mods.
@@ -894,8 +894,8 @@ jobs:
           else
             echo '{"mods":[]}' > "$app/catalog-mods.json"
           fi
-          ( cd game && zip -qry ../HorizonPE-iOS-unsigned.ipa Payload )
-          ls -l HorizonPE-iOS-unsigned.ipa
+          ( cd game && zip -qry ../Nivara-iOS-unsigned.ipa Payload )
+          ls -l Nivara-iOS-unsigned.ipa
       - name: Preserve the Xcode log
         if: failure()
         uses: actions/upload-artifact@v4
@@ -908,7 +908,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import zipfile
-          with zipfile.ZipFile('HorizonPE-iOS-unsigned.ipa') as ipa:
+          with zipfile.ZipFile('Nivara-iOS-unsigned.ipa') as ipa:
               names = ipa.namelist()
           # A catalog mod's own content (horizon-native-mods/<id>/) has sounds of its own and a
           # data/minecraft/ folder (its tags and recipes for the game's names): the mod's files
@@ -916,7 +916,7 @@ jobs:
           def games(n):
               if n.endswith(('.jar', 'asset-index.json')):
                   return True
-              if n.startswith('Payload/HorizonPE.app/horizon-native-mods/'):
+              if n.startswith('Payload/Nivara.app/horizon-native-mods/'):
                   return False
               return n.endswith('.ogg') or '/minecraft/' in n
           bad = [n for n in names if games(n)]
@@ -941,12 +941,12 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$other/zip" > "$RUNNER_TEMP/other.zip"
           mkdir -p "$RUNNER_TEMP/other"
           unzip -q "$RUNNER_TEMP/other.zip" -d "$RUNNER_TEMP/other"
-          mv "$RUNNER_TEMP/other/HorizonPE-iOS-unsigned.ipa" "$RUNNER_TEMP/other/from-nothing.ipa"
-          python3 "$BUILDER" compare "$RUNNER_TEMP/other/from-nothing.ipa" HorizonPE-iOS-unsigned.ipa
+          mv "$RUNNER_TEMP/other/Nivara-iOS-unsigned.ipa" "$RUNNER_TEMP/other/from-nothing.ipa"
+          python3 "$BUILDER" compare "$RUNNER_TEMP/other/from-nothing.ipa" Nivara-iOS-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ needs.check.outputs.artifact }}
-          path: HorizonPE-iOS-unsigned.ipa
+          path: Nivara-iOS-unsigned.ipa
           # A player's build: the longest GitHub keeps a file, so the same mods asked for again
           # within that time are this build, at once. A trial's: a few days.
           retention-days: ${{ inputs.serve && 90 || 5 }}
@@ -968,7 +968,7 @@ jobs:
           began=$(date +%s)
           passed() { echo "::notice::fresh machine: $1 after $(( $(date +%s) - began )) s"; }
           mkdir -p "$RUNNER_TEMP/proof"
-          cp HorizonPE-iOS-unsigned.ipa "$RUNNER_TEMP/proof/first.ipa"
+          cp Nivara-iOS-unsigned.ipa "$RUNNER_TEMP/proof/first.ipa"
           rm -rf "$HOME/.cargo/registry" "$HOME/.cargo/git" "$RUNNER_TEMP/game-app" "$RUNNER_TEMP/base" "$RUNNER_TEMP/catalog"
           git clean -ffdxq
           git reset -q --hard
@@ -1008,10 +1008,10 @@ jobs:
           python3 "$BUILDER" summary "$RUNNER_TEMP/proof-mods.log" "Fresh machine: the game with the mods" --allow 'hmod-.*|horizon-ios-game'
           passed "the game with the mods is built"
           rm -rf game && mkdir -p game/Payload
-          cp -a "$RUNNER_TEMP/game-app/HorizonPE.app" game/Payload/
-          app=game/Payload/HorizonPE.app
-          cp "target/$IOS_TARGET/release/horizon-ios-game" "$app/HorizonPE"
-          chmod +x "$app/HorizonPE"
+          cp -a "$RUNNER_TEMP/game-app/Nivara.app" game/Payload/
+          app=game/Payload/Nivara.app
+          cp "target/$IOS_TARGET/release/horizon-ios-game" "$app/Nivara"
+          chmod +x "$app/Nivara"
           plutil -replace CFBundleVersion -string "$BUILD_NUMBER" "$app/Info.plist"
           if [ -f "$RUNNER_TEMP/native-mods.json" ]; then
             cp "$RUNNER_TEMP/native-mods.json" "$app/native-mods.json"

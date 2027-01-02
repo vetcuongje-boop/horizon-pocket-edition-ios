@@ -1,14 +1,18 @@
 //! The client's world data, rendering and screens: chunks, meshing, light, streaming, the renderer,
 //! the HUD, menus and settings. Gameplay (sunrise-client) builds on it; nothing here reaches gameplay.
 #![forbid(unsafe_code)]
+// On the iOS target much of this crate is compiled but unused (desktop/Android-only paths):
+// per-item dead_code allows surfaced ten warnings per run through the lint annotation cap,
+// so the crate allows dead_code here instead, for every target alike.
+#![allow(dead_code)]
 /// A phone's build, Android's or iOS's: the touch screen is the player's own input, the GPU a
 /// tiled one, the screen held close and the app filling it.
 pub const PHONE: bool = cfg!(any(target_os = "android", target_os = "ios"));
 
-/// The app's name where the game says it: Starling iOS on iOS (this port, IOS-SYNC.md),
+/// The app's name where the game says it: Nivara on iOS (this port, IOS-SYNC.md),
 /// Starling elsewhere. Credits keep naming Starling.
 pub const APP_NAME: &str = if cfg!(target_os = "ios") {
-    "Starling iOS"
+    "Nivara"
 } else {
     "Starling"
 };

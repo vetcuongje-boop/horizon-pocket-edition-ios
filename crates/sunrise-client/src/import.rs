@@ -339,9 +339,8 @@ const HORIZON_RESOURCES: &str = "horizon-resources.json";
 /// What the player reads once [`install_resources`] took a zip: `older` when an older preparer made them.
 fn resources_message(older: bool) -> String {
     if older {
-        "Minecraft resources from an older Starling imported: the game prepares them again at its \
-         next start, taking their sounds and languages instead of downloading them"
-            .to_owned()
+        format!("Minecraft resources from an older {} imported: the game prepares them again at its \
+         next start, taking their sounds and languages instead of downloading them", crate::APP_NAME)
     } else {
         "Minecraft resources imported".to_owned()
     }

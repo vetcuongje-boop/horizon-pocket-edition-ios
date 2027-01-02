@@ -199,11 +199,14 @@ pub fn collect(home: &Path) {
         return;
     }
     // Preserve raw details locally; the user-requested ZIP redacts text exports.
+    let latest = crate::logging::player_dir().join("logs/latest.log");
+    let latest = if latest.exists() {
+        latest
+    } else {
+        crate::logging::player_dir().join("logs/latestlog")
+    };
     for (source, name) in [
-        (
-            crate::logging::player_dir().join("logs/latest.log"),
-            "previous-run.log",
-        ),
+        (latest, "previous-run.log"),
         (home.join("android-error.txt"), "previous-error.txt"),
     ] {
         if let Ok(data) = crate::diagnostics::tail(&source, 256 * 1024) {
