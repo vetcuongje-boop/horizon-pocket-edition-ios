@@ -6,8 +6,8 @@
   },
   "building_generator@0.8.0": {
     "local": "mods/horizon/sources/building-generator-7bae699-vi.zip",
-    "size": 626849,
-    "sha256": "1b212b73e2f21b10eeba064732c74b009d4e174b3d4474d602d9d437f8af0237"
+    "size": 597094,
+    "sha256": "e4331ea4db5139add0ad32f807db36009f55f7891a5f2da71fa88927b4372392"
   },
   "cpm_horizon@0.4.1": {
     "repo": "Zeropainter2386/cpm-horizon",

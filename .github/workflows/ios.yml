@@ -795,13 +795,13 @@ jobs:
           CATALOG_MODS: ${{ inputs.catalog_mods }}
         run: bash tools/ci/ios_simulator_smoke.sh build-sim/HorizonPE.app "$CATALOG_MODS"
 
-  wait264:
-    if: github.event_name == 'workflow_dispatch' && inputs.edition == 'experimental-26.4'
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
+  rust264:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.edition == 'experimental-26.4' }}
+    runs-on: macos-15-intel
+    timeout-minutes: 150
     permissions:
-      actions: read
       contents: read
+      actions: read
     steps:
       - name: Wait for the requested stable build without cancelling it
         env:
@@ -814,12 +814,6 @@ jobs:
           while [[ $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIOUS" --jq .status) != completed ]]; do
             sleep 45
           done
-
-  rust264:
-    needs: wait264
-    runs-on: macos-15-intel
-    timeout-minutes: 150
-    steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -850,10 +844,24 @@ jobs:
           retention-days: 7
 
   tables264:
-    needs: wait264
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.edition == 'experimental-26.4' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: read
     steps:
+      - name: Wait for the requested stable build without cancelling it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ inputs.after_run }}
+        run: |
+          set -eu
+          if [[ -z "$PREVIOUS" ]]; then exit 0; fi
+          [[ "$PREVIOUS" =~ ^[0-9]+$ && "$PREVIOUS" != "$GITHUB_RUN_ID" ]]
+          while [[ $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIOUS" --jq .status) != completed ]]; do
+            sleep 45
+          done
       - uses: actions/checkout@v4
         with:
           persist-credentials: false

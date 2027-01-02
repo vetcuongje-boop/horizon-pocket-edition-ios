@@ -12217,7 +12217,7 @@ pub(crate) fn run_with(
     // slider's Unlimited (260), once. A player who wants 60 sets it back, or locks it with
     // the launcher's Battery mode; the marker in the app's own files keeps this from asking
     // again, so a cap picked later stays.
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         let marker = options_txt.with_file_name("frame-cap-unlocked");
         if !marker.exists() {
