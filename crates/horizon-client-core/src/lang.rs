@@ -508,7 +508,7 @@ impl Language {
     /// override).
     pub fn load(sources: &[&dyn ResourceSource], code: &str) -> Self {
         let crate_files = CRATE_FILES.get().copied().unwrap_or_default();
-        let mut language = Self::load_with(sources, code, crate_files);
+        let language = Self::load_with(sources, code, crate_files);
         // iOS: the app is Starling (APP_NAME in horizon-client-render), so the language files'
         // own "Starling" reads as itself here; no renaming of the strings is needed.
         language

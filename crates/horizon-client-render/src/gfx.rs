@@ -8981,7 +8981,7 @@ impl Renderer {
                 use std::sync::atomic::{AtomicU64, Ordering};
                 static MISSED: AtomicU64 = AtomicU64::new(0);
                 let missed = MISSED.fetch_add(1, Ordering::Relaxed) + 1;
-                if missed % 120 == 0 {
+                if missed.is_multiple_of(120) {
                     log::warn!("Horizon renderer: surface acquire timed out {missed} times");
                 }
                 return Ok(false);
