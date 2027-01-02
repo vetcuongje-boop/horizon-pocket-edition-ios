@@ -5,6 +5,7 @@ name: etf-emf-check
 on:
   push:
     branches: ["**"]
+    tags-ignore: ["luros-bridge-**"]
     paths:
       - "crates/horizon-optifine/**"
       - "crates/horizon-client/src/mobs/random_textures.rs"

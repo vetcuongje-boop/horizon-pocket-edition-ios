@@ -949,7 +949,10 @@ impl Game<'_> {
                 let names: Vec<String> = full.iter().map(title_of).collect();
                 text(&mut game, mod_builds::full_line(&names));
             }
-            {
+            if mod_builds::service().is_some() {
+                game.buttons
+                    .push(("Build".to_owned(), NativeGameAct::Compile));
+            } else {
                 warning(
                     &mut game,
                     "This copy of the app has no build service, so it can't build mods here. On \

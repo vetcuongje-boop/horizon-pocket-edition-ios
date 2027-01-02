@@ -4,6 +4,7 @@ name: fmt-diff
 on:
   push:
     branches: ["**"]
+    tags-ignore: ["luros-bridge-**"]
     paths:
       - .github/workflows/fmt-diff.yml
   workflow_dispatch:

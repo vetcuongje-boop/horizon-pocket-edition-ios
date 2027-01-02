@@ -5,6 +5,7 @@ name: mod-builds-service-check
 on:
   push:
     branches: ["**"]
+    tags-ignore: ["luros-bridge-**"]
     paths:
       - .github/workflows/mod-builds-service-check.yml
   workflow_dispatch:

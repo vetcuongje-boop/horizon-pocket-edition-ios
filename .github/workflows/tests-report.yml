@@ -5,6 +5,7 @@ name: tests-report
 on:
   push:
     branches: ["**"]
+    tags-ignore: ["luros-bridge-**"]
     paths:
       - .github/workflows/tests-report.yml
   workflow_dispatch:
