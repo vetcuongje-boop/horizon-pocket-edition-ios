@@ -1003,7 +1003,6 @@ struct TickScratch {
 /// limiter's wait inside it, `idle()` between frames, the gap before the handler runs, and
 /// the renderer's wait/encode times. Aggregated and printed every few seconds; printed at
 /// once when the gap before a frame balloons, so a few-fps stall names its own cause.
-#[derive(Default)]
 struct FrameDiag {
     redraws: u64,
     drawn: u64,
@@ -1033,12 +1032,44 @@ struct FrameDiag {
     anomaly_at: Option<Instant>,
 }
 
+impl Default for FrameDiag {
+    fn default() -> Self {
+        // `Instant` has no `Default`, and `since_log` must start at creation time (a zero value would make
+        // the first periodic log fire at once when it is read with `.elapsed()`).
+        Self {
+            redraws: 0,
+            drawn: 0,
+            refused: 0,
+            polls: 0,
+            waits: 0,
+            n: 0,
+            handler_ns: 0,
+            handler_max: 0,
+            limiter_ns: 0,
+            limiter_max: 0,
+            gap_ns: 0,
+            gap_max: 0,
+            idle_ns: 0,
+            idle_max: 0,
+            wait_ns: 0,
+            wait_max: 0,
+            encode_ns: 0,
+            encode_max: 0,
+            last_end: None,
+            last_handler: Duration::ZERO,
+            last_limiter: Duration::ZERO,
+            last_idle: Duration::ZERO,
+            last_wait: Duration::ZERO,
+            last_encode: Duration::ZERO,
+            since_log: Instant::now(),
+            anomaly_at: None,
+        }
+    }
+}
+
 impl FrameDiag {
     fn new() -> Self {
-        Self {
-            since_log: Instant::now(),
-            ..Self::default()
-        }
+        Self::default()
     }
 
     fn note(sum: &mut u128, max: &mut u128, d: Duration) {
