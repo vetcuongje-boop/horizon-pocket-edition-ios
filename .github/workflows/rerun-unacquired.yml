@@ -5,10 +5,17 @@ run-name: rerun-unacquired · ${{ inputs.run || github.event.workflow_run.id }}
 # no step run, and the run is red although no code was built, let alone broken. This workflow looks at the run
 # that just finished and re-runs its failed jobs only when every one of them was never acquired, so nothing that
 # actually ran its steps is ever re-run. tools/ci/rerun_unacquired.py reads jobs and their annotations (never a
-# log) and stops at 3 attempts of a run, so a real outage cannot spend the morning re-queueing.
+# log) and stops at 3 attempts of a run, so a real outage cannot spend the morning re-queueing. A re-run keeps
+# the run's inputs and, in ios.yml, takes another runner pool on attempts 2 and 3 (tools/ci/ios_runner.py):
+# the saturated pool is not retried on its own label, and no fresh dispatch throws away queue place.
 #
-# Manual recovery only. Never enqueue another run on completion.
+# Runs automatically when one of the workflows below finishes (punchy-ipa.yml's workflow name is 'Starling
+# animation builds'); workflow_run triggers are read from the default branch, so this takes effect on merge.
+# Manual dispatch stays for judging a run by hand.
 on:
+  workflow_run:
+    workflows: [ios, 'Starling animation builds', ios-mods-check, mod-build]
+    types: [completed]
   workflow_dispatch:
     inputs:
       run:

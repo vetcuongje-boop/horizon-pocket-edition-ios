@@ -55,7 +55,7 @@ on:
         type: string
         default: ""
       runner:
-        description: "The macOS runner (macos-26; macos-15 when macos-26 runners are short)"
+        description: "Attempt 1's macOS runner (macos-26, macos-15, macos-15-intel or macos-latest; a failed-jobs re-run rotates to another pool: tools/ci/ios_runner.py)"
         type: string
         default: macos-26
   workflow_call:
@@ -133,6 +133,31 @@ env:
   HORIZON_IOS_EDITION: ${{ inputs.edition || (endsWith(inputs.release_tag || github.ref_name, '-shared-worlds') && 'shared-worlds') || (endsWith(inputs.release_tag || github.ref_name, '-shared-worlds-mods') && 'shared-worlds-mods') || '' }}
 
 jobs:
+  # Which Mac the Apple jobs take (tools/ci/ios_runner.py): attempt 1's label, and a check that an explicit
+  # label is one GitHub hosts today, so a retired or mistyped label fails here in seconds with the valid list
+  # instead of waiting ~15 minutes in a queue that can never serve it and ending unacquired. The outputs are
+  # attempt 1's labels: a failed-jobs re-run keeps a succeeded job's outputs, and the Apple jobs' `runs-on`
+  # expressions key their pool rotation on `github.run_attempt` from there (attempt 2 and 3 take another pool:
+  # a saturated pool is not retried on its own label, and a re-run preserves every input of the run).
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      runner: ${{ steps.resolve.outputs.runner }}
+      simulator_runner: ${{ steps.resolve.outputs.simulator_runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tools
+      - name: Resolve and check the macOS runner labels
+        id: resolve
+        env:
+          INPUT_RUNNER: ${{ inputs.runner }}
+          INPUT_ARTIFACT: ${{ inputs.artifact }}
+          MOD_BUILD_RUNNER: ${{ vars.MOD_BUILD_RUNNER }}
+        run: python3 tools/ci/ios_runner.py
+
   # The older-format native mods (the Mods edition's fifteen) applied to the source, once, on
   # Linux, for both Apple jobs. horizon-mixins, the tool that applies them, is built from Horizon's
   # repository at a pinned commit: here it comes from this repository's cache, else from what
@@ -302,10 +327,13 @@ jobs:
 
   ipa:
     # After the stage when there is one (a build without those mods has none).
-    needs: stage
+    needs: [stage, prep]
     if: ${{ inputs.edition != 'experimental-26.4' && !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && inputs.runner != 'compile-check' && inputs.runner != 'stage-only' }}
-    # Player builds use the Intel pool; preserve normal iOS dispatch defaults.
-    runs-on: ${{ inputs.runner || (startsWith(inputs.artifact, 'mod-build-') && (vars.MOD_BUILD_RUNNER || 'macos-15-intel')) || 'macos-26' }}
+    # Attempt 1 takes prep's label (the dispatched runner, else the mod-builds service's, else macos-26);
+    # a failed-jobs re-run (rerun-unacquired.yml, only when GitHub never gave this job a Mac) takes another
+    # pool from the tables in tools/ci/ios_runner.py, looked up here by attempt: github.run_attempt is
+    # evaluated afresh on every attempt, prep's output is not. An unknown label keeps its own pool.
+    runs-on: ${{ github.run_attempt == 1 && needs.prep.outputs.runner || github.run_attempt == 2 && fromJSON('{"macos-26":"macos-15-intel","macos-latest":"macos-15-intel","macos-15":"macos-26","macos-15-intel":"macos-26"}')[needs.prep.outputs.runner] || fromJSON('{"macos-26":"macos-15","macos-latest":"macos-15","macos-15":"macos-15-intel","macos-15-intel":"macos-15"}')[needs.prep.outputs.runner] || needs.prep.outputs.runner }}
     timeout-minutes: 240
     env:
       STARLING_SUPPORT_URL: ${{ vars.STARLING_SUPPORT_URL }}
@@ -638,10 +666,12 @@ jobs:
           exit "$status"
 
   simulator:
-    needs: stage
+    needs: [stage, prep]
     # Not for the mod builds service's builds (mod-build.yml), which a player waits on.
     if: ${{ inputs.edition != 'experimental-26.4' && !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && (inputs.simulator || (github.event_name != 'workflow_dispatch' && !inputs.artifact)) && inputs.runner != 'compile-check' && inputs.runner != 'stage-only' }}
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    # prep's Simulator label is arm64 even when the device build takes the Intel pool (an arm64 Simulator
+    # cannot start there); a re-run alternates to the other arm64 pool, as the device job rotates.
+    runs-on: ${{ github.run_attempt == 1 && needs.prep.outputs.simulator_runner || fromJSON('{"macos-26":"macos-15","macos-latest":"macos-15","macos-15":"macos-26"}')[needs.prep.outputs.simulator_runner] || needs.prep.outputs.simulator_runner }}
     timeout-minutes: 180
     env:
       IOS_TARGET: aarch64-apple-ios-sim

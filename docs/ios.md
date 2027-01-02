@@ -294,12 +294,24 @@ that annotation never started.
 - **Retried for you:** `rerun-unacquired.yml` judges every completed `ios`, `punchy-ipa`, `ios-mods-check` and
   `mod-build` run, and re-runs the failed jobs only when every one of them was never acquired, up to three
   attempts of a run (`tools/ci/rerun_unacquired.py`). A job that ran its steps and failed, a timeout and a
-  cancellation by a person are never re-run, so a retry cannot hide a real break.
+  cancellation by a person are never re-run, so a retry cannot hide a real break. Its `workflow_run` trigger is
+  read from the default branch, so the automatic judging starts once this file's workflow is merged there;
+  dispatching it by hand with a run id works on any branch.
+- **A re-run takes another machine:** retrying the saturated pool on its own label would only spend another
+  15 minutes in the same queue. In `ios.yml` the Apple jobs' `runs-on` key on `github.run_attempt` (a
+  re-run keeps attempt 1's `prep` outputs, so this is the only place the label can change): attempt 2 leaves
+  `macos-26`/`macos-latest` for `macos-15-intel` and `macos-15` for `macos-26`, attempt 3 takes the third
+  pool (`tools/ci/ios_runner.py` prints the plan on every run). The Simulator only ever alternates the two
+  arm64 pools; it never takes the Intel pool.
 - **Do not re-dispatch the same build while one is waiting:** `ios.yml`'s concurrency replaces an older run of
   the same build with the newer one, so the 15 minutes the first one spent in the queue are thrown away and the
-  new run starts its wait from zero. Re-run the failed jobs instead (`gh run rerun <run> --failed`).
+  new run starts its wait from zero — on attempt 1's label again, without the rotation above. Re-run the
+  failed jobs instead (`gh run rerun <run> --failed`): the inputs survive, and the pool changes.
 - **The runner label:** `macos-26` is the default (`runner` input); `macos-15` is a different arm64 image and
-  worth a try when one pool is short. `macos-13` was retired on 2025-12-04 and a job asking for it can never be
-  acquired, and macOS 14 is retired too: neither is a fallback.
+  `macos-15-intel` a different capacity class again, which cross-builds the arm64 phone target — worth naming
+  when the arm64 pools are short (GitHub's own queue notice names arm64 runners). The `prep` job checks an
+  explicit label against that list and fails in seconds, naming the valid ones, when it is not one of them:
+  `macos-13` was retired on 2025-12-04 and a job asking for it can never be acquired, and macOS 14 is retired
+  too: neither is a fallback, and neither is waited for any more.
 - **When the pool is free:** the runs that went through on 2026-12-10 all finished between 06:24 and 08:32 UTC.
   Nothing in this repository can make a machine appear; the retry waits for one.
